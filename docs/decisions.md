@@ -1,0 +1,404 @@
+# Decision log
+
+One entry per decision that is settled. Each records **why**, so it is not re-litigated.
+Reversals are kept, not deleted — a reversed decision with its evidence is the cheapest way to stop
+someone re-proposing it. Falsified mechanisms live in [falsified.md](falsified.md).
+
+Status: `ACCEPTED` · `SUPERSEDED by #n` · `OPEN`
+
+---
+
+## 1. The runtime runs outside the sandbox — ACCEPTED
+
+**Context.** Two candidate shapes: the agent runtime inside each sandbox (isolation for free, ~244 MB
+per live session), or outside in a shared multiplexed pool (cheaper, but every filesystem and shell
+operation must cross an RPC boundary and the interception must be *complete*).
+
+**Decision.** Outside, multiplexed.
+
+**Why.** Measured: 244.3 MB fixed + **0.98 MB marginal** per additional session. At ~50 sessions per
+process the effective per-session runtime cost is ~5.9 MB — a 41× win. This is only available because
+`pi/packages/agent` has zero module-level mutable state.
+
+**Consequence — this is load-bearing.** *If we do not multiplex, runtime-outside is strictly worse than
+runtime-inside* (354.0 vs 345.8 GiB at 20% concurrency). Multiplexing is not an optimization, it is the
+entire justification.
+
+**Note.** An earlier draft (v6) argued the opposite and was wrong. See #2.
+
+---
+
+## 2. Build on `pi/packages/agent`, not `pi/packages/coding-agent` — ACCEPTED
+
+**Context.** pi contains two fully disjoint stacks. `grep -rn "ExecutionEnv" packages/coding-agent/src`
+returns zero hits — the CLI never uses the harness.
+
+**Decision.** Use `@earendil-works/pi-agent-core` (`packages/agent`) essentially as-is. Do not use
+`packages/coding-agent`.
+
+**Why.** Verified: across all 24 non-test files (8,273 LOC) of `packages/agent/src`, **exactly one file
+touches the host** — `harness/env/nodejs.ts`, which *is* the `NodeExecutionEnv` implementation of the
+`ExecutionEnv` interface. The static import graph from `index.ts` is 45 modules, zero node builtins,
+four npm deps. `src/node.ts` exists only to export the host binding via a separate subpath, and
+`index.ts` deliberately omits it. `docs/agent-harness.md:485` documents this as an intentional,
+completed refactor.
+
+By contrast `coding-agent`'s tools go straight to the host (`grep.ts:172,221` and `find.ts:214,255`
+always spawn ripgrep/fd on the host; `tools-manager.ts:326` downloads binaries to `~/.pi/agent/bin`),
+its `session-manager.ts:4-18` imports node `fs` directly, and its extension loader jiti-executes
+arbitrary TypeScript (see #7).
+
+**Consequence.** "AgentHarness ships zero tools" is an **asset** — a blank slate is zero built-in
+host-escape paths. We write the tool set ourselves (~4–4.5 EM, the softest number in the plan).
+
+**Precision.** The correct word is **host-free**, not *chokepoint*: `agent-loop.ts` and `agent.ts`
+contain zero `env` references and the harness touches `this.env` once in 1037 lines. Nothing is being
+choked — there is simply nothing there to escape. **The property therefore does not automatically
+extend to the tools we write.**
+
+---
+
+## 3. Split 「沙箱」 into instance / files / config / transcript — ACCEPTED
+
+**Decision.**
+
+| Noun | Scope | Lifetime |
+|---|---|---|
+| Sandbox **instance** | per session | ephemeral, idle-evicted, **never the source of truth** |
+| Sandbox **files**（过程文件） | per session | durable, content-addressed object store, **30-day retention** |
+| **Configuration** (skills, CLI config) | per agent | versioned, admin-published, read-only |
+| **Transcript** | per session, searchable per agent | control-plane DB, audit retention |
+
+**Why.** The apparent conflict between "one sandbox per agent" and FastClaw's per-session pool
+dissolved once the word was split: one noun was covering compute, storage, and config.
+
+**Consequence — deletes a large amount of planned work.** With no shared mutable workspace between
+sessions, none of these are needed: `workspace/shared/` + `workspace/members/<actor_id>/` two-tier
+trees; a per-agent sandbox exec lease; per-session git worktrees over a canonical repo; and the whole
+class of "two sessions both run `npm install` / `git checkout` in one tree" races.
+
+**What sessions of one agent share is configuration (immutable) and searchable history (read-only) —
+not files.**
+
+---
+
+## 4. Sessions are shared; a session is serial; sessions are concurrent — ACCEPTED
+
+**Decision.** Multiple members interact with the agent **inside one session**. A single session is
+serial internally. Sessions of one agent run concurrently. Sessions are mutually isolated.
+
+**Why.** Directly supported by the harness's existing `steerQueue` / `followUpQueue` / `nextTurnQueue`
+(`agent-harness.ts:183-187`) — a concurrent caller is routed to `nextTurn()`, not rejected.
+External evidence moved this way during the audit: Anthropic's "Claude Code in Slack" (per-actor)
+carries a retirement notice with a 2026-08-03 deadline, and its replacement ships a session shared by
+everyone in a thread with cross-actor steering as a feature. hermes likewise defaults
+`thread_sessions_per_user=False` deliberately (`session.py:867, :986-987`).
+
+**Consequence.** Attribution must be per-**action**, not per-turn: steering (`agent-harness.ts:672`)
+means one turn can have more than one actor. Record
+`(agent_instance_id, session_id, turn_id, turn_seq, actor_id, contributing_actors[])`.
+
+---
+
+## 5. The isolation boundary is the AGENT; visibility is the application's decision — ACCEPTED
+
+**This one reverses an earlier draft and the distinction is load-bearing.**
+
+| Problem | Owner | Boundary |
+|---|---|---|
+| **Isolation** — the hard confidentiality boundary | **the platform** | **the agent** |
+| **Who may see and continue a given session** | **the interaction application** | the app's own visibility model |
+
+**Decision.** The platform enforces `agent_id`. It does **not** decide who may see or join a session —
+if the app shows you the session, you can talk in it. The platform's job there is to accept an
+authenticated actor identity, record it for attribution, and guarantee it never crosses the agent
+boundary.
+
+**Why.** An earlier draft tried to enforce channel visibility inside the search predicate. That imports
+the application's model into the platform's authorization layer, and produces the absurd result that
+search and resume can disagree.
+
+**Consequence.** The same agent may be deployed into several channels with different membership. That
+does **not** create a second boundary. What follows is a **deployment guideline, not a mechanism:**
+*an agent's credential scope must be safe for everyone who can reach it; if it cannot be, split it into
+two agents.* Members of one agent sharing that agent's identity is not a hole — it is the definition of
+agent-level isolation.
+
+---
+
+## 6. Transcripts live in the control plane, never in the sandbox — ACCEPTED
+
+**Decision.** Implement `SessionStorage` against Postgres. Sandbox filesystems never hold transcript
+bytes.
+
+**Why it is possible with zero changes to pi.** `AgentHarnessOptions` declares `env: ExecutionEnv` and
+`session: Session` as **independent fields** (`types.ts:825-826`), assigned separately
+(`agent-harness.ts:192-193`); the harness never derives one from the other. `SessionStorage`
+(`types.ts:451-465`) is a pure abstract interface — ten methods, **zero filesystem vocabulary** — and
+`InMemorySessionStorage` (`memory-storage.ts:42-133`) already ships as proof. The harness reads exactly
+one metadata field (`:325` fetch, `:347` `.id`).
+
+**Why it matters more than tidiness.** `jsonl-storage.ts` validates almost nothing:
+`parseEntryLine:96-125` ends in `return entry as SessionTreeEntry`, an unchecked cast; message payloads
+are trusted verbatim. A **forged compaction entry** is the worst primitive —
+`session.ts:70-75` discards every pre-compaction entry until `firstKeptEntryId` matches, and **if it
+matches nothing the entire history is discarded**, leaving only the attacker's summary (`:113-115`,
+emitted verbatim). If the sandbox can never write the session store, this class of attack does not
+exist.
+
+**Trap.** `types.ts:340` is `interface ExecutionEnv extends FileSystem, Shell {}`, so
+`new JsonlSessionRepo({ fs: sandboxEnv })` **compiles silently**. One line, total cross-session leak,
+no compiler backstop. Enforce with a branded `SessionFileSystem` type or a lint rule.
+
+---
+
+## 7. Tenant custom tool code runs inside the sandbox (D4-b) — ACCEPTED
+
+**Decision.** Tenants may add custom tools as code. That code is packaged as an in-sandbox MCP server
+or subprocess; the runtime sees it as an ordinary `AgentTool` whose `execute` is an RPC call.
+Skills (pure text) are unrestricted — they cannot execute anything on their own.
+
+**Why not in the runtime.** `packages/coding-agent/src/core/extensions/loader.ts:419` is a jiti loader
+that executes arbitrary TypeScript discovered at `cwd/.pi/extensions/` (`:694-695`), and `:48-60` hands
+that code the pi-ai `compat` entrypoint, the OAuth module, and all providers. In a shared 1000-tenant
+runtime that is arbitrary code execution on the control plane with our credentials in the environment.
+
+**Containment is by package boundary, not by mechanism.** The loader lives only in `packages/coding-agent`
+and is called only from `resource-loader.ts:502,522,542`; `packages/agent`'s four dependencies do not
+include it. **Enforce with a CI lint on the resolved import graph**, and block **both** discovery paths:
+`cwd/.pi/extensions/` and `agentDir/extensions/` (`loader.ts:695,699`).
+
+**Rollout.** Phase 1 ships skills only (zero risk, satisfies most of the requirement). Phase 2 adds
+in-sandbox custom code, which needs `ExposePort` first. **Until then: no stdio MCP, remote HTTP MCP only.**
+FastClaw's `internal/mcp/stdio.go:36-45` spawns tenant-configured stdio MCP servers on the runtime host
+with `os.Environ()` — do not repeat it.
+
+---
+
+## 8. Self-hosted from day one (D1) — ACCEPTED
+
+**Decision.** Kubernetes + `RuntimeClass`. No managed sandbox vendor.
+
+**Why.** At 2000 agents: ~$3.6k/mo self-hosted vs ~$47k/mo metered ≈ **$521k/yr**, against a one-time
+6–9 EM of extra platform work — payback ~3–4 months. Managed wins decisively at small scale (crossover
+is roughly 50–150 agents), but the target is thousands.
+
+**Open sub-decision.** Engine: gVisor (best published record — 5/14 kernel-LPE primitives reachable,
+0 escape CVEs, arXiv:2606.08433) vs Firecracker (mature full-VM snapshot/restore, p50 3.2 ms, which the
+warm tier depends on). **Deliberately not decided from a document — measure it in the skeleton.**
+
+---
+
+## 9. Sandbox addressable namespace (D5) — ACCEPTED
+
+**The governing insight:** `Shell.exec` bypasses any path check done in the RPC layer. Therefore
+**path-string validation is anti-fat-finger, not a boundary. The only real "not addressable" is
+"not present in the mount namespace."**
+
+| | Decision |
+|---|---|
+| **5.1** | Mount namespace decides what exists (the boundary); an RPC allowlist adds depth and good errors (not a boundary) |
+| **5.2** | The session store is **neither addressable nor network-reachable** from the sandbox |
+| **5.3** | **No `/config` projection.** Authorization-bearing content never goes down |
+| **5.4** | **REVISED — see below.** Skill *authority* is parsed host-side from control-plane state and never read from the guest. Skill *bytes* are materialized as a shared **read-only** layer, because the spec permits executable scripts and `Shell.exec` cannot be served synthetically |
+| **5.5** | Superseded by #3 — no shared workspace exists to partition |
+| **5.6** | **REVISED — see below.** Session root: `openat2(RESOLVE_IN_ROOT \| RESOLVE_NO_MAGICLINKS)`. Read-only mounts: `RESOLVE_BENEATH \| RESOLVE_NO_MAGICLINKS` |
+
+**Self-check for any future addition to this list:** if the justification is "a path rule will block
+it", it is wrong. The justification must be "those bytes are not in this namespace" or "the kernel
+guarantees resolution cannot escape."
+
+### 5.6 revision — `RESOLVE_BENEATH` breaks the session root
+
+**Originally decided:** `RESOLVE_BENEATH | RESOLVE_NO_MAGICLINKS` everywhere.
+
+**Why that is wrong.** `[V]` `nd_jump_root()` in `fs/namei.c` returns `-EXDEV` **unconditionally** under
+`LOOKUP_BENEATH` when it meets an absolute symlink — before any test of whether the target is a
+descendant. Absolute symlinks pointing *inside* the sandbox are everywhere in a real rootfs
+(`node_modules/.bin`, pnpm store links, Python venvs, `/usr/bin` alternatives), so `RESOLVE_BENEATH`
+breaks ordinary tool use. `RESOLVE_IN_ROOT` reinterprets absolute symlinks relative to the resolution
+root: the link resolves, and it still cannot escape.
+
+**Keep `RESOLVE_BENEATH` on read-only mounts** where no absolute symlink should exist — stricter at zero
+cost.
+
+`RESOLVE_NO_MAGICLINKS` is unchanged and non-negotiable (`/proc/self/fd/N`, `/proc/<pid>/root`).
+
+### 5.4 revision — skills are multi-file with executable scripts, so they cannot be fully synthesized
+
+**Originally decided:** the RPC server synthesizes skills from control-plane state; they are never
+materialized, so `Shell.exec` can neither see nor tamper with them.
+
+**What was checked (closes O6).** `[V]` pi implements the **[Agent Skills standard](https://agentskills.io/specification)**
+(`packages/coding-agent/docs/skills.md:7`), and under that standard **a skill is a directory, not a
+file** (`:94` — *"A skill is a directory with a `SKILL.md` file. Everything else is freeform."*):
+
+```
+my-skill/
+├── SKILL.md          # frontmatter + instructions  → inlined into the system prompt
+├── scripts/          # helper scripts              → EXECUTED
+├── references/       # docs loaded on demand       → read
+└── assets/           # templates                   → read
+```
+
+`[V]` `skills.ts:39` injects **`References are relative to <skillDir>.`** into the prompt block, so the
+model is explicitly told to go read siblings. `[V]` `docs/skills.md:22` — *"Skills … may include
+executable code the model invokes"*; `:127` documents `./scripts/process.sh <input>`; `:121` documents
+a setup step that **writes into the skill directory** (`cd /path/to/skill && npm install`).
+
+**Why synthesis fails, and it is decision #9's own insight cutting the other way.** Split the resources
+by how the agent reaches them:
+
+| Resource | Path to it | Synthesizable? |
+|---|---|---|
+| `SKILL.md` body | already inlined by `formatSkillInvocation` | **never needs to be a file at all** |
+| `references/`, `assets/` | read tool → `ExecutionEnv.readTextFile` → RPC | **yes** — served from control-plane state, zero guest bytes |
+| `scripts/` | **`Shell.exec`, in the guest** | **no.** `Shell.exec` bypasses the RPC layer. The guest kernel must find a real file at a real path. |
+
+**Decision.**
+
+1. **Materialize the skill tree as a shared, read-only layer** keyed on `hash(skill_set_version)` —
+   the *same* mechanism as the dependency layer in [specs/lifecycle.md](specs/lifecycle.md) §2, so the
+   marginal per-session cost is zero. Read-only preserves the anti-tamper property that mattered;
+   visibility was never the concern (the model was going to read them anyway).
+2. **`loadSkills()` runs against a control-plane-backed `ExecutionEnv`, never the sandbox env.**
+   `[V]` `skills.ts:50` takes `env` as a parameter, so this is a seam, not a change — **zero pi
+   modifications.** Pointing it at the sandbox env would violate non-negotiable #1 (*nothing outside the
+   sandbox reads authority from inside it*), and it is the obvious default, so it needs a lint.
+3. **The RPC-count claim survives**: skill loading is **0 guest RPCs** either way, because discovery now
+   happens entirely against control-plane state. What changes is that skill bytes exist on guest disk.
+
+**`allowed-tools` is the reason (2) is not optional.** `[V]` `docs/skills.md:148` — skill frontmatter
+may carry `allowed-tools`, *"a space-delimited list of pre-approved tools"*. **That is
+authorization-bearing content inside a file the guest can read.** Read-only mounting stops tampering,
+but the rule must still be explicit: **the runtime parses frontmatter from the control plane, never
+re-parses it from the guest mount.** Two copies, one authority.
+
+**`disable-model-invocation` is a UX control, not a confidentiality control.** `[V]` `skills.ts:275` +
+`docs/skills.md:149` — it only hides the skill from the system prompt. Once the tree is materialized the
+model can `cat` it. **Do not use it to hide sensitive content.** Under this decision it is definitively
+not a boundary.
+
+**Nuance worth keeping:** pi accepts **both** shapes — the standard's `SKILL.md`-in-a-directory, and a
+bare root-level `.md` file (`skills.ts:168`, `includeRootFiles` true only at the root; `pi/.pi/skills/add-llm-provider.md`
+is one). `[V]` Once `SKILL.md` is found in a directory, `skills.ts:148` returns immediately and never
+recurses into it — so a skill's own subdirectories are never scanned as nested skills. That is the
+bundled-resources model, confirmed in code.
+
+`[V]` **pi deliberately deviates from the standard in one place:** it warns but does not reject when
+`name` ≠ parent directory name (`skills.ts:283`, `docs/skills.md:143,157`), for shared skill directories.
+
+**`[U]` Falsifiable in 5 minutes** — create an absolute symlink inside a workspace and `openat2` it under
+each flag; expect `EXDEV` then success. **If `RESOLVE_BENEATH` succeeds, this revision is wrong and the
+original stands.** Run it before P2. Spec: [specs/rpc-executionenv.md](specs/rpc-executionenv.md) §1.
+
+---
+
+## 10. Search: `agent_id` is the boundary, `container_id` is a hint — ACCEPTED
+
+```sql
+-- BOUNDARY. From token claims. Never caller-supplied, never overridable:
+org_id = claims.org AND agent_id = claims.agent
+
+-- OPTIONAL narrowing the calling application may supply. May only shrink, never widen:
+[ AND container_id = ANY($caller_supplied) ]
+```
+
+**Implement these as two different code paths, not two terms in one WHERE clause.** Conflating them is
+the shape of hermes's model-fillable `profile` argument (`session_search_tool.py:885-893`).
+
+**Also decided:** no identity field in the tool schema; `author_actor_id NOT NULL` as an indexed column
+(for attribution and deletion, not scoping); scoping in the SQL predicate, never post-fetch filtering;
+Postgres FTS + GIN partitioned by `agent_id`; index only `role IN ('user','assistant')`, excluded
+structurally at ingest; **never authorize a session by path** — `jsonl-repo.ts:93-101` `open()` takes an
+arbitrary `metadata.path` and checks only `exists`, and `fork()` (`:138`) inherits it; copy
+`InMemorySessionRepo`'s shape (`memory-repo.ts:19-25`) which structurally cannot point outside its map.
+
+**Consequence.** Search is the **only** cross-session channel, and it is agent-wide by design. That
+makes taint + exit gating **load-bearing**, not defence-in-depth.
+
+---
+
+## 11. Retention: files 30 days, transcript far longer — ACCEPTED
+
+**Decision.** Process files are GC'd at 30 days. The transcript survives per audit policy.
+
+**Consequence.** After expiry a session is still searchable, readable, and resumable — but rehydrates
+with a **clean filesystem**.
+
+**Open:** expiry UX (advance warning, user-pinnable sessions).
+
+---
+
+## 12. Capture is an ALLOWLIST, plus a writable never-captured scratch mount — ACCEPTED
+
+**Context.** A first draft had capture enumerate the overlay upper layer and *exclude* known-bad paths.
+That makes "what persists" a policy question, and policy does not survive `Shell.exec` (decision #9).
+
+**Decision.**
+- **`/workspace` is the only captured writable mount.**
+- **`/run/agent-scratch` is a tmpfs: writable, never captured, dies with the VM instance.**
+
+**Why it matters beyond tidiness.** This is what turns *"a sandbox never persists credentials"* from a
+disclaimer the tenant is asked to accept into a property **enforceable against tenant code**. A tenant
+tool that writes a token to scratch structurally cannot reach the durable store.
+
+**Consequence.** The old caveat "the tenant accepts residual risk of credentials landing in the
+workspace" is **deleted**, not weakened. Spec: [specs/lifecycle.md](specs/lifecycle.md) §2.
+
+---
+
+## 13. A VM snapshot is a cache, never the durable tier — ACCEPTED (closes O3)
+
+**Decision.** The CAS delta is the source of truth. A Firecracker snapshot is a host-local cache that
+may be discarded at any moment without loss. **A resumed session always gets the current base image**,
+with a system event written into the transcript announcing the change, and `config_version` written into
+the transcript **per turn**.
+
+**Why — one reason is sufficient.** `[V]` Firecracker's own documentation: *"Snapshots must be resumed on
+a software and hardware configuration which is identical to what they were generated on."* We cannot
+freeze the Firecracker binary, host kernel and CPU model for 30 days across a fleet we are also
+patching. **The first security patch invalidates every snapshot older than it — the 30-day guarantee and
+the snapshot mechanism are mutually exclusive.** Entropy duplication (VMGenID) and stale FD/TCP/DNS/clock
+state are additional, independent reasons.
+
+**Current base image on resume** follows from decision #7: tenant-authored code runs inside the guest, so
+booting a 29-day-unpatched guest is not acceptable.
+
+**Falsification condition.** This flips if Firecracker ever guarantees restore across **binary version
+drift and differing hardware** — not merely the documented single-kernel-hop compatibility note, which is
+explicitly "not recommended for production". Full evidence: [specs/lifecycle.md](specs/lifecycle.md) §0.
+
+---
+
+## 14. Taint gating runs on `setActiveTools` from `afterToolCall` — ACCEPTED (closes O2)
+
+**Decision.** Primary enforcement is `setActiveTools()` called from `afterToolCall`. `beforeToolCall` is
+defence in depth only. Never build on `terminate`.
+
+**Why.** `[V]` **Verified by execution** — a throwaway `tsx` driver run against `packages/agent` returned
+7 PASS. `agent-loop.ts:606-613` enforces revocation from the **per-round context snapshot, before any
+hook runs**, so the decision is made in code tenant input cannot reach. By contrast `emitHook` is
+**last-writer-wins** (`agent-harness.ts:240-256`): a second registered hook silently overrides the
+first's verdict, so nothing load-bearing may rest on `beforeToolCall`.
+
+**Two consequences that must be built, not remembered.**
+- `[V]` **Parallel siblings are not gated** (gap T2, reproduced) — taint-raising tools must be marked
+  `executionMode: 'sequential'` to force the round boundary.
+- `[V]` **The resume seeder must ignore persisted `active_tools_change`** — a session ending tainted
+  persists `activeToolNames = []`, which on resume yields an agent with no tools and no error (trap B2).
+
+Spec: [specs/resume-taint-attribution.md](specs/resume-taint-attribution.md) §2.
+
+---
+
+## Open
+
+| # | Decision | Blocks |
+|---|---|---|
+| O1 | Sandbox engine: gVisor vs Firecracker | warm-tier design |
+| ~~O2~~ | ~~runtime per-session taint state~~ | **closed by #14** |
+| ~~O3~~ | ~~base image / config drift on resume~~ | **closed by #13** |
+| O4 | Expiry UX: warning, pinning | product |
+| O5 | Session rate (sessions/agent/week) | GC and storage sizing only — deferred by Boss |
+| ~~O6~~ | ~~skills single-file or multi-file~~ | **closed: multi-file with executable scripts — see the 5.4 revision** |

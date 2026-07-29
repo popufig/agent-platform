@@ -1,0 +1,116 @@
+# Walking skeleton — the first engineering action
+
+**Not Phase 1.** The thinnest thing that punches through the entire boundary, built to retire the four
+uncertainties that could invalidate the ~30–40 EM plan. Target 4–6 weeks.
+
+## Why a skeleton before a phase
+
+Two numbers carry the whole plan and neither is solid:
+
+1. **The tool set is ~4–4.5 EM** — the softest estimate in the project, and its own adversarial verifier
+   called it optimistic. (Not only `grep` is unseamed: `write` and `edit` both route through an
+   unseamed host `realpath`, `read` through an unseamed host `access` up to 3× per call, and every
+   path-taking tool routes through unseamed `path-utils`.)
+2. **`node --permission` is still experimental** on the pinned Node line, and it is the entire mechanism
+   behind P0 #1.
+
+If either is wrong the architecture changes, not the schedule. Buy that information first.
+
+## What gets built
+
+```
+pi packages/agent, one process
+  · node --permission, with the REAL dependency tree
+  · Postgres SessionStorage (replacing JSONL)
+  · skills synthesized by the RPC server — not materialized in the guest
+        │
+        │  gRPC over AF_VSOCK, inbound only
+        ▼
+guest daemon (Go, static)
+  · openat2(RESOLVE_IN_ROOT | RESOLVE_NO_MAGICLINKS) path resolution — see decision #5.6 revision
+  · built twice: once on gVisor, once on Firecracker
+        │
+3 tools only: bash / read / write
+```
+
+Everything else is deliberately absent: no control plane, no egress proxy, no search, no audit spine,
+no lifecycle tiers, no custom tenant code. Those are all *known* engineering; these five numbers are not.
+
+## Two experiments to run BEFORE the skeleton (~1 hour total)
+
+Both are cheap, both can invalidate written specs, and neither needs the skeleton to exist.
+
+| Experiment | Cost | What it decides |
+|---|---|---|
+| **`openat2` absolute-symlink behaviour** — create `/workspace/node_modules/.bin/tsc` as an absolute symlink, open it under `RESOLVE_BENEATH` and under `RESOLVE_IN_ROOT` | **5 min** | The revision to decision #5.6. Expect `EXDEV` then success. **If `RESOLVE_BENEATH` succeeds, the revision is wrong and the original decision stands.** |
+| **Real AF_VSOCK unary RPC latency** | ~1 h | Whether the batching layer is worth writing at all. Current data implies **33–54 ms/RPC**, which is **100–500× worse than realistic** vsock RTT. At ~100 µs the 606-RPC skill load is ~60 ms and several planned optimizations are dead weight; at tens of ms the *transport* is the problem and batching cannot fix it. |
+
+**Do not build the batching layer before the second number exists.**
+
+## The five measurements, with acceptance criteria written in advance
+
+| Measure | Retires | Gate |
+|---|---|---|
+| Real port effort for `bash` / `read` / `write` | **Is 4–4.5 EM optimistic?** ← the important one | ≤ 3 engineer-weeks for all three |
+| `--permission` + gRPC + TLS + real dependency tree coexisting | P0 #1's mechanism | works, or a documented fallback exists |
+| RSS of 50 multiplexed sessions in one process | **Decision #1 — if this fails, runtime-outside is not worth doing** | marginal < 5 MB/session |
+| 100-skill load, batched vs unbatched | RPC chattiness | < 200 ms batched |
+| gVisor vs Firecracker: syscall-mix overhead + warm restore latency | Open decision O1 | — (comparative) |
+
+**If any gate fails, change the architecture before building anything else.** Writing the gates down
+now is the point — a skeleton whose criteria are decided afterwards always passes.
+
+## Reference numbers to compare against
+
+Measured earlier in the research, so the skeleton has something to disagree with:
+
+- Node runtime 244.3 MB fixed, **0.98 MB marginal** per session; cold start 440 ms
+- Loaded harness RSS 74.9 MB
+- Skills: **186 RPCs for 30 skills**; 606 `FileSystem` calls for 100 skills = 20–33 s.
+  Batched (`find -exec cat`): **82–91 ms**
+- Firecracker snapshot restore p50 3.2 ms
+- The dominant RPC cost is **per-directory ignore-file probing** (93 probes), *not* symlink
+  resolution — so a generic `Walk()` does not fix it
+- **`shell-output.ts:50-58,83,100-101` sends one `appendFile` RPC per output chunk** — 10 MB of command
+  output ≈ 160 serial RPCs ≈ 5–9 s of pure overhead. **Invisible in small-output tests, so put a
+  large-output case in the benchmark set.**
+
+## Build the tools against `Shell.exec` first
+
+Reversal of an earlier recommendation, and it matters for the effort estimate: `grep`, `find`, `ls`,
+ranged read and walk are all one-liners against `Shell.exec`. Add `FileSystem` methods only where a
+shell round-trip is genuinely wrong. Bake `rg` and `fd` into the guest image and delete every
+`ensureTool` path.
+
+## Interface extensions the skeleton will need
+
+Forced by the interface, not by preference:
+
+- `exec` gains `stdin` — `grep -c stdin types.ts` = 0, and `nodejs.ts:319-321` already consumes
+  `child.stdin` for the command payload
+- persistent shell session (`createSession` / `write` / `read` / `interrupt` / `kill`) — otherwise
+  `export`, `nvm use`, `source .venv/bin/activate` silently do not persist
+- `readTextLines` gains `offset`
+- `ExposePort(port) → url` — required before in-sandbox custom tenant code (decision #7)
+
+These are upstream-shaped changes to a live project; worth PRs rather than a fork.
+
+## After the skeleton passes
+
+```
+1  Lifecycle hot/warm/cold + idle evict        ← the dominant cost item; before anything else
+2  RPC ExecutionEnv completion + the extensions above
+3  P0 hardening (CI lint blocking coding-agent; import-graph lint for credential fallback;
+   ban interactive OAuth; wrap the fleet-wide cleanups; unhandledRejection handler)
+4  Attribution plumbing                        ← BEFORE the first production row is written
+5  The rest of the tool set
+6  Control plane: identity / registry / config / secrets / egress proxy / audit
+7  Search service: predicate, partitioned index, taint exit-gating
+8  Sandbox platform: k8s + RuntimeClass + CAS persistence + GC
+```
+
+**Step 4 is not negotiable and not reorderable.** `actor_id` on `UserMessage`
+(`pi/packages/ai/src/types.ts:384-388`) and trace context on `ShellExecOptions`
+(`harness/types.ts:313-327`), before the first production row exists. hermes's `sessions.user_id` is
+NULL and unrecoverable — that is not a design defect, it is the inevitable result of adding attribution
+after launch. See [falsified.md](falsified.md).

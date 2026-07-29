@@ -1,0 +1,175 @@
+# Falsified mechanisms
+
+Things that were proposed, looked correct, and **were tested and found not to work**. Kept so they are
+not re-proposed. Most were falsified by executing the attack, not by reasoning about it.
+
+Every entry here cost real time to discover. Read this before proposing an isolation mechanism.
+
+---
+
+## Configuration cannot police an agent that can write configuration
+
+**hermes managed scope is not agent-proof.** Writing `HERMES_MANAGED_DIR=<attacker dir>` — or just
+`PYTEST_CURRENT_TEST=x` — into the agent's own `~/.hermes/.env` defeats it. `hermes_cli/env_loader.py:313-314`
+loads that file with `override=True` and **no key allowlist**. Baking the variable into the image does
+not help. It is also privilege escalation: the agent then owns the top config tier.
+
+**`agent.disabled_toolsets` is schema-only.** `tools/registry.py:613-625` `dispatch` has no allowlist
+check, so a model induced to emit a disabled tool name still executes it. Disabling a toolset only
+subtracts from the tool *definition* list (`model_tools.py:398-436`).
+
+**pi's own sandbox example fails open and reads policy from a writable path.**
+`examples/extensions/sandbox/index.ts:79-130,281-284` loads its policy from `<cwd>/.pi/sandbox.json` —
+inside the workspace the agent controls — and fails open.
+
+> **The general rule these three share:** policy read from anywhere the agent can write is not policy.
+> Every mechanism in this project must read authority from the control plane only.
+
+---
+
+## Isolation that evaporated on the actual hardware (macOS + OrbStack)
+
+- **Cross-container network isolation is broken.** OrbStack injects `-A DOCKER-USER -j ACCEPT`; a
+  cross-network leak was reproduced by real IP. Neither "publish no ports" nor `internal: true` helps.
+- **iptables-based pre-flight checks FALSE-PASS on macOS** — there are no host iptables at all; the
+  chains live inside the OrbStack VM. A check that cannot fail is worse than no check.
+- **Host-UID DAC separation is void.** A `0600` file owned by uid 10000 was read from macOS as uid 501
+  **without sudo**, via OrbStack's `~/OrbStack` mirror.
+
+---
+
+## Design positions that were reversed
+
+**"The runtime belongs inside the sandbox" (design v6).** Rested on "pi's CLI and harness are disjoint
+stacks, therefore pi is unusable." The disjointness is true; the conclusion was wrong — the harness half
+is precisely what makes runtime-outside work. See decisions #1, #2.
+
+**"AgentHarness shipping zero tools is a weakness."** It is an asset: zero built-in host-escape paths.
+
+**"FastClaw already implements the per-agent durable store."** It does not.
+`internal/workspace/localfs.go:63-74` (`scopeDir`) keys the durable store on the full
+`(agent, project, session)` tuple. FastClaw is session-scoped at *both* layers by default.
+
+**"Per-session cwd isolation exists on the docker backend."** It exists on **zero** backends.
+`docker_executor.go:90/111/123/131` passes the literal `"/workspace"` on every call, exactly like
+`e2b_executor.go:449` and `boxlite_executor.go:429`. The `(projectID, sessionID)` workdir logic at
+`docker_executor.go:276` is computed and then discarded.
+
+**"Enforce channel visibility in the search predicate."** Imports the interaction application's model
+into the platform's authorization layer, and makes search and resume able to disagree. Reversed by
+decision #5.
+
+**"Per-person OS accounts."** Rejected at 1000s of users.
+
+**"Static docker-compose, one service per instance."** Correct at tens of instances; does not survive
+the scale change.
+
+---
+
+## FastClaw is a reference, not a base
+
+`go test -race` produced **8 real data races** at exactly this project's workload:
+
+- One mutable `tools.Registry` per agent (`loop.go:39`) is rewritten per turn with unsynchronized field
+  assignments (`registry.go:404,566,586,614`). The comment at `loop.go:185-187` claims the gateway
+  serializes per-agent turns — **it does not**; `routing.go:23-25` keys the queue per conversation.
+  The racing fields include `callerIsAdmin`. **That is privilege escalation.**
+- `agent.Manager` has **no mutex at all**: `manager.go:322-324` reads the map unguarded while `:297`
+  and `:310-318` write it. In Go that is a process-fatal `concurrent map read and map write` — it kills
+  every tenant sharing the process.
+- The team path **bypasses the queue entirely**: `handlers_team_chat.go:194-198` spawns a goroutine per
+  HTTP request. And `:197` passes `TeamID` into the `projectIDHint` slot, so every team session takes
+  the maximum-sharing path.
+- Docker idle-eviction has an **unbounded directory-nesting bug** (`lifecycle.go:178-187`) that deepens
+  by one level per eviction cycle — storage exhaustion under continuous eviction.
+- A **second** false invariant comment sits on the public `ExecutorPool` interface (`executor.go:33-40`).
+
+The reusable asset is FastClaw's **schema and read-path design**, plus its explicit
+private / shared-by-design / delegated classification (`database.go:3214,:3231-3234` vs
+`memory_store_adapter.go:48-52`). If forking, fix per-turn state with an immutable `TurnContext` threaded
+through the call chain — **not** a per-agent lock, which would delete the required concurrency — with
+`go test -race` on a two-chat concurrent test as the acceptance gate.
+
+---
+
+## Cross-session search: neither reference implementation scopes anything
+
+**hermes**, on four independent counts:
+
+- `hermes_state.py:5443-5453` — `search_messages` has **no parameter that could carry an owner**. The
+  SQL at `:5552` joins `sessions s` but the SELECT list `:5539-5549` never takes `s.user_id`.
+- **Three** independent unscoped query paths: FTS5 (`:5538-5556`), trigram CJK (`:5610-5628`), LIKE
+  fallback (`:5666-5677`). Patching the first leaves Chinese queries wide open.
+- **Two** cross-profile paths: `session_search_tool.py:659-664` parses a profile prefix out of the
+  session-id string and adopts it, then `:669-676` switches DB **and sets `current_session_id = None`**,
+  disabling the only guard. `profile` is also a model-fillable schema property (`:885-893`).
+- **It can never be retrofitted.** `sessions.user_id` is NULL for most rows (`run_agent.py:619` passes
+  `user_id=None`) and the upsert's COALESCE backfill (`hermes_state.py:1976-1991`) covers model,
+  session_key, chat_id, chat_type, thread_id, parent, cwd and profile_name — **everything except
+  `user_id`**. Adding `AND user_id = ?` returns empty for all CLI sessions; `OR user_id IS NULL` fails
+  open.
+
+> **This is why `author_actor_id NOT NULL` is a hard constraint learned from evidence, not a
+> preference. Attribution added after launch cannot be backfilled.**
+
+**FastClaw:** `internal/store/fts.go:85-103` `Search(query, limit)` emits
+`WHERE messages_fts MATCH ? ORDER BY rank LIMIT ?`. `agent_id` and `chat_id` are indexed, selected, and
+printed to the model — and never filtered. Currently unwired (`loop.go:315` passes no searcher), i.e.
+loaded but the trigger is not pulled.
+
+---
+
+## Prompt-injection detection is not a boundary
+
+Measured, independently, repeatedly:
+
+- `protectai/deberta-v3-base-prompt-injection` v2: **21.7% recall** (~78% false negatives), 0.569 AUC
+  (arXiv 2502.15427). A well-trained DeBERTa drops 97.8% → **53.3% precision** out-of-distribution —
+  and production traffic *is* out-of-distribution.
+- Adaptive attacks: **all eight** defenses tested exceeded 50% ASR (arXiv 2503.00061); a fine-tuned
+  detector fell 61% → **1–10%** with an adversarial suffix appended.
+- *The Attacker Moves Second* (OpenAI + Anthropic + GDM, 2025): 12 published defenses; a 500-person
+  human red team reached **100%**.
+- Character injection and emoji smuggling: **up to 100% evasion** against six production systems
+  including Azure Prompt Shield and Meta Prompt Guard (arXiv 2504.11168).
+- It fails both ways — guards drop to ~60% accuracy (near random) on benign text containing trigger-ish
+  words (InjecGuard, arXiv 2410.22770).
+
+**Therefore:** the audit spine is first and load-bearing; a detector is fourth and is telemetry — useful
+for cheap triage over the audit log and for rate-limiting, never a gate that lets something dangerous
+through when bypassed. Structural controls (taint + exit gating) do the work.
+
+---
+
+## Small traps that will cost a day each
+
+- **`nodejs.ts:389` reports `exitCode: 0` for signal-killed processes.** Reproduced:
+  `exec('echo hello; kill -9 $$')` returns ok / exitCode 0. In shared sandboxes the OOM killer fires
+  constantly and **the model will be told the command succeeded.**
+- **`display: false` is not context exclusion.** `session.ts:102-112` forwards `display` to
+  `createCustomMessage`, but `messages.ts:133-140` `case "custom"` converts the entry to a `role:"user"`
+  LLM message **without checking it** — while the adjacent `case "bashExecution"` (`:124-127`) *does*
+  honour `excludeFromContext`.
+- **`setActiveTools` cannot gate a tainted turn.** `createTurnState()` snapshots `activeTools` once
+  (`agent-harness.ts:327-329`, used at `:362`); a mid-turn change is a no-op — failing exactly when
+  it is needed.
+- **`node --permission` leaves `process.env` fully readable**, and `worker_threads` is denied too
+  (needs `--allow-worker`). It stops code execution; it does nothing about credential theft.
+- **`pi-ai` reads `/proc/self/environ` directly** (`dist/env-api-keys.js:38-39`), so scrubbing
+  `process.env` at runtime does not hide the startup environment. Credentials must be passed per
+  session and never live in the process environment.
+- **`pi-ai` obfuscates its node-builtin loads** via `import(specifier)` and `"node:" + "fs"` to survive
+  browser bundling. A naive `grep 'from "node:"'` regression test will never match — lint the resolved
+  import graph, not the source text.
+- **OAuth binds fixed ports** — `anthropic.ts:157` → 53692, `openai-codex.ts:369` → 1455. Two tenants
+  authenticating concurrently means `EADDRINUSE` at best and **one tenant's authorization code delivered
+  to another tenant's callback server** at worst.
+- **`cleanupSessionResources()` and friends default to fleet-wide** when the sessionId is omitted
+  (`ai/src/session-resources.ts:12`, `api/openai-codex-responses.ts:831,852`).
+- **`env-api-keys.ts:14-24` fires three floating promises with no `.catch()` at import time.** Under
+  Node ≥15 defaults, one unhandled rejection takes down every tenant in the process.
+- **`getPathToRoot` is O(n²)** via `path.unshift()` (`jsonl-storage.ts:296-309`) — measured **4.24 ms**
+  of synchronous event-loop block per iteration at 10k entries, blocking *every* tenant.
+- **Corpus allow-lists are not isolation.** Microsoft positions Restricted SharePoint Search explicitly
+  as a temporary, non-security-boundary corpus suppressor, now being retired for Restricted Content
+  Discovery, with the stated real fix being the underlying ACLs.
