@@ -13,7 +13,7 @@ Rename the folder when the product has a name.
 | **[docs/falsified.md](docs/falsified.md)** | What was tried and **proven not to work**. Read before proposing any isolation mechanism. |
 | **[docs/architecture.md](docs/architecture.md)** | The full design (v7), with evidence markers. |
 | **[docs/skeleton-plan.md](docs/skeleton-plan.md)** | The first engineering action and its acceptance gates. |
-| [docs/specs/](docs/specs/) | Buildable specs: [lifecycle](docs/specs/lifecycle.md) · [durable store](docs/specs/durable-store.md) · [RPC wire](docs/specs/rpc-executionenv.md) · [resume/taint/attribution](docs/specs/resume-taint-attribution.md) |
+| [docs/specs/](docs/specs/) | Buildable specs: [sandbox engine](docs/specs/sandbox-engine.md) · [lifecycle](docs/specs/lifecycle.md) · [durable store](docs/specs/durable-store.md) · [RPC wire](docs/specs/rpc-executionenv.md) · [resume/taint/attribution](docs/specs/resume-taint-attribution.md) |
 | [docs/research/](docs/research/) | The evidence base: three earlier analyses of pi, hermes-agent and fastclaw. Superseded as *design*, still valid as *evidence*. |
 
 ## The shape in one diagram
@@ -33,10 +33,12 @@ Rename the folder when the product has a name.
 └───────┬───────────────────────────────────────────────────────────────────┘
         │ gRPC over AF_VSOCK — inbound only, batched
         ▼
-┌─ Sandbox INSTANCE — per session, ephemeral, never the source of truth ────┐
-│  guest daemon (Go, static, ~10-15 MB)                                     │
-│  openat2(RESOLVE_IN_ROOT | RESOLVE_NO_MAGICLINKS)                         │
-│  skills served synthetically — never materialized here                    │
+┌─ Sandbox INSTANCE — Firecracker microVM per session, never the truth ─────┐
+│  NOT a k8s pod — a long-lived sandbox-host DaemonSet drives the FC API    │
+│  guest daemon (Go, static) as PID 1; tenant code unprivileged in-guest    │
+│  per-session mount ns + pivot_root = the boundary                         │
+│  openat2(RESOLVE_IN_ROOT | RESOLVE_NO_MAGICLINKS) = defence in depth      │
+│  virtio-blk only, never virtio-fs                                         │
 └───────┬───────────────────────────────────────────────────────────────────┘
         ▼
 ┌─ Sandbox FILES — per session, durable, content-addressed, 30-day retention ┐

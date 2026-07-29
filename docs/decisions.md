@@ -183,9 +183,7 @@ with `os.Environ()` — do not repeat it.
 6–9 EM of extra platform work — payback ~3–4 months. Managed wins decisively at small scale (crossover
 is roughly 50–150 agents), but the target is thousands.
 
-**Open sub-decision.** Engine: gVisor (best published record — 5/14 kernel-LPE primitives reachable,
-0 escape CVEs, arXiv:2606.08433) vs Firecracker (mature full-VM snapshot/restore, p50 3.2 ms, which the
-warm tier depends on). **Deliberately not decided from a document — measure it in the skeleton.**
+**`[R]` Engine sub-decision resolved — see #15. `[R]` The Kubernetes part is revised — see #16.**
 
 ---
 
@@ -392,13 +390,123 @@ Spec: [specs/resume-taint-attribution.md](specs/resume-taint-attribution.md) §2
 
 ---
 
+## 15. Engine: Firecracker in production, `apple/container` for the macOS dev loop — ACCEPTED (closes O1)
+
+**Decision.** **Firecracker**, driven directly via its own API + jailer. Runner-up **Cloud Hypervisor**.
+Local macOS dev loop: **`apple/container`** plus a small Swift broker. Full evidence and the gate table:
+[specs/sandbox-engine.md](specs/sandbox-engine.md).
+
+**The finding that decided it — `[V]` Gate B is not a VMM property, it is a real-kernel property.**
+For any microVM running a genuine Linux kernel, `openat2()` is executed by the *guest's own*
+`fs/namei.c`; there is no interception layer that could be unfaithful. So the flag question does not
+discriminate among microVMs at all — **it discriminates between real kernels and everything else.**
+
+**gVisor is DISQUALIFIED, and this is the painful one.** On weight, node requirements, k8s integration
+and peer adoption it was the best fit in the field. `[V]` But syscall **437 is absent from both its
+amd64 and arm64 tables (436 → 438)**; no `RESOLVE_*` constants and no `open_how` struct exist in the
+codebase; it returns ENOSYS. It also has **no `AF_VSOCK` provider anywhere**. `[R]` And the ENOSYS is
+worse than "loud failure": `cyphar/filepath-securejoin` and Go's stdlib treat ENOSYS as the signal to
+**silently fall back to component-walk resolution** — the exact race `openat2` exists to eliminate.
+
+**`[V]` Sysbox fails worse: silently.** `seccomp/openat2.go:146` **strips `RESOLVE_NO_MAGICLINKS` and
+returns success**, emulating `RESOLVE_IN_ROOT` with lexical `filepath.Clean` in Go userspace plus a
+TOCTOU window. Our daemon would hold a containment guarantee it does not have, on exactly the `/proc`
+paths where magic links *are* the escape primitive.
+
+**Why Firecracker over Cloud Hypervisor.** (a) FC's one real weakness was "Kata supports CH, not FC" —
+and #16 deletes Kata from the design. (b) **It is the only engine in the field with a published weight
+spec**; CH, crosvm, libkrun, Dragonball and StratoVirt publish nothing, and *at 2000 instances you
+cannot plan a fleet from silence*. (c) **It ships the jailer** — decision #7 puts hostile tenant code
+in-guest, and libkrun's answer is a README telling you to build host confinement yourself.
+(d) Smallest device model (~83k LoC vs ~106k); `[V]` CH took two guest-triggerable block-path CVEs in
+six months, one **reading arbitrary host files via a QCOW2 header forged from inside the guest**.
+
+**Switch to Cloud Hypervisor if** experiment E3 shows guest RAM at 2000 instances blows the budget and
+balloon + free-page-reporting cannot reclaim enough — **virtio-mem is CH's one remaining real lever, and
+this is the most likely trigger.**
+
+**Consequence — decision #13's demotion of snapshots is what made this choice possible.** With snapshots
+reduced to a host-local cache, "mature snapshot/restore" stopped being FC's decisive advantage *and*
+stopped being a reason to prefer CH's differential snapshots. The two decisions are coupled.
+
+**`[V]` Independent validation:** Apple built the same architecture in `apple/containerization` —
+`vminitd` as PID 1 in the guest exposing gRPC over vsock port 1024, with `Sources/CShim/openat2.c`
+issuing raw `SYS_openat2` with `RESOLVE_IN_ROOT` inside a Linux 6.18.5 guest. Take the design; do not
+take the dependency (Linux backend 27 days old, compile-only CI, Swift host, no CRI).
+
+**`[R]` Production and the dev laptop run different engines, deliberately.** libkrun was the only
+cross-platform candidate and its parity claim fails inspection: **different kernel binary per arch, and
+the arm64 config has `CONFIG_SECURITY` unset — the entire LSM framework compiled out** — while x86_64 is
+the inverse. Three-tier dev loop in [specs/sandbox-engine.md](specs/sandbox-engine.md) §6.
+
+---
+
+## 16. Sandboxes are not Kubernetes pods — ACCEPTED (revises #8)
+
+**`[R]` This reverses part of decision #8.** #8 said "Kubernetes + RuntimeClass". That holds for the
+platform; **it does not hold for the sandbox tier.**
+
+**Why.** `[V]` Pod admission-to-running is **1–3 s**, which directly contradicts "lazily created on the
+first tool call". Firecracker creates ~180 microVMs/s on a 36-core host — the control plane is two
+orders of magnitude slower. **The decision does not depend on the churn rate; it depends on pod startup
+latency, which is fatal at any rate.** Sustained create/delete churn also costs etcd writes and
+cluster-wide watch fan-out.
+
+**Replacement.** A long-lived **sandbox-host** DaemonSet (one per node) holds `/dev/kvm`, runs the
+jailer, and drives the Firecracker API in-process; a **placement service** routes sessions to hosts and
+owns the session → UDS-path mapping. Per-session churn never touches etcd or the kubelet.
+
+**Consequences.**
+- **RuntimeClass becomes vestigial for the sandbox tier.** Keep it only if we want the *host pods*
+  themselves on a hardened runtime — a separate, optional decision.
+- **The host pod joins the TCB**: it holds `/dev/kvm` and every session's UDS. Dedicated node pool,
+  restricted RBAC, no co-tenancy.
+- **Kata is dropped**, and with it its 2026 CVE surface — `[V]` 5 Critical + 2 High, concentrated in
+  **Kata's own orchestration glue, not the hypervisors** (pod annotations ×3, virtiofsd ×2, a kata-agent
+  ttRPC authorization bypass).
+- **`[U]` Re-price #8's ~$3.6k/mo against bare metal**, since nested virt sits outside Firecracker's CI
+  and published baselines — and because on a nested-virt cloud VM our microVMs are L2 and the exposed
+  hypervisor is the provider's L0, which we cannot patch.
+
+`[V]` Corroboration: **E2B** — the closest public analogue, one Firecracker microVM per agent sandbox,
+Apache-2.0 data plane — chose Terraform + Nomad + Consul over Kubernetes for exactly this layer.
+
+---
+
+## 17. No virtio-fs, ever; tenant code runs unprivileged in-guest — ACCEPTED
+
+**Decision.** Storage is **virtio-blk only**, enforced in code rather than convention: a shared
+read-only EROFS/squashfs base plus a per-VM writable overlay. And **tenant code runs unprivileged inside
+the guest** — no `CAP_SYS_ADMIN`, no module loading, no raw access to the vsock device node.
+
+**Why no virtio-fs.** It deletes an entire CVE class at a stroke — Kata's CVE-2026-47243 (guest-root →
+host-root via `virtiofsd` + raw `FUSE_SYMLINK`), libkrun issue #329 (open 14 months, working PoC writing
+to host `/tmp`), and every *"host code parses guest-controlled path"* bug. This is the same reasoning
+that made the RPC transport inbound-only; make it an invariant in both places.
+
+**Why unprivileged in-guest.** `[V]` CVE-2026-46695 (CVSS 10.0) against a libkrun consumer was
+root-caused **not** to the hypervisor but to guest code holding `CAP_SYS_ADMIN` and simply remounting a
+read-only virtio-fs rw. *Guest-side mount enforcement is worthless against a tenant who can become root
+in the guest.* This requirement was unstated in the design before now.
+
+**Also decided: build the per-session mount namespace + `pivot_root` from the start, not as a fallback.**
+`[V]` `RESOLVE_IN_ROOT` is documented as per-open `chroot(2)` equivalence, and `chroot` has always
+permitted descent into mounts beneath the new root — only `RESOLVE_NO_XDEV` blocks it, and that
+disallows *all* bind mounts. So mount topology, not a flag, is the control. Per decision #9's own rule,
+the boundary must be *"those bytes are not in this namespace"*: an empty namespace is what a total
+failure of path resolution should land on.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |
 |---|---|---|
-| O1 | Sandbox engine: gVisor vs Firecracker | warm-tier design |
+| ~~O1~~ | ~~sandbox engine~~ | **closed by #15** |
 | ~~O2~~ | ~~runtime per-session taint state~~ | **closed by #14** |
 | ~~O3~~ | ~~base image / config drift on resume~~ | **closed by #13** |
 | O4 | Expiry UX: warning, pinning | product |
 | O5 | Session rate (sessions/agent/week) | GC and storage sizing only — deferred by Boss |
+| **O7** | **May a shared dependency layer be DAX/virtio-pmem-mapped into all 2000 microVMs?** `[V]` Firecracker's own docs discourage sharing a pmem backing file across VMs as *"a side channel by an attacker inside the microVM"* — under exactly our threat model. But DAX is **the only escape from duplicated guest page cache**, which [specs/sandbox-engine.md](specs/sandbox-engine.md) §4.4 identifies as the dominant memory cost. Acceptable **if and only if** the layer is genuinely public content (public npm/PyPI). Must be an explicit written decision, and it breaks Tier-3 dev parity (no macOS equivalent). | the memory budget |
+| **O8** | **The escalation path if "no virtio-fs, ever" (#17) breaks under product pressure for host-directory sharing.** Decide now — **there is no safe host-side path-resolution implementation available to copy.** | #17's durability |
 | ~~O6~~ | ~~skills single-file or multi-file~~ | **closed: multi-file with executable scripts — see the 5.4 revision** |

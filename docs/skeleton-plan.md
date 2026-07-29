@@ -47,6 +47,11 @@ Both are cheap, both can invalidate written specs, and neither needs the skeleto
 
 **Do not build the batching layer before the second number exists.**
 
+Both are subsumed by experiments **E1** and **E2** in [specs/sandbox-engine.md](specs/sandbox-engine.md) §7,
+which add the adversarial rename race, the small-packet saturation case, and pre-stated pass/fail
+criteria. **Run E1–E5 before or alongside the skeleton** — E3 (density at 200 microVMs) is the one that
+can force a switch to Cloud Hypervisor, and E1 is the only gate nobody in the research actually executed.
+
 ## The five measurements, with acceptance criteria written in advance
 
 | Measure | Retires | Gate |
