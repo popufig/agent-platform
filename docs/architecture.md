@@ -263,7 +263,11 @@ RSS bought before any agent does any work.** A Go static binary is 10–20 MB.
 - `[V]` **`cwd` is a mutable public field** (`types.ts:262`). Make the sandbox-side server authoritative;
   treat the client's `cwd` as a hint it re-validates. A runtime-side mutation must not move the jail.
 - `[V]` **The interface has no confinement concept.** `absolutePath` explicitly resolves paths "without
-  requiring [them] to exist" (`types.ts:264`). Confinement is 100% the RPC server's job.
+  requiring [them] to exist" (`types.ts:264`).
+  `[R]` **This used to read "confinement is 100% the RPC server's job", which is now false.** Decisions
+  #18/#20/#22 moved confinement to the per-session mount namespace; the RPC server's `openat2` is depth
+  (magic-link refusal and TOCTOU-free resolution), and under `-root /` it does not refuse `/etc/passwd` at
+  all — correctly, because that is the session's own base image.
 - `[V]` **Never throw.** `types.ts:256-258` — every RPC failure (timeout, disconnect, dead sandbox) must
   map to a `FileError`/`ExecutionError` code, not a rejected promise, or the non-throwing invariant the
   entire harness assumes breaks.
@@ -423,7 +427,7 @@ attack does not exist.** That is the strongest argument in this document for the
 | Layer | Mechanism | Personal agent | Team agent |
 |---|---|---|---|
 | **2. Execution container** | The container boundary. Per `(agent, session)`. No shared memory, fds, or PID namespace between sessions. | trivial | **This is the only *hard* boundary.** The other three are software predicates. |
-| **3. Durable file store** | Per-agent, so it is *by design* the cross-session meeting point. | Cross-session visibility is correct; no extra gating. | Must be **two-tiered**: `workspace/shared/` (member-writable, treat as untrusted) and `workspace/members/<actor_id>/`. Enforced **only** in the RPC `ExecutionEnv`'s path resolution — the harness tool layer offers no containment check. |
+| **3. Durable file store** | Per-agent, so it is *by design* the cross-session meeting point. | Cross-session visibility is correct; no extra gating. | Must be **two-tiered**: `workspace/shared/` (member-writable, treat as untrusted) and `workspace/members/<actor_id>/`. `[R]` The two-tier tree itself was deleted by decision #3; kept here as the shape a team agent would need if it returns. Confinement is the mount namespace (#20), not path resolution. |
 | **4. Memory / skills / prompt templates** | These enter the system prompt **every turn**, with no retrieval step. `[V]` All read through `env` (`skills.ts:56,113,130,189,202,238,325,337`; `prompt-templates.ts:37,101,128,173,185`). | owner-writable | **Skills and templates: admin-only publish, version-pinned.** Memory: `memory/personal/<actor_id>/` self-write, `memory/shared/` admin-merge only. Member writes never auto-merge into shared. |
 
 `[V]` hermes's counter-example is direct: `tools/memory_tool.py:55-57` `get_memory_dir()` is documented
@@ -571,10 +575,10 @@ gate what it may then do.
 |---|---|---|---|---|
 | 1 | Search service (the only legitimate read path) | R | SQL predicate from scope-token claims | control-plane search service |
 | 2 | Session resume / fork | R/W | authorize a **session id**, never a path (`memory-repo.ts:19-25` shape) | control-plane SessionRepo |
-| 3 | Durable file store (per-agent; shared across a team agent's sessions) | R/W | RPC path resolution: member subtree + `shared/` only; everything else unaddressable | RPC `ExecutionEnv` server |
+| 3 | Durable file store (per-agent; shared across a team agent's sessions) | R/W | `[R]` **not** "everything else unaddressable" — under `-root /` (#18) everything in the session namespace is addressable. The gate is the per-session mount namespace: another session's bytes are not present. | mount namespace (#20) + `openat2` as depth |
 | 4 | Shared memory (enters system prompt every turn) | R/W | member writes land in `memory/personal/<actor_id>/`; admin merges to shared | control plane + path resolution |
 | 5 | Skills / prompt templates (enter system prompt every turn) | R/W | admin-only publish, version-pinned | control-plane publish flow |
-| 6 | Tenant custom tool code (D4-b, runs in sandbox) | R/W | reaches only #3's addressable namespace; never given the session store's address | RPC `ExecutionEnv` server |
+| 6 | Tenant custom tool code (D4-b, runs in sandbox) | R/W | reaches only what is mounted in its own session namespace; never given the session store's address | mount namespace (#20) |
 | 7 | Retrieved content flowing into another member's context | R→W | taint + two-layer exit gate (§7.6) | runtime |
 | 8 | Compaction / summary entries | W | control-plane writes only; sandbox cannot write the session store | control plane |
 | 9 | Retrieval audit log (`querying_actor`, `scope`, `returned_author_ids[]`) | W | append-only, to the control plane — **not** to the agent's file store | control plane |
@@ -590,8 +594,12 @@ gate what it may then do.
    by the compiler** (§7.1). One line, no backstop.
 3. **`[V]` The harness tool layer performs no path containment**, and coding-agent's grep/read/bash accept
    model-supplied absolute paths with no check — so on a naive deployment **the model can grep every
-   session today.** The rule must therefore be hard: the RPC `ExecutionEnv`'s addressable namespace and
-   the session store must be **disjoint byte sets**. There is no fallback to rely on.
+   session today.** The rule must therefore be hard: the sandbox's addressable namespace and the session
+   store must be **disjoint byte sets**, enforced by the mount namespace (#20).
+   `[R]` **"There is no fallback to rely on" is still true as written, and decision #23 does not weaken
+   it.** #23 adds a tool-layer path policy, but justified by lifecycle correctness (only `/workspace` is
+   captured) and transcript hygiene — explicitly **not** as containment, and it cannot police `bash`. The
+   disjoint-byte-sets rule is unchanged and remains the only thing load-bearing here.
 4. **Everything read out of the sandbox namespace is untrusted input** — skills, templates, tool results,
    file-store contents. In a team agent, member A can write the file store ⇒ member A can influence member
    B's system prompt, unless #3 and #4 are two-tiered.

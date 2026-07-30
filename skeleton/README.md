@@ -4,7 +4,8 @@ The thinnest thing that punches through the entire boundary: pi's `ExecutionEnv`
 implemented over gRPC against a Go daemon holding a real Linux kernel.
 
 **Status: running.** 54/54 conformance assertions green under the isolated configuration (51/51 flat),
-7/7 Gate B tests, 11/11 session-isolation checks, gate 3 at 388 KB/session against a 5 MB gate.
+8/8 Gate B tests, 11/11 session-isolation checks, 66/66 path-policy checks, gate 3 at 388 KB/session
+against a 5 MB gate.
 
 ```bash
 make gateb        # E1: Gate B in a real Linux kernel. Needs NO privilege.
@@ -12,6 +13,7 @@ make isolation    # the mount namespace actually contains Shell.exec
 make daemon-up    # build + start the daemon, isolated (-root / per decision #18)
 make typecheck    # the compile-time proof that we satisfy pi's ExecutionEnv
 make conformance  # 54 assertions over the real wire
+make policy       # the tool-layer path policy, incl. a real blocked tool call
 make all          # all of the above
 ```
 
@@ -25,11 +27,14 @@ daemon/                  Go: the guest daemon. Linux-only by design.
   server.go                13 wire handlers
   gateb_linux_test.go      experiment E1, executed
   namespace_linux_test.go  the containment test Shell.exec actually has to pass
+  execenv_linux.go         the allowlist -- os.Environ() must never reach tenant code
 runtime/                 TypeScript: the host side
   src/vsock-env.ts         VsockExecutionEnv implements ExecutionEnv -- zero pi changes
   src/dialer.ts            transport seam; the CONNECT/OK handshake slots in here
   src/conformance.ts       the guest-contract suite
   src/tools.ts             bash / read / write as AgentTools
+  src/path-policy.ts       lifecycle + transcript hygiene at pi's tool_call gate. NOT a boundary.
+  src/policy-check.ts      66 assertions, incl. a real AgentHarness turn that gets blocked
   src/mux.ts               skeleton gate 3: marginal cost of a multiplexed session
   src/latency.ts           a first cut at E2's latency half
 ```
@@ -39,7 +44,7 @@ runtime/                 TypeScript: the host side
 | | |
 |---|---|
 | **The seam works with zero pi changes** | `const env: ExecutionEnv = new VsockExecutionEnv(...)` typechecks. pi has 18 interface members; `tsc` fails the moment any signature drifts. |
-| **Gate B holds** | Escapes, `..` traversal, tenant-planted absolute symlinks and real `/proc` magic links are all refused. Legitimate `node_modules/.bin` and venv chains resolve. |
+| **Gate B holds** | Escapes, `..` traversal, tenant-planted absolute symlinks and the real `nd_jump_link` `/proc` magic links (`/proc/<pid>/{root,cwd,exe,fd/*}`) are all refused. **Ordinary `/proc` paths are not, and should not be** — under `-root /` that `/proc` is the session's own (decision #23). Legitimate `node_modules/.bin` and venv chains resolve. |
 | **`Shell.exec` is contained** | `cat /host-only/secret.txt` and another session's workspace both fail *through `/bin/sh`*, which never touches the RPC layer. This is the property the skeleton did not have until the mount namespace landed. |
 | **Tenant code is unprivileged** | `id -u` ≠ 0 in-guest, and everything the daemon creates in the workspace is chowned to the tenant so that is usable rather than merely safe. |
 | **Adjudication C is right** | `RESOLVE_BENEATH` → `EXDEV` on an absolute symlink, measured. |
@@ -56,7 +61,15 @@ TCP or a plain UDS; **production is a UDS plus the `CONNECT <port>\n` handshake*
 (sandbox-engine.md §4.1), which is why `dialer.ts` exists as a seam rather than an
 inline `grpc.Client`.
 
-## Three findings that changed the design
+## Four findings that changed the design
+
+**-1. A process cannot scrub its own environment.** `[V]` `/proc/<pid>/environ` is the region the kernel
+filled in at `execve`; `Unsetenv` edits the process's own copy and leaves that region alone (measured in
+`TestUnsetenvDoesNotScrubProcEnviron`). So "clean it up at startup" is not available, and the only working
+rule is to never put the value there. `execenv_linux.go` is that rule: an allowlist, because a denylist
+puts the burden of proof on whoever adds the next variable. Previously `os.Environ()` went straight into
+every tenant shell.
+
 
 **0. `unshare(CLONE_NEWNS)` from Go does not isolate the process — and fails as a PASS.** `[V]` It moves
 the **calling OS thread only**. Measured in a container: the unsharing thread moved, four siblings did

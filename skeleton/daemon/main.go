@@ -24,16 +24,17 @@ import (
 
 func main() {
 	var (
-		rootDir    = flag.String("root", "/workspace", "host directory serving as the resolution root")
-		addr       = flag.String("addr", "/workspace", "addressed prefix the client sees for -root")
-		listen     = flag.String("listen", "tcp://127.0.0.1:9090", "tcp://host:port or unix:///path/to.sock")
-		maxRead    = flag.Int64("max-read", 64<<20, "maximum bytes returned by a single read")
-		insecure   = flag.Bool("allow-missing-openat2", false, "DANGEROUS: boot even if the Gate B probe fails")
-		doIsolate  = flag.Bool("isolate", false, "build a per-session mount namespace and pivot_root into it (needs CAP_SYS_ADMIN)")
-		sessionDir = flag.String("session-dir", "", "host directory to bind at /workspace when -isolate is set")
-		scratch    = flag.String("scratch", "/run/agent-scratch", "writable, never-captured tmpfs path")
-		tenantUID  = flag.Int("tenant-uid", 65534, "uid for tenant-authored code; 0 disables the drop (DANGEROUS)")
-		tenantGID  = flag.Int("tenant-gid", 65534, "gid for tenant-authored code")
+		rootDir        = flag.String("root", "/workspace", "host directory serving as the resolution root")
+		addr           = flag.String("addr", "/workspace", "addressed prefix the client sees for -root")
+		listen         = flag.String("listen", "tcp://127.0.0.1:9090", "tcp://host:port or unix:///path/to.sock")
+		maxRead        = flag.Int64("max-read", 64<<20, "maximum bytes returned by a single read")
+		insecure       = flag.Bool("allow-missing-openat2", false, "DANGEROUS: boot even if the Gate B probe fails")
+		doIsolate      = flag.Bool("isolate", false, "build a per-session mount namespace and pivot_root into it (needs CAP_SYS_ADMIN)")
+		sessionDir     = flag.String("session-dir", "", "host directory to bind at /workspace when -isolate is set")
+		scratch        = flag.String("scratch", "/run/agent-scratch", "writable, never-captured tmpfs path")
+		tenantUID      = flag.Int("tenant-uid", 65534, "uid for tenant-authored code; 0 disables the drop (DANGEROUS)")
+		tenantGID      = flag.Int("tenant-gid", 65534, "gid for tenant-authored code")
+		sessionEnvFile = flag.String("session-env-file", "", "file of KEY=VALUE lines for tenant code, read once then unlinked; stands in for the control plane's rendered projection. NOT a flag value -- /proc/<pid>/cmdline is world-readable and the tenant can read it.")
 	)
 	flag.Parse()
 
@@ -101,6 +102,12 @@ func main() {
 		os.Exit(code)
 	}
 
+	// Read before the pivot: the file lives in the old root, which stops existing.
+	sessionEnv, err := readSessionEnv(*sessionEnvFile)
+	if err != nil {
+		log.Fatalf("read %s: %v", *sessionEnvFile, err)
+	}
+
 	tempDir := ""
 	if *doIsolate {
 		if err := buildSessionRoot(*sessionDir, *scratch, cred); err != nil {
@@ -136,7 +143,7 @@ func main() {
 	pb.RegisterAgentEnvServer(srv, &server{
 		root:        r,
 		openat2OK:   openat2OK,
-		execEnv:     os.Environ(),
+		execEnv:     tenantEnv(sessionEnv),
 		maxReadSize: *maxRead,
 		tempDir:     tempDir,
 		tenant:      cred,

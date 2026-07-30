@@ -336,11 +336,36 @@ func buildSessionRoot(sessionDir, scratchDir string, owner *tenantCredential) er
 		p := filepath.Join("/dev", dev.name)
 		if err := unix.Mknod(p, unix.S_IFCHR|dev.mode, dev.dev); err != nil && !os.IsExist(err) {
 			log.Printf("warning: mknod %s: %v", p, err)
+			continue
+		}
+		// `[V]` mknod's mode is masked by the umask, so 0666 lands as 0644 under the
+		// default 022 -- and /dev/null becomes unwritable for the unprivileged tenant.
+		// Measured: `2>/dev/null` failed with "can't create /dev/null: Permission
+		// denied", which breaks a construct that appears in almost every shell command
+		// an agent writes. Chmod is umask-proof; fiddling with the process umask is not
+		// (it is per-process state a later mount or file creation would inherit).
+		if err := unix.Chmod(p, dev.mode); err != nil {
+			return fmt.Errorf("chmod %s: %w", p, err)
 		}
 	}
 
 	return nil
 }
+
+// NOT DONE HERE, DELIBERATELY: scrubbing the stage-handoff variables out of the
+// daemon's own environment.
+//
+// `[V]` It cannot work. `/proc/<pid>/environ` is a snapshot of the region the kernel
+// populated at execve; os.Unsetenv mutates the process's own copy and leaves that
+// region untouched. Measured in TestUnsetenvDoesNotScrubProcEnviron. An Unsetenv here
+// would have been a control that reports as done and does nothing -- the same shape as
+// the unshare bug in decision #20, and the same root cause falsified.md already
+// records for pi-ai reading /proc/self/environ directly.
+//
+// The rule that follows is therefore about exec time, not run time: NOTHING SENSITIVE
+// MAY EVER BE PLACED IN THE DAEMON'S ENVIRONMENT, because it cannot be taken out
+// again. Per-session material arrives as an argument (see -session-env) and reaches
+// tenant code through tenantEnv's allowlist, never by inheritance.
 
 // tenantCredential is the uid/gid tenant-authored code runs as.
 //

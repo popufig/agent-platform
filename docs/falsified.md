@@ -195,6 +195,27 @@ through when bypassed. Structural controls (taint + exit gating) do the work.
   `CAP_SYS_ADMIN` in-guest, `cat /proc/1/root/<host-path>` **read the host canary through the
   namespace**. It is the unprivileged-uid drop (#17) that blocks it. So #17 is a boundary, not
   hardening — the same conclusion CVE-2026-46695 reached from the other direction.
+- **Runtime scrubbing of a process's own environment is not a mitigation.** `[V]` `/proc/<pid>/environ` is
+  the region the kernel populated at `execve`; `Unsetenv` edits the process's own copy and leaves that
+  region untouched. Measured in `TestUnsetenvDoesNotScrubProcEnviron`. This is the same mechanism as the
+  `pi-ai` entry above, generalised: the only working rule is never to place the value there. An attempt to
+  scrub the daemon's stage-handoff variables was written and deleted for exactly this reason — it would
+  have been a control that reports as done and does nothing.
+- **A tool-layer path policy cannot police `/proc` (or anything else) against `bash`.** `[V]`
+  `bash("cat /proc/self/environ")` reaches exactly what `read("/proc/self/environ")` would. Recorded
+  because O9's option (a) was originally justified as "rely on tool-layer path policy", and that
+  justification does not hold — non-negotiable #2 in a new place. The policy is still worth having, for
+  lifecycle correctness (only `/workspace` is captured), which is a different claim.
+- **`mknod`'s mode argument is masked by the umask.** `[V]` `0666` landed as `0644` under the default `022`,
+  so `/dev/null` was unwritable by the unprivileged tenant and `2>/dev/null` failed with "Permission
+  denied" — a construct in almost every shell command a model writes. Fixed with an explicit `Chmod`;
+  changing the process umask instead would leave per-process state for every later file creation to inherit.
+- **A policy registered via pi's `subscribe()` gates nothing.** `[V]` `subscribe` listeners are stored under
+  the wildcard key and consulted only by `emitOwn`/`emitAny`, while `tool_call` is emitted through
+  `emitHook`'s type-keyed lookup (`agent-harness.ts:220-257`) — and subscriber return values are discarded
+  regardless. It would pass every unit test and block nothing. The gate that works is
+  `harness.on("tool_call", ...)`, and multiple handlers there are **last-non-undefined-wins with no early
+  exit**, so a non-blocking handler must return `undefined` and never `{}`.
 - **Docker's default seccomp profile returns `EPERM` for `pivot_root` even with `--cap-add SYS_ADMIN`.**
   A rig fact, not a design fact: a Firecracker guest has no such filter. Recorded because the error is
   indistinguishable from a missing capability.

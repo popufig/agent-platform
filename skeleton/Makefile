@@ -1,4 +1,4 @@
-.PHONY: proto gateb isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat typecheck all
+.PHONY: proto gateb isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck all
 
 PROTOC_BIN := $(CURDIR)/daemon/.bin
 GEN := daemon/gen/agentenvv1
@@ -34,7 +34,8 @@ daemon-image:
 daemon-up: daemon-image
 	-docker rm -f agentenvd >/dev/null 2>&1
 	docker run -d --name agentenvd --cap-add SYS_ADMIN --security-opt seccomp=unconfined -p 9090:9090 agentenvd:dev \
-	  -isolate -session-dir /sessions/one -root / -addr / -listen tcp://0.0.0.0:9090 >/dev/null
+	  -isolate -session-dir /sessions/one -root / -addr / -listen tcp://0.0.0.0:9090 \
+	  -session-env-file /run/session-env >/dev/null
 	@sleep 0.5 && docker logs agentenvd 2>&1 | tail -3
 
 # The pre-isolation configuration, kept so the conformance suite's two modes can be
@@ -56,4 +57,9 @@ conformance:
 conformance-flat:
 	cd runtime && npm run --silent conformance
 
-all: gateb isolation daemon-up typecheck conformance daemon-down
+# The tool-layer path policy: the predicate, plus proof that pi's tool_call gate is
+# actually wired (a policy registered via subscribe() would gate nothing).
+policy:
+	cd runtime && npx tsx src/policy-check.ts
+
+all: gateb isolation daemon-up typecheck conformance policy daemon-down

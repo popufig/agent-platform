@@ -15,7 +15,7 @@ its own is not one.**
 
 | | Invariant | Enforced by |
 |---|---|---|
-| **I1** | **A sandbox never persists credentials.** | [lifecycle.md](lifecycle.md) §2's allowlist capture + the never-captured tmpfs scratch mount. Structural, not policy. |
+| **I1** | **A sandbox never persists credentials.** | Two paths, both must hold. **Capture:** [lifecycle.md](lifecycle.md) §2's allowlist capture + the never-captured tmpfs scratch mount. Structural, not policy. **Transcript:** `[R]` added by decision #23 — under `-root /` the guest's `/proc` is RPC-addressable, so guest process environment can reach durable storage through the transcript (persisted per #11, searchable agent-wide per #10), a path allowlist capture does not cover. Enforced by never placing anything sensitive in the guest's environment in the first place; `[V]` runtime scrubbing is not available, since `/proc/<pid>/environ` is the `execve` snapshot. |
 | **I2** | **Authority is delegated per actor and never reused across actors.** Resuming Alice's session as Bob runs with *Bob's* authority. | control plane issues per-turn, per-actor tokens |
 | **I3** | **Resume is a first-class audited transcript event**, carrying who and when. | `SessionStorage.appendEntry` (§3) |
 | **I4** | **Tenant code can never reach the harness.** | decision #1 — the runtime is in a different address space, on the other side of the vsock |

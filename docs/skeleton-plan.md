@@ -22,7 +22,7 @@ If either is wrong the architecture changes, not the schedule. Buy that informat
 pi packages/agent, one process
   · node --permission, with the REAL dependency tree
   · Postgres SessionStorage (replacing JSONL)
-  · skills synthesized by the RPC server — not materialized in the guest
+  · skills materialized as a shared read-only layer (superseded the "synthesized" plan — decision #9's 5.4 revision)
         │
         │  gRPC over AF_VSOCK, inbound only
         ▼

@@ -14,6 +14,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -401,4 +402,50 @@ func TestSessionIsolationContainsShellExec(t *testing.T) {
 	if entries, err := os.ReadDir(sessionTwo); err == nil && len(entries) != 1 {
 		t.Errorf("session two has %d entries, want 1 -- the child wrote into it", len(entries))
 	}
+}
+
+// TestUnsetenvDoesNotScrubProcEnviron records why the daemon does not try to remove
+// its own stage-handoff variables after use.
+//
+// /proc/<pid>/environ is the region the kernel filled in at execve. os.Unsetenv edits
+// the process's own copy of the environment and cannot edit that region. So "scrub the
+// environment at startup" is not an available mitigation, for us or for anything else
+// running in the guest -- the only working rule is to never put the value there.
+//
+// This is the same mechanism as the pi-ai finding in falsified.md (it reads
+// /proc/self/environ directly, so scrubbing process.env hides nothing).
+func TestUnsetenvDoesNotScrubProcEnviron(t *testing.T) {
+	// PATH is inherited, so it is in the execve snapshot. Any inherited variable does.
+	const probe = "PATH"
+	before, err := os.ReadFile("/proc/self/environ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(before, []byte(probe+"=")) {
+		t.Skipf("%s is not in the execve snapshot; nothing to measure", probe)
+	}
+	saved, had := os.LookupEnv(probe)
+	if !had {
+		t.Skipf("%s not set in the process environment", probe)
+	}
+	t.Cleanup(func() { _ = os.Setenv(probe, saved) })
+
+	if err := os.Unsetenv(probe); err != nil {
+		t.Fatal(err)
+	}
+	if _, still := os.LookupEnv(probe); still {
+		t.Fatalf("Unsetenv did not remove %s from the process environment", probe)
+	}
+
+	after, err := os.ReadFile("/proc/self/environ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(after, []byte(probe+"=")) {
+		t.Fatalf("MEASUREMENT INVALID: %s vanished from /proc/self/environ after Unsetenv. "+
+			"If this is real, runtime scrubbing works on this kernel and the comment in "+
+			"namespace_linux.go must be revised.", probe)
+	}
+	t.Logf("[measured] Unsetenv(%s) removed it from the process environment and left it "+
+		"in /proc/self/environ. Runtime scrubbing is not a mitigation.", probe)
 }

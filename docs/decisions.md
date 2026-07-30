@@ -649,7 +649,80 @@ the real `nd_jump_link` magic links are still refused.
 `/proc/self/environ`, `/proc/<pid>/environ` and `/proc/kallsyms` are all openable (`/proc/kcore` and
 `/sys` are absent — we mount neither). One microVM per session means all of it belongs to that session,
 so this is not a cross-tenant leak. It *is* newly addressable **by the model**, which can put it in a
-transcript. **See O9.**
+transcript. **Resolved by #23.**
+
+---
+
+## 23. `[V]` The RPC path may address `/proc` — accepted, and *not* because a path rule stops it
+
+**Closes O9. Chosen by Boss: option (a).** No daemon-side procfs denylist, no `subset=pid,hidepid=2`.
+
+### The reasoning that survived review
+
+O9's option (a) was "accept it, and rely on tool-layer path policy". **That justification is wrong and
+must not be recorded as the reason,** because a tool-layer path policy cannot police `/proc` at all:
+`bash("cat /proc/self/environ")` reaches exactly what `read("/proc/self/environ")` would, and a command
+string cannot be path-checked. That is non-negotiable #2 again, in a new place.
+
+What makes the exposure acceptable is two things a path rule has nothing to do with:
+
+1. **One microVM per session.** Everything in that `/proc` belongs to the session already.
+2. **`[V]` The guest holds nothing worth reading — now enforced.** Tenant code cannot read the daemon's
+   environment at all: `/proc/<pid>/environ` is `-r--------` root-owned and the tenant is uid 65534.
+   Measured. And the daemon no longer hands its own environment to tenant shells.
+
+### The obligation this created, which was missing everywhere
+
+The project had written down "credentials must be passed per session and never live in the process
+environment" **only for the outside runtime** ([falsified.md](falsified.md), on `pi-ai` reading
+`/proc/self/environ` directly). It was never stated for the guest. It is now:
+
+> **Nothing sensitive may ever be placed in the guest daemon's environment.**
+
+`[V]` **Not "scrub it at startup" — that is not an available mitigation.** `/proc/<pid>/environ` is the
+region the kernel populated at `execve`; `Unsetenv` edits the process's own copy and leaves that region
+untouched. Measured in `TestUnsetenvDoesNotScrubProcEnviron`. An attempt to scrub was written and deleted:
+it would have been a control that reports as done and does nothing, which is the shape of decision #20's
+bug and the same root cause as the `pi-ai` finding.
+
+Implemented as an **allowlist**, not a denylist (`daemon/execenv_linux.go`): `PATH`, `LANG`, `LC_ALL`,
+`TERM`, `TZ`, plus `HOME=/workspace`, plus the control plane's rendered per-session projection. `os.Environ()`
+was previously passed straight through — which handed every tenant shell this daemon's internal
+stage-handoff variables.
+
+### The tool-layer path policy is still built — for a different, real reason
+
+`runtime/src/path-policy.ts`, enforced at pi's `tool_call` gate. `[V]` That gate is the only pi hook that
+can actually abort a call (`agent-loop.ts:635-641`; `reason` is the exact text the model sees and
+`execute` is never reached). Two gotchas, both load-bearing: multiple `tool_call` handlers are
+**last-non-undefined-wins with no early exit** (`agent-harness.ts:240-257`), so a non-blocking handler must
+return `undefined` and never `{}`; and `subscribe()` listeners never receive `tool_call` at all, so a
+policy registered that way gates nothing while looking wired up.
+
+Its justification is **lifecycle correctness, not containment**: only `/workspace` is captured
+(decision #12), so a write to `/etc` or `/tmp` through the write tool is discarded at the next hibernate —
+silently, and much later. Refusing it at the moment it happens turns a mysterious data loss into an error
+the model can act on in the same turn. Secondarily it narrows what the *file* tools can pull into a
+durable, agent-wide-searchable transcript (#10, #11).
+
+Policed **by argument name** (`path`, `cwd`, `file`, `*Path`) rather than by a per-tool registry: a
+registry has to be updated by whoever adds the next tool, and the failure mode of forgetting is a silently
+unpoliced tool. `command` is deliberately absent.
+
+`[U]` **The limitation, stated because the alternative is false confidence:** the check is lexical and
+cannot see symlinks. `/workspace/link -> /etc` passes it, and since the resolution root is `/` the read
+then succeeds. **"Every tool path was under `/workspace`" therefore does not imply that no
+out-of-workspace content entered context.** Both halves are asserted in `policy-check.ts` so the
+limitation lives in the suite, not only in a comment. Closing it needs a `canonicalPath` round-trip that
+is still TOCTOU-racy, still not a boundary, and returns `not_found` for a path being created.
+
+### Two bugs found while proving it
+
+- `[V]` **`mknod`'s mode is masked by the umask**, so `/dev/null` came out `0644` and `2>/dev/null` failed
+  for the tenant with "Permission denied" — a construct in almost every shell command a model writes.
+  Fixed with an explicit `Chmod`, not by touching the process umask.
+- `[V]` **`/proc/kcore` and `/sys` are absent**, so the measured RPC-addressable set is
+  `/proc/self/environ`, `/proc/<pid>/environ`, `/proc/kallsyms` — narrower than O9 assumed.
 
 ---
 
@@ -663,6 +736,6 @@ transcript. **See O9.**
 | O4 | Expiry UX: warning, pinning | product |
 | O5 | Session rate (sessions/agent/week) | GC and storage sizing only — deferred by Boss |
 | **O7** | **May a shared dependency layer be DAX/virtio-pmem-mapped into all 2000 microVMs?** `[V]` Firecracker's own docs discourage sharing a pmem backing file across VMs as *"a side channel by an attacker inside the microVM"* — under exactly our threat model. But DAX is **the only escape from duplicated guest page cache**, which [specs/sandbox-engine.md](specs/sandbox-engine.md) §4.4 identifies as the dominant memory cost. Acceptable **if and only if** the layer is genuinely public content (public npm/PyPI). Must be an explicit written decision, and it breaks Tier-3 dev parity (no macOS equivalent). | the memory budget |
-| **O9** | **Should the RPC path deny pseudo-filesystems (`/proc`, `/sys`) now that the root is `/`?** `[V]` Measured: `/proc/self/environ`, `/proc/<pid>/environ`, `/proc/kallsyms` are openable over RPC under `-root /`. Contained by one-VM-per-session, so **not** a boundary question — which is exactly why it needs a decision rather than a reflex. Options: (a) accept it, and rely on tool-layer path policy; (b) a daemon-side deny list for procfs/sysfs — legitimate least-privilege, **not** a boundary per non-negotiable #2, and it will be misread as one; (c) mount `/proc` with `subset=pid,hidepid=2`, kernel-enforced and cheap, but it **hides `/proc/meminfo` and `/proc/cpuinfo`**, which Node and the JVM read to size heaps. | transcript hygiene, not containment |
+| ~~O9~~ | ~~Should the RPC path deny pseudo-filesystems (`/proc`, `/sys`) now that the root is `/`?~~ | **closed by #23** — accepted (option a), but with the stated reasoning **corrected**: a tool-layer path policy cannot police `/proc`, because `bash` reaches it too. The controls that do the work are one-VM-per-session and the new rule that the guest holds nothing worth reading. |
 | **O8** | **The escalation path if "no virtio-fs, ever" (#17) breaks under product pressure for host-directory sharing.** Decide now — **there is no safe host-side path-resolution implementation available to copy.** | #17's durability |
 | ~~O6~~ | ~~skills single-file or multi-file~~ | **closed: multi-file with executable scripts — see the 5.4 revision** |

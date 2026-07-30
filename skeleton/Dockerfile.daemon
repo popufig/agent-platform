@@ -14,6 +14,11 @@ RUN mkdir -p /workspace /sessions/one /sessions/two /host-only
 # asserts once the RPC layer stops being the thing that refuses /etc/passwd.
 RUN echo HOST-ONLY-CANARY-8f3a1c > /host-only/secret.txt \
  && echo OTHER-SESSION-CANARY-2b7e94 > /sessions/two/other.txt
+# Stands in for the control plane's rendered per-session projection. A FILE, not a
+# flag: /proc/<pid>/cmdline is world-readable and the tenant can read it (measured).
+# 0600 root-owned, read once at boot and unlinked before pivot_root.
+RUN printf 'DEMO_SESSION_VAR=projected-by-the-control-plane\n' > /run/session-env \
+ && chmod 600 /run/session-env
 EXPOSE 9090
 ENTRYPOINT ["/usr/local/bin/agentenvd"]
 CMD ["-root","/workspace","-addr","/workspace","-listen","tcp://0.0.0.0:9090"]

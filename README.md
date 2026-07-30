@@ -67,14 +67,16 @@ against a Go guest daemon holding a real Linux kernel, with the per-session moun
 | conformance over the real wire | **54/54** isolated, 51/51 flat |
 | Gate B (`openat2` containment, E1) | **7/7**, and it needs no privilege |
 | session isolation — `Shell.exec` contained | **11/11**, deterministic over 8 runs |
+| tool-layer path policy, incl. an end-to-end block through pi's gate | **66/66** |
 | gate 3 — marginal cost per multiplexed session | **388 KB** against a 5 MB gate |
 | per-RPC latency p50 | **138 µs** (the earlier estimate implied 33–54 ms) |
 
-Three findings changed the design in the process, all recorded with evidence:
+Four findings changed the design in the process, all recorded with evidence:
 [#18](docs/decisions.md) (the resolution root must *be* the namespace root),
 [#20](docs/decisions.md) (`unshare(CLONE_NEWNS)` from Go does not isolate the process — **and fails as a
-PASS**), and [#22](docs/decisions.md) (under `-root /` the RPC layer stops refusing `/etc/passwd`, which
-is correct). Open: **O9** — whether the RPC path should deny procfs now that the root is `/`.
+PASS**), [#22](docs/decisions.md) (under `-root /` the RPC layer stops refusing `/etc/passwd`, which is
+correct), and [#23](docs/decisions.md) (the guest may hold nothing sensitive in its environment, because
+`/proc/<pid>/environ` is the `execve` snapshot and **cannot be scrubbed at run time**).
 
 Not built: control plane, egress proxy, session storage, lifecycle tiers, Firecracker itself. Gate 1
 (tool-set port effort) and Gate 2 (`node --permission` + gRPC coexistence) remain untouched.

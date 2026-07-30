@@ -120,6 +120,11 @@ tenant is asked to accept. A tenant tool writing a token to scratch can never re
 Capture reads **only the upper layer** — never guest RAM, never env, never the proxy token table. That
 is why CAS is more auditable than a VM snapshot, not merely cheaper.
 
+`[R]` **"Never env" is a statement about CAPTURE, and only about capture.** Decision #23: the guest's own
+`/proc` is addressable over the RPC path, so guest environment can reach durable storage by a different
+route — the transcript. The control there is that nothing sensitive is ever put in the guest's environment,
+not that capture skips it.
+
 **IN:** `/workspace/**`; lockfiles; `.git/{HEAD,index,refs/**,logs/**}` + loose objects; and — **in the
 Postgres session row, not the delta** — cwd, agent-set env, and **file mode bits**.
 
