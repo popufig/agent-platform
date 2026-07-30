@@ -24,11 +24,16 @@ import (
 
 func main() {
 	var (
-		rootDir  = flag.String("root", "/workspace", "host directory serving as the resolution root")
-		addr     = flag.String("addr", "/workspace", "addressed prefix the client sees for -root")
-		listen   = flag.String("listen", "tcp://127.0.0.1:9090", "tcp://host:port or unix:///path/to.sock")
-		maxRead  = flag.Int64("max-read", 64<<20, "maximum bytes returned by a single read")
-		insecure = flag.Bool("allow-missing-openat2", false, "DANGEROUS: boot even if the Gate B probe fails")
+		rootDir    = flag.String("root", "/workspace", "host directory serving as the resolution root")
+		addr       = flag.String("addr", "/workspace", "addressed prefix the client sees for -root")
+		listen     = flag.String("listen", "tcp://127.0.0.1:9090", "tcp://host:port or unix:///path/to.sock")
+		maxRead    = flag.Int64("max-read", 64<<20, "maximum bytes returned by a single read")
+		insecure   = flag.Bool("allow-missing-openat2", false, "DANGEROUS: boot even if the Gate B probe fails")
+		doIsolate  = flag.Bool("isolate", false, "build a per-session mount namespace and pivot_root into it (needs CAP_SYS_ADMIN)")
+		sessionDir = flag.String("session-dir", "", "host directory to bind at /workspace when -isolate is set")
+		scratch    = flag.String("scratch", "/run/agent-scratch", "writable, never-captured tmpfs path")
+		tenantUID  = flag.Int("tenant-uid", 65534, "uid for tenant-authored code; 0 disables the drop (DANGEROUS)")
+		tenantGID  = flag.Int("tenant-gid", 65534, "gid for tenant-authored code")
 	)
 	flag.Parse()
 
@@ -50,6 +55,70 @@ func main() {
 		log.Printf("WARNING %s -- continuing because -allow-missing-openat2 was set", msg)
 	}
 
+	// Resolved before the namespace is built: the namespace builder hands the
+	// workspace to the tenant while it still holds privilege.
+	cred := resolveTenantCredential(*tenantUID, *tenantGID)
+	if cred == nil {
+		log.Printf("WARNING: tenant code will run as uid 0 in-guest; decision #17 forbids this in production")
+	}
+
+	stage2 := os.Getenv(envStage2) != ""
+
+	// Order is load-bearing: LISTEN BEFORE THE PIVOT.
+	//
+	// An fd survives pivot_root; a path does not. A Unix socket bound after the pivot
+	// lives inside the session root, where the host cannot reach it. So stage 1 binds
+	// and stage 2 inherits the fd.
+	var (
+		lis     net.Listener
+		cleanup = func() {}
+		err     error
+	)
+	if stage2 {
+		lis, err = inheritedListener()
+	} else {
+		lis, cleanup, err = listenOn(*listen)
+	}
+	if err != nil {
+		log.Fatalf("listen %s: %v", *listen, err)
+	}
+	defer cleanup()
+
+	// Stage 1: hand off into a fresh mount namespace and supervise it. Nothing below
+	// this point runs in stage 1 when -isolate is set.
+	if *doIsolate && !stage2 {
+		if *sessionDir == "" {
+			log.Fatalf("-isolate requires -session-dir")
+		}
+		code, rerr := reexecInNewMountNS(lis)
+		// os.Exit skips deferred calls, and cleanup() is what unlinks a Unix socket
+		// path. Leaving it behind is the cross-session misrouting hazard listenOn
+		// exists to avoid, so it runs explicitly here.
+		cleanup()
+		if rerr != nil {
+			log.Fatalf("re-exec into a new mount namespace: %v", rerr)
+		}
+		os.Exit(code)
+	}
+
+	tempDir := ""
+	if *doIsolate {
+		if err := buildSessionRoot(*sessionDir, *scratch, cred); err != nil {
+			// Never degrade to running without the namespace. It is THE boundary
+			// (non-negotiable #2); a daemon that fell back would serve tenant code
+			// with full host visibility while every log line claimed isolation.
+			log.Fatalf("build session root: %v (refusing to serve without a mount namespace)", err)
+		}
+		// Decision #18: with a namespace, the resolution root IS the namespace root,
+		// which is what makes absolute symlinks written by build tools resolve.
+		*rootDir, *addr = "/", "/"
+		// Temp files go to the tmpfs, not to the root of the session. Under
+		// -isolate the root is "/", and a createTempDir landing there would put
+		// tenant scratch next to /etc and /usr.
+		tempDir = "/tmp"
+		log.Printf("isolated: / is the session root, workspace at /workspace, scratch at %s", *scratch)
+	}
+
 	if err := os.MkdirAll(*rootDir, 0o755); err != nil {
 		log.Fatalf("create root %s: %v", *rootDir, err)
 	}
@@ -58,11 +127,7 @@ func main() {
 		log.Fatalf("open root: %v", err)
 	}
 
-	lis, cleanup, err := listenOn(*listen)
-	if err != nil {
-		log.Fatalf("listen %s: %v", *listen, err)
-	}
-	defer cleanup()
+	r.setOwner(cred)
 
 	srv := grpc.NewServer(
 		grpc.MaxRecvMsgSize(128<<20),
@@ -73,6 +138,9 @@ func main() {
 		openat2OK:   openat2OK,
 		execEnv:     os.Environ(),
 		maxReadSize: *maxRead,
+		tempDir:     tempDir,
+		tenant:      cred,
+		isolated:    *doIsolate,
 	})
 
 	stop := make(chan os.Signal, 1)

@@ -3,14 +3,15 @@
 The thinnest thing that punches through the entire boundary: pi's `ExecutionEnv`
 implemented over gRPC against a Go daemon holding a real Linux kernel.
 
-**Status: running. 48/48 conformance assertions green, 7/7 Gate B tests green, skeleton gate 3
-passed at 235 KB/session against a 5 MB gate.**
+**Status: running.** 54/54 conformance assertions green under the isolated configuration (51/51 flat),
+7/7 Gate B tests, 11/11 session-isolation checks, gate 3 at 388 KB/session against a 5 MB gate.
 
 ```bash
-make gateb        # E1: Gate B in a real Linux kernel. No Firecracker needed.
-make daemon-up    # build + start the daemon in a container
+make gateb        # E1: Gate B in a real Linux kernel. Needs NO privilege.
+make isolation    # the mount namespace actually contains Shell.exec
+make daemon-up    # build + start the daemon, isolated (-root / per decision #18)
 make typecheck    # the compile-time proof that we satisfy pi's ExecutionEnv
-make conformance  # 48 assertions over the real wire
+make conformance  # 54 assertions over the real wire
 make all          # all of the above
 ```
 
@@ -20,8 +21,10 @@ make all          # all of the above
 proto/agentenv.proto     the ONLY thing the two sides share
 daemon/                  Go: the guest daemon. Linux-only by design.
   resolve_linux.go         openat2(RESOLVE_IN_ROOT|RESOLVE_NO_MAGICLINKS) + dirfd-relative ops
+  namespace_linux.go       THE boundary: re-exec into a fresh mount ns, then pivot_root
   server.go                13 wire handlers
   gateb_linux_test.go      experiment E1, executed
+  namespace_linux_test.go  the containment test Shell.exec actually has to pass
 runtime/                 TypeScript: the host side
   src/vsock-env.ts         VsockExecutionEnv implements ExecutionEnv -- zero pi changes
   src/dialer.ts            transport seam; the CONNECT/OK handshake slots in here
@@ -36,11 +39,13 @@ runtime/                 TypeScript: the host side
 | | |
 |---|---|
 | **The seam works with zero pi changes** | `const env: ExecutionEnv = new VsockExecutionEnv(...)` typechecks. pi has 18 interface members; `tsc` fails the moment any signature drifts. |
-| **Gate B holds** | Escapes, `..` traversal, tenant-planted absolute symlinks and `/proc` magic links are all refused. Legitimate `node_modules/.bin` and venv chains resolve. |
+| **Gate B holds** | Escapes, `..` traversal, tenant-planted absolute symlinks and real `/proc` magic links are all refused. Legitimate `node_modules/.bin` and venv chains resolve. |
+| **`Shell.exec` is contained** | `cat /host-only/secret.txt` and another session's workspace both fail *through `/bin/sh`*, which never touches the RPC layer. This is the property the skeleton did not have until the mount namespace landed. |
+| **Tenant code is unprivileged** | `id -u` ≠ 0 in-guest, and everything the daemon creates in the workspace is chowned to the tenant so that is usable rather than merely safe. |
 | **Adjudication C is right** | `RESOLVE_BENEATH` → `EXDEV` on an absolute symlink, measured. |
 | **Adjudication D is implemented** | `kill -9 $$` reports **137**, not pi's current `0`. |
 | **The traps are pinned** | Trap 1 (bare `\r` splitting) and trap 2 (FIFOs dropped from `listDir`) both have tests. |
-| **Multiplexing pays** | 200 concurrent `AgentHarness` instances, each with its own channel and session, each completing a real turn: **342 KB marginal per session** against a 5 MB gate. Decision #1 holds. |
+| **Multiplexing pays** | Concurrent `AgentHarness` instances, each with its own channel and session, each completing a real turn: **388 KB marginal per session** against a 5 MB gate, measured against the isolated daemon. Decision #1 holds. |
 | **A real turn runs end to end** | Through a faux provider, so no credentials: prompt → `write` tool → `bash` tool → response, with every filesystem operation crossing the wire. |
 
 ## What it deliberately is not
@@ -51,7 +56,18 @@ TCP or a plain UDS; **production is a UDS plus the `CONNECT <port>\n` handshake*
 (sandbox-engine.md §4.1), which is why `dialer.ts` exists as a seam rather than an
 inline `grpc.Client`.
 
-## Two findings that changed the design
+## Three findings that changed the design
+
+**0. `unshare(CLONE_NEWNS)` from Go does not isolate the process — and fails as a PASS.** `[V]` It moves
+the **calling OS thread only**. Measured in a container: the unsharing thread moved, four siblings did
+not, and **4 of 6 shells forked afterwards were blind to the namespace's mounts**. The first isolation
+run of this skeleton was fully green by scheduling luck; the identical code failed on the next run.
+`runtime.LockOSThread()` does not help — it pins the calling goroutine, not the thread that later forks.
+The fix is `SysProcAttr.Unshareflags` at exec time (5 threads, 1 namespace, 0/30 blind), which is why
+runc re-execs, and why `assertSoleMountNamespace()` now refuses to build a session root if the process
+straddles namespaces. **A boundary that holds for the first two commands of a session is worse than no
+boundary.**
+
 
 **1. The resolution root must be the namespace root.** `[V]` `RESOLVE_IN_ROOT`
 reinterprets an absolute symlink *against the resolution root*. So a link whose text

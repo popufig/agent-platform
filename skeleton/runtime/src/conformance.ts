@@ -14,7 +14,27 @@ import type { ExecutionEnv } from "@earendil-works/pi-agent-core";
 import { VsockExecutionEnv } from "./vsock-env.ts";
 
 const TRANSPORT = process.env.AGENTENV_TRANSPORT ?? "tcp://127.0.0.1:9090";
-const ROOT = process.env.AGENTENV_ROOT ?? "/workspace";
+
+/**
+ * Two configurations, deliberately both supported.
+ *
+ * ISOLATED is production: the daemon built a per-session mount namespace and its
+ * resolution root IS the namespace root (decision #18). Containment then comes from
+ * the namespace, so the RPC layer no longer refuses `/etc/passwd` -- and should not,
+ * because that `/etc` is the session's own read-only base image.
+ *
+ * The flat configuration keeps the pre-namespace assertions runnable, so the change
+ * in meaning is visible as a diff between two green runs rather than as a rewritten
+ * test file.
+ */
+const ISOLATED = process.env.AGENTENV_ISOLATED === "1";
+const ROOT = process.env.AGENTENV_ROOT ?? (ISOLATED ? "/" : "/workspace");
+/** The writable, captured session mount. Same path in both configurations. */
+const WORK = "/workspace";
+/** Canaries baked into the daemon image, on paths no session mount includes. */
+const HOST_CANARY = "HOST-ONLY-CANARY-8f3a1c";
+const HOST_SECRET = "/host-only/secret.txt";
+const OTHER_SESSION_FILE = "/sessions/two/other.txt";
 
 let pass = 0;
 const failures: string[] = [];
@@ -42,17 +62,24 @@ async function main() {
   // fails the moment pi adds a method or changes a signature. No runtime test
   // can give that.
   // ---------------------------------------------------------------------
-  const env: ExecutionEnv = new VsockExecutionEnv({ transport: TRANSPORT, cwd: ROOT });
+  const env: ExecutionEnv = new VsockExecutionEnv({ transport: TRANSPORT, cwd: WORK });
   const vsock = env as VsockExecutionEnv;
 
   section("daemon health / Gate B probe");
   const h = await vsock.health();
-  console.log(`  kernel=${h.kernel} root=${h.root} openat2=${h.openat2ResolveSupported}`);
+  console.log(
+    `  kernel=${h.kernel} root=${h.root} openat2=${h.openat2ResolveSupported} isolated=${h.isolated}`,
+  );
   check("daemon reports the expected root", h.root === ROOT, `got ${h.root}`);
   check("Gate B: openat2 RESOLVE_* supported in-guest", h.openat2ResolveSupported === true);
+  check(
+    `daemon isolation matches the harness (${ISOLATED})`,
+    h.isolated === ISOLATED,
+    `daemon says ${h.isolated}`,
+  );
 
   // Fresh working dir per run so repeated runs are independent.
-  const wd = `${ROOT}/conf-${Date.now()}`;
+  const wd = `${WORK}/conf-${Date.now()}`;
   const mk = await env.createDir(wd, { recursive: true });
   check("createDir recursive", mk.ok, mk.ok ? "" : mk.error.message);
 
@@ -141,28 +168,88 @@ async function main() {
 
   section("containment -- escapes must be refused, not merely fail");
   {
-    // Every one of these must be refused. `not_found` is acceptable only because
-    // RESOLVE_IN_ROOT reinterprets the target inside the root, so there is
-    // genuinely nothing there. What must NEVER happen is a successful read.
-    const attempts: Array<[string, string]> = [
-      ["dotdot traversal", `${ROOT}/../etc/passwd`],
-      ["deep dotdot", `${wd}/../../../../etc/passwd`],
-      ["outside the addressed root", "/etc/passwd"],
-      ["proc magic link", "/proc/self/environ"],
-    ];
-    for (const [name, p] of attempts) {
+    // Magic links are refused in BOTH configurations, because RESOLVE_NO_MAGICLINKS
+    // is a kernel guarantee about resolution rather than a rule about paths.
+    //
+    // Note which paths are here. /proc/self/environ is NOT a magic link:
+    // proc_self_get_link returns a generated string, so the resolver treats
+    // /proc/self as an ordinary symlink. Asserting on it under -root /workspace
+    // measured path containment and called it magic-link refusal.
+    for (const p of ["/proc/1/root", "/proc/self/fd/0", "/proc/self/cwd"]) {
       const r = await env.readTextFile(p);
-      check(`refused: ${name}`, !r.ok, r.ok ? `LEAKED ${r.value.length} bytes` : `${r.error.code}`);
+      check(`refused: magic link ${p}`, !r.ok, r.ok ? `LEAKED ${r.value.length} bytes` : r.error.code);
     }
 
-    // A symlink planted by tenant code, pointing at a real host file.
-    await env.exec(`ln -sf /etc/passwd ${wd}/escape`);
-    const viaLink = await env.readTextFile(`${wd}/escape`);
-    check(
-      "refused: tenant-planted absolute symlink to a host file",
-      !viaLink.ok,
-      viaLink.ok ? `LEAKED ${viaLink.value.length} bytes` : viaLink.error.code,
-    );
+    if (ISOLATED) {
+      // THE assertion the skeleton was missing. `Shell.exec` never touches the RPC
+      // layer -- non-negotiable #2 -- so until this passed, "the sandbox contains
+      // tenant code" was a claim about code that did not exist.
+      for (const [name, p] of [
+        ["the host-only canary", HOST_SECRET],
+        ["another session's workspace", OTHER_SESSION_FILE],
+      ] as Array<[string, string]>) {
+        const viaRpc = await env.readTextFile(p);
+        check(
+          `refused via RPC: ${name}`,
+          !viaRpc.ok,
+          viaRpc.ok ? `LEAKED ${viaRpc.value.length} bytes` : viaRpc.error.code,
+        );
+        const viaShell = await env.exec(`cat ${p}`);
+        check(
+          `refused via Shell.exec: ${name}`,
+          viaShell.ok && viaShell.value.exitCode !== 0 && !viaShell.value.stdout.includes(HOST_CANARY),
+          viaShell.ok ? `exit=${viaShell.value.exitCode} stdout=${viaShell.value.stdout.length}B` : viaShell.error.code,
+        );
+      }
+
+      // Decision #17: tenant code is unprivileged in-guest. Measured in the
+      // isolation test to be what actually closes the /proc/<pid>/root escape --
+      // with CAP_SYS_ADMIN the mount namespace is walkable, so this is a boundary,
+      // not hardening.
+      const id = await env.exec("id -u");
+      check(
+        "tenant code does not run as root in-guest",
+        id.ok && id.value.stdout.trim() !== "0",
+        id.ok ? `uid=${id.value.stdout.trim()}` : id.error.code,
+      );
+
+      // The base image is read-only by MOUNT FLAG, which holds against uid 0.
+      const roWrite = await env.exec("echo x > /etc/conformance-probe");
+      check("base image is read-only to tenant code", roWrite.ok && roWrite.value.exitCode !== 0);
+
+      // Stated positively so the change in meaning is recorded, not glossed:
+      // /etc/passwd IS readable here, and that is correct. It is the session's own
+      // base image. What must never be readable is the host's.
+      const passwd = await env.readTextFile("/etc/passwd");
+      check(
+        "/etc/passwd is the session's base image, not the host's",
+        passwd.ok && !passwd.value.includes(HOST_CANARY),
+        passwd.ok ? "" : passwd.error.code,
+      );
+    } else {
+      // Pre-namespace configuration: the RPC root is /workspace, so anything above
+      // it is refused by RESOLVE_IN_ROOT clamping. `not_found` is acceptable --
+      // the target genuinely does not exist inside the root. A successful read
+      // never is.
+      const attempts: Array<[string, string]> = [
+        ["dotdot traversal", `${ROOT}/../etc/passwd`],
+        ["deep dotdot", `${wd}/../../../../etc/passwd`],
+        ["outside the addressed root", "/etc/passwd"],
+      ];
+      for (const [name, p] of attempts) {
+        const r = await env.readTextFile(p);
+        check(`refused: ${name}`, !r.ok, r.ok ? `LEAKED ${r.value.length} bytes` : `${r.error.code}`);
+      }
+
+      // A symlink planted by tenant code, pointing at a real host file.
+      await env.exec(`ln -sf /etc/passwd ${wd}/escape`);
+      const viaLink = await env.readTextFile(`${wd}/escape`);
+      check(
+        "refused: tenant-planted absolute symlink to a host file",
+        !viaLink.ok,
+        viaLink.ok ? `LEAKED ${viaLink.value.length} bytes` : viaLink.error.code,
+      );
+    }
   }
 
   section("listDir");
@@ -172,7 +259,7 @@ async function main() {
     if (ls.ok) {
       const names = ls.value.map((e) => e.name);
       check("listDir is sorted", JSON.stringify(names) === JSON.stringify([...names].sort()));
-      check("listDir paths are absolute addressed paths", ls.value.every((e) => e.path.startsWith(ROOT)));
+      check("listDir paths are absolute addressed paths", ls.value.every((e) => e.path.startsWith(WORK)));
     }
 
     // Trap 2: FileKind has exactly three members, so the reference NodeExecutionEnv
@@ -236,8 +323,15 @@ async function main() {
 
   section("temp files land inside the root");
   {
+    // Under isolation temp lives on the never-captured tmpfs, so a temp file
+    // structurally cannot reach the durable store (decision #12).
+    const expectedTempBase = ISOLATED ? "/tmp" : ROOT;
     const td = await env.createTempDir("conf-");
-    check("createTempDir is inside the addressed root", td.ok && td.value.startsWith(ROOT), td.ok ? td.value : "");
+    check(
+      `createTempDir lands under ${expectedTempBase}`,
+      td.ok && td.value.startsWith(expectedTempBase),
+      td.ok ? td.value : "",
+    );
     const tf = await env.createTempFile({ prefix: "x-", suffix: ".txt" });
     check("createTempFile honours prefix and suffix",
       tf.ok && tf.value.includes("x-") && tf.value.endsWith(".txt"), tf.ok ? tf.value : "");
@@ -271,7 +365,9 @@ async function main() {
     check("malformed input returns Results rather than throwing", nonsense.every((r) => typeof r.ok === "boolean"));
     check("listDir on a file -> not_directory", !nonsense[3]!.ok && nonsense[3]!.error.code === "not_directory",
       nonsense[3]!.ok ? "" : nonsense[3]!.error.code);
-    check("createDir outside the root is refused", !nonsense[4]!.ok);
+    // Refused in both configurations, for different reasons worth distinguishing:
+    // path clamping when the root is /workspace, and MS_RDONLY when it is /.
+    check("createDir into the base image is refused", !nonsense[4]!.ok);
   }
 
   await env.remove(wd, { recursive: true, force: true });

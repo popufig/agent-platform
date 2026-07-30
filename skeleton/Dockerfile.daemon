@@ -8,7 +8,12 @@ RUN CGO_ENABLED=0 go build -o /out/agentenvd . && go vet ./...
 FROM alpine:3.21
 RUN apk add --no-cache coreutils
 COPY --from=build /out/agentenvd /usr/local/bin/agentenvd
-RUN mkdir -p /workspace
+RUN mkdir -p /workspace /sessions/one /sessions/two /host-only
+# Canaries. Neither path is in baseDirsRO, so under -isolate neither exists in the
+# session namespace -- which is what the conformance suite's containment section
+# asserts once the RPC layer stops being the thing that refuses /etc/passwd.
+RUN echo HOST-ONLY-CANARY-8f3a1c > /host-only/secret.txt \
+ && echo OTHER-SESSION-CANARY-2b7e94 > /sessions/two/other.txt
 EXPOSE 9090
 ENTRYPOINT ["/usr/local/bin/agentenvd"]
 CMD ["-root","/workspace","-addr","/workspace","-listen","tcp://0.0.0.0:9090"]

@@ -73,10 +73,20 @@ func kernelRelease() string {
 
 // root holds the resolution root as an O_PATH directory fd, opened once at
 // startup. Every path operation is dirfd-relative against it.
+// owner, when set, is the identity every file and directory this root CREATES is
+// handed to.
+//
+// This is not cosmetic. Decision #17 runs tenant code as an unprivileged uid while
+// the daemon stays root (it needs CAP_SYS_ADMIN at boot to build the namespace).
+// Without a handover the two identities disagree about the same workspace: the
+// agent writes a file over RPC as root 0644, and then its own `npm install` cannot
+// touch it. The workspace belongs to the SESSION, so everything in it belongs to
+// the tenant -- the daemon is a privileged helper, not an owner.
 type root struct {
 	fd      int
 	addr    string // the addressed prefix pi sees, e.g. "/workspace"
 	hostDir string // where it actually lives, for exec's working directory
+	owner   *tenantCredential
 }
 
 func openRoot(hostDir, addr string) (*root, error) {
@@ -94,6 +104,37 @@ func openRoot(hostDir, addr string) (*root, error) {
 // from openat2 + this.fd and from the mount namespace. If this function were
 // wrong in the client's favour, openat2 would still refuse to escape the root.
 // It exists to give good errors and a stable namespace, nothing more.
+// setOwner enables the ownership handover described on the root type.
+func (r *root) setOwner(c *tenantCredential) { r.owner = c }
+
+// handOver gives an already-open object to the tenant.
+//
+// Reads the current owner first so this is idempotent and so a file the tenant
+// already owns costs one fstat and no chown. A hydrated workspace whose files
+// arrived root-owned is handed over on first write.
+func (r *root) handOver(fd int) error {
+	if r.owner == nil {
+		return nil
+	}
+	var st unix.Stat_t
+	if err := unix.Fstat(fd, &st); err != nil {
+		return err
+	}
+	if st.Uid == r.owner.uid && st.Gid == r.owner.gid {
+		return nil
+	}
+	return unix.Fchown(fd, int(r.owner.uid), int(r.owner.gid))
+}
+
+// handOverAt is handOver for a name that is not open, used right after mkdirat.
+// AT_SYMLINK_NOFOLLOW so a symlink swapped into the slot cannot redirect the chown.
+func (r *root) handOverAt(dirFD int, name string) error {
+	if r.owner == nil {
+		return nil
+	}
+	return unix.Fchownat(dirFD, name, int(r.owner.uid), int(r.owner.gid), unix.AT_SYMLINK_NOFOLLOW)
+}
+
 func (r *root) rel(p string) (string, error) {
 	if p == "" {
 		return "", errors.New("empty path")
@@ -104,11 +145,18 @@ func (r *root) rel(p string) (string, error) {
 		// sending. A relative path arriving here is a client bug.
 		return "", fmt.Errorf("path must be absolute: %q", p)
 	}
+	// "/" is its own prefix, so it needs the empty string: r.addr+"/" would be "//"
+	// and no real path starts with that. Decision #18 made this the PRODUCTION
+	// configuration, not an edge case -- under -isolate the addressed root IS "/".
+	prefix := r.addr
+	if prefix == "/" {
+		prefix = ""
+	}
 	switch {
 	case c == r.addr:
 		return ".", nil
-	case strings.HasPrefix(c, r.addr+"/"):
-		return strings.TrimPrefix(c, r.addr+"/"), nil
+	case strings.HasPrefix(c, prefix+"/"):
+		return strings.TrimPrefix(c, prefix+"/"), nil
 	default:
 		return "", fmt.Errorf("path outside %s: %q", r.addr, p)
 	}
@@ -202,7 +250,15 @@ func (r *root) mkdirAll(rel string, mode uint32) error {
 		if seg == "" || seg == "." {
 			continue
 		}
-		if err := unix.Mkdirat(dirFD, seg, mode); err != nil && !errors.Is(err, unix.EEXIST) {
+		switch err := unix.Mkdirat(dirFD, seg, mode); {
+		case err == nil:
+			// Only chown what we actually created. An existing directory keeps
+			// whatever ownership it had -- silently reassigning it would be a way
+			// to walk up a shared tree taking things over.
+			if cerr := r.handOverAt(dirFD, seg); cerr != nil {
+				return cerr
+			}
+		case !errors.Is(err, unix.EEXIST):
 			return err
 		}
 		next, err := unix.Openat2(dirFD, seg, &unix.OpenHow{
@@ -297,6 +353,10 @@ func filepathRelUnder(base, target string) (string, error) {
 	target = path.Clean(target)
 	if target == base {
 		return ".", nil
+	}
+	// Same "/" is its own prefix problem as rel(): base+"/" would be "//".
+	if base == "/" {
+		base = ""
 	}
 	if strings.HasPrefix(target, base+"/") {
 		return strings.TrimPrefix(target, base+"/"), nil

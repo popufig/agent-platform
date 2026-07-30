@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -29,10 +30,18 @@ import (
 // second place where "which directory am I in" can be wrong.
 type server struct {
 	pb.UnimplementedAgentEnvServer
-	root       *root
-	openat2OK  bool
-	execEnv    []string
+	root        *root
+	openat2OK   bool
+	execEnv     []string
 	maxReadSize int64
+	// Where createTempDir/createTempFile land. Under -isolate this is /tmp, a
+	// never-captured tmpfs -- so a temp file structurally cannot reach the durable
+	// store (lifecycle.md §2, decision #12).
+	tempDir string
+	// nil means tenant code runs as the daemon's own uid. Production must never
+	// leave this nil -- see decision #17 and CVE-2026-46695.
+	tenant   *tenantCredential
+	isolated bool
 }
 
 // resolve is the shared front half of every filesystem handler.
@@ -154,6 +163,9 @@ func (s *server) write(req *pb.WriteFileRequest, flags int) (*pb.VoidResponse, e
 		return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
 	}
 	defer f.Close()
+	if err := s.root.handOver(int(f.Fd())); err != nil {
+		return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
 	if _, err := f.Write(req.GetContent()); err != nil {
 		return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
 	}
@@ -177,6 +189,9 @@ func (s *server) CreateDir(_ context.Context, req *pb.CreateDirRequest) (*pb.Voi
 	}
 	defer unix.Close(dirFD)
 	if err := unix.Mkdirat(dirFD, base, 0o755); err != nil {
+		return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	if err := s.root.handOverAt(dirFD, base); err != nil {
 		return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
 	}
 	return &pb.VoidResponse{}, nil
@@ -321,21 +336,53 @@ func (s *server) CanonicalPath(_ context.Context, req *pb.PathRequest) (*pb.Path
 
 func (s *server) CreateTempDir(_ context.Context, req *pb.CreateTempDirRequest) (*pb.PathResponse, error) {
 	prefix := orDefault(req.GetPrefix(), "tmp-")
-	hostDir, err := os.MkdirTemp(s.root.hostDir, prefix)
+	hostDir, err := os.MkdirTemp(s.tempBase(), prefix)
 	if err != nil {
 		return &pb.PathResponse{Error: fileErr(err, "")}, nil
 	}
-	return &pb.PathResponse{Path: s.root.addrOf(path.Base(hostDir))}, nil
+	if s.tenant != nil {
+		if err := os.Chown(hostDir, int(s.tenant.uid), int(s.tenant.gid)); err != nil {
+			return &pb.PathResponse{Error: fileErr(err, hostDir)}, nil
+		}
+	}
+	return s.addressed(hostDir)
 }
 
 func (s *server) CreateTempFile(_ context.Context, req *pb.CreateTempFileRequest) (*pb.PathResponse, error) {
-	f, err := os.CreateTemp(s.root.hostDir, req.GetPrefix()+"*"+req.GetSuffix())
+	f, err := os.CreateTemp(s.tempBase(), req.GetPrefix()+"*"+req.GetSuffix())
 	if err != nil {
 		return &pb.PathResponse{Error: fileErr(err, "")}, nil
 	}
-	name := path.Base(f.Name())
-	_ = f.Close()
-	return &pb.PathResponse{Path: s.root.addrOf(name)}, nil
+	defer f.Close()
+	if err := s.root.handOver(int(f.Fd())); err != nil {
+		return &pb.PathResponse{Error: fileErr(err, f.Name())}, nil
+	}
+	return s.addressed(f.Name())
+}
+
+func (s *server) tempBase() string {
+	if s.tempDir != "" {
+		return s.tempDir
+	}
+	return s.root.hostDir
+}
+
+// addressed converts a host path the daemon created itself into the addressed path
+// the client sees.
+//
+// Not path.Base + addrOf: once tempDir can differ from the root (as it does under
+// -isolate, where the root is "/" and temp is "/tmp"), a basename loses the
+// intermediate directories and produces a path that does not exist.
+func (s *server) addressed(hostPath string) (*pb.PathResponse, error) {
+	rel, err := filepath.Rel(s.root.hostDir, hostPath)
+	if err != nil || strings.HasPrefix(rel, "..") {
+		return &pb.PathResponse{Error: &pb.FileErrorProto{
+			Code:    "invalid",
+			Message: fmt.Sprintf("%s is not inside the root %s", hostPath, s.root.hostDir),
+			Path:    hostPath,
+		}}, nil
+	}
+	return &pb.PathResponse{Path: s.root.addrOf(rel)}, nil
 }
 
 func orDefault(v, d string) string {
@@ -381,7 +428,14 @@ func (s *server) Exec(req *pb.ExecRequest, stream pb.AgentEnv_ExecServer) error 
 	cmd.Dir = workDir
 	cmd.Env = mergeEnv(s.execEnv, req.GetEnv())
 	// Own process group so a timeout kills the whole tree, not just /bin/sh.
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	sp := &syscall.SysProcAttr{Setpgid: true}
+	if s.tenant != nil {
+		// Decision #17. Every read-only bind mount in namespace_linux.go is
+		// worthless against a tenant who can become root in the guest and simply
+		// remount it rw -- which is exactly how CVE-2026-46695 (CVSS 10.0) worked.
+		sp.Credential = &syscall.Credential{Uid: s.tenant.uid, Gid: s.tenant.gid}
+	}
+	cmd.SysProcAttr = sp
 	cmd.Cancel = func() error {
 		if cmd.Process != nil {
 			return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
@@ -504,5 +558,6 @@ func (s *server) Health(_ context.Context, _ *pb.HealthRequest) (*pb.HealthRespo
 		Root:                    s.root.addr,
 		Openat2ResolveSupported: s.openat2OK,
 		Kernel:                  kernelRelease(),
+		Isolated:                s.isolated,
 	}, nil
 }

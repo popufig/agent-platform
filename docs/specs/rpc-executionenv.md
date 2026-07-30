@@ -5,23 +5,39 @@ The one boundary every filesystem and shell operation crosses. Derived by readin
 
 ---
 
-## 0. Surface — 17 methods + 1 property, of which **14 are on the wire**
+## 0. Surface — 17 methods + 1 property, of which **13 are on the wire**
 
 `[R]` **Correction to an earlier note: the surface is 17 members, not 24.** 24 was the *file count* of
 `packages/agent/src`, not the interface size. `ExecutionEnv extends FileSystem, Shell`
 (`types.ts:340`); `FileSystem` is 16 members and `Shell` is 1 (`exec`).
 
-**Three are client-only and must never generate a round trip:**
+`[R]` **Second correction — this section previously listed method names that do not exist.** It named
+`stat`, `realPath`, `readLink`, `setPermissions`, `deleteFile`, `rename`, `copyFile` and
+`createDirectory`, which are the POSIX names a reader *expects*, not pi's. Checked against
+`types.ts`: the real names are `fileInfo`, `canonicalPath`, `remove`, `createDir`, `createTempDir`,
+`createTempFile`, `readBinaryFile` — and **there is no `rename`, `copyFile`, `readLink` or
+`setPermissions` at all**. That matters beyond pedantry: a tool that wants to move a file has to
+`readBinaryFile` + `writeFile` + `remove`, three RPCs and no atomicity, and the absence of
+`setPermissions` is the same gap as the missing `mode` on `FileInfo` (§durable-store §1).
+
+**Five are client-only and must never generate a round trip:**
 
 | Member | Why it stays on the client |
 |---|---|
 | `pathSeparator` (property) | a constant — `"/"` |
-| `absolutePath` / `joinPath` | pure string manipulation |
-| `exists` | `[V]` `nodejs.ts` implements it via `stat`; make it a client-side wrapper over the `stat` RPC and one method disappears from the wire |
+| `cwd` | client-held; the daemon is stateless (below) |
+| `absolutePath` / `joinPath` | pure string manipulation, `path.posix` |
+| `exists` | `[V]` `nodejs.ts` implements it via `fileInfo`; wrapping the `FileInfo` RPC and mapping `not_found` → `ok(false)` keeps it off the wire |
+| `cleanup` | tears down the gRPC channel; no server-side counterpart |
 
-**Fourteen wire methods:** `readTextFile` · `readTextLines` · `writeFile` · `appendFile` · `deleteFile`
-· `rename` · `copyFile` · `createDirectory` · `listDir` · `stat` · `realPath` · `readLink` ·
-`setPermissions` · `exec`.
+**Thirteen wire methods:** `readTextFile` · `readTextLines` · `readBinaryFile` · `writeFile` ·
+`appendFile` · `fileInfo` · `listDir` · `canonicalPath` · `createDir` · `remove` · `createTempDir` ·
+`createTempFile` · `exec`.
+
+`[V]` Implemented and verified: `skeleton/proto/agentenv.proto` carries exactly these 13 plus `Health`,
+and `skeleton/runtime/src/conformance.ts` asserts the set over the real wire. The compile-time proof is
+one line — `const env: ExecutionEnv = new VsockExecutionEnv(...)` — which fails the moment a signature
+drifts.
 
 ### `cwd` is not server state
 
@@ -49,7 +65,7 @@ pi AgentHarness ································
        ├─ NodeExecutionEnv          pi ships it; unused in production
        └─ VsockExecutionEnv     ★   ours, also TypeScript
             └─ gRPC client ── UDS + CONNECT handshake ──┐
-                                                        │   14 wire methods
+                                                        │   13 wire methods
 ━━━━━━━━━━━━━━━ trust boundary == language boundary ━━━━│━━━━━━━━━━━━━━━━━━━━━━━━━━━
                                                         ▼
             gRPC server = the guest daemon, PID 1 in the microVM ················ Go

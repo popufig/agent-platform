@@ -173,3 +173,28 @@ through when bypassed. Structural controls (taint + exit gating) do the work.
 - **Corpus allow-lists are not isolation.** Microsoft positions Restricted SharePoint Search explicitly
   as a temporary, non-security-boundary corpus suppressor, now being retired for Restricted Content
   Discovery, with the stated real fix being the underlying ACLs.
+
+## Executed against the skeleton (2026-07-30)
+
+- **`unshare(CLONE_NEWNS)` from a Go process does not isolate the process.** `[V]` Measured in a
+  container on kernel 7.0.11: the calling thread moved to the new mount namespace and **four sibling
+  threads did not**; of six shells forked afterwards, **four were blind to the namespace's mounts**.
+  `unshare` allocates a new `nsproxy` for the *calling task only*, and Go is multi-threaded before
+  `main()` runs, so `os/exec` forks into whichever namespace the current thread happens to hold.
+  `runtime.LockOSThread()` does **not** fix it — it pins the calling goroutine, not the thread that
+  later forks. **The failure mode is a PASS:** the first isolation run of the skeleton was fully green
+  by scheduling luck, and the identical code failed on the next run. The fix is
+  `SysProcAttr.Unshareflags` at exec time (measured: 5 threads, 1 namespace, 0/30 children blind),
+  which is why runc re-execs. Guarded at runtime by `assertSoleMountNamespace()`.
+- **`/proc/self/environ` is not a magic link, and `RESOLVE_NO_MAGICLINKS` never blocked it.** `[V]`
+  `proc_self_get_link` returns a generated *string*, so the resolver treats `/proc/self` as an ordinary
+  symlink. Under `-root /workspace` the path was refused because there was no `proc` under the root —
+  **path containment, mislabelled as magic-link refusal** in the first conformance suite. The real
+  `nd_jump_link` magic links are `/proc/<pid>/{root,cwd,exe,fd/*}`, and those are refused.
+- **A per-session mount namespace alone does not close `/proc/<pid>/root`.** `[V]` Measured: with
+  `CAP_SYS_ADMIN` in-guest, `cat /proc/1/root/<host-path>` **read the host canary through the
+  namespace**. It is the unprivileged-uid drop (#17) that blocks it. So #17 is a boundary, not
+  hardening — the same conclusion CVE-2026-46695 reached from the other direction.
+- **Docker's default seccomp profile returns `EPERM` for `pivot_root` even with `--cap-add SYS_ADMIN`.**
+  A rig fact, not a design fact: a Firecracker guest has no such filter. Recorded because the error is
+  indistinguishable from a missing capability.

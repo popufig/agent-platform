@@ -181,4 +181,8 @@ message HealthResponse {
   // component-walk resolution -- the exact race openat2 exists to eliminate.
   bool openat2_resolve_supported = 2;
   string kernel = 3;
+  // True when the daemon built a per-session mount namespace and pivot_rooted into
+  // it. This is THE boundary (non-negotiable #2); everything else is depth. A
+  // production daemon reporting false is misconfigured, not merely less hardened.
+  bool isolated = 4;
 }

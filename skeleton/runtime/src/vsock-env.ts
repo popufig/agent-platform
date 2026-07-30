@@ -70,10 +70,7 @@ interface RawClient extends grpc.Client {
     { prefix: string; suffix: string },
     WithError & { path: string }
   >;
-  health: Unary<
-    Record<string, never>,
-    { root: string; openat2ResolveSupported: boolean; kernel: string }
-  >;
+  health: Unary<Record<string, never>, HealthReport>;
   exec(req: {
     command: string;
     cwd: string;
@@ -91,6 +88,19 @@ interface WireExecEvent {
     signal: number;
   } | null;
 }
+
+/**
+ * `isolated` is the daemon's own answer to "am I in a per-session mount namespace".
+ * It is the one field a caller must never infer from configuration: the daemon
+ * refuses to boot if it was asked to isolate and could not, so a false here means
+ * isolation was never requested.
+ */
+export type HealthReport = {
+  root: string;
+  openat2ResolveSupported: boolean;
+  kernel: string;
+  isolated: boolean;
+};
 
 type ServiceCtor = new (t: string, c: grpc.ChannelCredentials, o?: object) => RawClient;
 
@@ -317,7 +327,7 @@ export class VsockExecutionEnv implements ExecutionEnv {
   }
 
   /** Not part of ExecutionEnv. Surfaces the daemon's Gate B probe for diagnostics. */
-  async health(): Promise<{ root: string; openat2ResolveSupported: boolean; kernel: string }> {
+  async health(): Promise<HealthReport> {
     return new Promise((resolve, reject) => {
       this.client.health({}, (e, res) => (e || !res ? reject(e) : resolve(res)));
     });

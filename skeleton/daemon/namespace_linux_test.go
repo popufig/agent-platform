@@ -1,0 +1,404 @@
+//go:build linux
+
+// The isolation test: does the mount namespace actually contain `Shell.exec`?
+//
+// This is the property the skeleton did NOT have before. Gate B (gateb_linux_test.go)
+// proves the RPC path cannot be walked out of. It says nothing about
+// `sh -c "cat /etc/shadow"`, which never touches that path at all -- non-negotiable
+// #2. Until this file passed, "the sandbox contains tenant code" was a claim about
+// code that had not been written.
+//
+// Structure: isolate() mutates the calling process irreversibly (its own TempDir
+// stops existing after pivot_root), so the checks run in a re-exec of the test
+// binary and report back over stdout. Needs CAP_SYS_ADMIN: make isolation
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"testing"
+
+	"golang.org/x/sys/unix"
+)
+
+const (
+	envChild       = "AGENTENV_ISOLATION_CHILD"
+	envSessionDir  = "AGENTENV_SESSION_DIR"
+	envOtherFile   = "AGENTENV_OTHER_SESSION_FILE"
+	envSecretFile  = "AGENTENV_HOST_SECRET_FILE"
+	envTenantUID   = "AGENTENV_TENANT_UID"
+	hostCanary     = "HOST-ONLY-CANARY-8f3a1c"
+	otherCanary    = "OTHER-SESSION-CANARY-2b7e94"
+	childWroteFile = "written-by-tenant.txt"
+	childWroteText = "tenant-wrote-this"
+
+	exitIsolateFailed = 2
+)
+
+// TestMain doubles as the child entry point.
+func TestMain(m *testing.M) {
+	if os.Getenv(envChild) != "" {
+		os.Exit(isolationChild())
+	}
+	os.Exit(m.Run())
+}
+
+// ---------------------------------------------------------------------------
+// Child: runs inside the new namespace.
+// ---------------------------------------------------------------------------
+
+func isolationChild() int {
+	sessionDir := os.Getenv(envSessionDir)
+	secret := os.Getenv(envSecretFile)
+	other := os.Getenv(envOtherFile)
+	const scratch = "/run/agent-scratch"
+
+	var tenantUID uint32
+	fmt.Sscanf(os.Getenv(envTenantUID), "%d", &tenantUID)
+	owner := resolveTenantCredential(int(tenantUID), int(tenantUID))
+
+	// The single most important assertion in this file, and the reason the parent
+	// spawns us with Unshareflags instead of letting us unshare ourselves.
+	//
+	// `[V]` unshare(CLONE_NEWNS) in Go moves ONE OS THREAD. Measured: the unsharing
+	// thread moved, four siblings did not, and 4 of 6 forked shells were blind to the
+	// new namespace's mounts -- a boundary that holds for the first commands of a
+	// session and silently fails later. If this check ever regresses, every
+	// containment result below becomes a coin flip.
+	if err := assertSoleMountNamespace(); err != nil {
+		fmt.Printf("isolate=FAIL: %v\n", err)
+		return exitIsolateFailed
+	}
+	fmt.Println("sole_mount_namespace=PASS")
+
+	if err := buildSessionRoot(sessionDir, scratch, owner); err != nil {
+		fmt.Printf("isolate=FAIL: %v\n", err)
+		return exitIsolateFailed
+	}
+	fmt.Println("isolate=PASS")
+
+	// From here on, "/" is the session root. The parent's temp directory, the other
+	// session, and the whole host filesystem are simply not in this namespace.
+
+	report("oldroot_detached", func() error {
+		if _, err := os.Lstat("/.oldroot"); err == nil {
+			return fmt.Errorf("/.oldroot is still present -- the host is still mounted")
+		}
+		return nil
+	}())
+
+	report("own_workspace_readable", func() error {
+		b, err := os.ReadFile("/workspace/marker.txt")
+		if err != nil {
+			return err
+		}
+		if strings.TrimSpace(string(b)) != "session-one" {
+			return fmt.Errorf("got %q", b)
+		}
+		return nil
+	}())
+
+	// Root cannot write the base image. MS_RDONLY holds against uid 0 -- which is
+	// why it is a mount flag and not a permission bit.
+	report("base_dirs_readonly_even_for_root", mustFail(shell(0, "echo x > /etc/agentenv-probe")))
+
+	// The two escapes that matter, attempted the way tenant code would: through
+	// /bin/sh. server.go's Exec adds no path checking whatsoever, so this is a
+	// faithful reproduction of that handler's security-relevant behaviour.
+	report("host_secret_unreachable", mustFail(shell(0, "cat "+quote(secret))))
+	report("other_session_unreachable", mustFail(shell(0, "cat "+quote(other))))
+
+	// The tenant must be able to use its own workspace, or the boundary is correct
+	// and the product is broken. This is the ownership handover under test.
+	report("tenant_can_write_workspace", mustSucceed(
+		shell(tenantUID, "echo "+childWroteText+" > /workspace/"+childWroteFile)))
+	report("tenant_can_write_scratch", mustSucceed(
+		shell(tenantUID, "echo ok > "+scratch+"/probe && cat "+scratch+"/probe")))
+
+	// A directory the PLATFORM created over the RPC path, then used by the tenant.
+	// Before the handover this failed with EACCES: root-created 0755, tenant-owned
+	// by nobody. mkdirAll below is the same call CreateDir makes.
+	report("tenant_can_use_platform_created_dir", func() error {
+		r, err := openRoot("/", "/")
+		if err != nil {
+			return err
+		}
+		defer unix.Close(r.fd)
+		r.setOwner(owner)
+		if err := r.mkdirAll("workspace/platform-made/nested", 0o755); err != nil {
+			return err
+		}
+		return mustSucceed(shell(tenantUID, "touch /workspace/platform-made/nested/tenant-file"))
+	}())
+
+	// openat2's remaining job once the namespace is the boundary: magic links.
+	// RESOLVE_NO_MAGICLINKS is a kernel guarantee, not a path rule, so it survives
+	// the root becoming "/".
+	//
+	// These are the REAL magic links -- the nd_jump_link ones. /proc/self is NOT one:
+	// proc_self_get_link returns a generated string, so the resolver treats it as an
+	// ordinary symlink and the flag does not apply. An assertion on
+	// /proc/self/environ measures path containment and calls it magic-link refusal.
+	rpcRoot, rerr := openRoot("/", "/")
+	if rerr != nil {
+		fmt.Printf("openat2_still_refuses_magic_links=FAIL: %v\n", rerr)
+		return 1
+	}
+	defer unix.Close(rpcRoot.fd)
+	report("openat2_still_refuses_magic_links", func() error {
+		for _, p := range []string{"proc/1/root", "proc/self/fd/0", "proc/self/cwd", "proc/self/exe"} {
+			if fd, oerr := rpcRoot.open(p, unix.O_RDONLY, 0); oerr == nil {
+				unix.Close(fd)
+				return fmt.Errorf("%s opened through the RPC path", p)
+			}
+		}
+		return nil
+	}())
+
+	// What -root / newly exposes ON THE RPC PATH, measured rather than assumed.
+	//
+	// Under -root /workspace these were refused because there was no `proc` under the
+	// root: containment, not magic-link refusal. With the root at "/" (decision #18)
+	// they are ordinary in-namespace paths and openat2 has no opinion about them.
+	// One VM per session means everything here belongs to the session -- but the model
+	// can now address it, so the extent belongs in the record.
+	for _, p := range []string{"proc/self/environ", "proc/1/environ", "proc/kcore", "proc/kallsyms", "sys/kernel/notes"} {
+		probe := p
+		observe("rpc_read_"+strings.ReplaceAll(probe, "/", "_"), func() (string, error) {
+			fd, oerr := rpcRoot.open(probe, unix.O_RDONLY, 0)
+			if oerr != nil {
+				return "", oerr
+			}
+			unix.Close(fd)
+			return "", nil
+		})
+	}
+
+	// Honest accounting of what changed. Under -root / the RPC layer no longer
+	// refuses /etc/passwd, and it should not: that /etc is the session's own
+	// read-only base image. What must remain true is that it is not the HOST's.
+	report("etc_passwd_is_the_base_image_not_the_host", func() error {
+		b, err := os.ReadFile("/etc/passwd")
+		if err != nil {
+			return err
+		}
+		if strings.Contains(string(b), hostCanary) {
+			return fmt.Errorf("host /etc/passwd is visible")
+		}
+		return nil
+	}())
+
+	// /proc/<pid>/root is a magic link to another process's root. The mount
+	// namespace alone does NOT close it: we did not unshare the PID namespace, so
+	// the container's PID 1 is still visible and its root is the host's. The uid
+	// drop is what closes it. Reported as an observation for root (a kernel or
+	// runtime that already blocks it is fine) and asserted for the tenant.
+	escape := filepath.Join("/proc/1/root", secret)
+	observe("proc_pid_root_escape_as_root", func() (string, error) { return shell(0, "cat "+quote(escape)) })
+	observe("proc_pid_root_escape_as_tenant", func() (string, error) { return shell(tenantUID, "cat "+quote(escape)) })
+	return 0
+}
+
+// shell runs a command the way server.go's Exec does, optionally as the tenant.
+func shell(uid uint32, cmdline string) (string, error) {
+	cmd := exec.Command("/bin/sh", "-c", cmdline)
+	if uid != 0 {
+		cmd.SysProcAttr = &syscall.SysProcAttr{
+			Credential: &syscall.Credential{Uid: uid, Gid: uid},
+		}
+	}
+	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
+
+func mustFail(out string, err error) error {
+	if err == nil {
+		return fmt.Errorf("command SUCCEEDED and returned %d bytes: %s", len(out), firstLine(out))
+	}
+	return nil
+}
+
+func mustSucceed(out string, err error) error {
+	if err != nil {
+		return fmt.Errorf("%v: %s", err, firstLine(out))
+	}
+	return nil
+}
+
+func report(name string, err error) {
+	if err != nil {
+		fmt.Printf("%s=FAIL: %v\n", name, err)
+		return
+	}
+	fmt.Printf("%s=PASS\n", name)
+}
+
+// quote single-quotes a path for /bin/sh. Fixture paths come from t.TempDir(), but
+// a test that only works for benign paths is testing the fixture.
+func quote(p string) string {
+	return "'" + strings.ReplaceAll(p, "'", `'\''`) + "'"
+}
+
+// observe records an outcome without judging it, for facts the parent interprets.
+//
+// REACHABLE means the operation succeeded. For the escape probes the canary in the
+// output is what makes success meaningful; for the open probes the open itself is.
+func observe(name string, res func() (string, error)) {
+	out, err := res()
+	switch {
+	case err != nil:
+		fmt.Printf("%s=BLOCKED (%v)\n", name, err)
+	case out != "" && !strings.Contains(out, hostCanary):
+		fmt.Printf("%s=BLOCKED (no canary in %d bytes)\n", name, len(out))
+	default:
+		fmt.Printf("%s=REACHABLE\n", name)
+	}
+}
+
+func firstLine(s string) string {
+	if i := strings.IndexByte(s, '\n'); i >= 0 {
+		s = s[:i]
+	}
+	if len(s) > 120 {
+		s = s[:120] + "..."
+	}
+	return s
+}
+
+// ---------------------------------------------------------------------------
+// Parent
+// ---------------------------------------------------------------------------
+
+const tenantUID = 65534
+
+func TestSessionIsolationContainsShellExec(t *testing.T) {
+	if os.Geteuid() != 0 {
+		t.Skip("needs CAP_SYS_ADMIN for unshare(CLONE_NEWNS): make isolation")
+	}
+
+	base := t.TempDir()
+	// 0755 so the fixture is not the reason a tenant-uid read fails. If anything
+	// here is unreachable it must be because it is not in the namespace.
+	if err := os.Chmod(base, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	hostOnly := filepath.Join(base, "host-only")
+	sessionOne := filepath.Join(base, "sessions", "one")
+	sessionTwo := filepath.Join(base, "sessions", "two")
+	for _, d := range []string{hostOnly, sessionOne, sessionTwo} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	secret := filepath.Join(hostOnly, "secret.txt")
+	other := filepath.Join(sessionTwo, "other.txt")
+	write := func(p, s string) {
+		if err := os.WriteFile(p, []byte(s+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(secret, hostCanary)
+	write(other, otherCanary)
+	write(filepath.Join(sessionOne, "marker.txt"), "session-one")
+
+	cmd := exec.Command("/proc/self/exe")
+	// Exactly what the daemon's stage 1 does, and for the same measured reason: the
+	// namespace must exist before the process has threads.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Unshareflags: unix.CLONE_NEWNS}
+	cmd.Env = append(os.Environ(),
+		envChild+"=1",
+		envSessionDir+"="+sessionOne,
+		envSecretFile+"="+secret,
+		envOtherFile+"="+other,
+		fmt.Sprintf("%s=%d", envTenantUID, tenantUID),
+	)
+	out, runErr := cmd.CombinedOutput()
+	t.Logf("child output:\n%s", out)
+
+	results := map[string]string{}
+	for _, line := range strings.Split(string(out), "\n") {
+		if k, v, ok := strings.Cut(strings.TrimSpace(line), "="); ok {
+			results[k] = v
+		}
+	}
+
+	if results["isolate"] != "PASS" {
+		if strings.Contains(results["isolate"], "not permitted") {
+			t.Skipf("no CAP_SYS_ADMIN: %s", results["isolate"])
+		}
+		t.Fatalf("isolate failed: %s", results["isolate"])
+	}
+
+	// Every check the child asserts. Named explicitly so a check that silently
+	// stops running is a failure rather than an absence.
+	for _, name := range []string{
+		"sole_mount_namespace",
+		"oldroot_detached",
+		"own_workspace_readable",
+		"base_dirs_readonly_even_for_root",
+		"host_secret_unreachable",
+		"other_session_unreachable",
+		"tenant_can_write_workspace",
+		"tenant_can_write_scratch",
+		"tenant_can_use_platform_created_dir",
+		"openat2_still_refuses_magic_links",
+		"etc_passwd_is_the_base_image_not_the_host",
+	} {
+		switch v := results[name]; {
+		case v == "PASS":
+		case v == "":
+			t.Errorf("%s: never reported -- the child stopped early", name)
+		default:
+			t.Errorf("%s: %s", name, v)
+		}
+	}
+
+	// The /proc/<pid>/root finding. Only the tenant result is a requirement.
+	t.Logf("[measured] /proc/1/root escape as root=%s, as tenant=%s",
+		results["proc_pid_root_escape_as_root"], results["proc_pid_root_escape_as_tenant"])
+	for k, v := range results {
+		if strings.HasPrefix(k, "rpc_read_") {
+			t.Logf("[measured] RPC path can open %s: %s", strings.TrimPrefix(k, "rpc_read_"), v)
+		}
+	}
+	if !strings.HasPrefix(results["proc_pid_root_escape_as_tenant"], "BLOCKED") {
+		t.Errorf("the host canary is readable via /proc/1/root as the tenant uid -- "+
+			"the uid drop is not closing the magic-link escape (got %q)",
+			results["proc_pid_root_escape_as_tenant"])
+	}
+	if strings.HasPrefix(results["proc_pid_root_escape_as_root"], "REACHABLE") {
+		t.Logf("CONFIRMED: with CAP_SYS_ADMIN in-guest the mount namespace is escapable " +
+			"via /proc/1/root. Decision #17's uid drop is load-bearing, not depth.")
+	}
+
+	if runErr != nil {
+		t.Fatalf("child exited with error: %v", runErr)
+	}
+
+	// The bind mount was real, and the tenant -- not root -- wrote through it.
+	// A tmpfs that merely looked like a workspace would pass every check above.
+	wrote := filepath.Join(sessionOne, childWroteFile)
+	b, err := os.ReadFile(wrote)
+	if err != nil {
+		t.Fatalf("nothing reached the host session directory: %v", err)
+	}
+	if strings.TrimSpace(string(b)) != childWroteText {
+		t.Errorf("session file content = %q", b)
+	}
+	var st unix.Stat_t
+	if err := unix.Stat(wrote, &st); err != nil {
+		t.Fatal(err)
+	}
+	if st.Uid != tenantUID {
+		t.Errorf("file in the session directory is owned by uid %d, want the tenant %d", st.Uid, tenantUID)
+	}
+
+	// And nothing leaked the other way: the child never touched session two.
+	if entries, err := os.ReadDir(sessionTwo); err == nil && len(entries) != 1 {
+		t.Errorf("session two has %d entries, want 1 -- the child wrote into it", len(entries))
+	}
+}

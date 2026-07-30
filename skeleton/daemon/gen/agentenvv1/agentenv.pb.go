@@ -1371,8 +1371,12 @@ type HealthResponse struct {
 	// component-walk resolution -- the exact race openat2 exists to eliminate.
 	Openat2ResolveSupported bool   `protobuf:"varint,2,opt,name=openat2_resolve_supported,json=openat2ResolveSupported,proto3" json:"openat2_resolve_supported,omitempty"`
 	Kernel                  string `protobuf:"bytes,3,opt,name=kernel,proto3" json:"kernel,omitempty"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	// True when the daemon built a per-session mount namespace and pivot_rooted into
+	// it. This is THE boundary (non-negotiable #2); everything else is depth. A
+	// production daemon reporting false is misconfigured, not merely less hardened.
+	Isolated      bool `protobuf:"varint,4,opt,name=isolated,proto3" json:"isolated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HealthResponse) Reset() {
@@ -1424,6 +1428,13 @@ func (x *HealthResponse) GetKernel() string {
 		return x.Kernel
 	}
 	return ""
+}
+
+func (x *HealthResponse) GetIsolated() bool {
+	if x != nil {
+		return x.Isolated
+	}
+	return false
 }
 
 var File_agentenv_proto protoreflect.FileDescriptor
@@ -1517,11 +1528,12 @@ const file_agentenv_proto_rawDesc = "" +
 	"\x12TERM_REASON_EXITED\x10\x01\x12\x18\n" +
 	"\x14TERM_REASON_SIGNALED\x10\x02\x12\x17\n" +
 	"\x13TERM_REASON_TIMEOUT\x10\x03\"\x0f\n" +
-	"\rHealthRequest\"x\n" +
+	"\rHealthRequest\"\x94\x01\n" +
 	"\x0eHealthResponse\x12\x12\n" +
 	"\x04root\x18\x01 \x01(\tR\x04root\x12:\n" +
 	"\x19openat2_resolve_supported\x18\x02 \x01(\bR\x17openat2ResolveSupported\x12\x16\n" +
-	"\x06kernel\x18\x03 \x01(\tR\x06kernel2\x84\b\n" +
+	"\x06kernel\x18\x03 \x01(\tR\x06kernel\x12\x1a\n" +
+	"\bisolated\x18\x04 \x01(\bR\bisolated2\x84\b\n" +
 	"\bAgentEnv\x12K\n" +
 	"\fReadTextFile\x12\x18.agentenv.v1.PathRequest\x1a!.agentenv.v1.ReadTextFileResponse\x12V\n" +
 	"\rReadTextLines\x12!.agentenv.v1.ReadTextLinesRequest\x1a\".agentenv.v1.ReadTextLinesResponse\x12O\n" +

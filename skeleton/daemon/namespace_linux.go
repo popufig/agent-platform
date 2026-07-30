@@ -1,0 +1,361 @@
+//go:build linux
+
+package main
+
+import (
+	"errors"
+	"fmt"
+	"log"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"syscall"
+
+	"golang.org/x/sys/unix"
+)
+
+// Per-session mount namespace, pivot_rooted into the session root.
+//
+// THIS IS THE BOUNDARY. Everything else is depth.
+//
+// Non-negotiable #2: "A control is only a boundary if it is 'those bytes are not in
+// this namespace' or 'the kernel guarantees resolution cannot escape'." `Shell.exec`
+// runs `/bin/sh -c <arbitrary string>` and never touches the RPC layer, so no amount
+// of path checking in server.go can contain it. What contains it is that the bytes
+// are not reachable from this namespace.
+//
+// Decision #18 adds a second, non-security reason this must exist: RESOLVE_IN_ROOT
+// reinterprets absolute symlinks against the resolution root, so a link reading
+// `/workspace/node_modules/...` only resolves when the resolution root is the
+// namespace root. Without pivot_root, `-root /workspace` breaks every absolute
+// symlink a build tool writes. The mount namespace is what lets us run `-root /`.
+//
+// Consequence worth stating plainly: after this runs, openat2's job is no longer
+// containment. It is magic-link refusal and TOCTOU-free resolution -- exactly the
+// "defence in depth, not the boundary" role rpc-executionenv.md §1 assigned it.
+
+// Environment variables carrying stage 1 -> stage 2 state. Internal; not flags,
+// because they are not something an operator should set.
+const (
+	envStage2      = "AGENTENVD_NS_STAGE2"
+	envStage1MntNS = "AGENTENVD_STAGE1_MNTNS"
+	listenerFD     = 3 // first entry of cmd.ExtraFiles
+)
+
+// reexecInNewMountNS re-executes this daemon in a fresh mount namespace and returns
+// the child's exit code. It does not return normally.
+//
+// WHY A RE-EXEC AND NOT unshare(CLONE_NEWNS)
+//
+// `[V]` Measured, not reasoned about. unshare(CLONE_NEWNS) allocates a new nsproxy
+// for the CALLING TASK ONLY. Go's runtime is already multi-threaded, and os/exec
+// forks from whichever OS thread the goroutine happens to be on -- so after an
+// in-process unshare, the process straddles two mount namespaces and children land
+// in one or the other by scheduling accident. Measured in a container: the unsharing
+// thread moved, four sibling threads did not, and 4 of 6 forked shells were BLIND to
+// the new namespace's mounts. `runtime.LockOSThread` does not fix it: it pins the
+// calling goroutine, not the thread that later forks.
+//
+// A boundary that holds for the first two commands of a session and silently fails
+// on the third is worse than no boundary, because it tests green.
+//
+// SysProcAttr.Unshareflags unshares in the child between fork and exec, before the
+// new process has any threads. Same measurement with this shape: 5 threads, 1
+// namespace, 0 of 30 children blind. This is what runc does, and why.
+func reexecInNewMountNS(lis net.Listener) (int, error) {
+	// Pdeathsig is delivered when the FORKING THREAD exits, not when the process does
+	// (golang/go#27505). Go can retire an idle thread, which would SIGKILL a perfectly
+	// healthy session at random. Pinning this goroutine to its thread for the whole
+	// supervise-and-wait keeps the thread alive as long as the child.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+
+	f, err := listenerFile(lis)
+	if err != nil {
+		return 0, err
+	}
+	defer f.Close()
+
+	selfNS, err := mountNSOf("self")
+	if err != nil {
+		return 0, err
+	}
+
+	cmd := exec.Command("/proc/self/exe", os.Args[1:]...)
+	cmd.Env = append(os.Environ(), envStage2+"=1", envStage1MntNS+"="+selfNS)
+	cmd.Stdout, cmd.Stderr, cmd.Stdin = os.Stdout, os.Stderr, os.Stdin
+	cmd.ExtraFiles = []*os.File{f} // becomes fd 3 in the child
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		Unshareflags: unix.CLONE_NEWNS,
+		// The child is the session. If the supervisor dies, the session must not
+		// outlive it holding a namespace nobody is watching.
+		Pdeathsig: unix.SIGKILL,
+	}
+	if err := cmd.Run(); err != nil {
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			return ee.ExitCode(), nil
+		}
+		return 0, err
+	}
+	return 0, nil
+}
+
+// listenerFile extracts a dup'd fd from a listener so it can be inherited.
+//
+// The fd is what survives; the socket's PATH does not (a Unix socket bound before
+// pivot_root is not addressable afterwards). Passing the fd is what lets stage 1
+// bind in the old root and stage 2 serve from the new one.
+func listenerFile(lis net.Listener) (*os.File, error) {
+	type filer interface{ File() (*os.File, error) }
+	f, ok := lis.(filer)
+	if !ok {
+		return nil, fmt.Errorf("listener of type %T cannot be passed to a child", lis)
+	}
+	return f.File()
+}
+
+func inheritedListener() (net.Listener, error) {
+	f := os.NewFile(listenerFD, "inherited-listener")
+	// net.FileListener dups, so the original must be closed or the daemon carries a
+	// second listening-socket fd for its whole life -- visible in /proc/self/fd and
+	// inherited by every shell Exec spawns.
+	defer f.Close()
+	lis, err := net.FileListener(f)
+	if err != nil {
+		return nil, fmt.Errorf("fd %d is not a listening socket: %w", listenerFD, err)
+	}
+	return lis, nil
+}
+
+func mountNSOf(task string) (string, error) {
+	return os.Readlink("/proc/" + task + "/ns/mnt")
+}
+
+// assertSoleMountNamespace refuses to build a session root unless the whole process
+// lives in exactly one mount namespace, and that namespace is not the one stage 1
+// was in.
+//
+// This is the regression test for the bug above, enforced at runtime rather than only
+// in the test suite -- because the symptom of the bug is a PASS.
+func assertSoleMountNamespace() error {
+	entries, err := os.ReadDir("/proc/self/task")
+	if err != nil {
+		return fmt.Errorf("read /proc/self/task: %w", err)
+	}
+	seen := map[string][]string{}
+	for _, e := range entries {
+		ns, err := mountNSOf("self/task/" + e.Name())
+		if err != nil {
+			return fmt.Errorf("read mount namespace of tid %s: %w", e.Name(), err)
+		}
+		seen[ns] = append(seen[ns], e.Name())
+	}
+	if len(seen) != 1 {
+		return fmt.Errorf("process straddles %d mount namespaces (%v) -- "+
+			"an in-process unshare(CLONE_NEWNS) cannot contain a Go program", len(seen), seen)
+	}
+	var own string
+	for ns := range seen {
+		own = ns
+	}
+	if parent := os.Getenv(envStage1MntNS); parent != "" && parent == own {
+		return fmt.Errorf("still in stage 1's mount namespace %s -- the unshare did not happen; "+
+			"pivot_root here would tear down the host root", own)
+	}
+	return nil
+}
+
+// Directories bind-mounted read-only from the existing rootfs to give the session a
+// usable toolchain.
+//
+// In production this list is empty: the guest's rootfs IS the base image, so the
+// only work is remounting it read-only. The skeleton has to assemble a root out of
+// the container it is running in, which is why this exists at all.
+var baseDirsRO = []string{"/bin", "/sbin", "/usr", "/lib", "/lib64", "/etc"}
+
+// buildSessionRoot assembles the session root in the CURRENT mount namespace and
+// pivot_roots into it.
+//
+// It does NOT unshare. That is not an omission -- see the comment on
+// reexecInNewMountNS: `unshare(CLONE_NEWNS)` from Go affects only the calling OS
+// thread, so a Go process that unshares in-process forks some children into the new
+// namespace and some into the old one, nondeterministically. The namespace must
+// already exist when this runs.
+//
+// Must be called AFTER the listening socket is created -- an fd survives pivot_root,
+// a path does not.
+//
+// After it returns, "/" is the session root and the workspace is at /workspace.
+func buildSessionRoot(sessionDir, scratchDir string, owner *tenantCredential) error {
+	if err := assertSoleMountNamespace(); err != nil {
+		return err
+	}
+	// Private propagation, so nothing we mount escapes to the parent namespace and
+	// nothing mounted there later appears here. Go's Unshareflags already does this
+	// for the child it creates; repeating it is idempotent and makes the requirement
+	// local to the code that depends on it.
+	if err := unix.Mount("", "/", "", unix.MS_REC|unix.MS_PRIVATE, ""); err != nil {
+		return fmt.Errorf("make / private: %w", err)
+	}
+
+	// pivot_root requires the new root to be a mount point, so start from a tmpfs.
+	const newRoot = "/run/sandbox-root"
+	if err := os.MkdirAll(newRoot, 0o755); err != nil {
+		return fmt.Errorf("mkdir %s: %w", newRoot, err)
+	}
+	if err := unix.Mount("tmpfs", newRoot, "tmpfs", 0, "mode=0755"); err != nil {
+		return fmt.Errorf("mount tmpfs on %s: %w", newRoot, err)
+	}
+
+	for _, d := range baseDirsRO {
+		fi, err := os.Lstat(d)
+		if err != nil {
+			continue // absent in this image
+		}
+		target := filepath.Join(newRoot, d)
+		if fi.Mode()&os.ModeSymlink != 0 {
+			// Merged-/usr layouts ship /bin as a symlink to usr/bin. Skipping it
+			// would produce a root with no /bin/sh, and the failure would surface
+			// as an unrelated "exec: no such file" from Exec rather than here.
+			link, lerr := os.Readlink(d)
+			if lerr != nil {
+				return fmt.Errorf("readlink %s: %w", d, lerr)
+			}
+			if serr := os.Symlink(link, target); serr != nil && !os.IsExist(serr) {
+				return fmt.Errorf("symlink %s -> %s: %w", target, link, serr)
+			}
+			continue
+		}
+		if !fi.IsDir() {
+			continue
+		}
+		if err := os.MkdirAll(target, 0o755); err != nil {
+			return fmt.Errorf("mkdir %s: %w", target, err)
+		}
+		if err := unix.Mount(d, target, "", unix.MS_BIND|unix.MS_REC, ""); err != nil {
+			return fmt.Errorf("bind %s: %w", d, err)
+		}
+		// MS_BIND does not carry flags; read-only needs a second remount call.
+		// Getting this wrong yields a writable base image that looks read-only.
+		if err := unix.Mount("", target, "", unix.MS_BIND|unix.MS_REMOUNT|unix.MS_RDONLY|unix.MS_REC, ""); err != nil {
+			return fmt.Errorf("remount %s ro: %w", d, err)
+		}
+	}
+
+	// The session workspace: the only captured writable mount (lifecycle.md §2).
+	wsTarget := filepath.Join(newRoot, "workspace")
+	if err := os.MkdirAll(sessionDir, 0o755); err != nil {
+		return fmt.Errorf("mkdir session dir: %w", err)
+	}
+	if err := os.MkdirAll(wsTarget, 0o755); err != nil {
+		return fmt.Errorf("mkdir %s: %w", wsTarget, err)
+	}
+	if err := unix.Mount(sessionDir, wsTarget, "", unix.MS_BIND, ""); err != nil {
+		return fmt.Errorf("bind session dir: %w", err)
+	}
+	// The workspace root itself must belong to the tenant, or the very first
+	// `mkdir build/` from tenant code fails on a directory the platform created.
+	//
+	// [U] Top level only. A HYDRATED workspace arrives from the CAS with whatever
+	// ownership the restore path sets, and pi's FileInfo carries neither mode nor
+	// uid (durable-store.md §1, upstream PR #6) -- so restoring ownership is the
+	// restore path's problem, not something a chown here can paper over.
+	if owner != nil {
+		if err := os.Chown(wsTarget, int(owner.uid), int(owner.gid)); err != nil {
+			return fmt.Errorf("chown workspace to tenant: %w", err)
+		}
+	}
+
+	// The never-captured writable path (lifecycle.md §2, decision #12). tmpfs, so it
+	// dies with the VM. This is what makes "a sandbox never persists credentials"
+	// enforceable against tenant code rather than a request to it: a token written
+	// here structurally cannot reach the durable store.
+	scratch := filepath.Join(newRoot, scratchDir)
+	if err := os.MkdirAll(scratch, 0o1777); err != nil {
+		return fmt.Errorf("mkdir scratch: %w", err)
+	}
+	if err := unix.Mount("tmpfs", scratch, "tmpfs", 0, "mode=1777"); err != nil {
+		return fmt.Errorf("mount scratch tmpfs: %w", err)
+	}
+
+	for _, d := range []string{"proc", "tmp", "dev"} {
+		if err := os.MkdirAll(filepath.Join(newRoot, d), 0o755); err != nil {
+			return fmt.Errorf("mkdir /%s: %w", d, err)
+		}
+	}
+
+	// pivot_root(new, put_old) with put_old inside new.
+	oldRoot := filepath.Join(newRoot, ".oldroot")
+	if err := os.MkdirAll(oldRoot, 0o700); err != nil {
+		return fmt.Errorf("mkdir .oldroot: %w", err)
+	}
+	if err := unix.PivotRoot(newRoot, oldRoot); err != nil {
+		return fmt.Errorf("pivot_root: %w", err)
+	}
+	if err := unix.Chdir("/"); err != nil {
+		return fmt.Errorf("chdir /: %w", err)
+	}
+
+	// Detach the old root. THIS is the step that makes the host unreachable -- until
+	// it runs, /.oldroot is a live window onto the entire host filesystem, and every
+	// containment claim above is false.
+	if err := unix.Unmount("/.oldroot", unix.MNT_DETACH); err != nil {
+		return fmt.Errorf("detach old root: %w", err)
+	}
+	if err := os.Remove("/.oldroot"); err != nil {
+		log.Printf("warning: could not rmdir /.oldroot: %v", err)
+	}
+
+	// /proc after the pivot, so it reflects this namespace. Mounted last because a
+	// /proc from the old namespace would hand tenant code /proc/1/root as a way back
+	// out -- the magic-link escape RESOLVE_NO_MAGICLINKS blocks on the RPC path but
+	// which Shell.exec would reach directly.
+	if err := unix.Mount("proc", "/proc", "proc", unix.MS_NOSUID|unix.MS_NODEV|unix.MS_NOEXEC, ""); err != nil {
+		return fmt.Errorf("mount /proc: %w", err)
+	}
+	if err := unix.Mount("tmpfs", "/tmp", "tmpfs", unix.MS_NOSUID|unix.MS_NODEV, "mode=1777"); err != nil {
+		return fmt.Errorf("mount /tmp: %w", err)
+	}
+
+	// A minimal /dev. Deliberately not a full devtmpfs: tenant code has no business
+	// addressing block devices, and notably no business addressing the vsock device
+	// node (residual risk #6 in sandbox-engine.md §8).
+	for _, dev := range []struct {
+		name string
+		mode uint32
+		dev  int
+	}{
+		{"null", 0o666, int(unix.Mkdev(1, 3))},
+		{"zero", 0o666, int(unix.Mkdev(1, 5))},
+		{"random", 0o666, int(unix.Mkdev(1, 8))},
+		{"urandom", 0o666, int(unix.Mkdev(1, 9))},
+	} {
+		p := filepath.Join("/dev", dev.name)
+		if err := unix.Mknod(p, unix.S_IFCHR|dev.mode, dev.dev); err != nil && !os.IsExist(err) {
+			log.Printf("warning: mknod %s: %v", p, err)
+		}
+	}
+
+	return nil
+}
+
+// tenantCredential is the uid/gid tenant-authored code runs as.
+//
+// Decision #17: tenant code runs UNPRIVILEGED in-guest -- no CAP_SYS_ADMIN, no module
+// loading, no raw access to the vsock device node. The precedent is CVE-2026-46695
+// (CVSS 10.0), which was root-caused not to the hypervisor but to guest code holding
+// CAP_SYS_ADMIN and simply remounting a read-only mount rw. Every read-only bind
+// above is worthless against a tenant who can become root in the guest.
+type tenantCredential struct {
+	uid, gid uint32
+}
+
+func resolveTenantCredential(uid, gid int) *tenantCredential {
+	if uid <= 0 {
+		return nil // explicitly disabled; the daemon logs this loudly
+	}
+	return &tenantCredential{uid: uint32(uid), gid: uint32(gid)}
+}

@@ -59,8 +59,25 @@ Rename the folder when the product has a name.
 
 ## Status
 
-Design settled; nothing built. Next action is [the walking skeleton](docs/skeleton-plan.md), gated on
-five measurements whose acceptance criteria are written down in advance.
+**The walking skeleton runs.** [skeleton/](skeleton/) — pi's `ExecutionEnv` implemented over gRPC
+against a Go guest daemon holding a real Linux kernel, with the per-session mount namespace in place.
+
+| | |
+|---|---|
+| conformance over the real wire | **54/54** isolated, 51/51 flat |
+| Gate B (`openat2` containment, E1) | **7/7**, and it needs no privilege |
+| session isolation — `Shell.exec` contained | **11/11**, deterministic over 8 runs |
+| gate 3 — marginal cost per multiplexed session | **388 KB** against a 5 MB gate |
+| per-RPC latency p50 | **138 µs** (the earlier estimate implied 33–54 ms) |
+
+Three findings changed the design in the process, all recorded with evidence:
+[#18](docs/decisions.md) (the resolution root must *be* the namespace root),
+[#20](docs/decisions.md) (`unshare(CLONE_NEWNS)` from Go does not isolate the process — **and fails as a
+PASS**), and [#22](docs/decisions.md) (under `-root /` the RPC layer stops refusing `/etc/passwd`, which
+is correct). Open: **O9** — whether the RPC path should deny procfs now that the root is `/`.
+
+Not built: control plane, egress proxy, session storage, lifecycle tiers, Firecracker itself. Gate 1
+(tool-set port effort) and Gate 2 (`node --permission` + gRPC coexistence) remain untouched.
 
 ## Relationship to the sibling repos
 

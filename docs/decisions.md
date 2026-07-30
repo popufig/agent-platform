@@ -584,6 +584,75 @@ of the 33–54 ms implication, and it pins a number that was pure guesswork.
 
 ---
 
+## 20. `[V]` The mount namespace must exist before the daemon has threads — a re-exec, not an `unshare`
+
+**This decision exists because the obvious implementation is silently broken.** See
+[falsified.md](falsified.md): `unshare(CLONE_NEWNS)` in Go moves **one OS thread**, so a daemon that
+unshares in-process forks tenant shells into the old namespace by scheduling accident. Measured: 4 of 6
+shells blind to the namespace's mounts; the first skeleton run was green **by luck**.
+
+**Shape.** Two stages in one binary.
+
+| | Stage 1 (supervisor) | Stage 2 (session) |
+|---|---|---|
+| mount namespace | the host's | fresh, via `SysProcAttr.Unshareflags` |
+| binds the listener | yes — an **fd** survives `pivot_root`, a path does not | inherits fd 3 |
+| builds the session root | no | `buildSessionRoot()`: RO base binds → workspace bind → scratch tmpfs → `pivot_root` → `MNT_DETACH` the old root |
+| serves RPCs | no | yes |
+
+`Pdeathsig: SIGKILL` on the child: a session must not outlive the supervisor holding a namespace nobody
+is watching.
+
+**Enforced, not documented.** `assertSoleMountNamespace()` runs before any mount and refuses to proceed
+if the process straddles namespaces, or if its namespace still equals stage 1's. Both conditions are the
+signature of the bug above, and both would otherwise present as a passing test.
+
+**Production note.** In a Firecracker guest the daemon is PID 1 on its own kernel and needs **no**
+unshare at all — it owns the only mount namespace and merely mounts. The two-stage dance is what makes
+the *same binary* correct in a container rig. It is not carried cost in production.
+
+---
+
+## 21. `[V]` Everything the daemon creates in the workspace is handed to the tenant uid
+
+Decision #17 runs tenant code unprivileged while the daemon stays root (it needs `CAP_SYS_ADMIN` at
+boot). Left alone, that splits the workspace between two identities: the agent writes a file over RPC as
+root `0644`, and its own `npm install` then fails with `EACCES` on that same file. **The boundary would
+be correct and the product unusable.**
+
+So `root.owner` is set to the tenant credential and every *created* object is chowned to it:
+`Fchown` after open for files (guarded by an `Fstat`, so it is idempotent and a file the tenant already
+owns costs no chown), `Fchownat` after a **successful** `mkdirat` — only what we created, because
+silently reassigning an existing directory is a way to take over a tree.
+
+The workspace mount point itself is chowned in `buildSessionRoot`, or the tenant's first `mkdir build/`
+fails on a directory the platform made.
+
+`[U]` **Top level only.** A *hydrated* workspace arrives from the CAS with whatever ownership the restore
+path sets — and pi's `FileInfo` carries neither mode nor uid ([specs/durable-store.md](specs/durable-store.md)
+§1, upstream PR #6). Restoring ownership is the restore path's problem; a chown here cannot paper over it.
+
+---
+
+## 22. `[V]` Under `-root /` the RPC layer stops refusing `/etc/passwd` — and that is correct
+
+Decision #18 made the resolution root equal the namespace root. The consequence, stated plainly because
+it reads like a regression: `readTextFile("/etc/passwd")` now **succeeds**. It is the session's own
+read-only base image. The boundary moved from "the RPC layer clamps the path" to "the host's bytes are
+not in this namespace", which is what non-negotiable #2 has always demanded.
+
+Measured under the isolated daemon, all green: the host canary and a second session's workspace are
+unreachable **via `Shell.exec`** as well as via RPC; `id -u` is not 0; `/etc` is read-only by mount flag;
+the real `nd_jump_link` magic links are still refused.
+
+**`[U]` What this newly exposes on the RPC path, measured rather than assumed:** with the root at `/`,
+`/proc/self/environ`, `/proc/<pid>/environ` and `/proc/kallsyms` are all openable (`/proc/kcore` and
+`/sys` are absent — we mount neither). One microVM per session means all of it belongs to that session,
+so this is not a cross-tenant leak. It *is* newly addressable **by the model**, which can put it in a
+transcript. **See O9.**
+
+---
+
 ## Open
 
 | # | Decision | Blocks |
@@ -594,5 +663,6 @@ of the 33–54 ms implication, and it pins a number that was pure guesswork.
 | O4 | Expiry UX: warning, pinning | product |
 | O5 | Session rate (sessions/agent/week) | GC and storage sizing only — deferred by Boss |
 | **O7** | **May a shared dependency layer be DAX/virtio-pmem-mapped into all 2000 microVMs?** `[V]` Firecracker's own docs discourage sharing a pmem backing file across VMs as *"a side channel by an attacker inside the microVM"* — under exactly our threat model. But DAX is **the only escape from duplicated guest page cache**, which [specs/sandbox-engine.md](specs/sandbox-engine.md) §4.4 identifies as the dominant memory cost. Acceptable **if and only if** the layer is genuinely public content (public npm/PyPI). Must be an explicit written decision, and it breaks Tier-3 dev parity (no macOS equivalent). | the memory budget |
+| **O9** | **Should the RPC path deny pseudo-filesystems (`/proc`, `/sys`) now that the root is `/`?** `[V]` Measured: `/proc/self/environ`, `/proc/<pid>/environ`, `/proc/kallsyms` are openable over RPC under `-root /`. Contained by one-VM-per-session, so **not** a boundary question — which is exactly why it needs a decision rather than a reflex. Options: (a) accept it, and rely on tool-layer path policy; (b) a daemon-side deny list for procfs/sysfs — legitimate least-privilege, **not** a boundary per non-negotiable #2, and it will be misread as one; (c) mount `/proc` with `subset=pid,hidepid=2`, kernel-enforced and cheap, but it **hides `/proc/meminfo` and `/proc/cpuinfo`**, which Node and the JVM read to size heaps. | transcript hygiene, not containment |
 | **O8** | **The escalation path if "no virtio-fs, ever" (#17) breaks under product pressure for host-directory sharing.** Decide now — **there is no safe host-side path-resolution implementation available to copy.** | #17's durability |
 | ~~O6~~ | ~~skills single-file or multi-file~~ | **closed: multi-file with executable scripts — see the 5.4 revision** |
