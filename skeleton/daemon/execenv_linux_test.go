@@ -54,8 +54,10 @@ func TestTenantEnvIsAnAllowlist(t *testing.T) {
 
 func TestSessionProjectionWinsExplicitly(t *testing.T) {
 	t.Setenv("PATH", "/inherited/bin")
-	// The old implementation sorted "KEY=VALUE" strings and relied on getenv taking
-	// the first match, so this case turned on "/e" < "/w" rather than on intent.
+	// `[R]` The old implementation sorted "KEY=VALUE" strings, and os/exec keeps the
+	// LAST duplicate -- so the built-in won whenever the projected value sorted earlier,
+	// silently discarding control-plane material. Both values here sort BEFORE the
+	// built-ins they replace, which is precisely the case the old code got wrong.
 	m := envMap(tenantEnv([]string{"HOME=/workspace/sub", "PATH=/projected/bin", "EXTRA=x"}))
 	if m["HOME"] != "/workspace/sub" {
 		t.Errorf("HOME = %q, want the projected value", m["HOME"])
@@ -65,6 +67,34 @@ func TestSessionProjectionWinsExplicitly(t *testing.T) {
 	}
 	if m["EXTRA"] != "x" {
 		t.Errorf("EXTRA = %q", m["EXTRA"])
+	}
+}
+
+func TestProjectionCannotBlankTheFallbacks(t *testing.T) {
+	// "PATH=" is a valid projection line: readSessionEnv only rejects a missing "=".
+	// An empty PATH or HOME fails in a way that reads as a broken tool.
+	m := envMap(tenantEnv([]string{"PATH=", "HOME="}))
+	if m["PATH"] != defaultExecPath {
+		t.Errorf("PATH = %q, want the fallback %q", m["PATH"], defaultExecPath)
+	}
+	if m["HOME"] != "/workspace" {
+		t.Errorf("HOME = %q, want /workspace", m["HOME"])
+	}
+}
+
+func TestMergeEnvNeverReturnsNil(t *testing.T) {
+	// os/exec treats a nil Cmd.Env as "inherit the parent's environment" and an empty
+	// non-nil slice as "empty". A nil return here would silently undo the whole
+	// allowlist, so pin it: the difference is one character and no test stood between.
+	if got := mergeEnv(nil, nil); got == nil {
+		t.Fatal("mergeEnv(nil, nil) returned nil -- os/exec would inherit the daemon's environment")
+	}
+	if got := mergeEnv(nil, map[string]string{"A": "b"}); got == nil || len(got) != 1 {
+		t.Fatalf("mergeEnv(nil, overrides) = %v", got)
+	}
+	// And the real call site can never be nil either.
+	if tenantEnv(nil) == nil {
+		t.Fatal("tenantEnv(nil) returned nil")
 	}
 }
 

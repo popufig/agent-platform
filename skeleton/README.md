@@ -3,18 +3,22 @@
 The thinnest thing that punches through the entire boundary: pi's `ExecutionEnv`
 implemented over gRPC against a Go daemon holding a real Linux kernel.
 
-**Status: running.** 54/54 conformance assertions green under the isolated configuration (51/51 flat),
-8/8 Gate B tests, 11/11 session-isolation checks, 66/66 path-policy checks, gate 3 at 388 KB/session
+**Status: running.** 71/71 conformance assertions green under the isolated configuration (58/58 flat),
+7/7 Gate B tests (17/17 for the whole `make gateb` target), 16/16 session-isolation checks,
+119/119 path-policy checks, gate 3 at 244–294 KB/session
 against a 5 MB gate.
 
 ```bash
-make gateb        # E1: Gate B in a real Linux kernel. Needs NO privilege.
-make isolation    # the mount namespace actually contains Shell.exec
-make daemon-up    # build + start the daemon, isolated (-root / per decision #18)
-make typecheck    # the compile-time proof that we satisfy pi's ExecutionEnv
-make conformance  # 54 assertions over the real wire
-make policy       # the tool-layer path policy, incl. a real blocked tool call
-make all          # all of the above
+make gateb          # E1: Gate B in a real Linux kernel. Needs NO privilege.
+make vsock          # is the guest's own vsock listener reachable from inside? (O10)
+make isolation      # the mount namespace actually contains Shell.exec
+make auth-required  # the isolated daemon refuses to serve without a session token
+make daemon-up      # build + start the daemon, isolated (-root / per decision #18)
+make typecheck      # the compile-time proof that we satisfy pi's ExecutionEnv
+make conformance    # 71 assertions over the real wire
+make policy         # the tool-layer path policy, incl. a real blocked tool call
+make mux            # gate 3: marginal memory per multiplexed session
+make all            # all of the above
 ```
 
 ## Layout
@@ -28,13 +32,15 @@ daemon/                  Go: the guest daemon. Linux-only by design.
   gateb_linux_test.go      experiment E1, executed
   namespace_linux_test.go  the containment test Shell.exec actually has to pass
   execenv_linux.go         the allowlist -- os.Environ() must never reach tenant code
+  auth_linux.go            per-session RPC token: the endpoint is reachable from inside (#24)
+  vsock_linux_test.go      the O10 measurement: guest-local vsock reaches a CID_ANY listener
 runtime/                 TypeScript: the host side
   src/vsock-env.ts         VsockExecutionEnv implements ExecutionEnv -- zero pi changes
   src/dialer.ts            transport seam; the CONNECT/OK handshake slots in here
-  src/conformance.ts       the guest-contract suite
+  src/conformance.ts       the guest-contract suite, incl. the RPC auth refusals (#24)
   src/tools.ts             bash / read / write as AgentTools
   src/path-policy.ts       lifecycle + transcript hygiene at pi's tool_call gate. NOT a boundary.
-  src/policy-check.ts      66 assertions, incl. a real AgentHarness turn that gets blocked
+  src/policy-check.ts      119 assertions, incl. a real AgentHarness turn that gets blocked
   src/mux.ts               skeleton gate 3: marginal cost of a multiplexed session
   src/latency.ts           a first cut at E2's latency half
 ```
@@ -50,7 +56,7 @@ runtime/                 TypeScript: the host side
 | **Adjudication C is right** | `RESOLVE_BENEATH` → `EXDEV` on an absolute symlink, measured. |
 | **Adjudication D is implemented** | `kill -9 $$` reports **137**, not pi's current `0`. |
 | **The traps are pinned** | Trap 1 (bare `\r` splitting) and trap 2 (FIFOs dropped from `listDir`) both have tests. |
-| **Multiplexing pays** | Concurrent `AgentHarness` instances, each with its own channel and session, each completing a real turn: **388 KB marginal per session** against a 5 MB gate, measured against the isolated daemon. Decision #1 holds. |
+| **Multiplexing pays** | Concurrent `AgentHarness` instances, each with its own channel and session, each completing a real turn: **244–294 KB marginal per session** across 5 runs against a 5 MB gate, measured with `--expose-gc` (~380 KB without it — the bench says so, and an earlier "388 KB" here was one such un-collected run). Publish the range: a single three-digit figure from one run of this bench is over-precise. Decision #1 holds. |
 | **A real turn runs end to end** | Through a faux provider, so no credentials: prompt → `write` tool → `bash` tool → response, with every filesystem operation crossing the wire. |
 
 ## What it deliberately is not

@@ -44,7 +44,7 @@ incompatible. Boss made the second cut himself: **沙箱文件 vs 沙箱实例**
 |---|---|---|---|
 | **Sandbox instance** (container, shell, PID ns, ports, installed packages) | **per session** | ephemeral — created on demand, idle-evicted | This is what makes 「单 session 串行」 true. Sharing a shell across concurrent sessions means one `cd` corrupts the other. **Never the source of truth.** |
 | **Sandbox files** (「过程文件」) | **per session** | **durable, 30-day retention**, content-addressed in object storage | The source of truth. A session from days ago rehydrates a *fresh* instance from these. |
-| **Configuration** (skills, CLI config) | **per agent** | versioned, admin-published | Read-only. Under D5.4 skills are *synthesized by the RPC server* and never materialized in the sandbox at all. |
+| **Configuration** (skills, CLI config) | **per agent** | versioned, admin-published | Read-only. `[R]` **Corrected:** the 5.4 revision (O6) makes skills multi-file and able to ship executable scripts, so they *are* materialized in the sandbox — as a **read-only layer mounted, not captured**, keyed on `hash(skill_set_version)` ([lifecycle.md](specs/lifecycle.md) §2). The original "synthesized by the RPC server and never materialized" holds only for a single-file `SKILL.md`, which O6 rejected. |
 | **Transcript** | **per session**, searchable **per agent** | control-plane DB, audit retention (6 yr if regulated) | Outlives the files. After 30 days a session is still searchable and readable — it just rehydrates with an empty filesystem. |
 | **Turn serialization** | **per resolved session id** | — | Boss's requirement, verbatim. |
 | **Security boundary** (network policy, secrets, quota, image) | **per agent** | — | Multiple session-instances of one agent live in one tenancy envelope. |
@@ -357,11 +357,22 @@ by design.
    (`harness/types.ts:313-327`) so `(turn_id, actor_id)` crosses the RPC boundary. **Without it your
    audit log says "the team agent ran `rm -rf`" and cannot say who** — the runtime-outside architecture
    breaks the audit chain at exactly that boundary by default. Stamp the *action*, not the turn:
-   `(agent_instance_id, session_id, turn_id, turn_seq, actor_id, contributing_actors[])` — steering
+   `(agent_instance_id, session_id, turn_id, round_seq, actor_id, contributing_actors[])` — steering
    (`agent-harness.ts:672`) means a turn can have more than one actor. Text-prefixing the actor name is
    not acceptable; it is attacker-controllable and unqueryable.
 
 ### Residual risk that no sandbox design removes
+
+**`[V]` The daemon's RPC endpoint runs as root and is reachable from tenant code — over *both* transports.**
+Measured 2026-07-30: from `Shell.exec` as uid 65534, `nc -z 127.0.0.1 9090` connects; and a guest-local
+`AF_VSOCK` connect reaches a `VMADDR_CID_ANY` listener as uid 65534 (`TestVsockLoopbackReachability`), so
+production's `vsock` has the same property. The listener is the daemon's own control channel — it resolves
+paths as root, above decision #17's uid drop. **Authenticated as of decision #24** (per-session token,
+no method exempt, the isolated daemon refuses to boot without one), which is depth rather than a boundary:
+the endpoint still *answers*. The remaining fix is **O10 option (a)** — the daemon dials out and there is no
+in-guest listener to reach. Bounded meanwhile by the namespace (`RESOLVE_IN_ROOT`) and by `Exec` dropping to
+the tenant uid unconditionally, so a client of this API gets root *file* access inside one session, not an
+escape and not root code execution.
 
 **Every session of a team agent wields the team agent's full credentials.** An injected session acts with
 the same authority as any member. Containers do not help. Only scoped short-lived tokens, an egress
@@ -576,7 +587,7 @@ gate what it may then do.
 | 1 | Search service (the only legitimate read path) | R | SQL predicate from scope-token claims | control-plane search service |
 | 2 | Session resume / fork | R/W | authorize a **session id**, never a path (`memory-repo.ts:19-25` shape) | control-plane SessionRepo |
 | 3 | Durable file store (per-agent; shared across a team agent's sessions) | R/W | `[R]` **not** "everything else unaddressable" — under `-root /` (#18) everything in the session namespace is addressable. The gate is the per-session mount namespace: another session's bytes are not present. | mount namespace (#20) + `openat2` as depth |
-| 4 | Shared memory (enters system prompt every turn) | R/W | member writes land in `memory/personal/<actor_id>/`; admin merges to shared | control plane + path resolution |
+| 4 | Shared memory (enters system prompt every turn) | R/W | member writes land in `memory/personal/<actor_id>/`; admin merges to shared | `[R]` **control plane alone.** "Path resolution" was named as an enforcer here, which non-negotiable #2 forbids: `Shell.exec` writes to any path in the namespace, so a per-actor *directory convention* is addressing, not a boundary. What enforces the split is that the control plane decides which paths it merges into shared memory and which it mounts at all — a write to another actor's directory is possible and must be caught by attribution (§5), not prevented by the path. |
 | 5 | Skills / prompt templates (enter system prompt every turn) | R/W | admin-only publish, version-pinned | control-plane publish flow |
 | 6 | Tenant custom tool code (D4-b, runs in sandbox) | R/W | reaches only what is mounted in its own session namespace; never given the session store's address | mount namespace (#20) |
 | 7 | Retrieved content flowing into another member's context | R→W | taint + two-layer exit gate (§7.6) | runtime |

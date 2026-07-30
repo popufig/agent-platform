@@ -15,7 +15,7 @@ its own is not one.**
 
 | | Invariant | Enforced by |
 |---|---|---|
-| **I1** | **A sandbox never persists credentials.** | Two paths, both must hold. **Capture:** [lifecycle.md](lifecycle.md) §2's allowlist capture + the never-captured tmpfs scratch mount. Structural, not policy. **Transcript:** `[R]` added by decision #23 — under `-root /` the guest's `/proc` is RPC-addressable, so guest process environment can reach durable storage through the transcript (persisted per #11, searchable agent-wide per #10), a path allowlist capture does not cover. Enforced by never placing anything sensitive in the guest's environment in the first place; `[V]` runtime scrubbing is not available, since `/proc/<pid>/environ` is the `execve` snapshot. |
+| **I1** | **A sandbox never persists credentials.** | Two paths, both must hold. **Capture:** [lifecycle.md](lifecycle.md) §2's allowlist capture + the never-captured tmpfs scratch mount. Structural, not policy. **Transcript:** `[R]` added by decision #23 — under `-root /` the guest's `/proc` is RPC-addressable, so guest process environment can reach durable storage through the transcript (persisted per #11, searchable agent-wide per #10), a path allowlist capture does not cover. Enforced by never placing anything sensitive in the **guest daemon's** environment in the first place; `[V]` runtime scrubbing is not available, since `/proc/<pid>/environ` is the `execve` snapshot. `[R]` "The guest's environment" was too broad: #23 deliberately projects control-plane material into the **tenant** environment (`tenantEnv`), which is the mechanism by which a session gets its rendered config at all. The distinction that makes both true is in [lifecycle.md](lifecycle.md) §2 — the projection is never captured and is re-rendered per session, so it does not reach durable storage; the daemon's own environment is what must stay empty of secrets, because RPC-as-root can read it into a transcript. |
 | **I2** | **Authority is delegated per actor and never reused across actors.** Resuming Alice's session as Bob runs with *Bob's* authority. | control plane issues per-turn, per-actor tokens |
 | **I3** | **Resume is a first-class audited transcript event**, carrying who and when. | `SessionStorage.appendEntry` (§3) |
 | **I4** | **Tenant code can never reach the harness.** | decision #1 — the runtime is in a different address space, on the other side of the vsock |
@@ -50,9 +50,13 @@ tool returns
 
 ### `beforeToolCall` is defence in depth only — never the boundary
 
-`[V]` `agent-harness.ts:240-256`: `emitHook` is **last-writer-wins**. A second registered hook silently
-overwrites the first's verdict. Anything load-bearing built on `beforeToolCall` can be disabled by
-registering another hook. Use it for good error messages and early rejection; never as the control.
+`[V]` `agent-harness.ts:240-257`: `emitHook` is **last-non-undefined-wins, with no early exit**. Every
+registered hook runs; the last one returning a defined value wins. `[R]` Written here as
+"last-writer-wins", which is wrong in a way that changes how a hook must be written: a hook that returns
+`{}` on its allow path *is* a defined value and clobbers another hook's `block`, while returning
+`undefined` does not. A non-blocking hook must return `undefined` and never `{}`
+(`runtime/src/path-policy.ts`). Anything load-bearing built on `beforeToolCall` can still be disabled by
+registering another hook — use it for good error messages and early rejection, never as the control.
 
 **Never build on `terminate`.** It is not a security primitive and does not run on every path.
 

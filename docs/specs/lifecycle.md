@@ -48,7 +48,8 @@ are not caught out:
 **What CAS-delta honestly loses:** a running dev server (the command that started it is already a tool
 call in the transcript — let the agent re-issue it; cost is one wasted turn); warmed caches
 (irrelevant, hundreds of ms); an interactive REPL (**there is none today** — `Shell.exec` is one-shot);
-and cwd + agent-set env — **capture those in the Postgres session row, not the filesystem delta.**
+and cwd + agent-set env — **capture those in the Postgres session row, not the filesystem delta** (see
+§2 for why capturing agent-set env is not a contradiction of decision #23's "never env").
 200 bytes removes ~90% of the felt loss.
 
 ---
@@ -127,6 +128,22 @@ not that capture skips it.
 
 **IN:** `/workspace/**`; lockfiles; `.git/{HEAD,index,refs/**,logs/**}` + loose objects; and — **in the
 Postgres session row, not the delta** — cwd, agent-set env, and **file mode bits**.
+
+`[R]` **"Agent-set env" and decision #23's "nothing sensitive may ever be in the guest's environment" are
+about two different environments, and reading them as one contradiction (or as one permission) is the
+mistake to avoid.** Three distinct things:
+
+| | what it is | persisted? |
+|---|---|---|
+| the **daemon's** environment | the guest daemon's own `os.Environ()`, RPC-readable as root | never — and #23's rule is *about this one* |
+| the **session projection** | control-plane material rendered per session into `tenantEnv` | not captured; re-rendered on resume from control-plane state (non-negotiable #1) |
+| **agent-set env** | `export FOO=bar` the agent itself chose during the session | captured, in the session row |
+
+So the rule is not "no environment is ever persisted". It is: **credentials live only in the projection,
+which is never captured and always re-rendered**, and agent-set env is agent-authored working state that
+must survive hibernate. `[U]` The residual case is an agent that `export`s a secret it read from its own
+workspace — indistinguishable from working state at capture time, and the reason I1's enforcement rests on
+the allowlist capture plus the uncaptured scratch mount rather than on inspecting values.
 
 **OUT:** base image + toolchain (recorded as `base_image_digest`); **skills — a shared read-only layer
 keyed on `hash(skill_set_version)`, mounted not captured** (revised D5.4: skills are multi-file and may

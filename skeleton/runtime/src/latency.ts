@@ -12,6 +12,7 @@ import { VsockExecutionEnv } from "./vsock-env.ts";
 const env = new VsockExecutionEnv({
   transport: process.env.AGENTENV_TRANSPORT ?? "tcp://127.0.0.1:9090",
   cwd: process.env.AGENTENV_ROOT ?? "/workspace",
+  token: process.env.AGENTENV_TOKEN,
 });
 
 const p = `${env.cwd}/lat-probe.txt`;

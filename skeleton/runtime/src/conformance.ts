@@ -27,6 +27,12 @@ const TRANSPORT = process.env.AGENTENV_TRANSPORT ?? "tcp://127.0.0.1:9090";
  * in meaning is visible as a diff between two green runs rather than as a rewritten
  * test file.
  */
+/**
+ * The per-session RPC token (decision #24). Read from the environment here because the
+ * rig's runtime is a test process; in production the control plane hands it to the pool
+ * slot alongside the transport address, and it is never written to disk on this side.
+ */
+const TOKEN = process.env.AGENTENV_TOKEN;
 const ISOLATED = process.env.AGENTENV_ISOLATED === "1";
 const ROOT = process.env.AGENTENV_ROOT ?? (ISOLATED ? "/" : "/workspace");
 /** The writable, captured session mount. Same path in both configurations. */
@@ -62,7 +68,7 @@ async function main() {
   // fails the moment pi adds a method or changes a signature. No runtime test
   // can give that.
   // ---------------------------------------------------------------------
-  const env: ExecutionEnv = new VsockExecutionEnv({ transport: TRANSPORT, cwd: WORK });
+  const env: ExecutionEnv = new VsockExecutionEnv({ transport: TRANSPORT, cwd: WORK, token: TOKEN });
   const vsock = env as VsockExecutionEnv;
 
   section("daemon health / Gate B probe");
@@ -368,6 +374,126 @@ async function main() {
     // Refused in both configurations, for different reasons worth distinguishing:
     // path clamping when the root is /workspace, and MS_RDONLY when it is /.
     check("createDir into the base image is refused", !nonsense[4]!.ok);
+
+    // `[R]` Hostile TYPES, not merely hostile strings. The suite above only ever passed
+    // strings, so it could not catch the real hole: `this.abs(p)` and `toBuffer(content)`
+    // were evaluated in the ARGUMENT LIST of the choke point, i.e. outside the try/catch
+    // that implements this invariant. `path.posix.normalize(42)` and `Buffer.from(42)`
+    // both throw `TypeError`, and since these methods are `async` the throw surfaced as a
+    // REJECTED promise. A tool's arguments are `Record<string, any>` on the wire and
+    // TypeBox's Value.Convert does not narrow every shape, so this is reachable, not
+    // theoretical -- and `Promise.all` below rejects rather than resolving if it regresses.
+    const hostile = await Promise.all([
+      env.readTextFile(undefined as unknown as string),
+      env.readTextFile(null as unknown as string),
+      env.readTextFile(42 as unknown as string),
+      // `[V]` protobufjs coerces with String(), so this object's toString CHOSE the path
+      // that got opened until `call` started refusing non-strings. Kept as the case that
+      // proves the refusal is about the type, not about the value looking odd.
+      env.readTextFile({ toString: () => `${wd}/hello.txt` } as unknown as string),
+      env.fileInfo([WORK] as unknown as string),
+      env.writeFile(`${wd}/hostile.txt`, 42 as unknown as string),
+      env.writeFile(`${wd}/hostile.txt`, {} as unknown as string),
+      env.remove(true as unknown as string, { force: true }),
+    ]);
+    check("hostile argument TYPES return Results rather than rejecting",
+      hostile.every((r) => typeof r.ok === "boolean"));
+    check("a non-string path is refused as invalid, never String()-coerced and opened",
+      hostile.slice(1, 5).every((r) => !r.ok && r.error.code === "invalid"),
+      hostile.map((r) => (r.ok ? "ok" : r.error.code)).join(","));
+    // `undefined` deliberately does NOT trip the type check: it is how an omitted
+    // optional field arrives, and protobuf's default for a string field is "". `[V]`
+    // Measured: it reaches the daemon as "" and comes back `invalid: empty path` from
+    // rel() -- refused by the daemon on its own terms rather than by a client guess.
+    check("an undefined path is refused by the daemon as an empty path, not silently defaulted",
+      !hostile[0]!.ok && hostile[0]!.error.code === "invalid" && hostile[0]!.error.message.includes("empty path"),
+      hostile[0]!.ok ? "ok" : `${hostile[0]!.error.code}: ${hostile[0]!.error.message}`);
+    check("non-buffer content is refused as invalid, not coerced and written",
+      !hostile[5]!.ok && hostile[5]!.error.code === "invalid",
+      hostile[5]!.ok ? "wrote it anyway" : hostile[5]!.error.code);
+    const hostileExists = await env.exists(`${wd}/hostile.txt`);
+    check("and nothing was written under that name", hostileExists.ok && hostileExists.value === false);
+
+    // absolutePath and joinPath are client-side only -- no wire, so no choke point.
+    const clientSide = await Promise.all([
+      env.absolutePath(42 as unknown as string),
+      env.joinPath([WORK, 42 as unknown as string]),
+      env.joinPath(null as unknown as string[]),
+    ]);
+    check("client-side path helpers refuse a non-string instead of putting one in an ok()",
+      clientSide.every((r) => !r.ok && r.error.code === "invalid"),
+      clientSide.map((r) => (r.ok ? `ok:${JSON.stringify(r.value)}` : r.error.code)).join(","));
+
+    // exec builds its own stream rather than going through `call`, so it needs the same
+    // assertion independently.
+    const hostileExec = await env.exec("echo ok", { cwd: 42 as unknown as string });
+    check("a non-string exec cwd returns an ExecutionError rather than rejecting",
+      typeof hostileExec.ok === "boolean",
+      hostileExec.ok ? `exit=${hostileExec.value.exitCode}` : hostileExec.error.code);
+  }
+
+  if (ISOLATED) {
+    section("the RPC endpoint is authenticated (decision #24, part of O10)");
+    // `[V]` The reason this section exists: tenant code can REACH this endpoint. Measured
+    // in the rig (`nc -z 127.0.0.1 9090` as uid 65534 connects) and, for the production
+    // transport, in TestVsockLoopbackReachability -- a guest-local AF_VSOCK connect
+    // reaches a CID_ANY listener. The endpoint resolves paths as ROOT, above the uid drop
+    // the containment argument rests on, so an unauthenticated one is a root file API for
+    // uid 65534.
+    const anon = new VsockExecutionEnv({ transport: TRANSPORT, cwd: WORK });
+    const anonResults = await Promise.all([
+      anon.readTextFile(`${WORK}/hello.txt`),
+      anon.listDir(WORK),
+      anon.writeFile(`${WORK}/anon.txt`, "should never land"),
+    ]);
+    check("every unary call from an untokened client is refused",
+      anonResults.every((r) => !r.ok),
+      anonResults.map((r) => (r.ok ? "ok" : r.error.code)).join(","));
+    check("refused as permission_denied, not as an unknown a caller would retry",
+      anonResults.every((r) => !r.ok && r.error.code === "permission_denied"),
+      anonResults.map((r) => (r.ok ? "ok" : r.error.code)).join(","));
+    // Exec is a stream, and a stream interceptor is a separate registration from a unary
+    // one -- forgetting it would leave the one method that runs code unauthenticated.
+    const anonExec = await anon.exec("echo should-never-run");
+    check("the streaming Exec is refused too (stream interceptors are a separate registration)",
+      !anonExec.ok,
+      anonExec.ok ? `exit=${anonExec.value.exitCode} out=${JSON.stringify(anonExec.value.stdout)}` : anonExec.error.code);
+    check("...as shell_unavailable, the terminal code, not as an unknown a caller would retry",
+      !anonExec.ok && anonExec.error.code === "shell_unavailable",
+      anonExec.ok ? "ran" : anonExec.error.code);
+    // Health reports the kernel version and whether isolation is on. That is
+    // reconnaissance, not nothing, so it is not exempt.
+    let healthRefused = false;
+    try {
+      await anon.health();
+    } catch {
+      healthRefused = true;
+    }
+    check("Health is not exempt either", healthRefused);
+    const anonWrote = await env.exists(`${WORK}/anon.txt`);
+    check("and the refused write left nothing behind", anonWrote.ok && anonWrote.value === false);
+    await anon.cleanup();
+
+    // The token's secrecy is a statement about bytes, not a policy claim: the file it
+    // arrived in is gone from the session namespace entirely.
+    const tokenFile = await env.exec("test -e /run/agentenv-token && echo present || echo gone");
+    check("the token file does not exist in the session namespace",
+      tokenFile.ok && tokenFile.value.stdout.trim() === "gone",
+      tokenFile.ok ? tokenFile.value.stdout.trim() : tokenFile.error.code);
+    if (TOKEN) {
+      const inTenantEnv = await env.exec("env | grep -c . >/dev/null; env");
+      check("the token is not in the tenant environment",
+        inTenantEnv.ok && !inTenantEnv.value.stdout.includes(TOKEN),
+        inTenantEnv.ok ? "" : inTenantEnv.error.code);
+      const inCmdline = await env.exec("tr '\\0' ' ' < /proc/self/cmdline; echo; ls /proc");
+      check("the token value is not on any command line the tenant can read (the PATH to it may be)",
+        inCmdline.ok && !inCmdline.value.stdout.includes(TOKEN),
+        inCmdline.ok ? "" : inCmdline.error.code);
+      const daemonEnviron = await env.readTextFile("/proc/self/environ");
+      check("the token is not in the daemon's environ, which RPC-as-root can read",
+        daemonEnviron.ok && !daemonEnviron.value.includes(TOKEN),
+        daemonEnviron.ok ? "" : daemonEnviron.error.code);
+    }
   }
 
   await env.remove(wd, { recursive: true, force: true });

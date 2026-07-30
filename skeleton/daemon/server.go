@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"os/exec"
 	"path"
@@ -90,7 +91,34 @@ func (s *server) readAll(rel string) ([]byte, error) {
 	if st, serr := f.Stat(); serr == nil && st.IsDir() {
 		return nil, unix.EISDIR
 	}
-	return io.ReadAll(io.LimitReader(f, s.maxReadSize))
+
+	// REFUSE an oversized read; never truncate it silently.
+	//
+	// `[R]` This used to be io.ReadAll(io.LimitReader(f, maxReadSize)), which returns
+	// exactly maxReadSize bytes with a nil error -- so the model received a file that
+	// ended mid-line and had no way to know. That is the same silent-divergence class
+	// as trap 1 below, and unlike readTextLines' maxLines the caller never asked for a
+	// budget: -max-read is our limit, not their request. An error the model can act on
+	// beats a corrupt prefix it cannot detect.
+	//
+	// Read one byte past the limit rather than trusting st.Size(), which is 0 for
+	// procfs and other generated files.
+	b, err := io.ReadAll(io.LimitReader(f, s.maxReadSize+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(b)) > s.maxReadSize {
+		return nil, &overSizedError{limit: s.maxReadSize}
+	}
+	return b, nil
+}
+
+// overSizedError maps to FileErrorCode "invalid": the path is fine, the request is
+// not satisfiable as asked.
+type overSizedError struct{ limit int64 }
+
+func (e *overSizedError) Error() string {
+	return fmt.Sprintf("file exceeds the %d byte single-read limit; read it in ranges or via exec", e.limit)
 }
 
 func (s *server) ReadTextLines(_ context.Context, req *pb.ReadTextLinesRequest) (*pb.ReadTextLinesResponse, error) {
@@ -326,12 +354,18 @@ func (s *server) CanonicalPath(_ context.Context, req *pb.PathRequest) (*pb.Path
 }
 
 // ---------------------------------------------------------------------------
-// Temp files -- created INSIDE the session root, never in the guest's /tmp.
+// Temp files
 //
-// lifecycle.md §2 makes /workspace the only captured writable mount and gives
-// tenants a never-captured tmpfs at /run/agent-scratch. Temp files created through
-// this interface belong to the agent's work, so they live under the root and are
-// captured with it.
+// `[R]` These used to be created INSIDE the session root on the reasoning that they
+// would be captured with it. Under -isolate they go to /tmp instead (main.go), which
+// is the never-captured tmpfs -- deliberately, per lifecycle.md Â§2: a temp file is by
+// definition not durable state, and putting tenant scratch next to /etc and /usr in a
+// root of "/" is worse.
+//
+// `[U]` Consequence worth knowing: the returned path is outside the tool-layer policy
+// roots (decision #23), so a model handed "/tmp/tmp-XXXX" and passing it back as a
+// `path` argument is refused. Either the policy grows a second root or callers use
+// createTempDir inside the workspace. Not resolved here.
 // ---------------------------------------------------------------------------
 
 func (s *server) CreateTempDir(_ context.Context, req *pb.CreateTempDirRequest) (*pb.PathResponse, error) {
@@ -375,7 +409,15 @@ func (s *server) tempBase() string {
 // intermediate directories and produces a path that does not exist.
 func (s *server) addressed(hostPath string) (*pb.PathResponse, error) {
 	rel, err := filepath.Rel(s.root.hostDir, hostPath)
-	if err != nil || strings.HasPrefix(rel, "..") {
+	// `..` alone or a leading `../` means escape. A bare HasPrefix(rel, "..") also
+	// rejects a legitimate name like "..cache", which os.MkdirTemp can produce from a
+	// caller-supplied prefix.
+	if err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
+		// We created this object a moment ago. Returning an error without removing it
+		// would leak one directory or file per rejected call.
+		if rerr := os.RemoveAll(hostPath); rerr != nil {
+			log.Printf("warning: could not remove %s after rejecting it: %v", hostPath, rerr)
+		}
 		return &pb.PathResponse{Error: &pb.FileErrorProto{
 			Code:    "invalid",
 			Message: fmt.Sprintf("%s is not inside the root %s", hostPath, s.root.hostDir),
@@ -523,8 +565,17 @@ func resultEvent(e *pb.ExecutionErrorProto, code int32, reason pb.ExecResult_Ter
 	}}}
 }
 
+// mergeEnv layers per-request overrides onto the allowlisted base.
+//
+// It must NEVER return nil. os/exec treats a nil Cmd.Env as "inherit the parent's
+// environment" and an empty non-nil slice as "empty" -- a one-character difference
+// that would silently undo execenv_linux.go's whole reason for existing. Pinned by
+// TestMergeEnvNeverReturnsNil.
 func mergeEnv(base []string, overrides map[string]string) []string {
 	if len(overrides) == 0 {
+		if base == nil {
+			return []string{}
+		}
 		return base
 	}
 	out := make([]string, 0, len(base)+len(overrides))

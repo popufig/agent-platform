@@ -46,11 +46,18 @@ const defaultExecPath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin
 // `extra` is the control plane's per-session projection: rendered outside, passed in,
 // never read from inside (non-negotiable #1).
 //
-// Precedence is EXPLICIT, via a map, and the projection wins. The first version of
-// this built a slice and sorted it, which made the winner depend on lexicographic
-// comparison of the whole "KEY=VALUE" string -- glibc's getenv returns the first
-// match, so `HOME=/evil` beat `HOME=/workspace` purely because "/e" < "/w". Correct
-// by accident is not correct.
+// Precedence is EXPLICIT, via a map, and the projection wins.
+//
+// `[R]` The first version built a slice and sorted it, and the reason recorded here for
+// replacing it was wrong in both mechanism and direction. Measured: os/exec DEDUPS
+// Cmd.Env before execve and keeps the LAST occurrence (documented on Cmd.Env), so the
+// child never sees a duplicate and glibc's getenv-takes-the-first never applies. With
+// `sort.Strings` the last entry is the lexicographically greatest, so the BUILT-IN won
+// whenever the projected value sorted earlier: a projected `PATH=/opt/toolchain/bin`
+// against a daemon `PATH=/usr/bin` was silently discarded, while `PATH=/x/bin` silently
+// worked. The real old bug was a value-dependent silent DROP of control-plane material,
+// not an attacker-favouring precedence -- and anyone reasoning from the old comment
+// ("getenv takes the first, so ordering is safe") would have drawn the wrong conclusion.
 func tenantEnv(extra []string) []string {
 	env := map[string]string{}
 	for _, name := range execEnvAllowlist {
@@ -69,6 +76,18 @@ func tenantEnv(extra []string) []string {
 		if i := strings.IndexByte(kv, '='); i > 0 {
 			env[kv[:i]] = kv[i+1:]
 		}
+	}
+
+	// Re-apply the two fallbacks AFTER the merge. `PATH=` is a syntactically valid
+	// projection line (readSessionEnv only rejects a missing "="), and an empty PATH or
+	// HOME fails in a way that reads as a broken tool rather than a broken projection.
+	// A projection that wants a different value still wins; one that wants *no* value
+	// does not get to produce that failure mode.
+	if env["PATH"] == "" {
+		env["PATH"] = defaultExecPath
+	}
+	if env["HOME"] == "" {
+		env["HOME"] = "/workspace"
 	}
 
 	out := make([]string, 0, len(env))

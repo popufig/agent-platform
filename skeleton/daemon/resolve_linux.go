@@ -73,10 +73,9 @@ func kernelRelease() string {
 
 // root holds the resolution root as an O_PATH directory fd, opened once at
 // startup. Every path operation is dirfd-relative against it.
-// owner, when set, is the identity every file and directory this root CREATES is
-// handed to.
 //
-// This is not cosmetic. Decision #17 runs tenant code as an unprivileged uid while
+// `owner`, when set, is the identity every file and directory this root CREATES is
+// handed to. This is not cosmetic. Decision #17 runs tenant code as an unprivileged uid while
 // the daemon stays root (it needs CAP_SYS_ADMIN at boot to build the namespace).
 // Without a handover the two identities disagree about the same workspace: the
 // agent writes a file over RPC as root 0644, and then its own `npm install` cannot
@@ -94,16 +93,18 @@ func openRoot(hostDir, addr string) (*root, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open root %s: %w", hostDir, err)
 	}
-	return &root{fd: fd, addr: path.Clean(addr), hostDir: hostDir}, nil
+	// Store the CANONICAL spelling. canonical() compares a path the kernel resolved
+	// (via readlink on /proc/self/fd/N, always fully resolved) against this string, so
+	// a -root argument containing a symlink -- "/data/current" for a release
+	// directory, say -- would make that lexical prefix test fail for every path.
+	resolved, rerr := os.Readlink(fmt.Sprintf("/proc/self/fd/%d", fd))
+	if rerr != nil {
+		_ = unix.Close(fd)
+		return nil, fmt.Errorf("canonicalize root %s: %w", hostDir, rerr)
+	}
+	return &root{fd: fd, addr: path.Clean(addr), hostDir: resolved}, nil
 }
 
-// rel converts an addressed path from the client into a root-relative path.
-//
-// IMPORTANT: this is ADDRESSING, not containment. Per decision #9, a path rule is
-// never a boundary -- Shell.exec bypasses this layer entirely. Containment comes
-// from openat2 + this.fd and from the mount namespace. If this function were
-// wrong in the client's favour, openat2 would still refuse to escape the root.
-// It exists to give good errors and a stable namespace, nothing more.
 // setOwner enables the ownership handover described on the root type.
 func (r *root) setOwner(c *tenantCredential) { r.owner = c }
 
@@ -135,6 +136,13 @@ func (r *root) handOverAt(dirFD int, name string) error {
 	return unix.Fchownat(dirFD, name, int(r.owner.uid), int(r.owner.gid), unix.AT_SYMLINK_NOFOLLOW)
 }
 
+// rel converts an addressed path from the client into a root-relative path.
+//
+// IMPORTANT: this is ADDRESSING, not containment. Per decision #9, a path rule is
+// never a boundary -- Shell.exec bypasses this layer entirely. Containment comes
+// from the mount namespace (decision #20); openat2 + this.fd is depth. If this
+// function were wrong in the client's favour, openat2 would still refuse to escape
+// the root. It exists to give good errors and a stable namespace, nothing more.
 func (r *root) rel(p string) (string, error) {
 	if p == "" {
 		return "", errors.New("empty path")
@@ -238,40 +246,49 @@ func (r *root) mkdirAll(rel string, mode uint32) error {
 	if rel == "." || rel == "" {
 		return nil
 	}
-	segments := strings.Split(rel, "/")
-	dirFD := r.fd
-	ownsFD := false
-	defer func() {
-		if ownsFD {
-			_ = unix.Close(dirFD)
-		}
-	}()
-	for _, seg := range segments {
+	// Every segment is resolved from r.fd with its full accumulated prefix, NOT by
+	// chaining one segment's dirfd into the next.
+	//
+	// `[R]` The chained-dirfd version was wrong in a way that only showed up on
+	// symlinks: RESOLVE_IN_ROOT treats the dirfd it is given as the resolution root,
+	// so an absolute symlink at an intermediate segment resolved against THAT segment
+	// rather than against the session root, and `..` was clamped there too. That is
+	// decision #18's bug reintroduced per-segment -- writeFile would fail with
+	// not_found on a path that readTextFile and listDir resolve happily, because those
+	// pass the whole relative path with r.fd as the root. One code path must not have
+	// different symlink semantics from the others.
+	//
+	// The cost is one extra open per level. Depths here are small and a wrong
+	// resolution is not worth saving them.
+	prefix := ""
+	for _, seg := range strings.Split(rel, "/") {
 		if seg == "" || seg == "." {
 			continue
 		}
-		switch err := unix.Mkdirat(dirFD, seg, mode); {
-		case err == nil:
+		dirFD := r.fd
+		if prefix != "" {
+			fd, err := r.open(prefix, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_PATH, 0)
+			if err != nil {
+				return err
+			}
+			dirFD = fd
+		}
+		mkErr := unix.Mkdirat(dirFD, seg, mode)
+		if mkErr == nil {
 			// Only chown what we actually created. An existing directory keeps
 			// whatever ownership it had -- silently reassigning it would be a way
 			// to walk up a shared tree taking things over.
-			if cerr := r.handOverAt(dirFD, seg); cerr != nil {
-				return cerr
-			}
-		case !errors.Is(err, unix.EEXIST):
-			return err
+			mkErr = r.handOverAt(dirFD, seg)
+		} else if errors.Is(mkErr, unix.EEXIST) {
+			mkErr = nil
 		}
-		next, err := unix.Openat2(dirFD, seg, &unix.OpenHow{
-			Flags:   unix.O_RDONLY | unix.O_DIRECTORY | unix.O_PATH | unix.O_CLOEXEC,
-			Resolve: resolveFlags,
-		})
-		if err != nil {
-			return err
-		}
-		if ownsFD {
+		if prefix != "" {
 			_ = unix.Close(dirFD)
 		}
-		dirFD, ownsFD = next, true
+		if mkErr != nil {
+			return mkErr
+		}
+		prefix = path.Join(prefix, seg)
 	}
 	return nil
 }

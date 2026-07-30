@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"syscall"
@@ -93,7 +94,38 @@ func reexecInNewMountNS(lis net.Listener) (int, error) {
 		// outlive it holding a namespace nobody is watching.
 		Pdeathsig: unix.SIGKILL,
 	}
-	if err := cmd.Run(); err != nil {
+	if err := cmd.Start(); err != nil {
+		return 0, err
+	}
+
+	// Forward termination to stage 2 so it can GracefulStop.
+	//
+	// `[R]` Without this, stage 1 is the process that receives SIGTERM (it owns PID 1
+	// under `docker stop` and would own it in a guest), has no handler, and dies via
+	// the Go runtime's signal path -- skipping its own socket cleanup and leaving
+	// Pdeathsig to SIGKILL stage 2 in the middle of whatever RPC it was serving.
+	// Stage 2 installs the graceful-shutdown handler; it has to actually receive the
+	// signal for that to mean anything.
+	sig := make(chan os.Signal, 2)
+	signal.Notify(sig, unix.SIGINT, unix.SIGTERM)
+	defer signal.Stop(sig)
+	done := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case s := <-sig:
+				if cmd.Process != nil {
+					_ = cmd.Process.Signal(s)
+				}
+			case <-done:
+				return
+			}
+		}
+	}()
+
+	err = cmd.Wait()
+	close(done)
+	if err != nil {
 		var ee *exec.ExitError
 		if errors.As(err, &ee) {
 			return ee.ExitCode(), nil
@@ -313,7 +345,21 @@ func buildSessionRoot(sessionDir, scratchDir string, owner *tenantCredential) er
 	// /proc from the old namespace would hand tenant code /proc/1/root as a way back
 	// out -- the magic-link escape RESOLVE_NO_MAGICLINKS blocks on the RPC path but
 	// which Shell.exec would reach directly.
-	if err := unix.Mount("proc", "/proc", "proc", unix.MS_NOSUID|unix.MS_NODEV|unix.MS_NOEXEC, ""); err != nil {
+	//
+	// hidepid=2 (decision #24, reopening what #23 rejected): a process sees only the
+	// /proc/<pid> directories of processes it OWNS, and other uids' entries are
+	// INVISIBLE rather than merely unreadable. That converts "the daemon's environ is
+	// mode 0400 root-owned" into "that path is not in this namespace", which is the form
+	// non-negotiable #2 asks for, and it takes /proc/1/root off the table for
+	// Shell.exec by absence rather than by permission.
+	//
+	// It was originally rejected BUNDLED with subset=pid, and the cost recorded for the
+	// bundle belongs to subset=pid alone: that option removes /proc/cpuinfo,
+	// /proc/meminfo and /proc/stat, which Node, the JVM, make -j and Python's
+	// multiprocessing all read to size themselves. hidepid touches none of those. Written
+	// as the numeric form because busybox-era mount helpers and older kernels predate the
+	// "invisible" alias; the kernel accepts both.
+	if err := unix.Mount("proc", "/proc", "proc", unix.MS_NOSUID|unix.MS_NODEV|unix.MS_NOEXEC, "hidepid=2"); err != nil {
 		return fmt.Errorf("mount /proc: %w", err)
 	}
 	if err := unix.Mount("tmpfs", "/tmp", "tmpfs", unix.MS_NOSUID|unix.MS_NODEV, "mode=1777"); err != nil {
@@ -334,9 +380,13 @@ func buildSessionRoot(sessionDir, scratchDir string, owner *tenantCredential) er
 		{"urandom", 0o666, int(unix.Mkdev(1, 9))},
 	} {
 		p := filepath.Join("/dev", dev.name)
+		// Fatal, not a warning. `[R]` A warning here left the daemon serving a session
+		// with no /dev/null, whose symptom is identical to the chmod failure two lines
+		// below -- which aborts the boot. Opposite handling of the same user-visible
+		// break, and the absent-node case is the worse one because nothing downstream
+		// reports it.
 		if err := unix.Mknod(p, unix.S_IFCHR|dev.mode, dev.dev); err != nil && !os.IsExist(err) {
-			log.Printf("warning: mknod %s: %v", p, err)
-			continue
+			return fmt.Errorf("mknod %s: %w", p, err)
 		}
 		// `[V]` mknod's mode is masked by the umask, so 0666 lands as 0644 under the
 		// default 022 -- and /dev/null becomes unwritable for the unprivileged tenant.
@@ -364,7 +414,8 @@ func buildSessionRoot(sessionDir, scratchDir string, owner *tenantCredential) er
 //
 // The rule that follows is therefore about exec time, not run time: NOTHING SENSITIVE
 // MAY EVER BE PLACED IN THE DAEMON'S ENVIRONMENT, because it cannot be taken out
-// again. Per-session material arrives as an argument (see -session-env) and reaches
+// again. Per-session material arrives in the -session-env-file (0600, read once and
+// unlinked -- NOT an argument, since /proc/<pid>/cmdline is world-readable) and reaches
 // tenant code through tenantEnv's allowlist, never by inheritance.
 
 // tenantCredential is the uid/gid tenant-authored code runs as.

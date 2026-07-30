@@ -18,7 +18,13 @@ func fileErr(err error, addressed string) *pb.FileErrorProto {
 		return nil
 	}
 	code := "unknown"
+	var tooBig *overSizedError
 	switch {
+	// The path is fine; the request is not satisfiable as asked. `invalid` rather than
+	// `unknown`, which is reserved for the wire breaking -- a model that reads
+	// "unknown" retries, and this will never succeed on a retry.
+	case errors.As(err, &tooBig):
+		code = "invalid"
 	case errors.Is(err, unix.ENOENT), errors.Is(err, fs.ErrNotExist):
 		code = "not_found"
 	case errors.Is(err, unix.EACCES), errors.Is(err, unix.EPERM), errors.Is(err, fs.ErrPermission):

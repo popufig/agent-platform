@@ -35,6 +35,7 @@ func main() {
 		tenantUID      = flag.Int("tenant-uid", 65534, "uid for tenant-authored code; 0 disables the drop (DANGEROUS)")
 		tenantGID      = flag.Int("tenant-gid", 65534, "gid for tenant-authored code")
 		sessionEnvFile = flag.String("session-env-file", "", "file of KEY=VALUE lines for tenant code, read once then unlinked; stands in for the control plane's rendered projection. NOT a flag value -- /proc/<pid>/cmdline is world-readable and the tenant can read it.")
+		authTokenFile  = flag.String("auth-token-file", "", "0600 file holding the per-session RPC token, read once then unlinked. Required under -isolate: the endpoint is reachable from tenant code (O10), so an unauthenticated one hands the root file API to uid 65534.")
 	)
 	flag.Parse()
 
@@ -107,6 +108,20 @@ func main() {
 	if err != nil {
 		log.Fatalf("read %s: %v", *sessionEnvFile, err)
 	}
+	authToken, err := readAuthToken(*authTokenFile)
+	if err != nil {
+		log.Fatalf("read %s: %v", *authTokenFile, err)
+	}
+	// Refuse the production shape without authentication rather than warning about it.
+	// `[V]` The endpoint is reachable from tenant code over both transports (measured:
+	// tcp in the rig, and a guest-local vsock connect in TestVsockLoopbackReachability),
+	// and it resolves paths as root -- so an isolated daemon serving it unauthenticated
+	// hands uid 65534 the root file API. A warning here would be a control that reports
+	// as done and does nothing, which this project has already shipped once (#20).
+	if *doIsolate && len(authToken) == 0 {
+		log.Fatalf("-isolate requires -auth-token-file: the RPC endpoint is reachable from tenant code " +
+			"inside the guest (O10), and unauthenticated it is a root file API for uid 65534")
+	}
 
 	tempDir := ""
 	if *doIsolate {
@@ -136,9 +151,26 @@ func main() {
 
 	r.setOwner(cred)
 
+	// Hand the resolution root itself to the tenant when there is no namespace to do
+	// it. `[R]` buildSessionRoot chowns /workspace, but only under -isolate -- so in
+	// the flat configuration the root stayed root-owned 0755 while Exec still dropped
+	// to the tenant uid, and `exec("touch /workspace/x")` failed with EACCES while
+	// `writeFile("/workspace/x")` succeeded. Exactly the two-identity disagreement the
+	// handover exists to prevent. The conformance suite missed it because every
+	// exec-based write targets a subdirectory the daemon created, and therefore chowned,
+	// first.
+	if !*doIsolate && cred != nil {
+		if err := os.Chown(*rootDir, int(cred.uid), int(cred.gid)); err != nil {
+			log.Fatalf("chown root %s to the tenant: %v", *rootDir, err)
+		}
+	}
+
+	gate := &authGate{token: authToken}
 	srv := grpc.NewServer(
 		grpc.MaxRecvMsgSize(128<<20),
 		grpc.MaxSendMsgSize(128<<20),
+		grpc.UnaryInterceptor(gate.unary()),
+		grpc.StreamInterceptor(gate.stream()),
 	)
 	pb.RegisterAgentEnvServer(srv, &server{
 		root:        r,
@@ -158,8 +190,8 @@ func main() {
 		srv.GracefulStop()
 	}()
 
-	log.Printf("agentenv daemon: root=%s addressed=%s listen=%s kernel=%s openat2=%v",
-		*rootDir, *addr, *listen, kernelRelease(), openat2OK)
+	log.Printf("agentenv daemon: root=%s addressed=%s listen=%s kernel=%s openat2=%v authenticated=%v",
+		*rootDir, *addr, *listen, kernelRelease(), openat2OK, len(authToken) > 0)
 	if err := srv.Serve(lis); err != nil {
 		log.Fatalf("serve: %v", err)
 	}

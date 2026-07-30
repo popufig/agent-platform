@@ -166,6 +166,35 @@ Map the transport's own failures (connection reset, timeout, daemon restart) ont
 the caller cannot distinguish "the file was missing" from "the wire broke" unless we say which is which,
 and inventing a new error shape for transport failures means every call site grows a second error path.
 
+`[V]` **`UNAUTHENTICATED` → `permission_denied`, deliberately not `unknown`.** Decision #24 puts a
+per-session token on every method, so a call with no token is refused at the interceptor. `unknown` reads
+as "retry" to both a model and a caller, and this never succeeds on a retry — it is a misconfigured pool
+slot. `DEADLINE_EXCEEDED` stays `aborted`; everything else stays `unknown`.
+
+---
+
+## 2.5 Transport authentication — added by decision #24
+
+**Every call carries `x-agentenv-token` metadata, including `Health`, and the streaming `Exec` needs its
+own interceptor registration.**
+
+`[V]` The reason is a measurement, not a threat model on paper: the daemon's listener is reachable from
+tenant code inside the guest over **both** transports — `nc -z` from `Shell.exec` as uid 65534 in the rig,
+and a guest-local `AF_VSOCK` connect to a `VMADDR_CID_ANY` listener (`TestVsockLoopbackReachability`,
+REACHABLE as uid 65534). The endpoint resolves paths as root, above decision #17's uid drop.
+
+Consequences for anything built on this spec:
+
+- **A client without a token is not a degraded client, it is a refused one.** There is no unauthenticated
+  read path, not even for health checks.
+- **The token never travels as a flag or an environment variable.** It arrives in a 0600 root-owned file
+  that the daemon requires to be exactly that, reads once, and unlinks before `pivot_root` — the same
+  channel as the session projection, and for the same measured reason (`/proc/<pid>/cmdline` is
+  world-readable, `environ` is not scrubbable after `execve`).
+- `[U]` **It is depth, not a boundary** (non-negotiable #2). The endpoint still answers; O10 option (a) —
+  the daemon dials out, no in-guest listener — is the version that satisfies #2, and it belongs to whoever
+  implements `vsock://`. `listenOn` currently speaks `tcp://` and `unix://` only.
+
 ---
 
 ## 3. Five semantic traps, measured

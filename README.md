@@ -64,12 +64,25 @@ against a Go guest daemon holding a real Linux kernel, with the per-session moun
 
 | | |
 |---|---|
-| conformance over the real wire | **54/54** isolated, 51/51 flat |
-| Gate B (`openat2` containment, E1) | **7/7**, and it needs no privilege |
-| session isolation — `Shell.exec` contained | **11/11**, deterministic over 8 runs |
-| tool-layer path policy, incl. an end-to-end block through pi's gate | **66/66** |
-| gate 3 — marginal cost per multiplexed session | **388 KB** against a 5 MB gate |
+| conformance over the real wire | **71/71** isolated, 58/58 flat |
+| Gate B (`openat2` containment, E1) | **7/7**, and it needs no privilege (17/17 for the whole `make gateb` target) |
+| session isolation — `Shell.exec` contained | **16/16**, deterministic over 8 runs |
+| tool-layer path policy, incl. an end-to-end block through pi's gate | **119/119** |
+| the RPC endpoint refuses to serve unauthenticated | `make auth-required` |
+| gate 3 — marginal cost per multiplexed session | **244–294 KB** across 7 runs against a 5 MB gate — 17–23× headroom (with `--expose-gc`; the "388 KB" published here earlier was one un-collected run) |
 | per-RPC latency p50 | **138 µs** (the earlier estimate implied 33–54 ms) |
+
+A second adversarial pass over the green skeleton produced 45 findings; the ones that changed behaviour are
+in [falsified.md](docs/falsified.md) under "attacking the skeleton after it was green" — including a
+never-throw violation caused by argument evaluation order, a path policy that refused every relative path
+with a false reason, and one of the two harness construction sites having no policy installed at all.
+
+Two more measurements closed an open question and reopened a rejected one:
+**a guest-local `AF_VSOCK` connect reaches the daemon's own listener as uid 65534**, so "production uses
+vsock" was never a containment argument — the endpoint is authenticated now ([#24](docs/decisions.md)), and
+the structural fix (no in-guest listener) stays open as O10; and **`hidepid=2`, rejected in #23 bundled with
+`subset=pid`, costs nothing on its own** and turns the tenant's read of the daemon's environ from
+"permission denied" into "no such file".
 
 Four findings changed the design in the process, all recorded with evidence:
 [#18](docs/decisions.md) (the resolution root must *be* the namespace root),

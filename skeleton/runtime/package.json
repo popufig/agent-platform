@@ -5,7 +5,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "conformance": "tsx src/conformance.ts",
-    "turn": "tsx src/turn.ts"
+    "policy": "tsx src/policy-check.ts",
+    "mux": "tsx src/mux.ts",
+    "latency": "tsx src/latency.ts"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "^0.80.10",

@@ -45,6 +45,7 @@ interface WithError {
 
 type Unary<Req, Res> = (
   req: Req,
+  md: grpc.Metadata,
   cb: (e: grpc.ServiceError | null, res?: Res) => void,
 ) => void;
 
@@ -71,12 +72,15 @@ interface RawClient extends grpc.Client {
     WithError & { path: string }
   >;
   health: Unary<Record<string, never>, HealthReport>;
-  exec(req: {
-    command: string;
-    cwd: string;
-    env: Record<string, string>;
-    timeoutSeconds: number;
-  }): grpc.ClientReadableStream<WireExecEvent>;
+  exec(
+    req: {
+      command: string;
+      cwd: string;
+      env: Record<string, string>;
+      timeoutSeconds: number;
+    },
+    md: grpc.Metadata,
+  ): grpc.ClientReadableStream<WireExecEvent>;
 }
 
 interface WireExecEvent {
@@ -162,7 +166,17 @@ function toFileError(w: WireFileError): FileError {
  * and the caller has nowhere else to put it.
  */
 function transportError(e: grpc.ServiceError, p?: string): FileError {
-  const code: FileErrorCode = e.code === grpc.status.DEADLINE_EXCEEDED ? "aborted" : "unknown";
+  // UNAUTHENTICATED is mapped deliberately, not lumped into "unknown": with decision #24
+  // the daemon refuses a call that carries no session token, and "unknown" reads as
+  // "retry" to both a model and a caller. This one will never succeed on a retry -- it is
+  // a misconfigured pool slot, and permission_denied is the only code in pi's set
+  // (types.ts:119-127) that says so.
+  const code: FileErrorCode =
+    e.code === grpc.status.DEADLINE_EXCEEDED
+      ? "aborted"
+      : e.code === grpc.status.UNAUTHENTICATED
+        ? "permission_denied"
+        : "unknown";
   return new FileError(code, `transport: ${e.message}`, p);
 }
 
@@ -182,30 +196,60 @@ function toFileInfo(w: WireFileInfo): FileInfo {
  * nothing here knows about Go.
  *
  * INVARIANT, inherited from types.ts:257-258: no method on this class may throw or
- * reject. Every failure is a returned `Result`. The `guard` helper is what enforces
- * it -- an unexpected exception anywhere inside a call becomes a FileError value.
+ * reject. Every failure is a returned `Result`.
+ *
+ * `[R]` This comment used to credit a `guard` helper that does not exist in this file.
+ * The real choke point is `call`, at the bottom. And naming a non-existent enforcer hid
+ * a genuine hole: `this.abs(p)` was evaluated in the ARGUMENT LIST of `call`, i.e.
+ * outside the promise it returns, so a non-string path made `path.posix.normalize`
+ * throw `ERR_INVALID_ARG_TYPE` synchronously and the method rejected instead of
+ * returning a Result. `abs` is now total.
  */
 export class VsockExecutionEnv implements ExecutionEnv {
   public cwd: string;
   private readonly client: RawClient;
   private closed = false;
 
-  constructor(opts: { transport: string; cwd?: string }) {
+  /**
+   * The per-session RPC token (decision #24). Built once: `grpc.Metadata` is mutable, so
+   * a shared instance is only safe because nothing here ever writes to it after
+   * construction.
+   *
+   * Why metadata and not channel call-credentials: grpc-js REFUSES call credentials on an
+   * insecure channel (they require a secure one), and this transport is a unix socket or
+   * a vsock bridge, not TLS. So the token rides as a header on every call, which is also
+   * what makes the streaming `exec` path identical to the unary ones.
+   */
+  private readonly md: grpc.Metadata;
+
+  constructor(opts: { transport: string; cwd?: string; token?: string }) {
     this.client = new (loadServiceCtor())(
       grpcTarget(parseTransport(opts.transport)),
       insecureCredentials(),
       { "grpc.max_receive_message_length": 128 << 20, "grpc.max_send_message_length": 128 << 20 },
     );
     this.cwd = opts.cwd ?? "/workspace";
+    this.md = new grpc.Metadata();
+    if (opts.token) this.md.set("x-agentenv-token", opts.token);
   }
 
   // --- client-side only: these must never generate a round trip ---
 
   async absolutePath(p: string): Promise<Result<string, FileError>> {
+    // These two do not go through `call`, so they carry their own type check. Without it
+    // `abs`'s deliberate passthrough would put a non-string inside an `ok(...)` typed
+    // `Result<string>` -- a lie the caller has no way to detect.
+    if (typeof p !== "string") {
+      return err(new FileError("invalid", `path must be a string, got ${typeof p}`, undefined));
+    }
     return ok(this.abs(p));
   }
 
   async joinPath(parts: string[]): Promise<Result<string, FileError>> {
+    if (!Array.isArray(parts) || parts.some((x) => typeof x !== "string")) {
+      // path.posix.join throws ERR_INVALID_ARG_TYPE on a non-string member.
+      return err(new FileError("invalid", "joinPath needs an array of strings", undefined));
+    }
     // Trap 4: `path.posix.join`, never the platform default. The runtime pool may
     // run on any host; the guest is always POSIX. Using `path.join` would make
     // every path wrong the day someone runs the pool on Windows.
@@ -219,8 +263,19 @@ export class VsockExecutionEnv implements ExecutionEnv {
     return r.error.code === "not_found" ? ok(false) : err(r.error);
   }
 
-  /** Resolve relative paths against cwd. POSIX, and never touches the host fs. */
+  /**
+   * Resolve relative paths against cwd. POSIX, and never touches the host fs.
+   *
+   * TOTAL, deliberately: it is called outside `call`'s promise, so it must not throw
+   * for any input. `path.posix.isAbsolute` and `normalize` both throw
+   * `ERR_INVALID_ARG_TYPE` on a non-string, and `TypeBox`'s `Value.Convert` can hand a
+   * tool the literal strings "null"/"42" but a programmatically built tool call can
+   * carry anything (`ToolCall.arguments` is `Record<string, any>`). A non-string is
+   * passed through unchanged so the daemon rejects it as a value, which is what
+   * types.ts:257-258 requires.
+   */
   private abs(p: string): string {
+    if (typeof p !== "string") return p as unknown as string;
     return path.posix.isAbsolute(p) ? path.posix.normalize(p) : path.posix.join(this.cwd, p);
   }
 
@@ -254,16 +309,20 @@ export class VsockExecutionEnv implements ExecutionEnv {
   async writeFile(
     p: string, content: string | Uint8Array, abortSignal?: AbortSignal,
   ): Promise<Result<void, FileError>> {
+    const buf = toBuffer(content, this.abs(p));
+    if (!buf.ok) return buf;
     return this.call<{ path: string; content: Buffer }, WithError, void>(
-      "writeFile", { path: this.abs(p), content: toBuffer(content) }, () => undefined, this.abs(p), abortSignal,
+      "writeFile", { path: this.abs(p), content: buf.value }, () => undefined, this.abs(p), abortSignal,
     );
   }
 
   async appendFile(
     p: string, content: string | Uint8Array, abortSignal?: AbortSignal,
   ): Promise<Result<void, FileError>> {
+    const buf = toBuffer(content, this.abs(p));
+    if (!buf.ok) return buf;
     return this.call<{ path: string; content: Buffer }, WithError, void>(
-      "appendFile", { path: this.abs(p), content: toBuffer(content) }, () => undefined, this.abs(p), abortSignal,
+      "appendFile", { path: this.abs(p), content: buf.value }, () => undefined, this.abs(p), abortSignal,
     );
   }
 
@@ -329,7 +388,7 @@ export class VsockExecutionEnv implements ExecutionEnv {
   /** Not part of ExecutionEnv. Surfaces the daemon's Gate B probe for diagnostics. */
   async health(): Promise<HealthReport> {
     return new Promise((resolve, reject) => {
-      this.client.health({}, (e, res) => (e || !res ? reject(e) : resolve(res)));
+      this.client.health({}, this.md, (e, res) => (e || !res ? reject(e) : resolve(res)));
     });
   }
 
@@ -347,14 +406,25 @@ export class VsockExecutionEnv implements ExecutionEnv {
       };
       if (this.closed) return finish(err(new ExecutionError("shell_unavailable", "env closed")));
 
+      if (options?.cwd !== undefined && typeof options.cwd !== "string") {
+        // Same coercion as the file path above: String(options.cwd) would silently pick
+        // a working directory nobody asked for.
+        return finish(err(new ExecutionError("spawn_error", `cwd must be a string, got ${typeof options.cwd}`)));
+      }
+      if (typeof command !== "string") {
+        return finish(err(new ExecutionError("spawn_error", `command must be a string, got ${typeof command}`)));
+      }
       let stream: grpc.ClientReadableStream<WireExecEvent>;
       try {
-        stream = this.client.exec({
-          command,
-          cwd: options?.cwd ? this.abs(options.cwd) : this.cwd,
-          env: options?.env ?? {},
-          timeoutSeconds: options?.timeout ?? 0,
-        });
+        stream = this.client.exec(
+          {
+            command,
+            cwd: options?.cwd ? this.abs(options.cwd) : this.cwd,
+            env: options?.env ?? {},
+            timeoutSeconds: options?.timeout ?? 0,
+          },
+          this.md,
+        );
       } catch (e) {
         return finish(err(new ExecutionError("spawn_error", String(e))));
       }
@@ -394,6 +464,13 @@ export class VsockExecutionEnv implements ExecutionEnv {
         options?.abortSignal?.removeEventListener("abort", onAbort);
         if (options?.abortSignal?.aborted) return finish(err(new ExecutionError("aborted", e.message)));
         if (e.code === grpc.status.DEADLINE_EXCEEDED) return finish(err(new ExecutionError("timeout", e.message)));
+        // Same reasoning as transportError's UNAUTHENTICATED arm, in the code space
+        // ExecutionError has: there is no permission code (types.ts), and "unknown" reads
+        // as "retry". `shell_unavailable` is true and terminal -- the shell is not
+        // available to a caller without a session token, and it will not become available.
+        if (e.code === grpc.status.UNAUTHENTICATED) {
+          return finish(err(new ExecutionError("shell_unavailable", e.message)));
+        }
         finish(err(new ExecutionError("unknown", e.message)));
       });
 
@@ -428,9 +505,22 @@ export class VsockExecutionEnv implements ExecutionEnv {
     return new Promise((resolve) => {
       if (this.closed) return resolve(err(new FileError("unknown", "env closed", p)));
       if (abortSignal?.aborted) return resolve(err(new FileError("aborted", "aborted", p)));
+      // `[V]` Measured: protobufjs coerces a non-string into a string field with
+      // `String(value)`, so `fileInfo(["/workspace"])` opened /workspace and reported
+      // success, and an object with a custom `toString` chose the path that was opened.
+      // Not an authority escalation -- the model can send that string directly, and the
+      // daemon's containment is openat2 under the session root either way -- but the
+      // path in the FileError and in the transcript was then the OBJECT, not what was
+      // opened, so a mislabelled read is recorded as a successful one. Refused here,
+      // once, rather than in twelve methods: `call` is the only place every wire request
+      // passes through, so a method added later inherits the check.
+      const wirePath = (req as { path?: unknown } | null)?.path;
+      if (wirePath !== undefined && typeof wirePath !== "string") {
+        return resolve(err(new FileError("invalid", `path must be a string, got ${typeof wirePath}`, p)));
+      }
       const fn = this.client[method] as unknown as Unary<Req, Res>;
       try {
-        fn.call(this.client, req, (e, res) => {
+        fn.call(this.client, req, this.md, (e, res) => {
           if (e) return resolve(err(transportError(e, p)));
           if (!res) return resolve(err(new FileError("unknown", "empty response", p)));
           if (res.error) return resolve(err(toFileError(res.error)));
@@ -447,8 +537,19 @@ export class VsockExecutionEnv implements ExecutionEnv {
   }
 }
 
-function toBuffer(c: string | Uint8Array): Buffer {
-  return typeof c === "string" ? Buffer.from(c, "utf8") : Buffer.from(c);
+/**
+ * `[R]` This used to be `typeof c === "string" ? Buffer.from(c, "utf8") : Buffer.from(c)`
+ * and was called in the ARGUMENT LIST of `call`, so it ran outside the choke point's
+ * try/catch. `Buffer.from(42)` throws `TypeError`, and `writeFile` is `async`, so a
+ * model-supplied number for `content` produced a REJECTED promise -- a violation of
+ * types.ts:257-258 in the same shape as the `abs` one, and reachable from a tool call
+ * whose schema TypeBox could not narrow. Returning a Result is the fix; coercing with
+ * `String(c)` would have written the text "42" and called that success.
+ */
+function toBuffer(c: string | Uint8Array, p: string): Result<Buffer, FileError> {
+  if (typeof c === "string") return ok(Buffer.from(c, "utf8"));
+  if (c instanceof Uint8Array || Buffer.isBuffer(c)) return ok(Buffer.from(c));
+  return err(new FileError("invalid", `content must be a string or Uint8Array, got ${typeof c}`, p));
 }
 
 function mapExecCode(code: string): ExecutionError["code"] {

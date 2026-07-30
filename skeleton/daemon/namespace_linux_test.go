@@ -45,6 +45,11 @@ func TestMain(m *testing.M) {
 	if os.Getenv(envChild) != "" {
 		os.Exit(isolationChild())
 	}
+	// Second child entry point: the vsock reachability probe re-execs this binary to ask
+	// whether a SEPARATE, less privileged process can reach a guest-local vsock listener.
+	if os.Getenv(envVsockChild) != "" {
+		vsockChildMain() // exits
+	}
 	os.Exit(m.Run())
 }
 
@@ -201,6 +206,53 @@ func isolationChild() int {
 	escape := filepath.Join("/proc/1/root", secret)
 	observe("proc_pid_root_escape_as_root", func() (string, error) { return shell(0, "cat "+quote(escape)) })
 	observe("proc_pid_root_escape_as_tenant", func() (string, error) { return shell(tenantUID, "cat "+quote(escape)) })
+
+	// hidepid=2 (decision #24). The point is not that the tenant is refused -- file mode
+	// already refused it -- but that it is refused with ENOENT, i.e. the path is not
+	// there. "Permission denied" and "no such file" are different guarantees, and only
+	// the second one survives someone changing a file mode.
+	report("hidepid_makes_pid1_absent_for_the_tenant", func() error {
+		out, err := shell(tenantUID, "cat /proc/1/environ 2>&1; echo rc=$?")
+		if err != nil {
+			return fmt.Errorf("probe itself failed: %v (%s)", err, out)
+		}
+		if strings.Contains(out, "rc=0") {
+			return fmt.Errorf("the tenant read PID 1's environ: %s", out)
+		}
+		// busybox cat says "can't open '/proc/1/environ': No such file or directory".
+		if !strings.Contains(strings.ToLower(out), "no such file") {
+			return fmt.Errorf("refused, but not by absence -- hidepid is not in effect: %s", strings.TrimSpace(out))
+		}
+		return nil
+	}())
+	report("hidepid_leaves_the_tenant_its_own_processes", func() error {
+		// The regression that would matter to an agent: it must still see itself, or
+		// every `ps`-shaped debugging step it takes returns nothing.
+		out, err := shell(tenantUID, "ls -d /proc/self && ls /proc/self/status >/dev/null && echo ok")
+		if err != nil || !strings.Contains(out, "ok") {
+			return fmt.Errorf("the tenant cannot see its own process: %v (%s)", err, strings.TrimSpace(out))
+		}
+		return nil
+	}())
+	report("hidepid_does_not_hide_the_non_process_files", func() error {
+		// The distinction that made #23's bundled rejection wrong: subset=pid removes
+		// these, hidepid does not. If this ever fails, someone added subset=pid.
+		for _, p := range []string{"/proc/cpuinfo", "/proc/meminfo", "/proc/stat"} {
+			if out, err := shell(tenantUID, "head -1 "+quote(p)+" >/dev/null && echo ok"); err != nil || !strings.Contains(out, "ok") {
+				return fmt.Errorf("%s unreadable by the tenant: %v (%s)", p, err, strings.TrimSpace(out))
+			}
+		}
+		return nil
+	}())
+	report("hidepid_root_still_sees_pid1", func() error {
+		// hidepid hides other users' entries from UNPRIVILEGED readers only. The daemon
+		// serves RPC as root, so this must still work -- and it is why the allowlisted
+		// tenantEnv (#23) is still the control that matters for the RPC path, not hidepid.
+		if out, err := shell(0, "cat /proc/1/cmdline >/dev/null && echo ok"); err != nil || !strings.Contains(out, "ok") {
+			return fmt.Errorf("root lost sight of PID 1: %v (%s)", err, strings.TrimSpace(out))
+		}
+		return nil
+	}())
 	return 0
 }
 

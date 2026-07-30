@@ -201,11 +201,17 @@ through when bypassed. Structural controls (taint + exit gating) do the work.
   `pi-ai` entry above, generalised: the only working rule is never to place the value there. An attempt to
   scrub the daemon's stage-handoff variables was written and deleted for exactly this reason — it would
   have been a control that reports as done and does nothing.
-- **A tool-layer path policy cannot police `/proc` (or anything else) against `bash`.** `[V]`
-  `bash("cat /proc/self/environ")` reaches exactly what `read("/proc/self/environ")` would. Recorded
+- **A tool-layer path policy cannot police `/proc` (or anything else) against `bash`.** `[V]` A command
+  string cannot be path-checked, so `bash` reaches `/proc` whatever the file tools are told. Recorded
   because O9's option (a) was originally justified as "rely on tool-layer path policy", and that
   justification does not hold — non-negotiable #2 in a new place. The policy is still worth having, for
   lifecycle correctness (only `/workspace` is captured), which is a different claim.
+  `[R]` **The example first given for this — "`bash("cat /proc/self/environ")` reaches exactly what
+  `read("/proc/self/environ")` would" — is false, and only became false because of the fix.** `read` goes
+  over RPC, where `/proc/self` is the **daemon** (uid 0, its own environment); `bash`'s `/proc/self` is the
+  **tenant shell** (uid 65534, the allowlisted `tenantEnv` plus the session projection). Same path string,
+  different inode, and they differ in exactly the material worth protecting. The containment claim stands;
+  the equivalence claim was a plausible sentence nobody executed.
 - **`mknod`'s mode argument is masked by the umask.** `[V]` `0666` landed as `0644` under the default `022`,
   so `/dev/null` was unwritable by the unprivileged tenant and `2>/dev/null` failed with "Permission
   denied" — a construct in almost every shell command a model writes. Fixed with an explicit `Chmod`;
@@ -219,3 +225,69 @@ through when bypassed. Structural controls (taint + exit gating) do the work.
 - **Docker's default seccomp profile returns `EPERM` for `pivot_root` even with `--cap-add SYS_ADMIN`.**
   A rig fact, not a design fact: a Firecracker guest has no such filter. Recorded because the error is
   indistinguishable from a missing capability.
+
+### Second pass: attacking the skeleton after it was green (2026-07-30)
+
+Same day, adversarial review of the code that had just passed. Every item below was green in CI first.
+
+- **The never-throw invariant was violated by argument evaluation order, and a comment hid it.** `[V]`
+  `VsockExecutionEnv.call` implements types.ts:257-258 with a `try/catch`, but the twelve methods called
+  `this.abs(p)` and `toBuffer(content)` **in the argument list** — evaluated before `call` runs, outside
+  its catch. `path.posix.normalize(42)` and `Buffer.from(42)` both throw `TypeError`, and because the
+  methods are `async` the throw surfaced as a *rejected promise* rather than a `Result`. The class comment
+  credited the invariant to a `guard` helper **that does not exist in the file**, which is what made the
+  hole hard to see: a named enforcer reads as a checked one. Lesson worth keeping — *a comment naming a
+  mechanism is a claim, and it decays the same way code does.*
+- **protobufjs coerces a non-string into a string field with `String(value)`.** `[V]` Measured:
+  `fileInfo(["/workspace"])` **opened `/workspace` and reported success**, and an object with a custom
+  `toString` chose the path that was opened. Not an authority escalation (the model could send that string
+  directly, and containment is `openat2` under the session root regardless) but the path recorded in the
+  `FileError` and the transcript was the *object*, so a mislabelled read looked like a clean one. Refused
+  once at the choke point rather than in twelve methods.
+- **A naming convention forgot its own name.** `[V]` The path policy matched `path`, `cwd`, `file` and a
+  camelCase `*Path` suffix, and was documented as "cannot be forgotten by a tool added later". It missed
+  `file_path` — the most-copied file-tool argument name in the ecosystem — while snake_case is this
+  project's own wire idiom. A convention removes the *registration* step, not the *knowing-the-rule* step,
+  and claiming otherwise produced exactly the silently unpoliced tool it was chosen to prevent.
+- **The policy refused every relative path, with a reason that was false.** `[V]` `read("notes.txt")` was
+  blocked as "outside the session workspace", but `VsockExecutionEnv.abs` joins relatives onto `cwd`, so
+  the daemon would have opened `/workspace/notes.txt`. **A refusal with a wrong reason is worse than no
+  refusal:** the model's next move is an absolute path or `bash`, and `bash` is unpoliced.
+- **Of the two harness construction sites in the repo, one had no policy installed.** `[V]` `mux.ts` built
+  a fully-working, fully-unpoliced harness that was indistinguishable at runtime from a policed one — while
+  the decision recording the policy claimed one registration covered every tool.
+- **`maxLines: 0` disabled the line budget instead of enforcing it.** `[V]` The client sent 0, the daemon
+  documents 0 as "unlimited" and truncates only for a positive value, so asking for zero lines read the
+  whole file. The gap was a `!== undefined` check standing in for a `> 0` check.
+- **A symlink defeats the policy in the WRITE direction too, which voids its stated justification.** `[V]`
+  The limitation was written for reads only. `/workspace/scratch-link -> /tmp` also passes the lexical
+  check on a write, and the bytes land outside the captured mount — the exact silent data loss the policy
+  is justified by. And the first attempt to demonstrate this **pointed the link at `/etc` and concluded the
+  write was contained**: it was not contained by the policy, `/etc` is `MS_RDONLY`. A probe that fails for
+  the wrong reason reads as a passing control.
+- **A published measurement was garbage-collector noise.** `[V]` Gate 3's "388 KB/session" reached both
+  READMEs from a bench run without `--expose-gc`; re-measured, the same configuration is **244 KB**
+  collected and **380 KB** un-collected. The verdict (pass, >13× headroom) was the same either way, which
+  is precisely why nobody looked.
+- **The daemon's own RPC endpoint is reachable from tenant code in the rig.** `[V]` `nc -z 127.0.0.1 9090`
+  from `Shell.exec` as uid 65534 connects. It is unauthenticated and resolves paths as root, i.e. above
+  the uid drop that carries the rig. No gRPC-capable client exists in the guest image today, so this is
+  reachability rather than a demonstrated exploit — but `Shell.exec` exists to run tenant-supplied
+  binaries. Authenticated by decision #24; the structural fix stays open as **O10**.
+- **"Production uses vsock, not tcp" is not a containment argument — measured, not argued.** `[V]`
+  `TestVsockLoopbackReachability`: a listener bound on `VMADDR_CID_ANY` is reachable from a *separate*
+  guest-local process via `VMADDR_CID_LOCAL` — **as root and as uid 65534** — on kernel 7.0.11. The
+  `vsock_loopback` driver (5.6+) serves it. A guest-side vsock listener is therefore exactly as reachable
+  from inside the guest as a TCP one, and any design that leans on the transport to keep tenant code away
+  from the daemon's API is leaning on nothing. Recorded because the plausible-sounding version of this
+  ("vsock only goes host↔guest") is what a reviewer will propose next.
+- **Docker's default seccomp profile returns EPERM for `socket(AF_VSOCK)`.** `[V]` The measurement above
+  needed `--security-opt seccomp=unconfined` — the same rig quirk as `pivot_root`. Worth keeping for the
+  opposite reason to the pivot_root entry: here the rig accidentally demonstrates that O10's option (c),
+  seccomp-denying `AF_VSOCK` for tenant children, is an effective and cheap control.
+- **`hidepid=2` and `subset=pid` were rejected as a bundle, and the recorded cost belonged to one of them.**
+  `[V]` Measured separately: `hidepid=2` turns the tenant's read of `/proc/1/environ` from **EACCES into
+  ENOENT** and leaves `/proc/{cpuinfo,meminfo,stat}` untouched; `subset=pid` is what removes those files,
+  and they are what Node, the JVM, `make -j` and Python's `multiprocessing` read to size themselves. The
+  lesson is about the shape of the decision, not the flags: **two mechanisms evaluated as one package
+  inherit each other's costs, and the cheap one gets thrown away with the expensive one.**

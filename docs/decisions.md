@@ -39,6 +39,19 @@ Roughly flat, and it does not trend toward the gate. Breakdown at N=50: **6 KB**
 **19 KB** with the channel connected, **235 KB** after a full turn — so the transcript and per-turn
 allocation dominate, not the transport. Bench: [`skeleton/runtime/src/mux.ts`](../skeleton/runtime/src/mux.ts).
 
+`[V]` **The bench's numbers depend on `--expose-gc`, and a published figure once did not.** Without it,
+`process.memoryUsage()` counts garbage the collector has not run yet: the same N=50 configuration reports
+**380 KB/session** un-collected. The bench prints a warning when run without the flag; the table above is
+the collected form. A "388 KB" figure that reached both READMEs came from an un-collected run — noise
+reported as a measurement, and the gate verdict (pass, >13× headroom) was the same either way, which is
+exactly why nobody looked.
+
+`[V]` **And the collected number is itself a range, so publish it as one.** Five N=50 runs on 2026-07-30
+with `--expose-gc`: **244, 246, 270, 277 KB** isolated and **294 KB** flat — roughly ±10% around 265 KB,
+consistent with the 235/217/342 KB spread in the table. Any single figure quoted to three digits from one
+run of this bench is over-precise; what the gate needs is the order of magnitude, and that is stable at
+**17–23× headroom**.
+
 **`[U]` What this does not measure:** a *long* session. Every measured session holds a 6-entry
 transcript. Per-session growth over hundreds of turns is a different question, and it is the one that
 decides whether a pool slot must be evicted on transcript size rather than idle time.
@@ -121,7 +134,7 @@ everyone in a thread with cross-actor steering as a feature. hermes likewise def
 
 **Consequence.** Attribution must be per-**action**, not per-turn: steering (`agent-harness.ts:672`)
 means one turn can have more than one actor. Record
-`(agent_instance_id, session_id, turn_id, turn_seq, actor_id, contributing_actors[])`.
+`(agent_instance_id, session_id, turn_id, round_seq, actor_id, contributing_actors[])`.
 
 ---
 
@@ -407,8 +420,12 @@ defence in depth only. Never build on `terminate`.
 **Why.** `[V]` **Verified by execution** — a throwaway `tsx` driver run against `packages/agent` returned
 7 PASS. `agent-loop.ts:606-613` enforces revocation from the **per-round context snapshot, before any
 hook runs**, so the decision is made in code tenant input cannot reach. By contrast `emitHook` is
-**last-writer-wins** (`agent-harness.ts:240-256`): a second registered hook silently overrides the
-first's verdict, so nothing load-bearing may rest on `beforeToolCall`.
+**last-non-undefined-wins with no early exit** (`agent-harness.ts:240-257`): every registered hook runs,
+and the last one to return a defined value wins — so a second hook silently overrides the first's verdict,
+and a hook that returns `{}` on its allow path clobbers another's `block`. `[R]` Recorded here as
+"last-writer-wins" until 2026-07-30, which is wrong in a way that matters: it implies a hook returning
+`undefined` also overwrites, and a policy written against that belief would have returned `{}` to mean
+"allow" — the exact clobber. Nothing load-bearing may rest on `beforeToolCall` either way.
 
 **Two consequences that must be built, not remembered.**
 - `[V]` **Parallel siblings are not gated** (gap T2, reproduced) — taint-raising tools must be marked
@@ -572,6 +589,10 @@ it is the strict case and it exercises the addressing code, but never ship it.
 marshalling + Node event-loop scheduling — landing at the top of the 50–150 µs range
 [specs/sandbox-engine.md](specs/sandbox-engine.md) §4.5 estimated but nobody had measured.
 
+`[V]` **Re-measured after decision #24 put a token on every call: `Health` p50 135 µs.** The metadata header
+plus a constant-time compare per RPC is below this bench's run-to-run spread, so authentication is not on the
+cost side of any batching decision.
+
 **Consequence.** An unbatched 100-skill load is **~83 ms**, not 20–33 s. Combined with O6's resolution
 (skills load against a control-plane env, 0 guest RPCs), the skills batching work is **doubly
 unnecessary**. The `shell-output.ts` per-chunk hotspot costs ~22 ms at 10 MB, not 5–9 s — still worth
@@ -645,7 +666,7 @@ Measured under the isolated daemon, all green: the host canary and a second sess
 unreachable **via `Shell.exec`** as well as via RPC; `id -u` is not 0; `/etc` is read-only by mount flag;
 the real `nd_jump_link` magic links are still refused.
 
-**`[U]` What this newly exposes on the RPC path, measured rather than assumed:** with the root at `/`,
+**`[V]` What this newly exposes on the RPC path, measured rather than assumed:** with the root at `/`,
 `/proc/self/environ`, `/proc/<pid>/environ` and `/proc/kallsyms` are all openable (`/proc/kcore` and
 `/sys` are absent — we mount neither). One microVM per session means all of it belongs to that session,
 so this is not a cross-tenant leak. It *is* newly addressable **by the model**, which can put it in a
@@ -655,21 +676,58 @@ transcript. **Resolved by #23.**
 
 ## 23. `[V]` The RPC path may address `/proc` — accepted, and *not* because a path rule stops it
 
-**Closes O9. Chosen by Boss: option (a).** No daemon-side procfs denylist, no `subset=pid,hidepid=2`.
+**Closes O9. Chosen by Boss: option (a).** No daemon-side procfs denylist.
+
+`[R]` **"…no `subset=pid,hidepid=2`" — half of that was reversed by #24, and the reversal is the
+interesting part.** The two options were evaluated as one package and rejected together, so the cost that
+belonged to `subset=pid` (it removes `/proc/cpuinfo`, `/proc/meminfo`, `/proc/stat`, which Node, the JVM,
+`make -j` and Python's `multiprocessing` read to size themselves) was silently charged to `hidepid=2` as
+well. Measured separately, `hidepid=2` costs nothing here and is now adopted; `subset=pid` stays rejected
+on its own reason. **A denylist of paths is still refused** — that part of this decision stands, and it is
+the part non-negotiable #2 is about.
 
 ### The reasoning that survived review
 
 O9's option (a) was "accept it, and rely on tool-layer path policy". **That justification is wrong and
-must not be recorded as the reason,** because a tool-layer path policy cannot police `/proc` at all:
-`bash("cat /proc/self/environ")` reaches exactly what `read("/proc/self/environ")` would, and a command
-string cannot be path-checked. That is non-negotiable #2 again, in a new place.
+must not be recorded as the reason,** because a tool-layer path policy cannot police `/proc` at all: a
+command string cannot be path-checked, so `bash` reaches `/proc` whatever the file tools are told. That is
+non-negotiable #2 again, in a new place.
+
+`[R]` The first draft of that sentence read "`bash("cat /proc/self/environ")` reaches **exactly what**
+`read("/proc/self/environ")` would". Measured, it does not, and the difference is worth keeping because it
+is the difference the fix created:
+
+| | `/proc/self` resolves to | contents |
+|---|---|---|
+| `read` over RPC | the **daemon**, uid 0 | the daemon's own environment |
+| `bash` | the **tenant shell**, uid 65534 | the allowlisted `tenantEnv` + the session projection |
+
+So `bash` reaches *a* `/proc`, not *the same* `/proc` entry — and the two differ in exactly the material
+worth protecting. The containment claim ("a path rule cannot stop bash") stands; the equivalence claim
+does not.
 
 What makes the exposure acceptable is two things a path rule has nothing to do with:
 
 1. **One microVM per session.** Everything in that `/proc` belongs to the session already.
-2. **`[V]` The guest holds nothing worth reading — now enforced.** Tenant code cannot read the daemon's
-   environment at all: `/proc/<pid>/environ` is `-r--------` root-owned and the tenant is uid 65534.
-   Measured. And the daemon no longer hands its own environment to tenant shells.
+
+   `[V]` **This premise is about the PID namespace, and it holds in production but not in the skeleton
+   rig.** procfs is keyed on the mounting process's pid namespace, and the rig unshares `CLONE_NEWNS`
+   only — so the `/proc` a rig session sees is the container's, and `/proc/1` is the container's init, not
+   the session's. In production the session *is* the microVM and its `/proc` has no other tenant in it.
+   The rig therefore over-reports what a session can see, which is the safe direction for a test rig but
+   means **the rig cannot be cited as evidence for premise 1** — decision #17's uid drop is what carries
+   the rig, and `proc_pid_root_escape_as_tenant=BLOCKED` in `TestSessionIsolationContainsShellExec` is
+   the measurement that shows it.
+2. **`[V]` The guest holds nothing worth reading — now enforced.** `[R]` Recorded first as "tenant code
+   cannot read the daemon's environment **at all**", which is overstated in a way that hides which
+   control is doing the work. Precisely:
+   - **Via `Shell.exec`: cannot.** `/proc/<pid>/environ` is `-r--------` root-owned and the tenant is
+     uid 65534. Measured (`policy-check.ts`, "tenant code cannot read PID 1's environ"). That is
+     decision #17's uid drop, not a path rule.
+   - **Via RPC: can.** The daemon serves as root, so `readTextFile("/proc/self/environ")` succeeds and
+     the result can enter a transcript. Measured in the same suite.
+
+   The second bullet is why the allowlist exists at all: the enforceable rule is about what goes *in*.
 
 ### The obligation this created, which was missing everywhere
 
@@ -705,16 +763,48 @@ silently, and much later. Refusing it at the moment it happens turns a mysteriou
 the model can act on in the same turn. Secondarily it narrows what the *file* tools can pull into a
 durable, agent-wide-searchable transcript (#10, #11).
 
-Policed **by argument name** (`path`, `cwd`, `file`, `*Path`) rather than by a per-tool registry: a
-registry has to be updated by whoever adds the next tool, and the failure mode of forgetting is a silently
-unpoliced tool. `command` is deliberately absent.
+Policed **by argument name** rather than by a per-tool registry: a registry has to be updated by whoever
+adds the next tool, and the failure mode of forgetting is a silently unpoliced tool. `command` is
+deliberately absent — listing it would imply `bash` is policed when it structurally is not.
 
-`[U]` **The limitation, stated because the alternative is false confidence:** the check is lexical and
+`[R]` **The first implementation matched `path`, `cwd`, `file` and a camelCase `*Path` suffix, and the
+claim written here was that it "cannot be forgotten by a tool added later". Both were wrong.** It missed
+`file_path` — the most-copied file-tool argument name there is — and snake_case is this project's own wire
+idiom (`agentenv.proto`), so forgetting the *naming* rule reproduced exactly the silently unpoliced tool
+the convention was chosen to prevent. Now: the name is split into words (camelCase normalised, `_`/`-`/`.`
+separated) and the **final word** must be one of `path(s)`, `file(s)`, `filename(s)`, `dir(s)`,
+`directory/directories`, `folder(s)`, `cwd`, or a `name(s)` qualified by one of those. Whole-word, so
+`pathological` and `profile` stay unpoliced; and a bare `name` stays unpoliced deliberately, because
+`tool_name` and `branch_names` are not paths and refusing them would be a worse failure than the gap.
+
+**The honest claim is now "one registration covers every tool whose path arguments are conventionally
+named".** Two further `[R]` corrections from the same review:
+- **It only walked the top level**, so a path nested in an object or array was invisible. It recurses now
+  (depth-capped, cycle-safe).
+- **It refused every relative path, with the reason "outside the session workspace" — which was false.**
+  `VsockExecutionEnv.abs` joins a relative path onto `cwd`, so `read("notes.txt")` opens
+  `/workspace/notes.txt`. A refusal with a wrong reason is worse than none: the model's next move is
+  `bash`, which is unpoliced. The policy now takes `cwd` as a **required** option and resolves against it.
+- **Both harness construction sites must install it, and one did not.** `mux.ts` built a fully-working
+  harness with no policy, indistinguishable at runtime from a policed one. There is one
+  `installPathPolicy(harness, opts)` helper now, and `policy-check.ts` uses the same call it does.
+
+`[V]` **The limitation, stated because the alternative is false confidence:** the check is lexical and
 cannot see symlinks. `/workspace/link -> /etc` passes it, and since the resolution root is `/` the read
 then succeeds. **"Every tool path was under `/workspace`" therefore does not imply that no
-out-of-workspace content entered context.** Both halves are asserted in `policy-check.ts` so the
-limitation lives in the suite, not only in a comment. Closing it needs a `canonicalPath` round-trip that
-is still TOCTOU-racy, still not a boundary, and returns `not_found` for a path being created.
+out-of-workspace content entered context.**
+
+`[R]` **And it voids the lifecycle justification above, not only the transcript one.** The limitation was
+first written for the read direction alone, which understated it: a write through
+`/workspace/scratch-link -> /tmp` also passes the policy and also lands outside the captured mount, so it
+is discarded at the next hibernate — the exact silent data loss the policy is justified by. Executed, not
+argued (`policy-check.ts`). A first attempt to demonstrate this pointed the link at `/etc` and concluded
+the write was contained; it was not contained by the policy, `/etc` is simply `MS_RDONLY`. The
+demonstration has to target somewhere writable and uncaptured, which is what `/tmp` is.
+
+All four halves are asserted in `policy-check.ts` so the limitation lives in the suite, not only in a
+comment. Closing it needs a `canonicalPath` round-trip that is still TOCTOU-racy, still not a boundary,
+and returns `not_found` for a path being created.
 
 ### Two bugs found while proving it
 
@@ -723,6 +813,128 @@ is still TOCTOU-racy, still not a boundary, and returns `not_found` for a path b
   Fixed with an explicit `Chmod`, not by touching the process umask.
 - `[V]` **`/proc/kcore` and `/sys` are absent**, so the measured RPC-addressable set is
   `/proc/self/environ`, `/proc/<pid>/environ`, `/proc/kallsyms` — narrower than O9 assumed.
+- `[R]` **`VsockExecutionEnv` could reject, in violation of types.ts:257-258.** `this.abs(p)` and
+  `toBuffer(content)` were evaluated in the *argument list* of the `call` choke point, i.e. outside the
+  `try/catch` that implements the never-throw invariant, and both throw `TypeError` on a non-string.
+  Since the methods are `async` the throw surfaced as a rejected promise. Tool arguments are
+  `Record<string, any>` on the wire and TypeBox's `Value.Convert` does not narrow every shape, so this
+  was reachable. The class comment made it harder to see by crediting a `guard` helper that does not
+  exist in the file.
+- `[V]` **protobufjs coerces a non-string into a string field with `String(value)`.** Measured:
+  `fileInfo(["/workspace"])` opened `/workspace` and reported success, and an object with a custom
+  `toString` chose the path that was opened. Not an authority escalation — the model could send that
+  string directly, and containment is `openat2` under the session root either way — but the path recorded
+  in the `FileError` and the transcript was then the *object*, so a mislabelled read looked like a clean
+  one. Refused once in `call`, which every wire request passes through, rather than in twelve methods.
+- `[V]` **`maxLines: 0` disabled the line budget instead of enforcing it** — the daemon documents 0 as
+  "unlimited" and truncates only for a positive value, so the tool read the whole file. Schema now
+  `Type.Integer({minimum: 1})`, with a `> 0` guard so the two agree.
+
+---
+
+## 24. `[V]` The daemon's own RPC endpoint: authenticated now, and it should not exist later
+
+**Partially closes O10. Chosen by Boss: measure first, then the cheap transport-independent
+control now and the structural one when the transport is built.**
+
+### The finding this answers
+
+`[V]` **Tenant code can reach the daemon's RPC endpoint.** Measured from `Shell.exec` as uid 65534:
+`nc -z 127.0.0.1 9090` connects. That endpoint resolves paths as **root** — above decision #17's uid
+drop, which is the control the containment argument rests on.
+
+`[V]` **And the production transport does not close it.** `TestVsockLoopbackReachability` binds a listener
+on `VMADDR_CID_ANY` and connects from a separate process via `VMADDR_CID_LOCAL`: **REACHABLE as root and
+REACHABLE as uid 65534**, on kernel 7.0.11. So "production uses vsock, not tcp" was never an argument that
+the endpoint is unreachable from inside the guest — it is a different transport with the same property.
+
+**Severity, stated precisely so it is neither dismissed nor inflated.** An RPC client does **not** escape
+the session — `openat2(RESOLVE_IN_ROOT|RESOLVE_NO_MAGICLINKS)` against the pivoted root, and `/proc/1/root`
+is refused as a magic link — and does **not** get root code execution: `Exec` sets `sp.Credential`
+unconditionally (`server.go:473-479`), so even the daemon's own exec path drops to the tenant. What it gets
+is **root-level file operations inside the session**. The real cost is drift: every method added to this API
+is reachable by tenant code from the moment it is added, so the day someone adds a `setPermissions`, a
+mount, or an `Exec` option that skips the credential, it becomes an escape. What stood between the two
+before this decision was "no gRPC client exists in the guest image", which is an **image inventory, not a
+boundary**.
+
+### What was built: a per-session token (O10 option d)
+
+`daemon/auth_linux.go` — unary **and** stream interceptors, no method exempted, constant-time compare.
+
+**A token is authentication, and non-negotiable #2 says authentication is not a boundary. That reading is
+correct, and this is recorded as DEPTH.** What makes it worth having anyway is that its secrecy is not a
+policy claim — it rests on the same kernel mechanisms as everything else here:
+
+- it arrives in a file the daemon **requires** to be mode 0600 root-owned (it refuses to boot otherwise),
+  read once and unlinked **before** `pivot_root`, so the path is not in the session namespace at all;
+- it is never in the daemon's environment or command line — `/proc/<pid>/cmdline` is `-r--r--r--`
+  (measured, see `readSessionEnv`), which is what killed the earlier `-session-env` flag;
+- it is never in `tenantEnv`, so no tenant process inherits it.
+
+So what tenant code would need is a root-only file that no longer exists. All four negatives are asserted
+against the running daemon in the conformance suite, together with the refusals themselves.
+
+`[U]` **One obligation this creates on the OUTSIDE, and the rig does not honour it.** The runtime needs the
+token, and the rig reads it from `AGENTENV_TOKEN` — which puts a credential in a process environment, the
+exact thing [falsified.md](falsified.md) records as unsafe *for the runtime side*, because `pi-ai` reads
+`/proc/self/environ` directly. That is acceptable for a rig whose token is a published constant and has no
+threat model; **it is not the production contract.** The control plane must hand the token to the pool slot
+in-process, alongside the transport address, and it must never be written to disk or to an environment on
+the outside either. Recorded here rather than fixed because fixing it in the rig would mean building the
+control-plane hand-off, which is not what this skeleton is testing.
+
+**Three shapes deliberately chosen over the obvious ones:**
+
+1. **`-isolate` without a token is a `log.Fatalf`, not a warning.** A warning would be a control that
+   reports as done and does nothing — decision #20's bug shape. Locked by `make auth-required`.
+2. **`Health` is not exempt.** It reports the kernel version and whether isolation is on; that is
+   reconnaissance, not nothing. An endpoint that answers *any* unauthenticated call is still an
+   unauthenticated endpoint.
+3. **`UNAUTHENTICATED` maps to `permission_denied`, not `unknown`** (`vsock-env.ts`). `unknown` reads as
+   "retry" to both a model and a caller, and this will never succeed on a retry — it is a misconfigured
+   pool slot. On the `Exec` stream, where `ExecutionError` has no permission code, it maps to
+   `shell_unavailable` for the same reason: true, and terminal.
+
+`[V]` **The stream interceptor is a separate registration from the unary one**, and `Exec` is the one
+method that runs code. Registering only the unary interceptor would leave it open while every unary test
+passed, so the suite asserts the streaming refusal on its own.
+
+### What is still open, and why the token is not the answer
+
+**O10 remains open for option (a): no in-guest listener at all** — the daemon dials *out* at boot and
+serves gRPC over that single connection, so the endpoint tenant code could talk to does not exist. That is
+the version that satisfies #2. It is deferred rather than rejected because the `vsock://` transport is not
+built yet (`listenOn` speaks `tcp://` and `unix://` only), and building the dial-out shape is a change to
+that transport, not to this daemon's authentication. `[R]` An earlier draft of O10 named "a unix socket
+whose path is outside the session root" as the clean fix. **That is wrong:** a unix socket cannot span the
+VM boundary, and decision #1 puts the runtime outside the guest.
+
+`[V]` **Option (c), seccomp-denying `AF_VSOCK` for tenant children, is demonstrated to work — by the rig
+itself.** Docker's default seccomp profile returns **EPERM for `socket(AF_VSOCK)`**, which is why the
+measurement above needed `--security-opt seccomp=unconfined`. So the mechanism is proven; what it costs in
+Go is another re-exec stage, because `os/exec` has no pre-exec hook.
+
+### Adopted at the same time: `hidepid=2` (closes O11)
+
+`[V]` One line on the session's own procfs mount (`namespace_linux.go`). It was rejected in #23 **bundled
+with `subset=pid`**, and the cost recorded for the bundle belonged to `subset=pid` alone. Measured
+separately, they are not the same trade:
+
+| | what it removes | measured effect on the tenant |
+|---|---|---|
+| `hidepid=2` | other uids' `/proc/<pid>` **directories**, invisibly | `/proc/1/environ` → **ENOENT**, not EACCES |
+| `subset=pid` | all **non-process** files (`cpuinfo`, `meminfo`, `stat`) | would break Node, the JVM, `make -j`, Python `multiprocessing` |
+
+What it buys is a change of *mechanism*, which is the whole point: the daemon's environ and `/proc/1/root`
+stop being **mode-protected** and start being **absent**. "Permission denied" survives only until someone
+changes a mode; "no such file" is a statement about what is in the namespace. Asserted four ways
+(`TestSessionIsolationContainsShellExec` and `policy-check.ts`): PID 1 absent for the tenant, the tenant
+still sees **its own** process, `/proc/{cpuinfo,meminfo,stat}` still readable — so a later `subset=pid`
+cannot slip in unnoticed — and root still sees everything, which is why the allowlisted `tenantEnv` (#23)
+remains the control that matters on the RPC path.
+
+`subset=pid` stays rejected, now for its own reason rather than by association.
 
 ---
 
@@ -737,5 +949,7 @@ is still TOCTOU-racy, still not a boundary, and returns `not_found` for a path b
 | O5 | Session rate (sessions/agent/week) | GC and storage sizing only — deferred by Boss |
 | **O7** | **May a shared dependency layer be DAX/virtio-pmem-mapped into all 2000 microVMs?** `[V]` Firecracker's own docs discourage sharing a pmem backing file across VMs as *"a side channel by an attacker inside the microVM"* — under exactly our threat model. But DAX is **the only escape from duplicated guest page cache**, which [specs/sandbox-engine.md](specs/sandbox-engine.md) §4.4 identifies as the dominant memory cost. Acceptable **if and only if** the layer is genuinely public content (public npm/PyPI). Must be an explicit written decision, and it breaks Tier-3 dev parity (no macOS equivalent). | the memory budget |
 | ~~O9~~ | ~~Should the RPC path deny pseudo-filesystems (`/proc`, `/sys`) now that the root is `/`?~~ | **closed by #23** — accepted (option a), but with the stated reasoning **corrected**: a tool-layer path policy cannot police `/proc`, because `bash` reaches it too. The controls that do the work are one-VM-per-session and the new rule that the guest holds nothing worth reading. |
+| **O10** | **The daemon's RPC endpoint is reachable from tenant code.** `[V]` Measured over both transports: `nc -z 127.0.0.1 9090` from `Shell.exec` as uid 65534 in the rig, and a guest-local `AF_VSOCK` connect to a `VMADDR_CID_ANY` listener (`TestVsockLoopbackReachability`, REACHABLE as uid 65534) — so the production transport has the same property. **Partially closed by #24:** a per-session token now gates every method, the isolated daemon refuses to boot without one, and the token's secrecy rests on a root-only file that is unlinked before `pivot_root`. **Still open, and the token is explicitly not the answer** (#2: authentication is not a boundary): **option (a), no in-guest listener at all** — the daemon dials out at boot and serves over that one connection, so the endpoint does not exist. Deferred because `vsock://` is not implemented yet (`listenOn` speaks `tcp://` and `unix://`), and this is a change to that transport. `[V]` **Option (c), seccomp-deny `AF_VSOCK` for tenant children, is proven to work by the rig itself** — Docker's default profile returns EPERM for `socket(AF_VSOCK)`, which is why the measurement needed `seccomp=unconfined`; in Go it costs another re-exec stage. | the `vsock://` transport |
+| ~~O11~~ | ~~Reopen `hidepid=2` on its own~~ | **closed by #24** — adopted. Measured: `/proc/1/environ` becomes ENOENT for the tenant instead of EACCES, the tenant keeps its own process, and `/proc/{cpuinfo,meminfo,stat}` stay readable. The cost recorded when it was rejected belonged to `subset=pid`, which stays rejected on its own reason. |
 | **O8** | **The escalation path if "no virtio-fs, ever" (#17) breaks under product pressure for host-directory sharing.** Decide now — **there is no safe host-side path-resolution implementation available to copy.** | #17's durability |
 | ~~O6~~ | ~~skills single-file or multi-file~~ | **closed: multi-file with executable scripts — see the 5.4 revision** |

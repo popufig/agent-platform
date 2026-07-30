@@ -19,6 +19,17 @@ RUN echo HOST-ONLY-CANARY-8f3a1c > /host-only/secret.txt \
 # 0600 root-owned, read once at boot and unlinked before pivot_root.
 RUN printf 'DEMO_SESSION_VAR=projected-by-the-control-plane\n' > /run/session-env \
  && chmod 600 /run/session-env
+# The per-session RPC token (decision #24), same mechanism: 0600 root-owned, read once,
+# unlinked before pivot_root, never in the daemon's environment or command line.
+#
+# RIG ONLY, AND A CONSTANT IS NOT THE PRODUCTION MECHANISM. In production the control
+# plane mints one per session and hands it to the pool slot and the guest separately; a
+# value baked into an image is shared by every container started from it, which is exactly
+# the cross-session reuse the real thing must not have. It is a constant here so `make`
+# stays deterministic, and it is in the repo on purpose -- treating it as a secret would
+# imply the rig had a threat model it does not have.
+RUN printf 'rig-only-not-a-production-token-9f2c1e7b\n' > /run/agentenv-token \
+ && chmod 600 /run/agentenv-token
 EXPOSE 9090
 ENTRYPOINT ["/usr/local/bin/agentenvd"]
 CMD ["-root","/workspace","-addr","/workspace","-listen","tcp://0.0.0.0:9090"]

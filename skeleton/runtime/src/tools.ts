@@ -36,7 +36,9 @@ function text(s: string) {
 
 const readSchema = Type.Object({
   path: Type.String({ description: "Absolute path of the file to read" }),
-  maxLines: Type.Optional(Type.Number({ description: "Stop after this many lines" })),
+  maxLines: Type.Optional(
+    Type.Integer({ minimum: 1, description: "Stop after this many lines" }),
+  ),
 });
 
 export function createReadTool(env: ExecutionEnv): AgentTool<typeof readSchema, undefined> {
@@ -49,7 +51,12 @@ export function createReadTool(env: ExecutionEnv): AgentTool<typeof readSchema, 
       // Use readTextLines whenever a budget is given: types.ts:270 says
       // implementations SHOULD stop once maxLines is reached, so this is a read
       // budget on the far side of the wire, not a slice of a full read.
-      if (args.maxLines !== undefined) {
+      // `[R]` `!== undefined` treated 0 as a budget, but the daemon documents 0 as
+      // "unlimited" (agentenv.proto) and only truncates for a positive value -- so
+      // maxLines:0 read the whole file, the opposite of what was asked. The schema now
+      // rejects it too; this guard is what makes the two agree rather than relying on
+      // validation alone.
+      if (args.maxLines !== undefined && args.maxLines > 0) {
         const lines = must(await env.readTextLines(args.path, { maxLines: args.maxLines, abortSignal: signal }));
         return text(lines.join("\n"));
       }

@@ -32,9 +32,16 @@ import {
 } from "@earendil-works/pi-agent-core";
 import { VsockExecutionEnv } from "./vsock-env.ts";
 import { createSkeletonTools } from "./tools.ts";
+import { installPathPolicy } from "./path-policy.ts";
 
 const N = Number(process.env.N ?? 50);
 const TRANSPORT = process.env.AGENTENV_TRANSPORT ?? "tcp://127.0.0.1:9090";
+/**
+ * The per-session RPC token (decision #24). Read from the environment here because the
+ * rig's runtime is a test process; in production the control plane hands it to the pool
+ * slot alongside the transport address, and it is never written to disk on this side.
+ */
+const TOKEN = process.env.AGENTENV_TOKEN;
 const ROOT = process.env.AGENTENV_ROOT ?? "/workspace";
 const GATE_MB = 5;
 
@@ -65,7 +72,7 @@ interface Slot {
 }
 
 function buildSlot(): Slot {
-  const env = new VsockExecutionEnv({ transport: TRANSPORT, cwd: ROOT });
+  const env = new VsockExecutionEnv({ transport: TRANSPORT, cwd: ROOT, token: TOKEN });
   const faux = newFaux();
   const session = new Session(new InMemorySessionStorage());
   const harness = new AgentHarness({
@@ -76,6 +83,11 @@ function buildSlot(): Slot {
     tools: createSkeletonTools(env),
     systemPrompt: "You are a coding agent operating in a sandboxed workspace.",
   });
+  // `[R]` This construction site had no policy, which falsified decision #23's
+  // "one registration covers every tool" the moment it was written: of the two harness
+  // construction sites in the repo, this one was unpoliced and indistinguishable at
+  // runtime from a policed one. Every site installs it now.
+  installPathPolicy(harness, { roots: [ROOT], cwd: ROOT });
   return { env, harness, session, faux };
 }
 
