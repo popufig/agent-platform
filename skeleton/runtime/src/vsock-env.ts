@@ -92,6 +92,39 @@ interface WireExecEvent {
   } | null;
 }
 
+type ServiceCtor = new (t: string, c: grpc.ChannelCredentials, o?: object) => RawClient;
+
+let cachedCtor: ServiceCtor | undefined;
+
+/**
+ * Parse agentenv.proto ONCE per process, not once per session.
+ *
+ * Measured: doing this in the constructor cost 489 KB of RSS per session -- the
+ * dominant share of an 817 KB marginal cost, and 7x the gRPC channel itself
+ * (~67 KB). At 50 multiplexed sessions that was 24 MB of duplicated parse trees.
+ *
+ * This matters more here than it would elsewhere. Decision #1 stakes the whole
+ * architecture on the marginal per-session cost staying small ("if we do not
+ * multiplex, runtime-outside is strictly worse than runtime-inside"), so anything
+ * allocated per session is load-bearing, and a per-session parse of a static file
+ * is exactly the kind of cost that hides until the fleet is large.
+ */
+function loadServiceCtor(): ServiceCtor {
+  if (cachedCtor) return cachedCtor;
+  const def = protoLoader.loadSync(PROTO, {
+    keepCase: false, // snake_case -> camelCase, so `max_lines` arrives as `maxLines`
+    longs: Number,
+    enums: String,
+    defaults: true,
+    oneofs: true,
+  });
+  const pkg = grpc.loadPackageDefinition(def) as unknown as {
+    agentenv: { v1: { AgentEnv: ServiceCtor } };
+  };
+  cachedCtor = pkg.agentenv.v1.AgentEnv;
+  return cachedCtor;
+}
+
 const FILE_ERROR_CODES: readonly FileErrorCode[] = [
   "aborted",
   "not_found",
@@ -148,17 +181,7 @@ export class VsockExecutionEnv implements ExecutionEnv {
   private closed = false;
 
   constructor(opts: { transport: string; cwd?: string }) {
-    const def = protoLoader.loadSync(PROTO, {
-      keepCase: false, // snake_case -> camelCase, so `max_lines` arrives as `maxLines`
-      longs: Number,
-      enums: String,
-      defaults: true,
-      oneofs: true,
-    });
-    const pkg = grpc.loadPackageDefinition(def) as unknown as {
-      agentenv: { v1: { AgentEnv: new (t: string, c: grpc.ChannelCredentials, o?: object) => RawClient } };
-    };
-    this.client = new pkg.agentenv.v1.AgentEnv(
+    this.client = new (loadServiceCtor())(
       grpcTarget(parseTransport(opts.transport)),
       insecureCredentials(),
       { "grpc.max_receive_message_length": 128 << 20, "grpc.max_send_message_length": 128 << 20 },
