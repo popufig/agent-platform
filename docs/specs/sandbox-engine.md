@@ -301,7 +301,7 @@ the code engineers iterate on all day — the Node pool — needs no sandbox loc
 |---|---|---|
 | **1 — default** | Node pool runs natively on macOS against an in-process fake implementing the guest RPC contract | ~80% of daily work; instant, offline |
 | **2 — authoritative** | A small Linux dev box running the *production* stack (Firecracker + jailer + real guest kernel + real rootfs). The Node pool still runs on the Mac and dials over an SSH-forwarded Unix socket — **the same UDS-shaped dialer as production, byte for byte** | the only environment where "it works" means anything, because it *is* production |
-| **3 — offline local** | `apple/container` on macOS 26 / Apple Silicon + a ~200-line Swift broker re-exporting `VZVirtioSocketConnection` as a UDS | guest-daemon work on a plane |
+| **3 — offline local** | `apple/container` on macOS 26 / Apple Silicon. The host endpoint is an in-process `VZVirtioSocketConnection` fd, so it needs re-exporting as a UDS — **use `vfkit` (Go) rather than writing a Swift broker**, see §7 | guest-daemon work on a plane |
 
 Tier 3 prefers `apple/container` over libkrun/krunkit because Apple's kernel config is **coherent across
 arches** (both 4 K pages, no LSM-vs-debugfs inversion), and the project is GA with a serious team.
@@ -325,11 +325,61 @@ prints which assertions are expected to differ locally and why. This is the same
 
 ---
 
-## 7. Decisive experiments — all hours-to-a-day, on one bare-metal box
+## 7. Decisive experiments
+
+**`[R]` They are not independent, and a flat list misled on the ordering.** Three groups, with two
+result-dependencies that change what a later experiment *means*.
+
+```
+Group 0 — no rig at all
+  E1   pure kernel behaviour. Needs no Firecracker, no daemon, no dialer — because
+       §0 finding 1 says Gate B is a real-kernel property. Runs today on any Linux
+       with kernel ≥ 5.6 (use 6.18 to match prod). ~200 lines of Go.
+   └─ E6   the SAME corpus re-run on apple/container. Needs only E1 + a Mac.
+
+Group 1 — one shared rig: bare metal + FC + production rootfs + minimal daemon + dialer
+  E3   E2   E5      Building the rig is the real cost; the three measurements are cheap on top.
+                    E2 and E5 are ONE artifact: write the dialer → E2 measures it → E5 fuzzes it.
+
+Group 2 — needs the rig plus the sandbox-host driver loop
+  E4
+```
+
+**Run order: E1 → build the rig → E3 → E2 → E5 → E4.** E6 any time after E1.
+
+**Why E3 goes first on the rig, not E2.** `[R]` **E3 is the only switch trigger.** If it fails we move
+to Cloud Hypervisor, and E2's latency numbers and E4's churn numbers must be re-measured. Running them
+before E3 risks measuring an engine we then abandon. *Mitigation: the dialer is portable — CH uses the
+same UDS + `CONNECT`-line hybrid vsock — so **E5's artifact survives an engine switch; only the numbers
+don't.***
+
+**The result-dependency that is easy to miss: E2's outcome redefines E4's criterion.** At ~500 µs RTT,
+"time-to-first-RPC ≤ 500 ms" is essentially a boot-time measurement. At tens of ms it is dominated by
+RPCs. Same threshold, two different meanings — so read E4 only after E2.
+
+**E1 is not a throwaway.** Its corpus *is* the guest-contract conformance suite of §6 and
+[rpc-executionenv.md](rpc-executionenv.md) §3(5) — one permanent CI asset, first sliced here.
+
+### Toolchain — two languages, deliberately
+
+| Language | Scope |
+|---|---|
+| **Go** | the guest daemon (PID 1), the E1 corpus, everything in-guest. `[V]` `unix.Openat2` + `RESOLVE_IN_ROOT`/`RESOLVE_NO_MAGICLINKS` are in `golang.org/x/sys/unix` (`syscall_linux.go:129`) — **no C shim is needed** |
+| **TypeScript/Node** | the runtime pool (pi) and the host-side dialer |
+
+**No Swift.** §6's Tier 3 originally needed a Swift broker because `VZVirtioSocketConnection` is
+reachable only from a code-signed Swift/ObjC process. **Use `vfkit` instead** — a Go wrapper over
+Virtualization.framework that already re-exports the vsock port as a host UDS. `[V]` The C file in
+Apple's stack (`Sources/CShim/openat2.c`) exists because *Swift* cannot issue a raw syscall; it is a
+fact about their codebase, not a requirement on ours.
+
+### The experiments
+
+All hours-to-a-day, on one bare-metal box.
 
 | # | Experiment | Cost | PASS | FAIL means |
 |---|---|---|---|---|
-| **E1** | **Gate B empirical, including the adversarial case.** Boot a Firecracker 6.18 guest with the production rootfs; run the conformance corpus (real `node_modules/.bin`, pnpm store, venv, magic-link probes, `..` escapes) while a second in-guest process saturates all cores with a rename race | 1 day | every legitimate symlink pattern resolves; every magic-link/escape blocked; under attack a 2 ms deadline-bounded retry keeps failures < 0.1% | any legitimate pattern breaks, or `EAGAIN` is unrecoverable within the deadline |
+| **E1** | **Gate B empirical, including the adversarial case.** Run the conformance corpus (real `node_modules/.bin`, pnpm store, venv, magic-link probes, `..` escapes) while a second process saturates all cores with a rename race. **No Firecracker required — any Linux with kernel ≥ 5.6** (use 6.18 to match prod) | 1 day | every legitimate symlink pattern resolves; every magic-link/escape blocked; under attack a 2 ms deadline-bounded retry keeps failures < 0.1% | any legitimate pattern breaks, or `EAGAIN` is unrecoverable within the deadline |
 | **E2** | **vsock latency + small-packet saturation on production silicon.** host→guest unary gRPC p50/p95/p99 at 1/10/100/500 concurrent VMs, C-states tuned (**not** an Intel N100). In parallel, pump 100–300 B payloads host→guest faster than the guest consumes, 10 min, on 6.18 | 1 day | p99 unary ≤ 1 ms at 500 VMs **and** zero `ENOBUFS`/RST under saturation | *(latency)* the batched protocol becomes mandatory; re-open vhost-vsock with real numbers. *(saturation)* sender-side packet-count throttling ships first |
 | **E3** | **Density and memory at scale-model.** 200 microVMs on one bare-metal host, production rootfs (EROFS RO base + overlay), SMT off, swap off, KSM off, balloon + free-page-reporting on. Measure host RSS/VM *including* jailer and UDS, and duplicated guest page cache | 1 day | extrapolated 2000-instance total fits budget with ≥30% headroom; VMM overhead ≤ 10 MiB/VM **with an active vsock connection** | **evaluate Cloud Hypervisor's virtio-mem — this is the primary switch trigger** |
 | **E4** | **Churn and time-to-first-tool-call on the sandbox-host pattern.** From one host-pod process, sustain create → first successful RPC → destroy with the real rootfs | 4 h | p99 time-to-first-RPC ≤ 500 ms, ≥30 sustained creates/s/host, no `KVM_CREATE_VM` stalls | a warm pool of pre-booted microVMs becomes mandatory — where the demoted snapshot tier earns its keep |
