@@ -9,6 +9,10 @@ implemented over gRPC against a Go daemon holding a real Linux kernel.
 against a 5 MB gate.
 
 ```bash
+make console        # hands on the sandbox: you are the agent (no credentials needed)
+make agent          # the whole stack: a live model driving pi's harness into the guest
+                    #   needs CRS_API_KEY in your environment; nothing is stored here
+
 make gateb          # E1: Gate B in a real Linux kernel. Needs NO privilege.
 make vsock          # is the guest's own vsock listener reachable from inside? (O10)
 make isolation      # the mount namespace actually contains Shell.exec
@@ -41,6 +45,8 @@ runtime/                 TypeScript: the host side
   src/tools.ts             bash / read / write as AgentTools
   src/path-policy.ts       lifecycle + transcript hygiene at pi's tool_call gate. NOT a boundary.
   src/policy-check.ts      119 assertions, incl. a real AgentHarness turn that gets blocked
+  src/console.ts           the sandbox with a human where the model would be
+  src/agent.ts             the sandbox with a real model where the model should be
   src/mux.ts               skeleton gate 3: marginal cost of a multiplexed session
   src/latency.ts           a first cut at E2's latency half
 ```

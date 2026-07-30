@@ -6,6 +6,8 @@
     "typecheck": "tsc --noEmit",
     "conformance": "tsx src/conformance.ts",
     "policy": "tsx src/policy-check.ts",
+    "console": "tsx src/console.ts",
+    "agent": "tsx src/agent.ts",
     "mux": "tsx src/mux.ts",
     "latency": "tsx src/latency.ts"
   },

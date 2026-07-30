@@ -1,4 +1,4 @@
-.PHONY: proto gateb vsock mux latency auth-required isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck all
+.PHONY: proto gateb vsock mux latency console agent auth-required isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck all
 
 # The rig's RPC token. Matches Dockerfile.daemon, and is a constant for the same reason:
 # `make` has to be deterministic and the rig has no threat model. Production mints one per
@@ -81,6 +81,17 @@ policy:
 # regression in the marginal per-session cost that decision #1 rests on.
 mux:
 	cd runtime && AGENTENV_TOKEN=$(RIG_TOKEN) npx tsx --expose-gc src/mux.ts
+
+# Hands on the sandbox, with a human where the model would be. `make daemon-up` first.
+# Not in `all`: it is interactive, and nothing in it is a gate.
+console:
+	cd runtime && AGENTENV_TOKEN=$(RIG_TOKEN) npx tsx src/console.ts
+
+# The whole stack at once: a live model driving pi's AgentHarness, its tool calls crossing
+# the wire into the session namespace. Needs CRS_API_KEY in the environment -- deliberately
+# not stored anywhere in this repo.
+agent:
+	cd runtime && AGENTENV_TOKEN=$(RIG_TOKEN) npx tsx src/agent.ts
 
 # Per-RPC latency, the measurement §7 of rpc-executionenv.md calls unverified item #1.
 # Not in `all`: it is a number to record, not a gate to pass.
