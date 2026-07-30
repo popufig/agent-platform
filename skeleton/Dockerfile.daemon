@@ -11,7 +11,7 @@ FROM alpine:3.21
 # are what makes the base image read-only mount (`baseDirsRO`) worth testing against.
 RUN apk add --no-cache coreutils python3 git
 COPY --from=build /out/agentenvd /usr/local/bin/agentenvd
-RUN mkdir -p /workspace /sessions/one /sessions/two /host-only
+RUN mkdir -p /workspace /sessions/one /sessions/two /host-only /skills-src
 # Canaries. Neither path is in baseDirsRO, so under -isolate neither exists in the
 # session namespace -- which is what the conformance suite's containment section
 # asserts once the RPC layer stops being the thing that refuses /etc/passwd.

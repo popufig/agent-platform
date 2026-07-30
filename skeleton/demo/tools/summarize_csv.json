@@ -1,0 +1,19 @@
+{
+  "name": "summarize_csv",
+  "label": "SummarizeCsv",
+  "description": "Summarize a CSV file: row count, columns, and per-column type and range. Runs the csv-summary skill's script inside the sandbox.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "path": { "type": "string", "description": "Absolute path of the .csv file, e.g. /workspace/data.csv" }
+    },
+    "required": ["path"]
+  },
+  "run": {
+    "exec": {
+      "argv": ["python3", "/skills/csv-summary/scripts/summarize.py", "{{path}}"],
+      "cwd": "/workspace",
+      "timeout": 30
+    }
+  }
+}

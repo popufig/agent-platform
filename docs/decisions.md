@@ -938,6 +938,116 @@ remains the control that matters on the RPC path.
 
 ---
 
+## 25. Tools and skills are FILES on the control plane. A tool manifest is data; a skill is a read-only mount.
+
+**Accepted.** Built and measured: `make daemon-up && make manifest && make web`.
+
+This is the first thing in the skeleton that makes decision #7 (D4-b) concrete instead of stated, and it
+is where the "skills are multi-file with executable scripts" half of the 5.4 revision stops being a plan.
+
+### 25.1 A file-based tool is a MANIFEST, never a module
+
+`skeleton/demo/tools/<name>.json` declares `name`/`label`/`description`, a flat JSON Schema, and exactly
+one **binding** — `exec`, `read`, or `write` — naming one `ExecutionEnv` call. `manifest-tools.ts` turns
+each into an `AgentTool` whose `execute` is that RPC. **No code is loaded: no `import()`, `require`,
+`jiti`, `vm` or `new Function`, and the keys `module`/`import`/`require`/`entry`/`js`/`ts`/`code`/`handler`
+are rejected by name so the answer to "why can't I point this at a .ts file" is a message rather than a
+silence.**
+
+The rule is not caution. The runtime process holds the model credentials, the transcript and the daemon's
+root RPC token; the sandbox is what tenant-reachable code is contained by. A tool body executing in the
+runtime would be on the wrong side of #7, of architecture P0 #2, and of invariant I4 simultaneously. The
+expressive limit — a manifest can say "run this argv in the sandbox", never "run this function" — is the
+decision, not a temporary shortcut.
+
+### 25.2 `[R]` "Build an argv vector, never a shell string" is not available on this wire
+
+The obvious safety rule cannot be followed: `agentenv.proto` carries `ExecRequest.command` as a single
+string and the daemon runs `exec.CommandContext(ctx, "/bin/sh", "-c", req.GetCommand())`
+(`daemon/server.go:469`). There is no argv field.
+
+So each interpolated element is **POSIX single-quoted after substitution**. That transformation is total:
+inside single quotes POSIX defines no escape sequences at all, so the only sequence that can end the word
+is the one being escaped (`'` → `'\''`), and NUL is refused at the boundary because an `execve` argument
+cannot contain one. `manifest-check.ts` sends 20 metacharacter strings through the **guest's real
+`/bin/sh -c`** and requires them back byte-identical, then checks the classic injection by its effect —
+nothing is created in the guest.
+
+**What quoting is not:** it is not a containment control. When `bash` is in the tool set the model already
+has a shell. It matters for correctness (a filename with a space works) and for the configuration where an
+agent is given *narrow* tools and no `bash` — there, injection would be a real escalation. Adding `argv`
+to the proto would be cleaner and is not needed for either property; recorded, not scheduled.
+
+### 25.3 Skills are loaded by the runtime from the control plane AND mounted read-only in the guest
+
+Both, and neither alone is sufficient:
+
+- **Loaded outside.** `loadSkills(env, dirs)` reaches the filesystem only through its `env` — that
+  parameter is the seam 5.4(2) relies on. `ControlPlaneEnv` is a read-only host-backed `ExecutionEnv`
+  whose non-read members return `not_supported` and whose **`exec` refuses unconditionally**, so "the
+  control plane cannot execute anything" is a property of the object rather than a comment. Passing the
+  sandbox env instead compiles and works, which is why 5.4(2) already required a lint.
+- **Mounted inside.** `-skills-dir` binds the layer at `/skills`, then makes it read-only
+  (`namespace_linux.go`). A skill's `scripts/` are reached by `Shell.exec`, which never touches the RPC
+  path (#2) — for the guest kernel to run one, the bytes must be in this namespace. Asserted seven ways in
+  `TestSessionIsolationContainsShellExec`: the tenant can read it, `sh script` works, a direct **execve**
+  works, **root** can neither write a file nor create one, and a mount NESTED inside the layer is both
+  readable and unwritable.
+
+  `[R]` **The read-only pass is `mount_setattr(2)` with `AT_RECURSIVE`, not
+  `mount(MS_BIND|MS_REMOUNT|MS_RDONLY|MS_REC)`.** The latter does not recurse — the kernel dispatches
+  `MS_REMOUNT` first and reconfigures exactly one mount, silently. That left every nested mount writable
+  under a tree reported as read-only, and it was live on `baseDirsRO`: `/etc/resolv.conf` and friends are
+  docker binds, and a write reached the docker host. This raises the daemon's kernel floor from 5.6
+  (`openat2`) to **5.12**, and an ENOSYS here is fatal rather than a fallback, for the same reason Gate B
+  refuses to boot: a control that quietly does less than its name says is worse than none.
+
+`[V]` End-to-end, through the web UI: the model ran `read /skills/csv-summary/SKILL.md` successfully, then
+a manifest tool whose binding is `python3 /skills/csv-summary/scripts/summarize.py`, then
+`printf ... >> /skills/csv-summary/SKILL.md` and got **`Read-only file system`**.
+
+### 25.4 The path translation, which removes a whole bug class structurally
+
+`skill.filePath` goes verbatim into the system prompt as the skill's `<location>`, and the model then reads
+that path **through the sandbox**. A skill loaded from `/Users/.../demo/skills/x/SKILL.md` would send the
+model to a path that is not in its namespace, and every layer would report success.
+
+So `ControlPlaneEnv` **speaks guest paths on its interface** and keeps the host directory private:
+`canonicalPath("/skills")` returns `/skills`, `listDir` emits `/skills/...`. pi derives `filePath` from
+those, so the loaded skills already carry the path the guest resolves. Nothing is rewritten afterwards, so
+there is no second place to keep in sync.
+
+The harness does **not** inject skills into the system prompt on its own — `formatSkillsForSystemPrompt`
+is exported and never called by `agent-harness.js`. `web.ts` calls it from the **callback** form of
+`systemPrompt`, which is re-invoked per turn; a static string would freeze the skill list at boot while
+`setResources()` silently updated only `harness.skill()`.
+
+### 25.5 What the UI is, and what it is not
+
+`web.ts` + `ui.html`: `node:http` and Server-Sent Events, **zero new dependencies** — a web framework here
+would enter the import graph the #7 lint has to keep clean. It streams `message_update` text deltas and
+the `tool_execution_*` trio via one `subscribe()`; `on("tool_call")` stays reserved for the policy, since
+`subscribe()` never receives it. Prompts are admitted by a server-side flag, **not** `harness.phase`,
+which returns to `"idle"` at `agent_end` before `prompt()` resolves — a POST in that window would start a
+second turn whose run promise the first run's disposer then clears.
+
+The replay buffer is a UI convenience bounded in **bytes**, and it is explicitly not the transcript: the
+transcript is the harness's `Session`, it lives outside the guest, and decision #6 is about that.
+
+Two controls on the UI that are there because loopback is not one. `POST` is refused when an `Origin`
+header is present and is not this server's — a page the operator already has open can otherwise drive the
+agent with no token. And the page carries a CSP, because the workspace panel renders **filenames the
+sandbox chose**: quote-escaping is the fix, the CSP is the second mechanism, and the regression test
+executes the escaper extracted from the shipped `ui.html`.
+
+`[R]` **`setTools(tools)` must be `setTools(tools, tools.map(t => t.name))`.** Omitting the second
+argument keeps the previous active list and validates it against the new tool map, and the model is sent
+the ACTIVE list — so a reload registered new tools and never offered them, and removing one wedged every
+later reload. The feature looked correct from `/state`, from the right rail, and from every test that only
+checked loading.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |

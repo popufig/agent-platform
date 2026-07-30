@@ -1,0 +1,16 @@
+{
+  "name": "head_file",
+  "label": "HeadFile",
+  "description": "Show the first N lines of a text file in the sandbox.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "path": { "type": "string", "description": "Absolute path of the file" },
+      "lines": { "type": "integer", "description": "How many lines to show" }
+    },
+    "required": ["path", "lines"]
+  },
+  "run": {
+    "exec": { "argv": ["head", "-n", "{{lines}}", "{{path}}"], "cwd": "/workspace", "timeout": 15 }
+  }
+}

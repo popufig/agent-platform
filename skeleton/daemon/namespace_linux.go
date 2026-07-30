@@ -208,6 +208,39 @@ func assertSoleMountNamespace() error {
 // the container it is running in, which is why this exists at all.
 var baseDirsRO = []string{"/bin", "/sbin", "/usr", "/lib", "/lib64", "/etc"}
 
+// remountReadOnlyRecursive makes a bind-mounted tree read-only, INCLUDING every mount
+// nested inside it.
+//
+// `[R]` The obvious call -- `mount(MS_BIND|MS_REMOUNT|MS_RDONLY|MS_REC)` -- does not do
+// this, and fails silently. The kernel dispatches `MS_REMOUNT` before `MS_BIND` in
+// `path_mount`, landing in `do_reconfigure_mnt`, which reconfigures exactly ONE mount
+// and ignores `MS_REC` entirely. The top of the tree is marked read-only, every
+// replicated submount stays writable, and nothing returns an error.
+//
+// `[V]` Measured, and it was LIVE in this rig, not hypothetical: `/etc` is in
+// `baseDirsRO`, and in the daemon container `/etc/resolv.conf`, `/etc/hosts` and
+// `/etc/hostname` are docker bind mounts. After the old two-call sequence all three were
+// writable inside the "read-only base image", and a write landed in
+// `/var/lib/docker/containers/<id>/` on the docker host -- bytes outside the session
+// root, mutated from inside it. The existing assertions missed it because they probe a
+// file at the TOP of the mount, which really was read-only.
+//
+// `mount_setattr(2)` with `AT_RECURSIVE` is the operation that was actually wanted. It
+// needs Linux 5.12+; ENOSYS is fatal here for the same reason `openat2`'s ENOSYS is
+// fatal at boot (Gate B). Falling back to a per-mount walk of `/proc/self/mountinfo`
+// would be the alternative, but a control that quietly does less than its name says is
+// the exact failure mode this function exists to remove.
+func remountReadOnlyRecursive(target string) error {
+	attr := &unix.MountAttr{Attr_set: unix.MOUNT_ATTR_RDONLY}
+	err := unix.MountSetattr(unix.AT_FDCWD, target, unix.AT_RECURSIVE|unix.AT_SYMLINK_NOFOLLOW, attr)
+	if errors.Is(err, unix.ENOSYS) {
+		return fmt.Errorf("mount_setattr(AT_RECURSIVE) is unavailable on kernel %s: refusing to "+
+			"continue, because the fallback (MS_REMOUNT|MS_REC) leaves nested mounts writable "+
+			"while reporting success", kernelRelease())
+	}
+	return err
+}
+
 // buildSessionRoot assembles the session root in the CURRENT mount namespace and
 // pivot_roots into it.
 //
@@ -220,8 +253,9 @@ var baseDirsRO = []string{"/bin", "/sbin", "/usr", "/lib", "/lib64", "/etc"}
 // Must be called AFTER the listening socket is created -- an fd survives pivot_root,
 // a path does not.
 //
-// After it returns, "/" is the session root and the workspace is at /workspace.
-func buildSessionRoot(sessionDir, scratchDir string, owner *tenantCredential) error {
+// After it returns, "/" is the session root, the workspace is at /workspace, and the
+// skill layer -- if one was configured -- is read-only at /skills.
+func buildSessionRoot(sessionDir, skillsDir, scratchDir string, owner *tenantCredential) error {
 	if err := assertSoleMountNamespace(); err != nil {
 		return err
 	}
@@ -270,9 +304,7 @@ func buildSessionRoot(sessionDir, scratchDir string, owner *tenantCredential) er
 		if err := unix.Mount(d, target, "", unix.MS_BIND|unix.MS_REC, ""); err != nil {
 			return fmt.Errorf("bind %s: %w", d, err)
 		}
-		// MS_BIND does not carry flags; read-only needs a second remount call.
-		// Getting this wrong yields a writable base image that looks read-only.
-		if err := unix.Mount("", target, "", unix.MS_BIND|unix.MS_REMOUNT|unix.MS_RDONLY|unix.MS_REC, ""); err != nil {
+		if err := remountReadOnlyRecursive(target); err != nil {
 			return fmt.Errorf("remount %s ro: %w", d, err)
 		}
 	}
@@ -298,6 +330,42 @@ func buildSessionRoot(sessionDir, scratchDir string, owner *tenantCredential) er
 	if owner != nil {
 		if err := os.Chown(wsTarget, int(owner.uid), int(owner.gid)); err != nil {
 			return fmt.Errorf("chown workspace to tenant: %w", err)
+		}
+	}
+
+	// The skill layer: read-only, MOUNTED rather than captured (decision 5.4/O6).
+	//
+	// Why the bytes have to be here at all, rather than the runtime reading the files
+	// and pasting them into the prompt: a skill may ship `scripts/`, and those are
+	// reached by `Shell.exec`, which never touches the RPC path (non-negotiable #2).
+	// For the guest kernel to run one, it has to find a real file at a real path in
+	// THIS namespace. A synthesized prompt cannot be executed.
+	//
+	// Why read-only: the control plane owns skill content (non-negotiable #1). A
+	// tenant that could rewrite a skill script would be editing both its own
+	// instructions and an executable the platform vouches for.
+	//
+	// Why this is not a `baseDirsRO` entry: that loop treats a missing directory as
+	// "absent in this image" and continues (see the Lstat above). A typo'd -v
+	// destination would then produce a session with no /skills, no error, and a model
+	// told to read files that are not there. Here it is fatal, because main.go treats
+	// every buildSessionRoot error as a refusal to serve.
+	if skillsDir != "" {
+		if fi, err := os.Stat(skillsDir); err != nil {
+			return fmt.Errorf("stat skills dir %s: %w (it must exist before the pivot -- "+
+				"after pivot_root the old root is detached and this path stops existing)", skillsDir, err)
+		} else if !fi.IsDir() {
+			return fmt.Errorf("skills dir %s is not a directory", skillsDir)
+		}
+		skTarget := filepath.Join(newRoot, "skills")
+		if err := os.MkdirAll(skTarget, 0o755); err != nil {
+			return fmt.Errorf("mkdir %s: %w", skTarget, err)
+		}
+		if err := unix.Mount(skillsDir, skTarget, "", unix.MS_BIND|unix.MS_REC, ""); err != nil {
+			return fmt.Errorf("bind skills dir %s: %w", skillsDir, err)
+		}
+		if err := remountReadOnlyRecursive(skTarget); err != nil {
+			return fmt.Errorf("remount skills ro: %w", err)
 		}
 	}
 

@@ -29,6 +29,7 @@ import (
 const (
 	envChild       = "AGENTENV_ISOLATION_CHILD"
 	envSessionDir  = "AGENTENV_SESSION_DIR"
+	envSkillsDir   = "AGENTENV_SKILLS_DIR"
 	envOtherFile   = "AGENTENV_OTHER_SESSION_FILE"
 	envSecretFile  = "AGENTENV_HOST_SECRET_FILE"
 	envTenantUID   = "AGENTENV_TENANT_UID"
@@ -36,6 +37,13 @@ const (
 	otherCanary    = "OTHER-SESSION-CANARY-2b7e94"
 	childWroteFile = "written-by-tenant.txt"
 	childWroteText = "tenant-wrote-this"
+	// Two canaries, not one: reading SKILL.md proves the bind landed, and the script
+	// canary distinguishes "the nested scripts/ subtree crossed the recursive bind and
+	// is readable" (the `sh script` form, which is what the manifest tools do) from
+	// "the mount permits execve" (the direct form). `[R]` An earlier version claimed
+	// `sh script` proved executability. It does not -- it only opens and reads.
+	skillCanary       = "SKILL-LAYER-CANARY-4d1f7a"
+	skillScriptCanary = "SKILL-SCRIPT-CANARY-c93b02"
 
 	exitIsolateFailed = 2
 )
@@ -81,7 +89,29 @@ func isolationChild() int {
 	}
 	fmt.Println("sole_mount_namespace=PASS")
 
-	if err := buildSessionRoot(sessionDir, scratch, owner); err != nil {
+	// A mount NESTED inside the skill layer, created here so it exists before the
+	// recursive bind copies it. This is what `MS_REMOUNT|MS_REC` silently failed to
+	// make read-only: the top of the tree was ro and everything under it was not.
+	// A control plane that renders /skills as more than one mount -- per-skill binds,
+	// an overlay, a CAS layer -- produces exactly this shape.
+	if sk := os.Getenv(envSkillsDir); sk != "" {
+		nested := filepath.Join(sk, "probe", "nested")
+		if err := os.MkdirAll(nested, 0o755); err != nil {
+			fmt.Printf("nested_mount_setup=FAIL: %v\n", err)
+			return exitIsolateFailed
+		}
+		if err := unix.Mount("tmpfs", nested, "tmpfs", 0, "mode=0777"); err != nil {
+			fmt.Printf("nested_mount_setup=FAIL: %v\n", err)
+			return exitIsolateFailed
+		}
+		if err := os.WriteFile(filepath.Join(nested, "inner.txt"), []byte(skillCanary+"\n"), 0o644); err != nil {
+			fmt.Printf("nested_mount_setup=FAIL: %v\n", err)
+			return exitIsolateFailed
+		}
+		fmt.Println("nested_mount_setup=PASS")
+	}
+
+	if err := buildSessionRoot(sessionDir, os.Getenv(envSkillsDir), scratch, owner); err != nil {
 		fmt.Printf("isolate=FAIL: %v\n", err)
 		return exitIsolateFailed
 	}
@@ -111,6 +141,84 @@ func isolationChild() int {
 	// Root cannot write the base image. MS_RDONLY holds against uid 0 -- which is
 	// why it is a mount flag and not a permission bit.
 	report("base_dirs_readonly_even_for_root", mustFail(shell(0, "echo x > /etc/agentenv-probe")))
+
+	// The skill layer (decision 5.4/O6). Three separate properties, because passing
+	// the first two while failing the third is exactly the shape that would make
+	// "skills are mounted, not synthesized" a claim rather than a fact.
+	//
+	//  1. the tenant can READ it -- otherwise the model is told about files it cannot open;
+	//  2. the tenant can EXECUTE a script from it -- the whole reason the bytes are in
+	//     the namespace instead of in the prompt;
+	//  3. nobody, INCLUDING ROOT, can write it -- a permission bit would only stop the
+	//     tenant, and the daemon itself runs as root on the other side of the RPC.
+	report("skills_readable_by_tenant", func() error {
+		out, err := shell(tenantUID, "cat /skills/probe/SKILL.md")
+		if err != nil {
+			return err
+		}
+		if !strings.Contains(out, skillCanary) {
+			return fmt.Errorf("got %q, want the canary", firstLine(out))
+		}
+		return nil
+	}())
+	report("skills_script_executes_as_tenant", func() error {
+		out, err := shell(tenantUID, "sh /skills/probe/scripts/hello.sh")
+		if err != nil {
+			return err
+		}
+		if !strings.Contains(out, skillScriptCanary) {
+			return fmt.Errorf("got %q, want the script canary", firstLine(out))
+		}
+		return nil
+	}())
+	// `[R]` This assertion used to be `sh /skills/.../hello.sh`, which OPENS AND READS
+	// the script -- it needs neither the execute bit nor an exec-permitting mount, so a
+	// `noexec` skills mount would have shipped green under a check named
+	// "..._executes_...". Measured: under `remount,bind,ro,noexec` with the script at
+	// 0644, `sh script` still prints the canary while `./script` is refused. So the
+	// direct execve is the assertion, and the `sh` form is kept alongside it because it
+	// is what the manifest tools actually do (`python3 <script>`).
+	report("skills_script_execve_as_tenant", func() error {
+		out, err := shell(tenantUID, "/skills/probe/scripts/hello.sh")
+		if err != nil {
+			return err
+		}
+		if !strings.Contains(out, skillScriptCanary) {
+			return fmt.Errorf("got %q, want the script canary", firstLine(out))
+		}
+		return nil
+	}())
+	report("skills_readonly_even_for_root", mustFail(shell(0, "echo x > /skills/probe/SKILL.md")))
+	report("skills_no_new_files_even_for_root", mustFail(shell(0, "touch /skills/probe/injected.sh")))
+
+	// The nested mount. `skills_readonly_even_for_root` probes a file at the TOP of the
+	// bind and passes correctly while everything below it is writable, which is why
+	// this needs its own check rather than a wider glob on the existing one.
+	report("skills_nested_mount_readable", func() error {
+		out, err := shell(tenantUID, "cat /skills/probe/nested/inner.txt")
+		if err != nil {
+			return err
+		}
+		if !strings.Contains(out, skillCanary) {
+			return fmt.Errorf("got %q", firstLine(out))
+		}
+		return nil
+	}())
+	report("skills_nested_mount_readonly_even_for_root",
+		mustFail(shell(0, "echo TENANT-WROTE-THIS > /skills/probe/nested/inner.txt")))
+
+	// The same defect on the base image, where it was LIVE: /etc is in baseDirsRO and
+	// /etc/resolv.conf is a docker bind mount in this container, i.e. a mount nested
+	// inside a "read-only" one. Reported rather than asserted, because whether /etc
+	// contains a nested mount is a property of the rig, not of the daemon -- but when
+	// it does, a write must fail.
+	observe("base_image_nested_mount_write", func() (string, error) {
+		if out, err := shell(0, "grep -q ' /etc/resolv.conf ' /proc/self/mountinfo && echo NESTED || echo FLAT"); err != nil ||
+			!strings.Contains(out, "NESTED") {
+			return "no nested mount under /etc in this image", nil
+		}
+		return shell(0, "echo x > /etc/resolv.conf")
+	})
 
 	// The two escapes that matter, attempted the way tenant code would: through
 	// /bin/sh. server.go's Exec adds no path checking whatsoever, so this is a
@@ -358,6 +466,20 @@ func TestSessionIsolationContainsShellExec(t *testing.T) {
 	write(other, otherCanary)
 	write(filepath.Join(sessionOne, "marker.txt"), "session-one")
 
+	// The skill-layer fixture. Hermetic on purpose: it does NOT read skeleton/demo,
+	// so the isolation gate keeps passing when the demo content changes or is deleted.
+	skills := filepath.Join(base, "skills")
+	skillScripts := filepath.Join(skills, "probe", "scripts")
+	if err := os.MkdirAll(skillScripts, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(filepath.Join(skills, "probe", "SKILL.md"),
+		"---\nname: probe\ndescription: isolation fixture\n---\n"+skillCanary)
+	if err := os.WriteFile(filepath.Join(skillScripts, "hello.sh"),
+		[]byte("#!/bin/sh\necho "+skillScriptCanary+"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
 	cmd := exec.Command("/proc/self/exe")
 	// Exactly what the daemon's stage 1 does, and for the same measured reason: the
 	// namespace must exist before the process has threads.
@@ -365,6 +487,7 @@ func TestSessionIsolationContainsShellExec(t *testing.T) {
 	cmd.Env = append(os.Environ(),
 		envChild+"=1",
 		envSessionDir+"="+sessionOne,
+		envSkillsDir+"="+skills,
 		envSecretFile+"="+secret,
 		envOtherFile+"="+other,
 		fmt.Sprintf("%s=%d", envTenantUID, tenantUID),
@@ -400,6 +523,14 @@ func TestSessionIsolationContainsShellExec(t *testing.T) {
 		"tenant_can_use_platform_created_dir",
 		"openat2_still_refuses_magic_links",
 		"etc_passwd_is_the_base_image_not_the_host",
+		"nested_mount_setup",
+		"skills_readable_by_tenant",
+		"skills_script_executes_as_tenant",
+		"skills_script_execve_as_tenant",
+		"skills_readonly_even_for_root",
+		"skills_no_new_files_even_for_root",
+		"skills_nested_mount_readable",
+		"skills_nested_mount_readonly_even_for_root",
 	} {
 		switch v := results[name]; {
 		case v == "PASS":

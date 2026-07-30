@@ -4,14 +4,16 @@ The thinnest thing that punches through the entire boundary: pi's `ExecutionEnv`
 implemented over gRPC against a Go daemon holding a real Linux kernel.
 
 **Status: running.** 71/71 conformance assertions green under the isolated configuration (58/58 flat),
-7/7 Gate B tests (17/17 for the whole `make gateb` target), 16/16 session-isolation checks,
-119/119 path-policy checks, gate 3 at 244–294 KB/session
+7/7 Gate B tests (17/17 for the whole `make gateb` target), 26/26 session-isolation checks,
+119/119 path-policy checks, 81/81 manifest + control-plane checks, gate 3 at 244–294 KB/session
 against a 5 MB gate.
 
 ```bash
 make console        # hands on the sandbox: you are the agent (no credentials needed)
 make agent          # the whole stack: a live model driving pi's harness into the guest
                     #   needs CRS_API_KEY in your environment; nothing is stored here
+make web            # the same stack behind a browser, at http://127.0.0.1:8787
+                    #   tools are files in demo/tools/, skills are directories in demo/skills/
 
 make gateb          # E1: Gate B in a real Linux kernel. Needs NO privilege.
 make vsock          # is the guest's own vsock listener reachable from inside? (O10)
@@ -21,6 +23,7 @@ make daemon-up      # build + start the daemon, isolated (-root / per decision #
 make typecheck      # the compile-time proof that we satisfy pi's ExecutionEnv
 make conformance    # 71 assertions over the real wire
 make policy         # the tool-layer path policy, incl. a real blocked tool call
+make manifest       # file-based tools + skills, incl. quoting checked against the guest's sh
 make mux            # gate 3: marginal memory per multiplexed session
 make all            # all of the above
 ```
@@ -47,6 +50,13 @@ runtime/                 TypeScript: the host side
   src/policy-check.ts      119 assertions, incl. a real AgentHarness turn that gets blocked
   src/console.ts           the sandbox with a human where the model would be
   src/agent.ts             the sandbox with a real model where the model should be
+  src/web.ts + ui.html     the same, in a browser: node:http + SSE, zero new dependencies
+  src/manifest-tools.ts    tools declared as JSON. DATA, never code -- decision #25.1
+  src/control-plane-env.ts read-only host env that speaks GUEST paths; exec() always refuses
+  src/manifest-check.ts    81 assertions, incl. 20 metacharacters through the guest's real sh
+demo/                    what the control plane would render, as files you can edit
+  tools/*.json             one manifest per tool; add one, press Reload, the model has it
+  skills/<name>/SKILL.md   mounted read-only at /skills in the session (daemon -skills-dir)
   src/mux.ts               skeleton gate 3: marginal cost of a multiplexed session
   src/latency.ts           a first cut at E2's latency half
 ```

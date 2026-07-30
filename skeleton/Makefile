@@ -1,4 +1,4 @@
-.PHONY: proto gateb vsock mux latency console agent auth-required isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck all
+.PHONY: proto gateb vsock mux latency console agent web manifest auth-required isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck all
 
 # The rig's RPC token. Matches Dockerfile.daemon, and is a constant for the same reason:
 # `make` has to be deterministic and the rig has no threat model. Production mints one per
@@ -46,10 +46,18 @@ daemon-image:
 # The daemon under the real configuration: a per-session mount namespace, the
 # resolution root equal to the namespace root (decision #18), tenant code
 # unprivileged (decision #17).
+#
+# The skill layer arrives as a HOST bind mount rather than a COPY in the image, so a
+# file edited on the Mac is in the session on the next `make daemon-up` -- which is the
+# point of skills being files. `:ro` on the docker side and MS_RDONLY on the daemon
+# side are two different mechanisms and both are wanted: the first stops this container
+# from writing the repo, the second stops anything IN the session from writing the
+# mount, including root.
 daemon-up: daemon-image
 	-docker rm -f agentenvd >/dev/null 2>&1
-	docker run -d --name agentenvd --cap-add SYS_ADMIN --security-opt seccomp=unconfined -p 9090:9090 agentenvd:dev \
-	  -isolate -session-dir /sessions/one -root / -addr / -listen tcp://0.0.0.0:9090 \
+	docker run -d --name agentenvd --cap-add SYS_ADMIN --security-opt seccomp=unconfined -p 9090:9090 \
+	  -v "$(CURDIR)/demo/skills:/skills-src:ro" agentenvd:dev \
+	  -isolate -session-dir /sessions/one -skills-dir /skills-src -root / -addr / -listen tcp://0.0.0.0:9090 \
 	  -session-env-file /run/session-env -auth-token-file /run/agentenv-token >/dev/null
 	@sleep 0.5 && docker logs agentenvd 2>&1 | tail -3
 
@@ -93,6 +101,18 @@ console:
 agent:
 	cd runtime && AGENTENV_TOKEN=$(RIG_TOKEN) npx tsx src/agent.ts
 
+# The same stack with a browser in front of it, plus the two things a transcript
+# cannot show: the tool set is a directory of files, and /skills is a real read-only
+# mount the model can run scripts from. Needs CRS_API_KEY. `make daemon-up` first.
+web:
+	cd runtime && AGENTENV_TOKEN=$(RIG_TOKEN) npx tsx src/web.ts
+
+# The file-based tool and skill loaders. Part 2 is why this needs a live daemon: the
+# interpolation is checked by sending metacharacters through the guest's real
+# /bin/sh -c and requiring them back byte-identical.
+manifest:
+	cd runtime && AGENTENV_TOKEN=$(RIG_TOKEN) npx tsx src/manifest-check.ts
+
 # Per-RPC latency, the measurement §7 of rpc-executionenv.md calls unverified item #1.
 # Not in `all`: it is a number to record, not a gate to pass.
 latency:
@@ -110,4 +130,4 @@ auth-required: daemon-image
 	  echo "FAIL  expected a refusal, got: $$out"; exit 1; \
 	fi
 
-all: gateb vsock isolation auth-required daemon-up typecheck conformance policy mux daemon-down
+all: gateb vsock isolation auth-required daemon-up typecheck conformance policy manifest mux daemon-down

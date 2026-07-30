@@ -291,3 +291,93 @@ Same day, adversarial review of the code that had just passed. Every item below 
   and they are what Node, the JVM, `make -j` and Python's `multiprocessing` read to size themselves. The
   lesson is about the shape of the decision, not the flags: **two mechanisms evaluated as one package
   inherit each other's costs, and the cheap one gets thrown away with the expensive one.**
+
+---
+
+## Building the file-based tool and skill layer (decision #25)
+
+- **"Build an argv vector, never a shell string" — the rule was right and unavailable.** `[V]` A design
+  review handed down the standard advice for interpolating model-supplied values into a command. There is
+  no argv on this wire: `ExecRequest` carries `command` as one string and the daemon runs
+  `exec.CommandContext(ctx, "/bin/sh", "-c", req.GetCommand())` (`daemon/server.go:469`). Advice that
+  cannot be followed is worse than no advice, because it reads as a control that is in place. The
+  replacement — POSIX single-quoting, checked against the guest's real `sh` rather than against itself —
+  is recorded in #25.2 along with the reason it is a correctness control and not a boundary.
+- **"Reject the 17 Claude Code builtin tool names" would have banned three tools this repo already ships.**
+  `[R]` The advice came from `toClaudeCodeName` rewriting any case-insensitively matching name on the
+  Anthropic wire (`pi-ai/dist/api/anthropic-messages.js`). But `fromClaudeCodeName` maps the wire name back
+  using the actual tool list, so a lone `read` round-trips intact — and `tools.ts` ships `read`, `write`
+  and `bash`. The real hazard is narrower: pi-ai dedupes deferred tools by **lowercased** name, so `read`
+  and `Read` collapse into one while pi's own `validateUniqueNames` passes both. Only the collision check
+  survived.
+- **A symlink above the skills directory made the loader return ZERO skills, silently.** `[V]` Caught by
+  `manifest-check.ts`, not by inspection. `ControlPlaneEnv.canonicalPath` compared a `realpath`-resolved
+  path against the *unresolved* configured root, so the root was judged to be outside itself — and
+  `loadSkills` canonicalises the root first, so nothing loaded and nothing errored. The trigger is not
+  exotic: `/var` is a symlink to `/private/var` on macOS, and the production shape (a version-pinned skill
+  layer symlinked at a CAS blob) is exactly this. **Both sides of a containment comparison must be
+  resolved, or neither.**
+- **...and fixing that exposed a second layer of the same bug.** `[V]` With the root resolved,
+  `loadSkills` *still* returned zero: `fileInfo` uses `lstat` — which is correct, `FileInfo.kind` promises
+  not to follow symlinks — so a symlinked root reported `kind: "symlink"` and the walker skipped it. The
+  resolution is a distinction worth keeping: **the root is configuration and is resolved once; paths
+  inside the tree keep `lstat` semantics.** Two plausible-looking fixes (make `fileInfo` use `stat`; make
+  the walker accept symlinks) would each have broken the interface contract instead.
+- **A manifest with a `$ref` was rejected for the wrong reason, and the message was the whole interface.**
+  `[R]` The deep `$ref`/`$defs` check ran *after* the per-property type check, and `{"$ref": "..."}` has no
+  `type` — so the author was told `property path has type undefined`. Right outcome, useless diagnostic.
+  Recorded because the failure is invisible to any test that asserts only "this was refused".
+
+---
+
+## Attacking the file-based tool/skill layer after it was green (decision #25)
+
+Same shape as the earlier "attacking the skeleton after it was green" pass: everything below was found
+by an adversarial review of code that had already passed 64 of its own assertions.
+
+- **`MS_REMOUNT|MS_RDONLY|MS_REC` does not recurse. It fails silently, and it was LIVE in this rig.**
+  `[V]` The kernel dispatches `MS_REMOUNT` before `MS_BIND` in `path_mount`, landing in
+  `do_reconfigure_mnt`, which reconfigures exactly ONE mount and ignores `MS_REC`. Measured with the exact
+  old flags: after `mount --rbind /src /dst` and `mount -o remount,bind,ro,rec /dst`, a write to
+  `/dst/top.txt` is refused **and a write to `/dst/nested/file.txt` succeeds**. This was not hypothetical:
+  `/etc` is in `baseDirsRO`, and `/etc/resolv.conf`, `/etc/hosts` and `/etc/hostname` are docker bind
+  mounts in the daemon container — so three files inside the "read-only base image" were writable, and the
+  write landed in `/var/lib/docker/containers/<id>/` on the docker host. **Bytes outside the session root,
+  mutated from inside it.** Replaced by `mount_setattr(2)` with `AT_RECURSIVE` (Linux 5.12+), whose ENOSYS
+  is fatal for the same reason `openat2`'s is.
+  The lesson generalises past the flag: **every one of the read-only assertions probed a file at the TOP
+  of the mount, and every one of them passed while the tree below was writable.** A containment assertion
+  has to be placed where the containment could differ, not where it is easiest to write.
+- **`setTools(tools)` without `activeToolNames` updates the tool map and leaves the ACTIVE list frozen.**
+  `[V]` `agent-harness.js:801-805` keeps the previous `activeToolNames` when the argument is omitted, then
+  validates that stale list against the NEW map — and what the model receives is `activeTools`, not
+  `getTools()`. So the headline feature of the UI (add a manifest file, press Reload, the model has the
+  tool) silently did nothing: `/state` listed the tool, the right rail showed it, the model was never
+  offered it and could not have called it. Worse in the other direction: deleting a manifest made
+  `setTools` throw `Unknown tool(s): X`, and because `activeToolNames` is assigned only after validation
+  succeeds, **every subsequent reload threw too, for the life of the process**. Reproduced against the real
+  harness, and both directions are now asserted in `manifest-check.ts`.
+- **An HTML escaper that handles `& < >` is not an HTML escaper.** `[V]` The workspace panel interpolated
+  a filename into `data-path="..."`. A file the SANDBOX names
+  `a" style="animation:pulse 1s" onanimationstart="…"` closes the attribute and adds event handlers — no
+  angle bracket needed — and the page already defines `@keyframes pulse`, so it fires on render with no
+  interaction, on the `refreshFs()` that follows every tool call. The script would run in the page that
+  drives the agent and holds the replayed transcript: **sandbox-authored bytes executing in the control
+  plane**, non-negotiable #1 exactly inverted, delivered through the one channel the sandbox fully
+  controls — the names of the files it creates. Fixed by escaping quotes, backed by a CSP, and the
+  regression test EXECUTES the `esc` extracted from the shipped `ui.html` rather than eyeballing it.
+- **`sh script.sh` does not test that a script is executable.** `[R]` The assertion named
+  `skills_script_executes_as_tenant` ran `sh /skills/.../hello.sh`, which opens and reads the file. It
+  needs neither the execute bit nor an exec-permitting mount. Measured: under `remount,bind,ro,noexec`
+  with the script at mode 0644, `sh script` prints the canary at rc=0 while `./script` is refused at
+  rc=126. So a future `noexec` on the skill layer would have shipped green under a check whose name
+  claimed the opposite. The comment justifying the two canaries asserted the false version explicitly,
+  which is the part worth keeping: **a wrong stated reason is more expensive than no reason, because it
+  tells the next reader not to look.**
+- **`rel.startsWith("..")` cannot tell a path segment from a filename.** A directory legitimately named
+  `..cache` inside the root was reported as escaping the root. Only `rel === ".."` or a `".." + sep`
+  prefix means "left the root".
+- **`x in obj` walks the prototype chain, so `{{toString}}` validated.** The manifest validator accepted
+  `required: ["constructor"]` and a `{{toString}}` placeholder, then produced a schema whose `required`
+  names a property the model was never shown — the "rejected for every input, with an opaque message"
+  tool the validator exists to prevent. `Object.hasOwn`, not `in`.

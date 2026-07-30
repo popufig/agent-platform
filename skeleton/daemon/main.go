@@ -31,6 +31,7 @@ func main() {
 		insecure       = flag.Bool("allow-missing-openat2", false, "DANGEROUS: boot even if the Gate B probe fails")
 		doIsolate      = flag.Bool("isolate", false, "build a per-session mount namespace and pivot_root into it (needs CAP_SYS_ADMIN)")
 		sessionDir     = flag.String("session-dir", "", "host directory to bind at /workspace when -isolate is set")
+		skillsDir      = flag.String("skills-dir", "", "host directory to bind READ-ONLY at /skills when -isolate is set. Stands in for the control plane's rendered skill layer (decision 5.4/O6); empty means the session gets no /skills at all.")
 		scratch        = flag.String("scratch", "/run/agent-scratch", "writable, never-captured tmpfs path")
 		tenantUID      = flag.Int("tenant-uid", 65534, "uid for tenant-authored code; 0 disables the drop (DANGEROUS)")
 		tenantGID      = flag.Int("tenant-gid", 65534, "gid for tenant-authored code")
@@ -125,7 +126,7 @@ func main() {
 
 	tempDir := ""
 	if *doIsolate {
-		if err := buildSessionRoot(*sessionDir, *scratch, cred); err != nil {
+		if err := buildSessionRoot(*sessionDir, *skillsDir, *scratch, cred); err != nil {
 			// Never degrade to running without the namespace. It is THE boundary
 			// (non-negotiable #2); a daemon that fell back would serve tenant code
 			// with full host visibility while every log line claimed isolation.
@@ -138,7 +139,11 @@ func main() {
 		// -isolate the root is "/", and a createTempDir landing there would put
 		// tenant scratch next to /etc and /usr.
 		tempDir = "/tmp"
-		log.Printf("isolated: / is the session root, workspace at /workspace, scratch at %s", *scratch)
+		skills := "none"
+		if *skillsDir != "" {
+			skills = "/skills (ro)"
+		}
+		log.Printf("isolated: / is the session root, workspace at /workspace, scratch at %s, skills=%s", *scratch, skills)
 	}
 
 	if err := os.MkdirAll(*rootDir, 0o755); err != nil {

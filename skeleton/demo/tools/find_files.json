@@ -1,0 +1,20 @@
+{
+  "name": "find_files",
+  "label": "FindFiles",
+  "description": "List files under a directory whose name matches a glob pattern. The pattern is passed to find(1) as a single literal argument, so shell metacharacters in it are not interpreted.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "dir": { "type": "string", "description": "Absolute directory to search, e.g. /workspace" },
+      "pattern": { "type": "string", "description": "Glob for the basename, e.g. *.py" }
+    },
+    "required": ["dir", "pattern"]
+  },
+  "run": {
+    "exec": {
+      "argv": ["find", "{{dir}}", "-type", "f", "-name", "{{pattern}}"],
+      "cwd": "/workspace",
+      "timeout": 20
+    }
+  }
+}
