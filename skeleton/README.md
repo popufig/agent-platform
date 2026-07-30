@@ -3,7 +3,8 @@
 The thinnest thing that punches through the entire boundary: pi's `ExecutionEnv`
 implemented over gRPC against a Go daemon holding a real Linux kernel.
 
-**Status: running. 48/48 conformance assertions green, 7/7 Gate B tests green.**
+**Status: running. 48/48 conformance assertions green, 7/7 Gate B tests green, skeleton gate 3
+passed at 235 KB/session against a 5 MB gate.**
 
 ```bash
 make gateb        # E1: Gate B in a real Linux kernel. No Firecracker needed.
@@ -25,6 +26,8 @@ runtime/                 TypeScript: the host side
   src/vsock-env.ts         VsockExecutionEnv implements ExecutionEnv -- zero pi changes
   src/dialer.ts            transport seam; the CONNECT/OK handshake slots in here
   src/conformance.ts       the guest-contract suite
+  src/tools.ts             bash / read / write as AgentTools
+  src/mux.ts               skeleton gate 3: marginal cost of a multiplexed session
   src/latency.ts           a first cut at E2's latency half
 ```
 
@@ -37,6 +40,8 @@ runtime/                 TypeScript: the host side
 | **Adjudication C is right** | `RESOLVE_BENEATH` → `EXDEV` on an absolute symlink, measured. |
 | **Adjudication D is implemented** | `kill -9 $$` reports **137**, not pi's current `0`. |
 | **The traps are pinned** | Trap 1 (bare `\r` splitting) and trap 2 (FIFOs dropped from `listDir`) both have tests. |
+| **Multiplexing pays** | 200 concurrent `AgentHarness` instances, each with its own channel and session, each completing a real turn: **342 KB marginal per session** against a 5 MB gate. Decision #1 holds. |
+| **A real turn runs end to end** | Through a faux provider, so no credentials: prompt → `write` tool → `bash` tool → response, with every filesystem operation crossing the wire. |
 
 ## What it deliberately is not
 

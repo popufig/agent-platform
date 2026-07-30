@@ -24,6 +24,31 @@ process the effective per-session runtime cost is ~5.9 MB — a 41× win. This i
 runtime-inside* (354.0 vs 345.8 GiB at 20% concurrency). Multiplexing is not an optimization, it is the
 entire justification.
 
+**`[V]` GATE 3 MEASURED AND PASSED (2026-07-30).** The 0.98 MB figure was measured before any of this
+existed — no transport, no tools, no session store. Re-measured with N complete `AgentHarness`
+instances, each holding its own `VsockExecutionEnv` (a live gRPC channel), `Session`, and the three-tool
+set, after every one of them completed a real turn with tool calls crossing the wire:
+
+| N | marginal/session | headroom vs the 5 MB gate | turns completed |
+|---|---|---|---|
+| 50 | 235 KB | 21.8× | 50/50 |
+| 100 | 217 KB | 23.6× | 100/100 |
+| 200 | 342 KB | 15.0× | 200/200 |
+
+Roughly flat, and it does not trend toward the gate. Breakdown at N=50: **6 KB** constructed,
+**19 KB** with the channel connected, **235 KB** after a full turn — so the transcript and per-turn
+allocation dominate, not the transport. Bench: [`skeleton/runtime/src/mux.ts`](../skeleton/runtime/src/mux.ts).
+
+**`[U]` What this does not measure:** a *long* session. Every measured session holds a 6-entry
+transcript. Per-session growth over hundreds of turns is a different question, and it is the one that
+decides whether a pool slot must be evicted on transcript size rather than idle time.
+
+**`[V]` One fix was needed to get here.** `protoLoader.loadSync` in the `VsockExecutionEnv` constructor
+cost **489 KB/session** — 7× the gRPC channel itself — because 50 sessions held 50 copies of the parsed
+proto. Hoisting it to a module-scope memo took marginal cost from 817 KB to 101 KB. *Anything allocated
+per session is load-bearing under this decision*, and a per-session parse of a static file is exactly the
+kind of cost that stays invisible until the fleet is large.
+
 **Note.** An earlier draft (v6) argued the opposite and was wrong. See #2.
 
 ---
