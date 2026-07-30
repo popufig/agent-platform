@@ -286,9 +286,14 @@ bundled-resources model, confirmed in code.
 `[V]` **pi deliberately deviates from the standard in one place:** it warns but does not reject when
 `name` ≠ parent directory name (`skills.ts:283`, `docs/skills.md:143,157`), for shared skill directories.
 
-**`[U]` Falsifiable in 5 minutes** — create an absolute symlink inside a workspace and `openat2` it under
-each flag; expect `EXDEV` then success. **If `RESOLVE_BENEATH` succeeds, this revision is wrong and the
-original stands.** Run it before P2. Spec: [specs/rpc-executionenv.md](specs/rpc-executionenv.md) §1.
+**`[V]` CONFIRMED BY EXECUTION (2026-07-30).** Run in a Linux container, kernel 7.0.11:
+`RESOLVE_BENEATH` → **`EXDEV` ("invalid cross-device link")** on an absolute symlink;
+`RESOLVE_IN_ROOT` resolves the same link. Relative `node_modules/.bin` and two-hop venv chains resolve
+under both. Test: [`skeleton/daemon/gateb_linux_test.go`](../skeleton/daemon/gateb_linux_test.go).
+
+**`[V]` And a second finding the revision did not anticipate — see #18.** `RESOLVE_IN_ROOT` reinterprets
+an absolute symlink *against the resolution root*, so it does **not** rescue a link whose text does not
+match the addressed namespace.
 
 ---
 
@@ -495,6 +500,62 @@ permitted descent into mounts beneath the new root — only `RESOLVE_NO_XDEV` bl
 disallows *all* bind mounts. So mount topology, not a flag, is the control. Per decision #9's own rule,
 the boundary must be *"those bytes are not in this namespace"*: an empty namespace is what a total
 failure of path resolution should land on.
+
+---
+
+## 18. The resolution root must BE the namespace root — ACCEPTED
+
+**`[V]` Found by executing E1, not by design.** This is the sharpest consequence of the #5.6 revision
+and it was not anticipated when that revision was written.
+
+`RESOLVE_IN_ROOT` reinterprets an absolute symlink **against the resolution root**. So a link whose text
+reads `/workspace/node_modules/typescript/bin/tsc`, resolved with a root fd of `/workspace`, lands on
+`<root>/workspace/node_modules/...` — and fails with `ENOENT`. Measured both ways:
+
+| Link text | Resolution root | Result |
+|---|---|---|
+| `/node_modules/typescript/bin/tsc` | the dir containing `node_modules` | **resolves** |
+| `<abs path>/node_modules/typescript/bin/tsc` | that same dir | `ENOENT` |
+| `../typescript/bin/tsc` (how npm actually writes it) | that same dir | **resolves** |
+
+**Decision.** The guest's resolution root is `/` inside a per-session mount namespace `pivot_root`ed
+into the session root. `-root / -addr /` in production.
+
+**Consequence — this upgrades decision #17.** The per-session mount namespace was justified there as
+*"build it now, not as a fallback"* for defence in depth. It is now also a **functional requirement**:
+without `pivot_root`, any tool that writes an absolute symlink produces a link the RPC layer cannot
+follow. Relative links (npm's actual behaviour) work either way, which is exactly why this would have
+survived a shallow test and broken in production.
+
+**Corollary for the daemon:** `-root <dir> -addr /workspace` is a *test* configuration. Keep it, because
+it is the strict case and it exercises the addressing code, but never ship it.
+
+---
+
+## 19. `[V]` Per-RPC latency is ~140 µs — the 33–54 ms figure is refuted for the client stack
+
+**Measured 2026-07-30**, p50 over 3000 serial unary calls through the real gRPC client and daemon:
+
+| Call | p50 | p99 |
+|---|---|---|
+| `Health` (no filesystem work at all) | **143 µs** | 339 µs |
+| `fileInfo` | 138 µs | 286 µs |
+| `readTextFile` | 138 µs | 324 µs |
+| `listDir` | 135 µs | 289 µs |
+
+**The filesystem work is free. The entire cost is fixed per-call overhead** — gRPC framing + protobuf
+marshalling + Node event-loop scheduling — landing at the top of the 50–150 µs range
+[specs/sandbox-engine.md](specs/sandbox-engine.md) §4.5 estimated but nobody had measured.
+
+**Consequence.** An unbatched 100-skill load is **~83 ms**, not 20–33 s. Combined with O6's resolution
+(skills load against a control-plane env, 0 guest RPCs), the skills batching work is **doubly
+unnecessary**. The `shell-output.ts` per-chunk hotspot costs ~22 ms at 10 MB, not 5–9 s — still worth
+fixing, no longer urgent.
+
+**`[U]` This does NOT retire E2.** The measurement is TCP across OrbStack's VM boundary on Apple
+Silicon, not AF_VSOCK on production server silicon through Firecracker's userspace muxer — where the one
+published number is 508 µs p50 on an unpinned Intel N100. What it retires is the *client-side* portion
+of the 33–54 ms implication, and it pins a number that was pure guesswork.
 
 ---
 

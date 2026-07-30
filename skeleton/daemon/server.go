@@ -1,0 +1,508 @@
+//go:build linux
+
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path"
+	"sort"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	pb "github.com/simon/agent-platform/skeleton/daemon/gen/agentenvv1"
+	"golang.org/x/sys/unix"
+)
+
+// server implements the AgentEnv service.
+//
+// It is deliberately STATELESS: no per-connection cwd, no session affinity, no
+// chdir. Every request carries an absolute addressed path and Exec carries its own
+// working directory. A stateful daemon would need per-connection cleanup, would
+// make concurrent RPCs on one connection order-dependent, and would create a
+// second place where "which directory am I in" can be wrong.
+type server struct {
+	pb.UnimplementedAgentEnvServer
+	root       *root
+	openat2OK  bool
+	execEnv    []string
+	maxReadSize int64
+}
+
+// resolve is the shared front half of every filesystem handler.
+func (s *server) resolve(p string) (string, *pb.FileErrorProto) {
+	rel, err := s.root.rel(p)
+	if err != nil {
+		return "", &pb.FileErrorProto{Code: "invalid", Message: err.Error(), Path: p}
+	}
+	return rel, nil
+}
+
+// ---------------------------------------------------------------------------
+// Reads
+// ---------------------------------------------------------------------------
+
+func (s *server) ReadTextFile(_ context.Context, req *pb.PathRequest) (*pb.ReadTextFileResponse, error) {
+	rel, ferr := s.resolve(req.GetPath())
+	if ferr != nil {
+		return &pb.ReadTextFileResponse{Error: ferr}, nil
+	}
+	b, err := s.readAll(rel)
+	if err != nil {
+		return &pb.ReadTextFileResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	return &pb.ReadTextFileResponse{Content: string(b)}, nil
+}
+
+func (s *server) ReadBinaryFile(_ context.Context, req *pb.PathRequest) (*pb.ReadBinaryFileResponse, error) {
+	rel, ferr := s.resolve(req.GetPath())
+	if ferr != nil {
+		return &pb.ReadBinaryFileResponse{Error: ferr}, nil
+	}
+	b, err := s.readAll(rel)
+	if err != nil {
+		return &pb.ReadBinaryFileResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	return &pb.ReadBinaryFileResponse{Content: b}, nil
+}
+
+func (s *server) readAll(rel string) ([]byte, error) {
+	f, err := s.root.openFile(rel, unix.O_RDONLY, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	if st, serr := f.Stat(); serr == nil && st.IsDir() {
+		return nil, unix.EISDIR
+	}
+	return io.ReadAll(io.LimitReader(f, s.maxReadSize))
+}
+
+func (s *server) ReadTextLines(_ context.Context, req *pb.ReadTextLinesRequest) (*pb.ReadTextLinesResponse, error) {
+	rel, ferr := s.resolve(req.GetPath())
+	if ferr != nil {
+		return &pb.ReadTextLinesResponse{Error: ferr}, nil
+	}
+	b, err := s.readAll(rel)
+	if err != nil {
+		return &pb.ReadTextLinesResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	lines := splitLinesJS(string(b))
+	if n := int(req.GetMaxLines()); n > 0 && len(lines) > n {
+		lines = lines[:n]
+	}
+	return &pb.ReadTextLinesResponse{Lines: lines}, nil
+}
+
+// splitLinesJS reproduces JavaScript's String.split(/\r\n|\n|\r/).
+//
+// Trap 1 from rpc-executionenv.md §3, and the reason the conformance suite exists:
+// a Go implementation splitting on "\n" alone silently returns DIFFERENT LINE
+// COUNTS for any file containing a bare \r. Not a crash -- a quiet divergence from
+// the reference NodeExecutionEnv that only shows up as an off-by-N in a tool.
+//
+// These are not good semantics. They are pi's semantics, and pi's callers were
+// written against them.
+func splitLinesJS(s string) []string {
+	out := make([]string, 0, 16)
+	start := 0
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '\n':
+			out = append(out, s[start:i])
+			start = i + 1
+		case '\r':
+			out = append(out, s[start:i])
+			if i+1 < len(s) && s[i+1] == '\n' {
+				i++
+			}
+			start = i + 1
+		}
+	}
+	return append(out, s[start:])
+}
+
+// ---------------------------------------------------------------------------
+// Writes
+// ---------------------------------------------------------------------------
+
+func (s *server) WriteFile(_ context.Context, req *pb.WriteFileRequest) (*pb.VoidResponse, error) {
+	return s.write(req, unix.O_WRONLY|unix.O_CREAT|unix.O_TRUNC)
+}
+
+func (s *server) AppendFile(_ context.Context, req *pb.WriteFileRequest) (*pb.VoidResponse, error) {
+	return s.write(req, unix.O_WRONLY|unix.O_CREAT|unix.O_APPEND)
+}
+
+func (s *server) write(req *pb.WriteFileRequest, flags int) (*pb.VoidResponse, error) {
+	rel, ferr := s.resolve(req.GetPath())
+	if ferr != nil {
+		return &pb.VoidResponse{Error: ferr}, nil
+	}
+	// types.ts:277,279 -- both writeFile and appendFile create parent directories.
+	if err := s.root.ensureParent(rel); err != nil {
+		return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	f, err := s.root.openFile(rel, flags, 0o644)
+	if err != nil {
+		return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	defer f.Close()
+	if _, err := f.Write(req.GetContent()); err != nil {
+		return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	return &pb.VoidResponse{}, nil
+}
+
+func (s *server) CreateDir(_ context.Context, req *pb.CreateDirRequest) (*pb.VoidResponse, error) {
+	rel, ferr := s.resolve(req.GetPath())
+	if ferr != nil {
+		return &pb.VoidResponse{Error: ferr}, nil
+	}
+	if req.GetRecursive() {
+		if err := s.root.mkdirAll(rel, 0o755); err != nil {
+			return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
+		}
+		return &pb.VoidResponse{}, nil
+	}
+	dirFD, base, err := s.root.parent(rel)
+	if err != nil {
+		return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	defer unix.Close(dirFD)
+	if err := unix.Mkdirat(dirFD, base, 0o755); err != nil {
+		return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	return &pb.VoidResponse{}, nil
+}
+
+func (s *server) Remove(_ context.Context, req *pb.RemoveRequest) (*pb.VoidResponse, error) {
+	rel, ferr := s.resolve(req.GetPath())
+	if ferr != nil {
+		return &pb.VoidResponse{Error: ferr}, nil
+	}
+	dirFD, base, err := s.root.parent(rel)
+	if err != nil {
+		return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	defer unix.Close(dirFD)
+
+	if req.GetRecursive() {
+		err = removeAllAt(dirFD, base)
+	} else {
+		err = unix.Unlinkat(dirFD, base, 0)
+		if errors.Is(err, unix.EISDIR) || errors.Is(err, unix.EPERM) {
+			err = unix.Unlinkat(dirFD, base, unix.AT_REMOVEDIR)
+		}
+	}
+	if err != nil && req.GetForce() && errors.Is(err, unix.ENOENT) {
+		err = nil
+	}
+	if err != nil {
+		return &pb.VoidResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	return &pb.VoidResponse{}, nil
+}
+
+// ---------------------------------------------------------------------------
+// Metadata
+// ---------------------------------------------------------------------------
+
+func (s *server) FileInfo(_ context.Context, req *pb.PathRequest) (*pb.FileInfoResponse, error) {
+	rel, ferr := s.resolve(req.GetPath())
+	if ferr != nil {
+		return &pb.FileInfoResponse{Error: ferr}, nil
+	}
+	var st unix.Stat_t
+	if rel == "." {
+		if err := unix.Fstatat(s.root.fd, "", &st, unix.AT_EMPTY_PATH); err != nil {
+			return &pb.FileInfoResponse{Error: fileErr(err, req.GetPath())}, nil
+		}
+		return &pb.FileInfoResponse{Info: infoOf(path.Base(s.root.addr), s.root.addr, &st)}, nil
+	}
+	dirFD, base, err := s.root.parent(rel)
+	if err != nil {
+		return &pb.FileInfoResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	defer unix.Close(dirFD)
+	// AT_SYMLINK_NOFOLLOW: types.ts:281 says fileInfo does not follow symlinks.
+	// Combined with parent(), the final component is never resolved -- so a
+	// symlink swapped in after we looked cannot redirect the stat.
+	if err := unix.Fstatat(dirFD, base, &st, unix.AT_SYMLINK_NOFOLLOW); err != nil {
+		return &pb.FileInfoResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	return &pb.FileInfoResponse{Info: infoOf(base, s.root.addrOf(rel), &st)}, nil
+}
+
+func (s *server) ListDir(_ context.Context, req *pb.PathRequest) (*pb.ListDirResponse, error) {
+	rel, ferr := s.resolve(req.GetPath())
+	if ferr != nil {
+		return &pb.ListDirResponse{Error: ferr}, nil
+	}
+	dirFD, err := s.root.open(rel, unix.O_RDONLY|unix.O_DIRECTORY, 0)
+	if err != nil {
+		return &pb.ListDirResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	defer unix.Close(dirFD)
+	names, err := readNames(dirFD, req.GetPath())
+	if err != nil {
+		return &pb.ListDirResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	sort.Strings(names)
+	entries := make([]*pb.FileInfoProto, 0, len(names))
+	for _, n := range names {
+		var st unix.Stat_t
+		if err := unix.Fstatat(dirFD, n, &st, unix.AT_SYMLINK_NOFOLLOW); err != nil {
+			continue // raced away between readdir and stat; an absence, not an error
+		}
+		info := infoOf(n, path.Join(s.root.addrOf(rel), n), &st)
+		// Trap 2 from rpc-executionenv.md §3: the reference NodeExecutionEnv
+		// lstats every entry and SILENTLY DROPS what it cannot classify, because
+		// FileKind has exactly three members (types.ts:116) and there is nowhere
+		// to report a FIFO, socket or device node. Preserved deliberately -- it is
+		// the safe direction -- but it means "the file exists and listDir does not
+		// show it" is expected behaviour, not a bug.
+		if info == nil {
+			continue
+		}
+		entries = append(entries, info)
+	}
+	return &pb.ListDirResponse{Entries: entries}, nil
+}
+
+func infoOf(name, addressed string, st *unix.Stat_t) *pb.FileInfoProto {
+	var kind string
+	switch st.Mode & unix.S_IFMT {
+	case unix.S_IFREG:
+		kind = "file"
+	case unix.S_IFDIR:
+		kind = "directory"
+	case unix.S_IFLNK:
+		kind = "symlink"
+	default:
+		return nil // unclassifiable -- see trap 2 above
+	}
+	return &pb.FileInfoProto{
+		Name:    name,
+		Path:    addressed,
+		Kind:    kind,
+		Size:    st.Size,
+		MtimeMs: st.Mtim.Nano() / int64(time.Millisecond),
+		Mode:    uint32(st.Mode & 0o7777),
+	}
+}
+
+func (s *server) CanonicalPath(_ context.Context, req *pb.PathRequest) (*pb.PathResponse, error) {
+	rel, ferr := s.resolve(req.GetPath())
+	if ferr != nil {
+		return &pb.PathResponse{Error: ferr}, nil
+	}
+	p, err := s.root.canonical(rel)
+	if err != nil {
+		return &pb.PathResponse{Error: fileErr(err, req.GetPath())}, nil
+	}
+	return &pb.PathResponse{Path: p}, nil
+}
+
+// ---------------------------------------------------------------------------
+// Temp files -- created INSIDE the session root, never in the guest's /tmp.
+//
+// lifecycle.md §2 makes /workspace the only captured writable mount and gives
+// tenants a never-captured tmpfs at /run/agent-scratch. Temp files created through
+// this interface belong to the agent's work, so they live under the root and are
+// captured with it.
+// ---------------------------------------------------------------------------
+
+func (s *server) CreateTempDir(_ context.Context, req *pb.CreateTempDirRequest) (*pb.PathResponse, error) {
+	prefix := orDefault(req.GetPrefix(), "tmp-")
+	hostDir, err := os.MkdirTemp(s.root.hostDir, prefix)
+	if err != nil {
+		return &pb.PathResponse{Error: fileErr(err, "")}, nil
+	}
+	return &pb.PathResponse{Path: s.root.addrOf(path.Base(hostDir))}, nil
+}
+
+func (s *server) CreateTempFile(_ context.Context, req *pb.CreateTempFileRequest) (*pb.PathResponse, error) {
+	f, err := os.CreateTemp(s.root.hostDir, req.GetPrefix()+"*"+req.GetSuffix())
+	if err != nil {
+		return &pb.PathResponse{Error: fileErr(err, "")}, nil
+	}
+	name := path.Base(f.Name())
+	_ = f.Close()
+	return &pb.PathResponse{Path: s.root.addrOf(name)}, nil
+}
+
+func orDefault(v, d string) string {
+	if v == "" {
+		return d
+	}
+	return v
+}
+
+// ---------------------------------------------------------------------------
+// Exec
+// ---------------------------------------------------------------------------
+
+// Exec streams output chunks then exactly one result.
+//
+// Note what this handler does NOT do: it does not validate paths inside the
+// command string. It cannot. `sh -c "cat ../../etc/passwd"` never touches the RPC
+// layer, which is decision #9's governing insight and precisely why the mount
+// namespace -- not this code -- is the boundary. openat2 above hardens the RPC
+// path so it is not INDEPENDENTLY exploitable; it was never the containment.
+func (s *server) Exec(req *pb.ExecRequest, stream pb.AgentEnv_ExecServer) error {
+	ctx := stream.Context()
+	if req.GetTimeoutSeconds() > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, time.Duration(req.GetTimeoutSeconds())*time.Second)
+		defer cancel()
+	}
+
+	workDir := s.root.hostDir
+	if c := req.GetCwd(); c != "" {
+		rel, ferr := s.resolve(c)
+		if ferr != nil {
+			return stream.Send(resultEvent(execErr("spawn_error", ferr.GetMessage()), 0, pb.ExecResult_TERM_REASON_EXITED, 0))
+		}
+		hp, err := s.root.hostPathOf(rel)
+		if err != nil {
+			return stream.Send(resultEvent(execErr("spawn_error", err.Error()), 0, pb.ExecResult_TERM_REASON_EXITED, 0))
+		}
+		workDir = hp
+	}
+
+	cmd := exec.CommandContext(ctx, "/bin/sh", "-c", req.GetCommand())
+	cmd.Dir = workDir
+	cmd.Env = mergeEnv(s.execEnv, req.GetEnv())
+	// Own process group so a timeout kills the whole tree, not just /bin/sh.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error {
+		if cmd.Process != nil {
+			return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		}
+		return nil
+	}
+
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return stream.Send(resultEvent(execErr("spawn_error", err.Error()), 0, pb.ExecResult_TERM_REASON_EXITED, 0))
+	}
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		return stream.Send(resultEvent(execErr("spawn_error", err.Error()), 0, pb.ExecResult_TERM_REASON_EXITED, 0))
+	}
+	if err := cmd.Start(); err != nil {
+		return stream.Send(resultEvent(execErr("spawn_error", err.Error()), 0, pb.ExecResult_TERM_REASON_EXITED, 0))
+	}
+
+	var mu sync.Mutex // gRPC streams are not safe for concurrent Send
+	var wg sync.WaitGroup
+	pump := func(r io.Reader, which pb.ExecChunk_Stream) {
+		defer wg.Done()
+		buf := make([]byte, 32*1024)
+		for {
+			n, rerr := r.Read(buf)
+			if n > 0 {
+				mu.Lock()
+				_ = stream.Send(&pb.ExecEvent{Event: &pb.ExecEvent_Chunk{Chunk: &pb.ExecChunk{
+					Stream: which,
+					Data:   append([]byte(nil), buf[:n]...),
+				}}})
+				mu.Unlock()
+			}
+			if rerr != nil {
+				return
+			}
+		}
+	}
+	wg.Add(2)
+	go pump(stdout, pb.ExecChunk_STREAM_STDOUT)
+	go pump(stderr, pb.ExecChunk_STREAM_STDERR)
+	wg.Wait()
+	waitErr := cmd.Wait()
+
+	exitCode, reason, sig := classifyExit(cmd.ProcessState, waitErr, ctx)
+	mu.Lock()
+	defer mu.Unlock()
+	return stream.Send(resultEvent(nil, exitCode, reason, sig))
+}
+
+// classifyExit implements Adjudication D.
+//
+// nodejs.ts:389 reports exitCode 0 for a signal-killed process, so an OOM-killed
+// build currently reads to the model as a PASS. We return 128+signal, the POSIX
+// shell convention -- 137 for SIGKILL is a number the model has seen a million
+// times -- plus a discriminant so programmatic callers never parse the number.
+//
+// Not an error: the command RAN. How it ended is the result, not a failure of the
+// call. Making it an error would force every call site to handle a non-error in
+// its error path.
+func classifyExit(st *os.ProcessState, waitErr error, ctx context.Context) (int32, pb.ExecResult_TermReason, int32) {
+	if ctx.Err() == context.DeadlineExceeded {
+		return 128 + int32(syscall.SIGKILL), pb.ExecResult_TERM_REASON_TIMEOUT, int32(syscall.SIGKILL)
+	}
+	if st == nil {
+		if waitErr != nil {
+			return -1, pb.ExecResult_TERM_REASON_EXITED, 0
+		}
+		return 0, pb.ExecResult_TERM_REASON_EXITED, 0
+	}
+	if ws, ok := st.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+		sig := int32(ws.Signal())
+		return 128 + sig, pb.ExecResult_TERM_REASON_SIGNALED, sig
+	}
+	return int32(st.ExitCode()), pb.ExecResult_TERM_REASON_EXITED, 0
+}
+
+func resultEvent(e *pb.ExecutionErrorProto, code int32, reason pb.ExecResult_TermReason, sig int32) *pb.ExecEvent {
+	return &pb.ExecEvent{Event: &pb.ExecEvent_Result{Result: &pb.ExecResult{
+		Error:      e,
+		ExitCode:   code,
+		TermReason: reason,
+		Signal:     sig,
+	}}}
+}
+
+func mergeEnv(base []string, overrides map[string]string) []string {
+	if len(overrides) == 0 {
+		return base
+	}
+	out := make([]string, 0, len(base)+len(overrides))
+	skip := make(map[string]bool, len(overrides))
+	for k := range overrides {
+		skip[k] = true
+	}
+	for _, kv := range base {
+		if i := strings.IndexByte(kv, '='); i > 0 && skip[kv[:i]] {
+			continue
+		}
+		out = append(out, kv)
+	}
+	for k, v := range overrides {
+		out = append(out, k+"="+v)
+	}
+	return out
+}
+
+func (r *root) hostPathOf(rel string) (string, error) {
+	fd, err := r.open(rel, unix.O_PATH|unix.O_DIRECTORY, 0)
+	if err != nil {
+		return "", err
+	}
+	defer unix.Close(fd)
+	return os.Readlink(fmt.Sprintf("/proc/self/fd/%d", fd))
+}
+
+func (s *server) Health(_ context.Context, _ *pb.HealthRequest) (*pb.HealthResponse, error) {
+	return &pb.HealthResponse{
+		Root:                    s.root.addr,
+		Openat2ResolveSupported: s.openat2OK,
+		Kernel:                  kernelRelease(),
+	}, nil
+}
