@@ -35,6 +35,62 @@ not build it.
 
 ---
 
+## 0.5 The two sides of the wire — where pi ends and Go begins
+
+**The integration point is the `ExecutionEnv` interface itself, and it needs zero pi changes.**
+
+`[V]` `AgentHarnessOptions.env` (`types.ts:825`) is typed as the *interface*, and pi ships exactly one
+implementation of it — `NodeExecutionEnv` (`harness/env/nodejs.ts`), the only host-touching file in
+`packages/agent`. We write a **second** implementation of the same interface.
+
+```
+pi AgentHarness ·································································· TypeScript
+  └─ env: ExecutionEnv              ← the interface, 17 members
+       ├─ NodeExecutionEnv          pi ships it; unused in production
+       └─ VsockExecutionEnv     ★   ours, also TypeScript
+            └─ gRPC client ── UDS + CONNECT handshake ──┐
+                                                        │   14 wire methods
+━━━━━━━━━━━━━━━ trust boundary == language boundary ━━━━│━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                                        ▼
+            gRPC server = the guest daemon, PID 1 in the microVM ················ Go
+              └─ unix.Openat2 / os / exec  →  the guest's real filesystem
+```
+
+**The contract between the two sides is a `.proto` file, not a shared library.** The Go side never
+touches a pi type; it implements a protobuf service. Generated stubs on both sides, plus a hand-written
+adapter on the TS side that maps protobuf messages onto pi's `FileInfo` / `FileKind` / `ExecutionError`.
+**That adapter is where traps 1–4 in §3 get paid, and the conformance suite in §3(5) is what guards it.**
+
+### Where each language runs
+
+| Language | Components |
+|---|---|
+| **TypeScript** | the multiplexed runtime pool (pi), `VsockExecutionEnv`, the dialer, the Postgres `SessionStorage` |
+| **Go** | the **guest daemon** (PID 1: 14 gRPC handlers, `openat2` resolution, process spawn, zombie reaping); the **sandbox-host** DaemonSet (holds `/dev/kvm`, runs the jailer, drives the Firecracker API — plain HTTP over a UDS); the **placement service**; and the E1 conformance corpus |
+
+**The generative rule: the language boundary is the trust boundary.** TypeScript holds model credentials
+and no kernel privilege. Go holds kernel privilege (in-guest, or `/dev/kvm`) and no credentials. They
+share no code — only the `.proto`. This is the same split as non-negotiable #1, expressed in build
+artifacts.
+
+### Why the daemon is not also TypeScript
+
+1. **`[V]` A Node daemon in-guest breaks the memory budget.** 244.3 MB fixed plus a whole Node install in
+   the rootfs — and [sandbox-engine.md](sandbox-engine.md) §4.4 establishes that **duplicated *guest*
+   page cache is the dominant memory cost** (a 500 MiB rootfs across 200 VMs is 100 GiB). Anything added
+   to the base image is multiplied by the fleet. A static Go binary is 10–15 MB. *This reason alone is
+   decisive.*
+2. **Raw syscalls.** `openat2` with `RESOLVE_*` flags is unreachable from Node without a native addon.
+   `[V]` In Go it is `unix.Openat2` (`golang.org/x/sys/unix/syscall_linux.go:129`) with
+   `RESOLVE_IN_ROOT = 0x10` and `RESOLVE_NO_MAGICLINKS = 0x2`.
+3. **PID 1 duties** — signal forwarding and zombie reaping.
+
+**The cost of this boundary is §3's five semantic traps.** They exist *because* the two sides are
+different languages: the Go daemon must reproduce JS `String.split(/\r\n|\n|\r/)` semantics not because
+those semantics are good, but because pi's callers were written against them.
+
+---
+
 ## 1. Path resolution — **this revises decision #5.6**
 
 `[R]` **Adjudication C. `RESOLVE_BENEATH` is wrong for the session root. Use `RESOLVE_IN_ROOT`.**
