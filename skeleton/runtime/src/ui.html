@@ -260,7 +260,12 @@ $("input").addEventListener("keydown", (e) => {
 
 // ---- right rail ---------------------------------------------------------
 function render(s) {
-  $("hdr").textContent = `${s.model} · effort ${s.effort} · kernel ${s.health.kernel} · isolated ${s.health.isolated}`;
+  // `s.live` is measured per request, not the boot snapshot: a stopped daemon has to
+  // read as stopped, not as the isolation it had when this process started.
+  $("hdr").textContent = s.live
+    ? `${s.model} · effort ${s.effort} · kernel ${s.health.kernel} · isolated ${s.health.isolated}`
+    : `${s.model} · DAEMON UNREACHABLE at ${s.transport} — run \`make daemon-up\``;
+  $("hdr").classList.toggle("stale", !s.live);
   $("session").innerHTML = [
     ["transport", s.transport], ["workspace", s.workspace], ["skills mount", s.skillsRoot],
   ].map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");

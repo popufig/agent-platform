@@ -385,8 +385,18 @@ async function main(): Promise<void> {
       req.on("error", reject);
     });
 
-  const state = () => ({
+  /**
+   * `[R]` `health` was captured once at boot and served forever, so the header still
+   * read "isolated true" after the daemon had been stopped -- a status line that reports
+   * a property of a connection that no longer exists. It is one RPC and /state is not
+   * polled, so it is measured per request; a dead daemon now says so.
+   */
+  const state = async () => ({
     busy,
+    live: await env
+      .health()
+      .then(() => true)
+      .catch(() => false),
     model: MODEL_ID,
     effort: process.env.AGENT_EFFORT ?? "high",
     transport: TRANSPORT,
@@ -441,7 +451,7 @@ async function main(): Promise<void> {
       }
 
       if (req.method === "GET" && url.pathname === "/state") {
-        send(res, 200, state());
+        send(res, 200, await state());
         return;
       }
 
@@ -515,7 +525,7 @@ async function main(): Promise<void> {
         // advertising tools the harness did not have.
         loaded = next;
         broadcast("reloaded", { tools: loaded.tools.length, skills: loaded.skills.length });
-        send(res, 200, state());
+        send(res, 200, await state());
         return;
       }
 
