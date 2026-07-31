@@ -23,46 +23,57 @@
     font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     display: flex; flex-direction: column;
   }
-  header {
-    padding: 8px 14px; border-bottom: 1px solid var(--line); flex: none;
-    display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
-  }
-  header h1 { font-size: 13px; margin: 0; font-weight: 600; }
-  header .note { font: 11px/1.4 var(--mono); color: var(--dim); }
-  header .warn { font: 11px/1.4 var(--mono); color: var(--warn); }
 
-  #grid { flex: 1; display: grid; gap: 1px; background: var(--line); min-height: 0; }
-  .cell { display: flex; flex-direction: column; background: var(--bg); min-width: 0; min-height: 0; }
-  .cap {
-    display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap;
-    font: 11px var(--mono); text-align: left; cursor: pointer;
-    padding: 5px 9px; border: none; border-bottom: 1px solid var(--line);
-    background: var(--panel); color: var(--fg); width: 100%;
+  /* ---- tab strip ---- */
+  .tabs {
+    display: flex; align-items: stretch; gap: 2px; flex: none;
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    padding: 0 8px; overflow-x: auto; scrollbar-width: thin;
   }
-  .cap:hover { color: var(--accent); }
-  .cap .id { font-weight: 700; }
-  .cap .label { color: var(--fg); }
-  .cap .d { color: var(--dim); }
-  .cap .hint { margin-left: auto; color: var(--dim); }
-  .cell iframe { flex: 1; width: 100%; border: none; min-height: 0; }
-  body.focused .cell { display: none; }
-  body.focused .cell.on { display: flex; }
-  body.focused #grid { grid-template-columns: 1fr !important; grid-template-rows: 1fr !important; }
+  .brand {
+    display: flex; align-items: center; font-size: 12px; font-weight: 700;
+    padding-right: 12px; margin-right: 4px; white-space: nowrap; color: var(--dim);
+  }
+  .tab {
+    display: flex; align-items: center; gap: 7px; white-space: nowrap;
+    border: none; border-bottom: 2px solid transparent; background: none; cursor: pointer;
+    font: inherit; font-size: 13px; color: var(--dim); padding: 9px 13px;
+  }
+  .tab:hover { color: var(--fg); }
+  .tab.on { color: var(--fg); border-bottom-color: var(--accent); background: var(--bg); }
+  .tab .id { font-family: var(--mono); font-weight: 600; }
+  .tab .label { font-size: 12px; color: var(--dim); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: transparent; flex: none; }
+  .tab.busy .dot { background: var(--warn); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .tab.busy .label::after { content: " · working"; color: var(--warn); }
+
+  /* ---- detail strip: the active agent's identity, all static ---- */
+  .detail {
+    flex: none; display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline;
+    padding: 5px 14px; border-bottom: 1px solid var(--line);
+    font: 11px/1.5 var(--mono); color: var(--dim);
+  }
+  .detail b { color: var(--fg); font-weight: 600; }
+  .detail .warn { color: var(--warn); margin-left: auto; }
+
+  /* ---- panes ---- */
+  #panes { flex: 1; min-height: 0; position: relative; }
+  .pane { position: absolute; inset: 0; display: none; }
+  .pane.on { display: block; }
+  .pane iframe { width: 100%; height: 100%; border: none; display: block; }
 </style>
 </head>
 <body>
-<header>
-  <h1>agent fleet</h1>
-  <span class="note" id="summary">loading…</span>
-  <span class="warn">isolated by mount / PID / user namespace — NOT by the network (measured: <code>make fleet-isolation</code>)</span>
-</header>
-<div id="grid"></div>
+<nav class="tabs" id="tabs"><span class="brand">agent fleet</span></nav>
+<div class="detail" id="detail"></div>
+<div id="panes"></div>
 
 <script>
 // Every node here is built with createElement + textContent. NOT a style preference:
-// this page renders agent ids and directory names beside N panes that each hold an
-// authenticated handle on a different sandbox, and a change that renders more panes must
-// REDUCE the number of innerHTML sinks, never add one. There are zero in this file.
+// this page names N agents beside N panes that each hold an authenticated handle on a
+// different sandbox, and a change that renders more of them must REDUCE the number of
+// innerHTML sinks, never add one. There are zero in this file.
 //
 // The containment between panes is the per-port ORIGIN, not anything on this page: each
 // iframe is http://127.0.0.1:<its own port>, so a script that got into one pane cannot
@@ -71,57 +82,92 @@
 // sandbox="allow-scripts" without allow-same-origin gives the frame an opaque origin, so
 // its own fetches fail and its POSTs arrive as `Origin: null`; adding allow-same-origin
 // back makes the attribute a no-op by spec.
-const grid = document.getElementById("grid");
+const tabsEl = document.getElementById("tabs");
+const panesEl = document.getElementById("panes");
+const detailEl = document.getElementById("detail");
 
-const span = (cls, text) => {
-  const s = document.createElement("span");
-  s.className = cls;
-  s.textContent = text;
-  return s;
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
 };
 
 (async () => {
   const agents = await (await fetch("/agents")).json();
+  const tabs = [];
+  const panes = [];
 
-  document.getElementById("summary").textContent =
-    `${agents.length} sandbox${agents.length === 1 ? "" : "es"} · one runtime process · click a caption to focus`;
-
-  const cols = agents.length <= 3 ? agents.length : 2;
-  grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-  grid.style.gridTemplateRows = `repeat(${Math.ceil(agents.length / cols)}, minmax(0, 1fr))`;
-
+  // EVERY pane is created now and none is ever destroyed -- switching only toggles a
+  // class. That is the whole reason tabs are safe here: a hidden iframe keeps its
+  // document, its EventSource, its toolEls map and its scroll position, so a background
+  // agent goes on streaming into a pane that is already rendered when you come back to
+  // it. Re-creating the iframe on switch would reconnect, replay from the server's
+  // buffer, and silently drop anything older than the 2 MiB cap.
   agents.forEach((a, i) => {
-    const cell = document.createElement("section");
-    cell.className = "cell";
-
-    const cap = document.createElement("button");
-    cap.className = "cap";
-    cap.append(
-      span("id", a.id),
-      span("label", a.label),
-      span("d", `:${a.port}`),
-      span("d", a.transport),
-      span("d", a.model),
-      span("d", `tools ${a.tools}`),
-      span("d", `skills ${a.skills}`),
-      span("hint", "focus"),
+    const tab = el("button", "tab");
+    tab.append(
+      el("span", "dot"),
+      el("span", "id", a.id),
+      el("span", "label", a.label === a.id ? "" : a.label),
     );
-    cap.onclick = () => {
-      const on = cell.classList.contains("on");
-      for (const c of grid.children) c.classList.remove("on");
-      document.body.classList.toggle("focused", !on);
-      if (!on) cell.classList.add("on");
-    };
+    tab.onclick = () => show(i);
+    tabsEl.append(tab);
+    tabs.push(tab);
 
+    const pane = el("div", "pane");
     const f = document.createElement("iframe");
     // Built from the agent's own port, so each pane is a distinct origin. Collapsing
     // these onto one port with a path prefix would make every pane mutually scriptable.
     f.setAttribute("src", `http://127.0.0.1:${a.port}/`);
     f.setAttribute("title", `agent ${a.id}`);
-
-    cell.append(cap, f);
-    grid.append(cell);
+    pane.append(f);
+    panesEl.append(pane);
+    panes.push(pane);
   });
+
+  function show(i) {
+    tabs.forEach((t, j) => t.classList.toggle("on", j === i));
+    panes.forEach((p, j) => p.classList.toggle("on", j === i));
+    const a = agents[i];
+    detailEl.replaceChildren(
+      el("span", null, `:${a.port}`),
+      el("span", null, a.transport),
+      el("span", null, a.model),
+      el("span", null, `effort ${a.effort}`),
+      el("span", null, `tools ${a.tools}`),
+      el("span", null, `skills ${a.skills}`),
+      el("span", null, a.actorId),
+      el("span", "warn", "isolated by mount / PID / user namespace — NOT by the network"),
+    );
+  }
+
+  // No keyboard shortcuts, and that is a decision rather than an omission. While the user
+  // is typing -- which is nearly always -- focus is INSIDE a pane, and a cross-origin
+  // iframe does not forward keydown to its embedder; the shell would hear nothing. On top
+  // of that, Chrome reserves Cmd+1..9 for its own tabs and ignores preventDefault for
+  // them. A shortcut advertised in the strip that works only when focus happens to sit on
+  // a 30px sliver would be a control whose stated behaviour is false most of the time.
+  show(0);
+
+  // One pane is visible at a time, so the tab strip is the only place a hidden agent can
+  // report that it is working -- and the shell cannot ask the pane, because the pane is a
+  // different origin and sends no CORS header. That refusal is the isolation working, so
+  // the flag comes from this page's OWN server, which holds every slot.
+  //
+  // This is a poll, and the single-pane design is what earns it: `busy` is an in-memory
+  // boolean with no RPC behind it. Liveness deliberately stays out -- each pane measures
+  // its own daemon per request, and a second indicator here is how the stale-header bug
+  // would come back multiplied by N.
+  setInterval(async () => {
+    try {
+      const now = await (await fetch("/agents")).json();
+      now.forEach((a, i) => tabs[i] && tabs[i].classList.toggle("busy", !!a.busy));
+    } catch {
+      // The shell going quiet must never be louder than the panes, which report their
+      // own daemons themselves.
+    }
+  }, 1500);
 })();
 </script>
 </body>

@@ -1093,8 +1093,29 @@ transcript and are not alike, and only the second is a boundary.
 ### 26.3 One port per agent, because the same-origin policy is a #2-shaped control
 
 Each agent's console is served on **its own port**, so each pane is its own browser origin; `WEB_PORT` serves
-only a shell of iframes. The alternative — N panes in one document over one tagged SSE stream — was rejected,
-and not on line count.
+only a shell of iframes, presented as **tabs**. The alternative — N panes in one document over one tagged SSE
+stream — was rejected, and not on line count.
+
+Two consequences of the tab shell worth writing down, because both were reached by removing something:
+
+- **Every pane is created at load and none is ever destroyed.** Switching toggles a class. `[V]` Measured:
+  3 panes in the DOM, 1 visible, all 3 iframes still loaded — so a hidden agent keeps its document, its
+  `EventSource`, its `toolEls` map and its scroll position, and streams into a pane that is already rendered
+  when you return. Re-creating the iframe on switch would reconnect, replay from the server's 2 MiB buffer,
+  and silently drop anything older than the cap. As a side effect the pane is now full-width, which puts the
+  right rail back on screen — under the earlier grid each pane was ~530px, tripping `ui.html`'s 900px
+  breakpoint and pushing Tools/Skills/Workspace below the fold.
+- **One pane is visible, so the tab strip is the only place a hidden agent can say it is working — and the
+  shell cannot ask the pane.** Cross-origin, no `Access-Control-Allow-Origin`, which is the isolation working
+  as designed. So `/agents` carries `busy` and the shell polls its OWN server. This is a deliberate exception
+  to "the shell never polls": `busy` is an in-memory boolean with no RPC behind it. `live` stays out — that
+  is one `health()` per agent per poll, and it is exactly how the stale-header bug of #25 would return
+  multiplied by N.
+- `[R]` **Keyboard shortcuts for tab switching were built and then deleted.** While the user is typing, focus
+  is INSIDE a pane, and a cross-origin iframe does not forward `keydown` to its embedder — the shell hears
+  nothing. Chrome also reserves `Cmd+1..9` for its own tabs and ignores `preventDefault`. A `⌘1` hint painted
+  on the strip would have been a control whose advertised behaviour is false almost all of the time, which is
+  the failure mode this file keeps returning to.
 
 `falsified.md` records an **executed** stored-XSS against this exact page: a sandbox-chosen filename that
 closes a `data-path` attribute and fires `onanimationstart` on render, with no click, on the `refreshFs()`

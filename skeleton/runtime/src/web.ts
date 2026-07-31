@@ -642,8 +642,19 @@ async function main(): Promise<void> {
       return;
     }
     if (req.method === "GET" && url.pathname === "/agents") {
-      // No RPC. Identity only, all of it static -- liveness is measured inside each
-      // pane, and a second indicator here would re-create the stale-header bug at N.
+      // Identity, plus `busy`, and NO RPC in either case.
+      //
+      // The shell shows one pane at a time, so without this it could not tell you that a
+      // hidden agent is working -- and it CANNOT ask the pane, because the pane is a
+      // different origin and no `Access-Control-Allow-Origin` is ever sent. That refusal
+      // is the isolation doing its job, so the answer has to come from this server, which
+      // holds every slot anyway.
+      //
+      // `busy` only, deliberately: it is an in-memory boolean, so polling it costs
+      // nothing and cannot go stale by more than the poll interval. `live` is NOT here --
+      // it is one `health()` per agent per poll, and each pane already measures its own
+      // per request. Putting a second liveness indicator in the shell is how the
+      // stale-header bug comes back, multiplied by N.
       send(
         res,
         200,
@@ -654,8 +665,10 @@ async function main(): Promise<void> {
           transport: transportOf(s.spec),
           actorId: s.spec.actorId,
           model: s.model.id,
+          effort: s.spec.effort ?? DEFAULT_EFFORT,
           tools: nodePath.relative(SKELETON, s.spec.toolsDir),
           skills: nodePath.relative(SKELETON, s.spec.skillsDir),
+          busy: s.busy,
         })),
       );
       return;

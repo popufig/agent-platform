@@ -40,6 +40,14 @@ and the daemon `pivot_root`s its own process into that session root. So N agents
 agent gets its own tool directory, its own read-only `/skills` mount, its own model and system prompt,
 and its own **browser origin** — panes are separated by the same-origin policy, not by an escaper.
 
+The shell is a tab strip over N iframes. Every pane is created at load and **none is ever destroyed**;
+switching toggles a class, so a hidden agent keeps its document, its `EventSource` and its scroll position
+and goes on streaming into a pane that is already rendered when you come back. Because the shell cannot
+read a pane (different origin, no CORS header — the isolation doing its job), the "working" indicator on
+an inactive tab comes from the shell's **own** server, which holds every slot: `/agents` carries `busy`,
+an in-memory boolean with no RPC behind it. Liveness deliberately stays out of the shell — each pane
+measures its own daemon per request.
+
 `make fleet-isolation` measures containment rather than asserting it: every slot plants a random nonce,
 then every slot is asked what it can see as the tenant, as root over the RPC path, and through
 `/proc/<pid>/root`. The diagonal is the positive control. `make fleet-isolation-alias` points every slot
@@ -75,7 +83,7 @@ runtime/                 TypeScript: the host side
   src/console.ts           the sandbox with a human where the model would be
   src/agent.ts             the sandbox with a real model where the model should be
   src/web.ts + ui.html     N slots in a browser: node:http + SSE, zero new dependencies
-  src/fleet.html           the shell page: a grid of iframes, one ORIGIN per agent
+  src/fleet.html           the shell page: tabs over N iframes, one ORIGIN per agent
   src/fleet.ts             the spec + the docker orchestration; per-agent tokens, derived
   src/fleet-isolation.ts   the N x N nonce matrix, its positive and its negative control
   src/manifest-tools.ts    tools declared as JSON. DATA, never code -- decision #25.1
