@@ -381,3 +381,53 @@ by an adversarial review of code that had already passed 64 of its own assertion
   `required: ["constructor"]` and a `{{toString}}` placeholder, then produced a schema whose `required`
   names a property the model was never shown — the "rejected for every input, with an opaque message"
   tool the validator exists to prevent. `Object.hasOwn`, not `in`.
+
+## Running N agents at once (decision #26)
+
+- **"Give the daemon a session id at request time" is not a small change; it is impossible as written.**
+  `[R]` The daemon `pivot_root`s its OWN process into the session root and asserts at boot that it lives
+  in exactly one mount namespace. `-session-dir` never reaches the gRPC server. Per-request `setns` is
+  not just absent — `namespace_linux.go:51-67` records why it cannot work: `unshare(CLONE_NEWNS)` in Go
+  moves ONE OS THREAD, and 4 of 6 forked shells were blind to the new namespace's mounts. Anyone
+  proposing a `session_id` field on the RPC is proposing a field the server cannot honour.
+- **`mux.ts`'s N slots are not N sandboxes.** It shares one transport and one token across N slots on a
+  faux provider. It is the right shape for gate 3 and the wrong shape for an isolation demo: it would
+  render N workspace panels that are all the same guest, each header reporting `isolated true`. The two
+  look identical from every API this protocol has.
+- **`Health` cannot distinguish N sandboxes from one sandbox N times.** `[V]` It returns
+  `{root, openat2ResolveSupported, kernel, isolated}` and nothing else, so daemons from one image answer
+  byte-identically. Adding a `session_label` to it was considered and rejected twice over: #24 records
+  that every added method is tenant-reachable from the moment it exists, and more decisively a label is
+  an assertion from CONFIGURATION, not a measurement. Containment is a nonce that exists in one namespace
+  and not another, or it is not evidence.
+- **"No slot saw a foreign nonce" passes vacuously if the probe sees nothing at all.** The first version
+  of the matrix would have gone green against a daemon that refused every read. The diagonal is now the
+  positive control: a slot blind to its OWN nonce fails the run. And the aliased negative control
+  (`make fleet-isolation-alias`) exists because a green matrix with no demonstrated ability to go red is
+  not a gate — `[V]` it reports 12 findings in exactly the BLIND/LEAK pattern the aliasing predicts.
+- **One sandbox with a per-agent subdirectory compiles, is accepted by `installPathPolicy`, and leaks.**
+  `[R]` `roots: ['/workspace/agent-a']` blocks `read {path: "../agent-b/x"}` and allows
+  `bash {command: "cat ../agent-b/x"}`, because `PATH_WORDS` has no `command`. It would have shown
+  `isolated true` for every agent. This is non-negotiable #2 in its most tempting form: the design that
+  saves N containers is the one the rule was written about.
+- **`script-src 'unsafe-inline'` was granted by the very policy whose comment said it was not.** `[R]`
+  The comment claimed an injected attribute "cannot run (no 'unsafe-inline' for scripts)"; the header
+  three lines below granted exactly that keyword — the one that permits inline handler attributes. The
+  page had one line of defence, not two, and the comment is what stopped anyone from checking.
+- **Escaping the workspace panel harder does not scale to N panes; deleting the sink does.** `esc()` was
+  the right N=1 fix. With N sandboxes' filenames on one screen the panel is now built with
+  `createElement`/`textContent`/`dataset`, because `dataset.path = v` cannot end a quote for any `v`.
+  `[V]` Re-measured with the original executed payload planted as a real filename: no handler attribute,
+  no style attribute, `document.title` unchanged.
+- **Bind-mounting the token as a FILE degrades decision #24 silently.** `[R]` A single-file bind mount is
+  busy from the container's side, so the daemon's post-read `os.Remove` fails EBUSY — and that failure is
+  a `log.Printf` warning, not a fatal. The daemon boots, reports `authenticated=true`, and the token
+  survives on the host, making "read once, then unlinked" false with nothing in the output saying so.
+  Mount the directory.
+- **`-p 9090:9090` binds 0.0.0.0.** `[V]` Measured as `0.0.0.0:9090->9090/tcp` on the running container:
+  the daemon's ROOT file API was reachable from the LAN for as long as that line existed, while every
+  reader assumed "local rig". The web server had already reasoned its way to `127.0.0.1`; the daemon had
+  not.
+- **`listen()` reports EADDRINUSE by emitting, not by throwing.** Without an `error` handler the process
+  printed a full boot banner listing three healthy sandboxes and then died on an unhandled event several
+  lines later. The banner was true; the process was already doomed when it printed.

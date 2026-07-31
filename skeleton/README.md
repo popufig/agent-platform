@@ -5,15 +5,17 @@ implemented over gRPC against a Go daemon holding a real Linux kernel.
 
 **Status: running.** 71/71 conformance assertions green under the isolated configuration (58/58 flat),
 7/7 Gate B tests (17/17 for the whole `make gateb` target), 26/26 session-isolation checks,
-119/119 path-policy checks, 81/81 manifest + control-plane checks, gate 3 at 244–294 KB/session
+119/119 path-policy checks, 81/81 manifest + control-plane checks, 27/27 cross-session isolation
+cells over a 3-sandbox fleet (plus its aliased negative control), gate 3 at 244–294 KB/session
 against a 5 MB gate.
 
 ```bash
 make console        # hands on the sandbox: you are the agent (no credentials needed)
 make agent          # the whole stack: a live model driving pi's harness into the guest
                     #   needs CRS_API_KEY in your environment; nothing is stored here
-make web            # the same stack behind a browser, at http://127.0.0.1:8787
-                    #   tools are files in demo/tools/, skills are directories in demo/skills/
+make fleet-up       # N sandboxes, one container each, from demo/fleet.json
+make web            # all of them behind a browser, at http://127.0.0.1:8787
+                    #   tools and skills are files, per agent; each pane is its own ORIGIN
 
 make gateb          # E1: Gate B in a real Linux kernel. Needs NO privilege.
 make vsock          # is the guest's own vsock listener reachable from inside? (O10)
@@ -25,8 +27,30 @@ make conformance    # 71 assertions over the real wire
 make policy         # the tool-layer path policy, incl. a real blocked tool call
 make manifest       # file-based tools + skills, incl. quoting checked against the guest's sh
 make mux            # gate 3: marginal memory per multiplexed session
+make fleet-gate     # N sessions coexist and none can see another's bytes -- measured
 make all            # all of the above
 ```
+
+### The fleet, in one paragraph
+
+A daemon is **one session for the life of the process** — `-session-dir` never reaches the gRPC server,
+and the daemon `pivot_root`s its own process into that session root. So N agents is N daemon containers
+(≈5.8 MiB each, one shared image) driven by ONE runtime process, and none of it needed a line of Go.
+`demo/fleet.json` is the single source of truth for both the containers and the runtime's slots. Each
+agent gets its own tool directory, its own read-only `/skills` mount, its own model and system prompt,
+and its own **browser origin** — panes are separated by the same-origin policy, not by an escaper.
+
+`make fleet-isolation` measures containment rather than asserting it: every slot plants a random nonce,
+then every slot is asked what it can see as the tenant, as root over the RPC path, and through
+`/proc/<pid>/root`. The diagonal is the positive control. `make fleet-isolation-alias` points every slot
+at one daemon and **must fail** — a matrix that has never gone red is not a gate.
+
+The one thing the fleet does **not** isolate is the network: the containers are mutually reachable, both
+directions, measured on every run and printed as a report rather than a pass. Per-agent tokens make a
+misrouted client fail loudly; authentication is depth, not a boundary. See decision #26.
+
+Note that `make all` ends with `fleet-gate`, which starts and then **removes** the fleet — run
+`make fleet-up` again before going back to the browser.
 
 ## Layout
 
@@ -50,13 +74,18 @@ runtime/                 TypeScript: the host side
   src/policy-check.ts      119 assertions, incl. a real AgentHarness turn that gets blocked
   src/console.ts           the sandbox with a human where the model would be
   src/agent.ts             the sandbox with a real model where the model should be
-  src/web.ts + ui.html     the same, in a browser: node:http + SSE, zero new dependencies
+  src/web.ts + ui.html     N slots in a browser: node:http + SSE, zero new dependencies
+  src/fleet.html           the shell page: a grid of iframes, one ORIGIN per agent
+  src/fleet.ts             the spec + the docker orchestration; per-agent tokens, derived
+  src/fleet-isolation.ts   the N x N nonce matrix, its positive and its negative control
   src/manifest-tools.ts    tools declared as JSON. DATA, never code -- decision #25.1
   src/control-plane-env.ts read-only host env that speaks GUEST paths; exec() always refuses
   src/manifest-check.ts    81 assertions, incl. 20 metacharacters through the guest's real sh
 demo/                    what the control plane would render, as files you can edit
+  fleet.json               the agents: ports, tool dir, skill dir, model, prompt, actorId
   tools/*.json             one manifest per tool; add one, press Reload, the model has it
   skills/<name>/SKILL.md   mounted read-only at /skills in the session (daemon -skills-dir)
+  fleet/<kit>/             the per-agent variants, so the panes are visibly not the same agent
   src/mux.ts               skeleton gate 3: marginal cost of a multiplexed session
   src/latency.ts           a first cut at E2's latency half
 ```
@@ -74,6 +103,8 @@ demo/                    what the control plane would render, as files you can e
 | **The traps are pinned** | Trap 1 (bare `\r` splitting) and trap 2 (FIFOs dropped from `listDir`) both have tests. |
 | **Multiplexing pays** | Concurrent `AgentHarness` instances, each with its own channel and session, each completing a real turn: **244–294 KB marginal per session** across 5 runs against a 5 MB gate, measured with `--expose-gc` (~380 KB without it — the bench says so, and an earlier "388 KB" here was one such un-collected run). Publish the range: a single three-digit figure from one run of this bench is over-precise. Decision #1 holds. |
 | **A real turn runs end to end** | Through a faux provider, so no credentials: prompt → `write` tool → `bash` tool → response, with every filesystem operation crossing the wire. |
+| **N agents coexist and cannot see each other** | 3 sandboxes, 3 probes, **27/27 cells clean** — and the probes are trusted only because the diagonal is a positive control and the aliased fleet is caught with 12 findings. Measured with a nonce, because `Health` answers byte-identically for N sandboxes and for one sandbox N times. |
+| **The panes are separated by the browser, not by care** | Each agent's console is its own origin: `frames[i].document` throws for all three, and a cross-agent POST is refused 403. The stored-XSS payload that was once *executed* against this page, planted again as a real filename, now renders as inert text — no handler attribute, no style attribute, title unchanged. |
 
 ## What it deliberately is not
 

@@ -1048,6 +1048,144 @@ checked loading.
 
 ---
 
+## 26. N agents is N daemons. The pane boundary is the browser origin, not an escaper.
+
+### 26.1 One daemon is one session, permanently — and that is the whole design
+
+`[V]` `-session-dir` is read in exactly two places, a fatal check (`daemon/main.go:93`) and one
+`buildSessionRoot` call (`main.go:129`), and **never reaches the gRPC server** — which is built later, at
+`main.go:174`. The daemon then `pivot_root`s its **own process** into the session root
+(`namespace_linux.go:395`) and detaches the old one (`:405`), and `assertSoleMountNamespace` (`:175-201`)
+refuses to build the root at all if the process straddles more than one mount namespace. `[V]` A repo-wide
+grep for `setns`/`sessionID` over non-test Go returns **zero hits**, and `agentenv.proto` carries no session
+field. Per-request namespace switching is not merely absent; `namespace_linux.go:51-67` records why it cannot
+exist — `unshare(CLONE_NEWNS)` in Go moves one OS thread, and 4 of 6 forked shells were blind to the new
+namespace's mounts.
+
+So **which sandbox a request reaches is decided entirely by which daemon it is sent to.** The transport *is*
+the identity. Three consequences, all forced:
+
+1. N agents means N daemon processes. In the rig that is N containers, `[V]` **5.8 MiB RSS each**, from one
+   shared 80.8 MB image.
+2. The RPC surface needs no session id, and adding one would be pure cost — #24 already records that every
+   method added to this API is tenant-reachable from the moment it exists.
+3. **The whole multi-agent feature is orchestration plus a slot registry. Zero Go changes.**
+
+`[R]` The tempting alternative — N slots against ONE daemon, the shape `mux.ts` already builds — is a memory
+benchmark, not an isolation demo. `mux.ts` shares one transport and one token across N slots on a faux
+provider; it measures per-session allocation correctly and would render N workspace panels that are all the
+same guest namespace, each header reporting `isolated true`.
+
+### 26.2 `[R]` The per-agent-subdirectory design compiles, is accepted by the policy, and is wrong
+
+"One sandbox, one subdirectory per agent, `roots: ['/workspace/agent-a']`" saves N containers and passes
+`installPathPolicy` without complaint. It fails on non-negotiable #2, and the refutation was **executed**:
+`path-policy.ts:109-115`'s `PATH_WORDS` contains no `command`, so `read {path: "../agent-b/x"}` is blocked
+while `bash {command: "cat ../agent-b/x"}` is allowed. `roots` is therefore pinned to `/workspace` in
+`buildSlot`, and the separation between agents is N namespaces or nothing.
+
+The same trap has a UI-shaped twin, and this one is now measured too. `[V]` Agent `three`, given no manifest
+tools and asked to read `/host-only/secret.txt`, hit **both** layers in one turn: `read` answered *"Refused:
+… outside the session workspace"* (a path rule) and `bash cat` answered *"No such file or directory"* (the
+namespace). The model then reported the distinction unprompted. Those two failures look alike in a
+transcript and are not alike, and only the second is a boundary.
+
+### 26.3 One port per agent, because the same-origin policy is a #2-shaped control
+
+Each agent's console is served on **its own port**, so each pane is its own browser origin; `WEB_PORT` serves
+only a shell of iframes. The alternative — N panes in one document over one tagged SSE stream — was rejected,
+and not on line count.
+
+`falsified.md` records an **executed** stored-XSS against this exact page: a sandbox-chosen filename that
+closes a `data-path` attribute and fires `onanimationstart` on render, with no click, on the `refreshFs()`
+that follows every tool call. At N=1 that is one sandbox owning one page. Merged into one document it is one
+sandbox owning N−1 peers' transcripts **and** their prompt boxes — and, because each pane is same-origin with
+its own daemon, driving N−1 sandboxes it was never given. "Those bytes are not in this origin" is the form #2
+accepts; an escaper is not. `[V]` Verified in a real browser: `frames[i].document` throws `DOMException` for
+all three panes.
+
+The origin split then pays a dividend the design did not set out to buy. `[V]` A cross-agent POST — origin
+`:8789` to pane `:8790`'s `/prompt` — is refused **403** by the CSRF check that already existed for an
+unrelated reason.
+
+Depth behind the boundary, in order:
+
+- `[R]` **The CSP nonce.** The old policy granted `script-src 'unsafe-inline'` while its own comment claimed
+  an injected attribute "cannot run (no `'unsafe-inline'` for scripts)". `'unsafe-inline'` is precisely the
+  keyword that permits inline handler attributes, so the described second line of defence did not exist. Now
+  a per-response nonce authorizes the page's single inline script and handler attributes are blocked.
+  `'unsafe-inline'` remains for **styles** only — a deliberate, stated asymmetry.
+- **The workspace panel is built as DOM, not as a string.** `dataset.path = v` cannot end a quote no matter
+  what `v` is, and `textContent` cannot open a tag. Escaping harder was the N=1 fix; with N panes the sink
+  had to shrink. `[V]` Re-measured with the original payload planted as a real filename: `hasHandler: false`,
+  `styleAttr: null`, `document.title` unchanged, the hostile string sitting inert in `dataset.path`.
+- The rule for the next edit: `block(cls, who)` interpolates `${who}` into `innerHTML` unescaped and is safe
+  only because its three call sites pass literals. **The agent label goes through `textContent`.**
+
+### 26.4 Containment is measured, never asserted — and the negative control is the point
+
+`[V]` `Health` returns `{root, openat2ResolveSupported, kernel, isolated}` and nothing else, so N daemons
+from one image answer **byte-identically**. No RPC in this protocol can tell you whether N slots are N
+sandboxes or one sandbox N times. `make fleet-isolation` therefore measures: every slot plants a random
+nonce in its own `/workspace`, then every slot is asked what it can see — as the tenant (`exec`), as **root
+inside the daemon** (`rpc`, the strong row), and through `/proc/<pid>/root` (the magic link that crosses a
+mount namespace directly).
+
+Two controls make the result mean something:
+
+- **The diagonal is the positive control.** A probe that silently returns nothing would pass "saw no foreign
+  nonce" vacuously, so a slot blind to its **own** nonce fails the run as loudly as a leak does.
+- **`make fleet-isolation-alias` is the negative control, and a clean run there is a FAILURE.** Every slot is
+  pointed at one daemon; they then share a workspace, the last write wins, and the rest must be caught.
+  `[V]` It reports 12 findings — `BLIND` and `LEAK` in the exact pattern the aliasing predicts.
+
+`[V]` Green: 3 sessions × 3 probes × 9 cells = 27 cells, no slot saw another's bytes; `/host-only/secret.txt`
+and `/sessions/two/other.txt` absent from all three.
+
+### 26.5 `[V]` What the fleet does NOT isolate, stated where it cannot be missed
+
+**The N containers are mutually reachable over the network, in both directions.** Measured every run and
+printed by `fleet-isolation` as a *report*, not an assertion: `one -> two (…:9090): REACHABLE`, and so on for
+all six ordered pairs. `falsified.md:32-37` already records that a per-agent docker network does **not** fix
+this — OrbStack injects `-A DOCKER-USER -j ACCEPT` and a cross-network leak was reproduced by real IP. This
+is O10 generalised from "the daemon's own endpoint" to "every other agent's endpoint".
+
+Per-agent tokens are the mitigation and they are **depth, not a boundary** (#2). `fleet.ts` derives one per
+agent as `sha256(seed ‖ id)` rather than persisting any: the only copy that touches disk is the transient
+file the daemon reads and unlinks. `[R]` Mount the **directory**, never the file — a single-file bind mount
+is busy from the container's side, so `os.Remove` fails EBUSY, and that failure is a warning rather than a
+fatal (`auth_linux.go:124-126`), which would quietly make #24's "read once, then unlinked" false. What the
+per-agent token buys is that a **misrouted slot fails loudly** instead of silently succeeding against the
+wrong guest; `web.ts` additionally refuses to boot if any two slots share a transport or a token, because
+nothing downstream could notice.
+
+`[V]` Free hardening taken while in the Makefile: `-p 9090:9090` binds `0.0.0.0`, so the daemon's **root file
+API** was on the LAN. Now `-p 127.0.0.1:9090:9090`, matching the reasoning `web.ts` already applied to itself.
+
+### 26.6 Attribution, taken now because it is free now
+
+Every agent spec requires an `actorId`, and it is set on the **session metadata** — so it exists before the
+first entry can be appended, and omitting it is a compile error. Storage is `InMemorySessionStorage`, so
+nothing has been violated yet; that is exactly why this window is the cheap one. See hermes's permanently-NULL
+`sessions.user_id` (non-negotiable #4).
+
+### 26.7 Cost, and the gap that #5 should worry about
+
+`[V]` Measured: daemon container **5.8 MiB** RSS idle each, one shared 80.8 MB image; runtime base ~125 MB;
+gate 3's recorded marginal is **244–294 KB/session**. Three agents ≈ 18 MiB of containers plus well under
+1 MB of runtime — non-negotiable #5 holds by a wide margin at rig scale.
+
+`[U]` **But gate 3 does not measure the layer this UI adds.** `mux.ts:74-91` builds each slot with no
+`resources`, no `loadManifestTools` and no `ControlPlaneEnv`, so N × manifest-parse → N distinct
+`parameters` objects → N schema compiles is invisible to the gate that exists to catch exactly that. Two
+per-slot allocations are also uncapped-by-design until now: the replay buffer never evicts its **last**
+frame while the gRPC ceiling is 128 MiB, so one `cat bigfile` could park ~128 MiB per slot — fixed by
+truncating tool output at 64 KiB before it enters the buffer. The parse-once/bind-N split
+(`parseManifests` + `bindManifests`) and a `MUX_MANIFESTS=1` mode for gate 3 are the remaining work, and
+they should land before anyone raises N materially.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |

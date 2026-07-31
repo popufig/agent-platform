@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>agent-platform — fleet</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --fg: #16181d; --dim: #6b7280; --line: #e5e7eb;
+    --panel: #f8f9fb; --accent: #2563eb; --ok: #15803d; --bad: #b91c1c; --warn: #b45309;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --fg: #e6e8ec; --dim: #8b93a1; --line: #262a33;
+      --panel: #161920; --accent: #60a5fa; --ok: #4ade80; --bad: #f87171; --warn: #fbbf24;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg); height: 100vh;
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column;
+  }
+  header {
+    padding: 8px 14px; border-bottom: 1px solid var(--line); flex: none;
+    display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 13px; margin: 0; font-weight: 600; }
+  header .note { font: 11px/1.4 var(--mono); color: var(--dim); }
+  header .warn { font: 11px/1.4 var(--mono); color: var(--warn); }
+
+  #grid { flex: 1; display: grid; gap: 1px; background: var(--line); min-height: 0; }
+  .cell { display: flex; flex-direction: column; background: var(--bg); min-width: 0; min-height: 0; }
+  .cap {
+    display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap;
+    font: 11px var(--mono); text-align: left; cursor: pointer;
+    padding: 5px 9px; border: none; border-bottom: 1px solid var(--line);
+    background: var(--panel); color: var(--fg); width: 100%;
+  }
+  .cap:hover { color: var(--accent); }
+  .cap .id { font-weight: 700; }
+  .cap .label { color: var(--fg); }
+  .cap .d { color: var(--dim); }
+  .cap .hint { margin-left: auto; color: var(--dim); }
+  .cell iframe { flex: 1; width: 100%; border: none; min-height: 0; }
+  body.focused .cell { display: none; }
+  body.focused .cell.on { display: flex; }
+  body.focused #grid { grid-template-columns: 1fr !important; grid-template-rows: 1fr !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>agent fleet</h1>
+  <span class="note" id="summary">loading…</span>
+  <span class="warn">isolated by mount / PID / user namespace — NOT by the network (measured: <code>make fleet-isolation</code>)</span>
+</header>
+<div id="grid"></div>
+
+<script>
+// Every node here is built with createElement + textContent. NOT a style preference:
+// this page renders agent ids and directory names beside N panes that each hold an
+// authenticated handle on a different sandbox, and a change that renders more panes must
+// REDUCE the number of innerHTML sinks, never add one. There are zero in this file.
+//
+// The containment between panes is the per-port ORIGIN, not anything on this page: each
+// iframe is http://127.0.0.1:<its own port>, so a script that got into one pane cannot
+// read another's document, cannot fetch a readable response from it, and cannot POST to
+// it (the pane's own Origin check answers 403). No `sandbox` attribute, deliberately --
+// sandbox="allow-scripts" without allow-same-origin gives the frame an opaque origin, so
+// its own fetches fail and its POSTs arrive as `Origin: null`; adding allow-same-origin
+// back makes the attribute a no-op by spec.
+const grid = document.getElementById("grid");
+
+const span = (cls, text) => {
+  const s = document.createElement("span");
+  s.className = cls;
+  s.textContent = text;
+  return s;
+};
+
+(async () => {
+  const agents = await (await fetch("/agents")).json();
+
+  document.getElementById("summary").textContent =
+    `${agents.length} sandbox${agents.length === 1 ? "" : "es"} · one runtime process · click a caption to focus`;
+
+  const cols = agents.length <= 3 ? agents.length : 2;
+  grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  grid.style.gridTemplateRows = `repeat(${Math.ceil(agents.length / cols)}, minmax(0, 1fr))`;
+
+  agents.forEach((a, i) => {
+    const cell = document.createElement("section");
+    cell.className = "cell";
+
+    const cap = document.createElement("button");
+    cap.className = "cap";
+    cap.append(
+      span("id", a.id),
+      span("label", a.label),
+      span("d", `:${a.port}`),
+      span("d", a.transport),
+      span("d", a.model),
+      span("d", `tools ${a.tools}`),
+      span("d", `skills ${a.skills}`),
+      span("hint", "focus"),
+    );
+    cap.onclick = () => {
+      const on = cell.classList.contains("on");
+      for (const c of grid.children) c.classList.remove("on");
+      document.body.classList.toggle("focused", !on);
+      if (!on) cell.classList.add("on");
+    };
+
+    const f = document.createElement("iframe");
+    // Built from the agent's own port, so each pane is a distinct origin. Collapsing
+    // these onto one port with a path prefix would make every pane mutually scriptable.
+    f.setAttribute("src", `http://127.0.0.1:${a.port}/`);
+    f.setAttribute("title", `agent ${a.id}`);
+
+    cell.append(cap, f);
+    grid.append(cell);
+  });
+})();
+</script>
+</body>
+</html>

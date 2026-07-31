@@ -1,0 +1,45 @@
+{
+  "_comment": [
+    "The fleet. One entry per agent; each entry gets its own daemon container, its own",
+    "mount/PID/user namespace, and its own browser ORIGIN (webPort).",
+    "",
+    "Paths are resolved relative to this file. `toolsDir` is read by the runtime on the",
+    "host; `skillsDir` is BOTH read by the runtime and bind-mounted read-only into that",
+    "agent's guest at /skills -- one field, so the two cannot drift apart.",
+    "",
+    "Ports 9101+ deliberately avoid 9090: `make all` uses the `agentenvd` container on",
+    "9090 and leads with `docker rm -f agentenvd`, so a fleet on 9101+ survives a full",
+    "gate run instead of being killed halfway through."
+  ],
+  "agents": [
+    {
+      "id": "one",
+      "label": "full kit",
+      "actorId": "rig:operator/one",
+      "daemonPort": 9101,
+      "webPort": 8788,
+      "toolsDir": "tools",
+      "skillsDir": "skills"
+    },
+    {
+      "id": "two",
+      "label": "minimal kit",
+      "actorId": "rig:operator/two",
+      "daemonPort": 9102,
+      "webPort": 8789,
+      "toolsDir": "fleet/minimal/tools",
+      "skillsDir": "fleet/minimal/skills",
+      "prompt": "Answer in at most three sentences. Prefer showing the command and its exact output over describing what you did."
+    },
+    {
+      "id": "three",
+      "label": "builtins only",
+      "actorId": "rig:operator/three",
+      "daemonPort": 9103,
+      "webPort": 8790,
+      "toolsDir": "fleet/bare/tools",
+      "skillsDir": "skills",
+      "effort": "low"
+    }
+  ]
+}

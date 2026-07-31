@@ -168,6 +168,10 @@ function setBusy(v) {
   busy = v;
   $("send").disabled = v;
   $("stop").disabled = !v;
+  // /reload answers 409 mid-turn now, so offering the button then would only produce a
+  // rejection the user has to read. setTools lands at a round boundary and cannot revoke
+  // a tool mid-batch, which is why reload is an idle-only action rather than a queued one.
+  $("reload").disabled = v;
 }
 
 // ---- event stream -------------------------------------------------------
@@ -262,9 +266,15 @@ $("input").addEventListener("keydown", (e) => {
 function render(s) {
   // `s.live` is measured per request, not the boot snapshot: a stopped daemon has to
   // read as stopped, not as the isolation it had when this process started.
+  //
+  // The agent label reaches the DOM through textContent and NEVER through block(), whose
+  // `${who}` is interpolated into innerHTML unescaped (:152). That is safe today only
+  // because its three call sites pass literals, and passing a name through it is the most
+  // natural next edit someone makes.
+  const who = s.label && s.label !== s.agent ? `${s.agent} · ${s.label}` : s.agent;
   $("hdr").textContent = s.live
-    ? `${s.model} · effort ${s.effort} · kernel ${s.health.kernel} · isolated ${s.health.isolated}`
-    : `${s.model} · DAEMON UNREACHABLE at ${s.transport} — run \`make daemon-up\``;
+    ? `${who} · ${s.model} · effort ${s.effort} · kernel ${s.health.kernel} · isolated ${s.health.isolated}`
+    : `${who} · ${s.model} · DAEMON UNREACHABLE at ${s.transport} — run \`make fleet-up\``;
   $("hdr").classList.toggle("stale", !s.live);
   $("session").innerHTML = [
     ["transport", s.transport], ["workspace", s.workspace], ["skills mount", s.skillsRoot],
@@ -296,13 +306,46 @@ async function refreshFs(p) {
   if (p) fsPath = p;
   const r = await (await fetch("/fs?path=" + encodeURIComponent(fsPath))).json();
   $("fspath").textContent = r.path;
-  const up = fsPath === "/" ? "" : `<li data-up="1">📁 ..</li>`;
-  $("fs").innerHTML = up + (r.error
-    ? `<li style="color:var(--bad)">${esc(r.error)}</li>`
-    : r.entries.map((e) => `<li data-path="${esc(e.path)}" data-kind="${e.kind}">`
-        + `${e.kind === "directory" ? "📁" : "📄"} ${esc(e.name)}`
-        + `<span class="sz">${e.kind === "directory" ? "" : e.size + "B"}</span></li>`).join(""))
-    || "<li style='color:var(--dim)'>(empty)</li>";
+  // Built as DOM, not as a string. This panel renders values chosen by the SANDBOX --
+  // `e.path` and `e.name` are whatever the agent decided to call a file -- and it used to
+  // interpolate them into `data-path="..."`, which is the sink falsified.md records an
+  // EXECUTED stored-XSS against: a filename ending the attribute and adding
+  // onanimationstart, firing on the refreshFs() that follows every tool call, no click.
+  // esc() closed that, but assignment closes the whole CLASS: `dataset.path = v` cannot
+  // end a quote no matter what v is, and textContent cannot open a tag. With N panes on
+  // screen this is the sink that had to shrink rather than be escaped harder.
+  const ul = $("fs");
+  ul.replaceChildren();
+  if (fsPath !== "/") {
+    const li = document.createElement("li");
+    li.dataset.up = "1";
+    li.textContent = "📁 ..";
+    ul.append(li);
+  }
+  if (r.error) {
+    const li = document.createElement("li");
+    li.style.color = "var(--bad)";
+    li.textContent = r.error;
+    ul.append(li);
+    return;
+  }
+  for (const e of r.entries) {
+    const li = document.createElement("li");
+    li.dataset.path = e.path;
+    li.dataset.kind = e.kind;
+    li.append(document.createTextNode(`${e.kind === "directory" ? "📁" : "📄"} ${e.name}`));
+    const sz = document.createElement("span");
+    sz.className = "sz";
+    sz.textContent = e.kind === "directory" ? "" : `${e.size}B`;
+    li.append(sz);
+    ul.append(li);
+  }
+  if (!ul.children.length) {
+    const li = document.createElement("li");
+    li.style.color = "var(--dim)";
+    li.textContent = "(empty)";
+    ul.append(li);
+  }
 }
 $("fs").addEventListener("click", async (e) => {
   const li = e.target.closest("li");
