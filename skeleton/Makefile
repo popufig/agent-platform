@@ -54,13 +54,18 @@ daemon-image:
 # from writing the repo, the second stops anything IN the session from writing the
 # mount, including root.
 #
+# It mounts the SEARCH kit's skills because `sandbox-notes` is the skill about what this
+# namespace does and does not contain -- which is what a bare `make console` or
+# `make agent` session wants. The fleet gives each agent its own kit; this single-daemon
+# target has to pick one, and picking one on a stated reason beats a fourth copy.
+#
 # `-p 127.0.0.1:9090:9090`, not `-p 9090:9090`. The short form binds 0.0.0.0, which put
 # the daemon's ROOT file API on the LAN -- measured as `0.0.0.0:9090->9090/tcp` on the
 # running container. Same reasoning `web.ts` already applies to itself.
 daemon-up: daemon-image
 	-docker rm -f agentenvd >/dev/null 2>&1
 	docker run -d --name agentenvd --cap-add SYS_ADMIN --security-opt seccomp=unconfined -p 127.0.0.1:9090:9090 \
-	  -v "$(CURDIR)/demo/skills:/skills-src:ro" agentenvd:dev \
+	  -v "$(CURDIR)/demo/kits/search/skills:/skills-src:ro" agentenvd:dev \
 	  -isolate -session-dir /sessions/one -skills-dir /skills-src -root / -addr / -listen tcp://0.0.0.0:9090 \
 	  -session-env-file /run/session-env -auth-token-file /run/agentenv-token >/dev/null
 	@sleep 0.5 && docker logs agentenvd 2>&1 | tail -3

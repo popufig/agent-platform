@@ -3,9 +3,16 @@
     "The fleet. One entry per agent; each entry gets its own daemon container, its own",
     "mount/PID/user namespace, and its own browser ORIGIN (webPort).",
     "",
+    "The three kits under kits/ are DISJOINT -- no manifest tool and no skill appears in",
+    "more than one. That is what makes the fleet testable: ask all three the same thing",
+    "and the answers differ for a reason you can point at, and an agent asked to do",
+    "another kit's job has to fall back to bash and say so.",
+    "",
     "Paths are resolved relative to this file. `toolsDir` is read by the runtime on the",
     "host; `skillsDir` is BOTH read by the runtime and bind-mounted read-only into that",
-    "agent's guest at /skills -- one field, so the two cannot drift apart.",
+    "agent's guest at /skills -- one field, so the two cannot drift apart. That coupling",
+    "is load-bearing for the data kit: summarize_csv runs a script that only exists in",
+    "csv-summary's own skill directory, so the tool works on `one` and nowhere else.",
     "",
     "Ports 9101+ deliberately avoid 9090: `make all` uses the `agentenvd` container on",
     "9090 and leads with `docker rm -f agentenvd`, so a fleet on 9101+ survives a full",
@@ -14,32 +21,34 @@
   "agents": [
     {
       "id": "one",
-      "label": "full kit",
+      "label": "data kit",
       "actorId": "rig:operator/one",
       "daemonPort": 9101,
       "webPort": 8788,
-      "toolsDir": "tools",
-      "skillsDir": "skills"
+      "toolsDir": "kits/data/tools",
+      "skillsDir": "kits/data/skills",
+      "prompt": "Your speciality is tabular data. You have summarize_csv and head_file, and the csv-summary skill with a script you can run. You do NOT have search or line-extraction tools; if a task needs them, use bash and say that you are working around a missing tool."
     },
     {
       "id": "two",
-      "label": "minimal kit",
+      "label": "search kit",
       "actorId": "rig:operator/two",
       "daemonPort": 9102,
       "webPort": 8789,
-      "toolsDir": "fleet/minimal/tools",
-      "skillsDir": "fleet/minimal/skills",
-      "prompt": "Answer in at most three sentences. Prefer showing the command and its exact output over describing what you did."
+      "toolsDir": "kits/search/tools",
+      "skillsDir": "kits/search/skills",
+      "prompt": "Your speciality is finding things. You have find_files and grep_files, and the sandbox-notes skill describing this filesystem. You do NOT have CSV or line-extraction tools; if a task needs them, use bash and say that you are working around a missing tool."
     },
     {
       "id": "three",
-      "label": "builtins only",
+      "label": "text kit",
       "actorId": "rig:operator/three",
       "daemonPort": 9103,
       "webPort": 8790,
-      "toolsDir": "fleet/bare/tools",
-      "skillsDir": "skills",
-      "effort": "low"
+      "effort": "low",
+      "toolsDir": "kits/text/tools",
+      "skillsDir": "kits/text/skills",
+      "prompt": "Your speciality is reading text files. You have word_count and line_range, and the terse-notes skill describing your house style. You do NOT have search or CSV tools; if a task needs them, use bash and say that you are working around a missing tool."
     }
   ]
 }

@@ -91,9 +91,11 @@ runtime/                 TypeScript: the host side
   src/manifest-check.ts    81 assertions, incl. 20 metacharacters through the guest's real sh
 demo/                    what the control plane would render, as files you can edit
   fleet.json               the agents: ports, tool dir, skill dir, model, prompt, actorId
-  tools/*.json             one manifest per tool; add one, press Reload, the model has it
-  skills/<name>/SKILL.md   mounted read-only at /skills in the session (daemon -skills-dir)
-  fleet/<kit>/             the per-agent variants, so the panes are visibly not the same agent
+  kits/<kit>/tools/*.json  one manifest per tool; add one, press Reload, the model has it
+  kits/<kit>/skills/       mounted read-only at /skills in that agent's session
+                           three DISJOINT kits -- data / search / text. No tool and no
+                           skill appears in two of them, so the panes are testably
+                           different agents rather than three copies of one.
   src/mux.ts               skeleton gate 3: marginal cost of a multiplexed session
   src/latency.ts           a first cut at E2's latency half
 ```

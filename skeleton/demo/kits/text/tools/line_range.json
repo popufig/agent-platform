@@ -1,0 +1,21 @@
+{
+  "name": "line_range",
+  "label": "LineRange",
+  "description": "Print an inclusive range of lines from a text file, e.g. lines 10 through 40. Use this instead of reading a whole file when you only need one region of it.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "path": { "type": "string", "description": "Absolute path of the file, e.g. /workspace/notes.txt" },
+      "from": { "type": "integer", "description": "First line to print, 1-based and inclusive" },
+      "to": { "type": "integer", "description": "Last line to print, inclusive" }
+    },
+    "required": ["path", "from", "to"]
+  },
+  "run": {
+    "exec": {
+      "argv": ["sed", "-n", "{{from}},{{to}}p", "{{path}}"],
+      "cwd": "/workspace",
+      "timeout": 15
+    }
+  }
+}

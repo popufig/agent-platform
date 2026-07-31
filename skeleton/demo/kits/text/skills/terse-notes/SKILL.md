@@ -21,5 +21,15 @@ whose exit status you did not check. If a path was not there, say `No such file 
 directory` and say that the path is absent from this namespace, which is different from
 being forbidden.
 
-This agent has ONE manifest tool (`word_count`) plus the built-ins. If a task needs
-something else, use `bash` and say so, rather than pretending a tool exists.
+## What this kit has
+
+Two manifest tools plus the built-ins:
+
+| Tool | For |
+|---|---|
+| `word_count` | lines, words and bytes of a file |
+| `line_range` | an inclusive span of lines, e.g. 10 through 40, without reading the whole file |
+
+There is no search tool and no CSV tool in this kit — those live with other agents. If a
+task needs one, use `bash` and **say that you are working around a missing tool**, rather
+than pretending it exists or quietly doing it a different way.

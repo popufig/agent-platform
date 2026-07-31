@@ -1,0 +1,20 @@
+{
+  "name": "grep_files",
+  "label": "GrepFiles",
+  "description": "Search file CONTENTS under a directory for a fixed string, reporting file and line number. The pattern is matched literally, not as a regex, and is passed to grep(1) as a single argument, so shell metacharacters in it are not interpreted.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "dir": { "type": "string", "description": "Absolute directory to search, e.g. /workspace" },
+      "pattern": { "type": "string", "description": "Literal text to look for. Not a regular expression." }
+    },
+    "required": ["dir", "pattern"]
+  },
+  "run": {
+    "exec": {
+      "argv": ["grep", "-rnF", "--", "{{pattern}}", "{{dir}}"],
+      "cwd": "/workspace",
+      "timeout": 20
+    }
+  }
+}
