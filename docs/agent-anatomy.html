@@ -1,0 +1,1488 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-platform 结构与能力总览</title>
+<style>
+:root{
+  --bg:#fbfaf8; --fg:#22201d; --muted:#6b6560; --line:#e3ded7; --card:#fff;
+  --code-bg:#f2efea; --accent:#8a5a2b;
+  --ok:#2f7d4f; --ok-bg:#e8f4ec; --design:#2f5f9e; --design-bg:#e7eef8;
+  --gap:#a8452c; --gap-bg:#fbeae5; --warn:#8a6a12; --warn-bg:#f8f1dd;
+  --purple:#6b4a9e; --purple-bg:#efe9f8;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#17161a; --fg:#e6e2dc; --muted:#9b948c; --line:#33302f; --card:#1f1e22;
+    --code-bg:#26242a; --accent:#d9a066;
+    --ok:#7fc79b; --ok-bg:#1d2c23; --design:#8db2e3; --design-bg:#1b2430;
+    --gap:#e8907a; --gap-bg:#31201c; --warn:#d9bd6e; --warn-bg:#2c2618;
+    --purple:#b79ae0; --purple-bg:#262031;
+  }
+}
+:root[data-theme=dark]{
+  --bg:#17161a; --fg:#e6e2dc; --muted:#9b948c; --line:#33302f; --card:#1f1e22;
+  --code-bg:#26242a; --accent:#d9a066;
+  --ok:#7fc79b; --ok-bg:#1d2c23; --design:#8db2e3; --design-bg:#1b2430;
+  --gap:#e8907a; --gap-bg:#31201c; --warn:#d9bd6e; --warn-bg:#2c2618;
+  --purple:#b79ae0; --purple-bg:#262031;
+}
+:root[data-theme=light]{
+  --bg:#fbfaf8; --fg:#22201d; --muted:#6b6560; --line:#e3ded7; --card:#fff;
+  --code-bg:#f2efea; --accent:#8a5a2b;
+  --ok:#2f7d4f; --ok-bg:#e8f4ec; --design:#2f5f9e; --design-bg:#e7eef8;
+  --gap:#a8452c; --gap-bg:#fbeae5; --warn:#8a6a12; --warn-bg:#f8f1dd;
+  --purple:#6b4a9e; --purple-bg:#efe9f8;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+code,.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:.87em}
+code{background:var(--code-bg);padding:.1em .38em;border-radius:4px;word-break:break-word}
+pre{background:var(--code-bg);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.6;font-size:13px;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+a{color:var(--accent)}
+
+.wrap{display:grid;grid-template-columns:255px minmax(0,1fr);gap:44px;max-width:1280px;margin:0 auto;padding:0 26px}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:34px 0 60px;font-size:13.5px;line-height:1.5}
+nav .navtitle{font-weight:700;font-size:15px;margin-bottom:4px}
+nav .navsub{color:var(--muted);font-size:12px;margin-bottom:18px}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:4px 10px;border-left:2px solid transparent;border-radius:0 4px 4px 0}
+nav a:hover{color:var(--fg);background:var(--code-bg)}
+nav a.sub{padding-left:22px;font-size:12.5px}
+nav .navgroup{margin-top:14px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);opacity:.75;padding:0 10px 3px}
+main{padding:34px 0 120px;min-width:0}
+@media(max-width:900px){
+  .wrap{grid-template-columns:1fr;gap:0}
+  nav{position:static;max-height:none;padding:20px 0 0;border-bottom:1px solid var(--line);margin-bottom:20px}
+  nav a{display:inline-block;border-left:none}
+}
+
+h1{font-size:31px;line-height:1.3;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:23px;margin:56px 0 14px;padding-top:18px;border-top:1px solid var(--line);letter-spacing:-.01em}
+h2:first-of-type{border-top:none;padding-top:0}
+h3{font-size:18px;margin:34px 0 10px}
+h4{font-size:15px;margin:22px 0 8px;color:var(--muted)}
+p,li{max-width:75ch}
+ul,ol{padding-left:22px}
+li{margin:5px 0}
+.lede{font-size:17px;color:var(--muted);max-width:70ch}
+
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}
+.scroll table{margin:0}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;line-height:1.6}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+td p:first-child{margin-top:0} td p:last-child{margin-bottom:0}
+
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:4px;letter-spacing:.02em;white-space:nowrap;vertical-align:.08em}
+.t-ok{background:var(--ok-bg);color:var(--ok)}
+.t-design{background:var(--design-bg);color:var(--design)}
+.t-gap{background:var(--gap-bg);color:var(--gap)}
+.t-warn{background:var(--warn-bg);color:var(--warn)}
+.t-r{background:var(--purple-bg);color:var(--purple)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:18px 0}
+.card>h3,.card>h4{margin-top:0}
+.callout{border-left:4px solid var(--accent);background:var(--card);border-radius:0 8px 8px 0;padding:14px 18px;margin:18px 0}
+.callout.danger{border-left-color:var(--gap);background:var(--gap-bg)}
+.callout.note{border-left-color:var(--design)}
+.callout.warn{border-left-color:var(--warn);background:var(--warn-bg)}
+.callout p:first-child{margin-top:0} .callout p:last-child{margin-bottom:0}
+.callout .h{font-weight:700;display:block;margin-bottom:5px}
+
+.cap{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:20px 0;overflow:hidden}
+.cap>.caphead{padding:13px 20px;border-bottom:1px solid var(--line);background:var(--code-bg);display:flex;flex-wrap:wrap;gap:9px;align-items:baseline}
+.cap>.caphead .n{font-weight:700;font-size:16px}
+.cap>.caphead .sub{color:var(--muted);font-size:13px}
+.caprow{display:grid;grid-template-columns:74px minmax(0,1fr);gap:16px;padding:13px 20px;border-bottom:1px solid var(--line)}
+.caprow:last-child{border-bottom:none}
+.caprow .k{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.05em;padding-top:2px}
+.caprow .v{font-size:14.5px;line-height:1.7;min-width:0}
+.caprow .v p:first-child{margin-top:0} .caprow .v p:last-child{margin-bottom:0}
+.caprow.ev{background:var(--code-bg)}
+.caprow.ev .v{font-size:13.5px}
+
+.layers{margin:22px 0}
+.layer{border:1px solid var(--line);border-radius:9px;padding:13px 17px;margin:0 0 5px;background:var(--card)}
+.layer .lname{font-weight:700;font-size:15px;display:flex;flex-wrap:wrap;gap:9px;align-items:baseline}
+.layer .lwhere{color:var(--muted);font-size:12.5px;font-weight:400}
+.layer .lbody{font-size:13.5px;color:var(--fg);margin-top:5px;line-height:1.65}
+.layer.host{border-left:4px solid var(--design)}
+.layer.wire{border-left:4px solid var(--accent);background:var(--code-bg)}
+.layer.guest{border-left:4px solid var(--ok)}
+.wiremark{text-align:center;color:var(--muted);font-size:12px;padding:3px 0;letter-spacing:.1em}
+
+/* ---- 图 ---- */
+figure{margin:26px 0;padding:0}
+figure svg{display:block;width:100%;height:auto;max-width:min(620px,100%)}
+figcaption{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.65;max-width:75ch}
+figcaption b{color:var(--fg)}
+.fig-t{font-size:13px;font-weight:700;letter-spacing:.02em;margin:0 0 6px;color:var(--muted)}
+svg text{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+svg .mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
+/* Font sizes are viewBox units, not px. At the 620px desktop cap a 760-wide
+   viewBox scales by 0.816; on a 375px phone it scales by ~0.43. The media query
+   is what keeps the small tier above 9px there -- checked at 375px, not inferred. */
+svg .hd{font-size:24px;font-weight:700;fill:var(--fg)}
+svg .lbl{font-size:20px;fill:var(--fg)}
+svg .sm{font-size:17px;fill:var(--muted)}
+@media(max-width:560px){
+  svg .hd{font-size:32px} svg .lbl{font-size:27px} svg .sm{font-size:23px}
+}
+svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+svg .boxq{fill:var(--code-bg);stroke:var(--line);stroke-width:1.5}
+svg .box-ok{fill:var(--ok-bg);stroke:var(--ok);stroke-width:1.5}
+svg .box-gap{fill:var(--gap-bg);stroke:var(--gap);stroke-width:1.5}
+svg .box-warn{fill:var(--warn-bg);stroke:var(--warn);stroke-width:1.5}
+svg .ghost{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 5}
+svg .edge{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .edge-ok{stroke:var(--ok);stroke-width:2;fill:none}
+svg .edge-gap{stroke:var(--gap);stroke-width:2.5;fill:none}
+svg .edge-gap-u{stroke:var(--gap);stroke-width:2.5;fill:none;stroke-dasharray:7 6}
+svg .edge-design{stroke:var(--design);stroke-width:2;fill:none;stroke-dasharray:6 5}
+svg .edge-warn{stroke:var(--warn);stroke-width:2;fill:none}
+/* THE WALL. --accent means "trust boundary" and nothing else, in every figure.
+   A plain box border must never be drawn in this colour: two identities inside
+   one namespace reach different things, so a border is not protection. */
+svg .wall{stroke:var(--accent);stroke-width:2.5;fill:none}
+svg .t-ok{fill:var(--ok)} svg .t-gap{fill:var(--gap)}
+svg .t-warn{fill:var(--warn)} svg .t-design{fill:var(--design)}
+svg .t-fg{fill:var(--fg)} svg .t-acc{fill:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--muted);margin:12px 0 0}
+.legend span b{color:var(--fg)}
+hr{border:none;border-top:1px solid var(--line);margin:40px 0}
+.foot{color:var(--muted);font-size:13px;margin-top:60px;padding-top:20px;border-top:1px solid var(--line)}
+.small{font-size:13px;color:var(--muted)}
+.nowrap{white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav>
+  <div class="navtitle">agent-platform</div>
+  <div class="navsub">结构 · 能力 · 边界</div>
+  <a href="#what">一、这是个什么东西</a>
+  <a href="#read">二、怎么读这份文档</a>
+  <a href="#map">三、分层地图</a>
+  <a href="#life">四、一个会话的一生</a>
+
+  <div class="navgroup">能力逐项</div>
+  <a href="#cap" class="">五、引入 / 保存 / 隔离</a>
+  <a href="#c1" class="sub">1 文件读写</a>
+  <a href="#c3" class="sub">2 执行命令</a>
+  <a href="#c4" class="sub">3 内置工具</a>
+  <a href="#c5" class="sub">4 文件定义的工具</a>
+  <a href="#c6" class="sub">5 技能</a>
+  <a href="#c8" class="sub">6 系统提示词</a>
+  <a href="#c9" class="sub">7 对话记录</a>
+  <a href="#c10" class="sub">8 模型密钥</a>
+  <a href="#c11" class="sub">9 会话环境变量</a>
+  <a href="#c12" class="sub">10 身份与认证</a>
+  <a href="#c13" class="sub">11 网络</a>
+  <a href="#c14" class="sub">12 CPU / 内存</a>
+  <a href="#c15" class="sub">13 时间与随机数</a>
+  <a href="#c16" class="sub">14 设备与临时文件</a>
+  <a href="#c20" class="sub">15 操作台网页</a>
+
+  <div class="navgroup">围墙本身</div>
+  <a href="#mounts">六、沙箱里逐个目录</a>
+  <a href="#multi">七、多个 agent 怎么分开</a>
+
+  <div class="navgroup">用与改</div>
+  <a href="#add">八、怎么加一个新能力</a>
+
+  <div class="navgroup">诚实的部分</div>
+  <a href="#threat">九、现在有哪些洞</a>
+  <a href="#rig">十、现在 vs 设计</a>
+  <a href="#num">十一、测出来的数字</a>
+  <a href="#traps">十二、看起来对、其实错</a>
+  <a href="#todo">十三、还没验证的</a>
+</nav>
+
+<main>
+
+<h1>agent-platform：结构、能力、边界</h1>
+<p class="lede">这份文档回答三个问题：这个项目由哪些部分组成；对一个 agent 来说，它的每一项能力是<b>怎么给它的</b>、<b>存在哪里</b>、<b>被什么拦住</b>；以及哪些地方现在还是敞开的。</p>
+<p class="small">生成于 2026-07-31。文中带 <span class="tag t-ok">实测</span> 的结论是在当时正在运行的三个沙箱上真跑出来的。</p>
+
+<div class="callout danger">
+<span class="h">先说最重要的一条</span>
+<p>挂载隔离本身是好的——沙箱里的代码确实看不见宿主机的文件，也看不见别的 agent 的文件。<b>但是沙箱能连上你自己跑在宿主机上的那个网页操作台，然后通过它读写所有 agent。</b>我以租户身份在 agent one 的沙箱里实测：读到了完整的 agent 名册、读到了 agent two 的技能目录、还通过 agent three 那条 root 权限的文件通道读到了它的进程环境变量。</p>
+<p>详见 <a href="#threat">第九章 T1</a>。这不是围墙塌了，是你在墙上开了一扇没上锁的后门。</p>
+</div>
+
+<h2 id="what">一、这是个什么东西</h2>
+
+<p>一句话：<b>一台自己部署的多租户 agent 平台，目标是同时跑大约 2000 个 agent 实例。</b></p>
+
+<p>它的基本形状是把「谁在思考」和「谁在动手」拆成两个进程：</p>
+<ul>
+<li><b>思考的那一半在沙箱外面</b>——TypeScript 写的，拿着模型的密钥，跑着对话循环，但对操作系统没有任何特权。</li>
+<li><b>动手的那一半在沙箱里面</b>——Go 写的一个常驻程序，拿着操作系统特权，但手里没有任何密钥。</li>
+<li>两边唯一共享的东西是一份接口定义文件 <code>proto/agentenv.proto</code>。除此之外它们不共享任何代码。</li>
+</ul>
+
+<p>这样拆的理由不是「解耦好看」，而是一条硬约束：<b>2000 个会话如果每个都要配一个完整的 agent 运行时，成本撑不住。</b>运行时放外面才能一个进程同时带很多会话。项目里把这条写成了不可谈判的第 5 条：「复用是运行时放外面的<i>理由</i>，不是顺带的优化。如果每多一个会话的边际成本不小，那这个架构就是错的。」这条已经量过：每多一个会话大约多花 <b>217–342 KB</b> 内存，而闸门定在 5 MB，还有 17–23 倍余量。</p>
+
+<div class="callout warn">
+<span class="h">现在跑着的是「台架」，不是产品形态</span>
+<p>今天能跑起来的东西是：<b>N 个 Docker 容器</b>（在 Mac 上通过 OrbStack），每个容器里一个 Go 常驻程序，一个 Node 进程同时驱动它们全部，每个 agent 在浏览器里有自己的一页。</p>
+<p>而设计里的产品形态是：<b>每个会话一台 Firecracker 微虚拟机</b>、一个控制面负责发密钥和配置、通信走虚拟机专用通道而不是 TCP、文件持久化走内容寻址存储。<b>这些一行都没写。</b>文档里凡是标 <span class="tag t-design">设计中</span> 的都属于这一类。</p>
+</div>
+
+<h2 id="read">二、怎么读这份文档</h2>
+
+<p>全文只用三种状态标记，混淆这三种比什么都不写更糟：</p>
+
+<div class="scroll">
+<table>
+<tr><th style="width:130px">标记</th><th>含义</th></tr>
+<tr><td><span class="tag t-ok">已建成</span></td><td>代码写了，而且在这个台架上真跑过、量过。</td></tr>
+<tr><td><span class="tag t-design">设计中</span></td><td><code>docs/</code> 里写清楚了，代码<b>一行没有</b>。</td></tr>
+<tr><td><span class="tag t-gap">缺口</span></td><td>要么根本不存在，要么存在但<b>挡不住人</b>——项目自己也承认它不算边界。</td></tr>
+</table>
+</div>
+
+<p>另外还有证据强度标记，沿用项目原有的约定：</p>
+<div class="legend">
+  <span><b>[V]</b> 在某个文件某一行核实过</span>
+  <span><b>[实测]</b> 我在运行中的系统上真跑出来的</span>
+  <span><b>[R]</b> 曾经以为对，被推翻了，下面给的是改正后的说法</span>
+  <span><b>[U]</b> 没验证，而且这个不确定会影响决策</span>
+</div>
+
+<div class="callout note">
+<span class="h">项目自己定的一条判据，理解全文都靠它</span>
+<p>一个控制手段只有满足下面两条之一，才算「边界」：</p>
+<ol style="margin:6px 0">
+<li><b>那些字节根本不在这个视野里</b>（东西压根不存在，不是不让看）；</li>
+<li><b>内核保证路径解析跑不出去</b>。</li>
+</ol>
+<p>如果一个防护的理由是「有条路径规则会拦住它」，那它<b>不是边界</b>，只能算多一层。原因很直接：agent 可以直接执行 shell 命令，而任何在远程调用那一层做的路径检查，shell 命令都绕得过去。</p>
+</div>
+
+<h2 id="map">三、分层地图</h2>
+
+<p>从上往下五层。中间那条粗线是唯一的信任边界。</p>
+
+<figure>
+<p class="fig-t">图 1 · 一个运行时，N 个沙箱</p>
+<svg viewBox="0 0 760 700" role="img" aria-label="上方是一个 Node 运行时进程，里面并排三个 agent；中间一堵墙，墙上只有三个开口；墙下方是三个各自独立的常驻程序，与上面的三个 agent 一一垂直对齐。">
+<title>一个运行时，N 个沙箱</title>
+<desc>思考的那一半只有一份，动手的那一半有 N 份，中间那堵墙上只有 14 个洞。</desc>
+<defs>
+  <marker id="f1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+  <marker id="f1-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--design)"/></marker>
+</defs>
+
+<!-- 控制面：设计中，零行代码。虚线幽灵框是它唯一允许的画法。 -->
+<rect x="40" y="16" width="680" height="78" rx="8" class="ghost"/>
+<text x="380" y="46" class="lbl t-design" text-anchor="middle">控制面 —— 还不存在</text>
+<text x="380" y="78" class="sm t-design" text-anchor="middle">现在由三个启动参数顶着</text>
+<path d="M380 94 V112" class="edge-design" marker-end="url(#f1-d)"/>
+<text x="380" y="134" class="sm mono" text-anchor="middle">-session-env-file · -auth-token-file · -skills-dir</text>
+
+<!-- 运行时：一份 -->
+<rect x="40" y="154" width="680" height="210" rx="10" class="box"/>
+<text x="60" y="190" class="hd">运行时 —— 一个 Node 进程</text>
+<text x="60" y="222" class="sm">模型密钥共一份 · 无内核特权</text>
+<text x="700" y="222" class="sm" text-anchor="end">每多一个会话 217–342 KB</text>
+
+<rect x="56" y="238" width="200" height="112" rx="7" class="boxq"/>
+<text x="156" y="274" class="lbl" text-anchor="middle">agent one</text>
+<text x="156" y="306" class="sm" text-anchor="middle">数据工具包</text>
+<text x="156" y="336" class="sm" text-anchor="middle">工具·技能·记录</text>
+
+<rect x="280" y="238" width="200" height="112" rx="7" class="boxq"/>
+<text x="380" y="274" class="lbl" text-anchor="middle">agent two</text>
+<text x="380" y="306" class="sm" text-anchor="middle">搜索工具包</text>
+<text x="380" y="336" class="sm" text-anchor="middle">工具·技能·记录</text>
+
+<rect x="504" y="238" width="200" height="112" rx="7" class="boxq"/>
+<text x="604" y="274" class="lbl" text-anchor="middle">agent three</text>
+<text x="604" y="306" class="sm" text-anchor="middle">文本工具包</text>
+<text x="604" y="336" class="sm" text-anchor="middle">工具·技能·记录</text>
+
+<!-- 墙。四段，三个开口，开口正对着上下两侧的盒子。 -->
+<path d="M40 414 H126" class="wall"/>
+<path d="M186 414 H350" class="wall"/>
+<path d="M410 414 H574" class="wall"/>
+<path d="M634 414 H720" class="wall"/>
+<text x="720" y="398" class="sm t-acc" text-anchor="end">信任边界</text>
+
+<path d="M156 350 V408" class="edge"/><path d="M156 420 V454" class="edge" marker-end="url(#f1-a)"/>
+<path d="M380 350 V408" class="edge"/><path d="M380 420 V454" class="edge" marker-end="url(#f1-a)"/>
+<path d="M604 350 V408" class="edge"/><path d="M604 420 V454" class="edge" marker-end="url(#f1-a)"/>
+
+<!-- 沙箱：N 份。刻意不画「容器」那一层 —— 容器不是沙箱，图 2 讲这件事。 -->
+<rect x="56" y="460" width="200" height="150" rx="8" class="box"/>
+<text x="156" y="496" class="lbl" text-anchor="middle">常驻程序</text>
+<text x="156" y="528" class="sm" text-anchor="middle">有内核特权 · 无密钥</text>
+<rect x="72" y="546" width="168" height="50" rx="6" class="box-ok"/>
+<text x="156" y="579" class="lbl t-ok" text-anchor="middle">会话视野</text>
+
+<rect x="280" y="460" width="200" height="150" rx="8" class="box"/>
+<text x="380" y="496" class="lbl" text-anchor="middle">常驻程序</text>
+<text x="380" y="528" class="sm" text-anchor="middle">有内核特权 · 无密钥</text>
+<rect x="296" y="546" width="168" height="50" rx="6" class="box-ok"/>
+<text x="380" y="579" class="lbl t-ok" text-anchor="middle">会话视野</text>
+
+<rect x="504" y="460" width="200" height="150" rx="8" class="box"/>
+<text x="604" y="496" class="lbl" text-anchor="middle">常驻程序</text>
+<text x="604" y="528" class="sm" text-anchor="middle">有内核特权 · 无密钥</text>
+<rect x="520" y="546" width="168" height="50" rx="6" class="box-ok"/>
+<text x="604" y="579" class="lbl t-ok" text-anchor="middle">会话视野</text>
+
+<text x="380" y="648" class="sm" text-anchor="middle">墙上只有 14 个洞：12 个文件操作 + 执行命令 + 健康检查</text>
+<text x="380" y="684" class="lbl t-fg" text-anchor="middle">一个常驻程序 = 一个会话 → N 个 agent 就是 N 个容器</text>
+</svg>
+<figcaption>三条竖线<b>一一对应、不交叉</b>，这就是「线路本身就是沙箱的身份」：<code>-session-dir</code> 从来没传到服务层，常驻程序是把<b>自己</b>换根进会话目录的，所以它在结构上不可能中途切到别的会话。<b>[V]</b> 边际内存只报区间 <b>217–342 KB</b>（闸门 5 MB），不报三位数单点值——理由见第十一章。图上刻意<b>没有画容器</b>那一层，因为容器不是沙箱，下一张图讲这件事。</figcaption>
+</figure>
+
+<div class="layers">
+
+<div class="layer host">
+  <div class="lname">控制面 <span class="lwhere">— 还不存在</span> <span class="tag t-design">设计中</span></div>
+  <div class="lbody">按设计它负责：给每个会话临时发一个通信口令、把该会话的配置渲染成一份只读投影、管技能层和工具清单、管休眠与唤醒、管持久化。<br>
+  现在由三个文件/参数临时顶着：<code>-session-env-file</code>（会话环境变量）、<code>-auth-token-file</code>（口令）、<code>-skills-dir</code>（技能目录），加上 <code>demo/fleet.json</code> 这份手写清单。代码注释里直接写了这个文件「代替控制面渲染出来的那份投影」。</div>
+</div>
+
+<div class="layer host">
+  <div class="lname">运行时 <span class="lwhere">— 宿主机上，一个 Node 进程，在所有沙箱<b>外面</b></span> <span class="tag t-ok">已建成</span></div>
+  <div class="lbody">每个 agent 一套对话循环；对话记录；模型密钥（只从环境变量读）；<b>工具的定义</b>；技能加载器；工具层的路径策略；以及那个网页操作台，每个 agent 占一个独立端口。<br>
+  <b>这一层对操作系统没有任何特权</b>——它就是个普通用户跑的 Node 进程。</div>
+</div>
+
+<div class="layer wire">
+  <div class="lname">线路 <span class="lwhere">— 目前是 <code>tcp://127.0.0.1:910N</code></span> <span class="tag t-ok">已建成</span></div>
+  <div class="lbody">一共 <b>14 个远程调用</b>：12 个文件操作、1 个执行命令（流式）、1 个健康检查。单条消息上限 128 MiB。每次调用都要带会话口令，<b>健康检查也不例外</b>——因为内核版本和隔离状态本身就是侦察信息。<br>
+  一个关键设计：<b>业务错误是返回值，不是异常</b>。收到非成功状态只意味着「线路断了」。<br>
+  <span class="tag t-design">设计中</span> 产品形态走虚拟机专用通道 <code>vsock://</code>——代码里能解析这个前缀，但一用就抛异常，那个握手函数<b>压根没写</b>。</div>
+</div>
+
+<div class="wiremark">▲ 以上在沙箱外 ／ 以下在沙箱内 ▼</div>
+
+<div class="layer guest">
+  <div class="lname">常驻程序 <span class="lwhere">— 容器里，两个进程</span> <span class="tag t-ok">已建成</span></div>
+  <div class="lbody"><b>第一阶段</b>（容器的 1 号进程）：先把网络端口打开，然后把自己重新执行一遍、顺手换进一个全新的挂载视野，之后就只负责看着孩子、转发关机信号。<br>
+  <b>第二阶段</b>（真正的会话）：读口令和配置（读完立刻删掉文件）、搭出会话的目录树、把自己的根目录换过去、开始服务。<br>
+  <b>14 个调用里有 13 个是以 root 身份跑的</b>，只有「执行命令」那一个会降权。这条区别贯穿全文。</div>
+</div>
+
+<div class="layer guest">
+  <div class="lname">会话内部 <span class="lwhere">— 模型真正待的地方</span> <span class="tag t-ok">已建成</span></div>
+  <div class="lbody">根目录是一块内存盘；<code>/bin /sbin /usr /lib /etc</code> 递归只读；<code>/workspace</code> 可写、归租户所有；<code>/skills</code> 递归只读；<code>/tmp</code> 和 <code>/run/agent-scratch</code> 是内存盘；<code>/proc</code> 里别人的进程<b>直接不存在</b>；<code>/dev</code> 只有四个设备节点。<br>
+  租户代码在这里以 <b>uid 65534（nobody）</b> 运行，没有任何特权。</div>
+</div>
+
+</div>
+
+<div class="callout danger">
+<span class="h">容器不等于沙箱——验证隔离时最容易犯的错</span>
+<p><b>[实测]</b> 第一阶段那个进程<b>留在容器原来的视野里</b>，在那里宿主机的诱饵文件<b>是能读到的</b>。真正的沙箱是第二阶段换过去的那个新视野。</p>
+<p>后果：<code>docker exec</code> 进去的是第一阶段，<b>不是沙箱</b>。谁用 <code>docker exec</code> 来验证隔离，要么会报出一个根本不存在的泄漏，要么会以为某个防护生效了而其实没有。</p>
+</div>
+
+<figure>
+<p class="fig-t">图 2 · 一个容器，两个视野</p>
+<svg viewBox="0 0 760 700" role="img" aria-label="一个容器框里上下叠着两个挂载视野。上面是第一阶段，宿主机诱饵文件在那里读得到；中间一条换根的墙；下面是第二阶段，同样两个路径变成虚线的不存在。docker exec 的箭头停在第一阶段。">
+<title>docker exec 进去的不是沙箱</title>
+<desc>容器不是边界，第二阶段的挂载视野才是。用 docker exec 验证隔离会得到假结论。</desc>
+<defs>
+  <marker id="f2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+  <marker id="f2-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warn)"/></marker>
+  <marker id="f2-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--ok)"/></marker>
+</defs>
+
+<rect x="24" y="20" width="224" height="100" rx="8" class="box"/>
+<text x="136" y="58" class="lbl mono" text-anchor="middle">docker exec</text>
+<text x="136" y="92" class="sm" text-anchor="middle">谁都会用的那个</text>
+
+<rect x="268" y="20" width="224" height="100" rx="8" class="box-warn"/>
+<text x="380" y="58" class="lbl mono t-warn" text-anchor="middle">nsenter -t 13</text>
+<text x="380" y="92" class="sm t-warn" text-anchor="middle">要 --privileged</text>
+
+<rect x="512" y="20" width="224" height="100" rx="8" class="box-ok"/>
+<text x="624" y="58" class="lbl t-ok" text-anchor="middle">模型 / 租户代码</text>
+<text x="624" y="92" class="sm t-ok" text-anchor="middle">走 14 个调用</text>
+
+<!-- 容器：用中性框，不用 .wall。容器不是边界。 -->
+<rect x="44" y="164" width="672" height="510" rx="10" class="boxq"/>
+<text x="64" y="196" class="sm">容器 agentenv-one　——　它本身不是边界</text>
+
+<rect x="64" y="212" width="632" height="168" rx="8" class="box"/>
+<text x="84" y="248" class="lbl">第一阶段 · 容器的 1 号进程</text>
+<text x="84" y="280" class="sm mono">挂载视野 mnt:[4026533850]</text>
+<rect x="84" y="298" width="286" height="66" rx="6" class="box"/>
+<text x="227" y="324" class="sm mono" text-anchor="middle">/host-only/secret.txt</text>
+<text x="227" y="354" class="sm t-ok" text-anchor="middle">这里读得到</text>
+<rect x="390" y="298" width="286" height="66" rx="6" class="box"/>
+<text x="533" y="324" class="sm mono" text-anchor="middle">/sessions/one</text>
+<text x="533" y="354" class="sm t-ok" text-anchor="middle">这里看得到</text>
+
+<!-- docker exec 到此为止 -->
+<path d="M136 120 V206" class="edge" marker-end="url(#f2-a)"/>
+<path d="M136 380 V398" class="edge" stroke-dasharray="5 5"/>
+<text x="136" y="420" class="lbl t-gap" text-anchor="middle">✕</text>
+<text x="160" y="414" class="sm t-gap">到这里为止</text>
+
+<path d="M64 430 H696" class="wall"/>
+<text x="696" y="414" class="sm t-acc" text-anchor="end">换根 → 把旧的根整个摘掉</text>
+<text x="380" y="462" class="sm t-acc" text-anchor="middle">在这一步跑完之前，上面所有关于隔离的说法都是假的</text>
+
+<rect x="64" y="478" width="632" height="178" rx="8" class="box-ok"/>
+<text x="84" y="514" class="lbl t-ok">第二阶段 · 会话　——　这才是沙箱</text>
+<text x="84" y="546" class="sm mono">挂载视野 mnt:[4026536654]</text>
+<rect x="84" y="564" width="286" height="66" rx="6" class="ghost"/>
+<text x="227" y="590" class="sm mono" text-anchor="middle">/host-only/secret.txt</text>
+<text x="227" y="620" class="sm" text-anchor="middle">不存在</text>
+<rect x="390" y="564" width="286" height="66" rx="6" class="ghost"/>
+<text x="533" y="590" class="sm mono" text-anchor="middle">/sessions/one</text>
+<text x="533" y="620" class="sm" text-anchor="middle">不存在</text>
+
+<!-- 这两条走容器框外侧的空白，不穿过第一阶段的内容 -->
+<path d="M380 120 V142 H30 V496 H58" class="edge-warn" marker-end="url(#f2-w)"/>
+<path d="M624 120 V142 H734 V496 H702" class="edge-ok" marker-end="url(#f2-o)"/>
+</svg>
+<figcaption><b>这不是泄漏，是验证方法错了。</b>第一阶段留在容器原来的挂载视野里，宿主机诱饵在那儿本来就读得到——它<b>不在沙箱里</b>。<b>[实测]</b> 两个视野编号分别是 <code>4026533850</code> 和 <code>4026536654</code>，逐字实测。<br>右边两条线走的是容器框<b>外侧</b>：<code>nsenter</code> 是从容器外拿到的运维能力（不是租户能力），模型走的是那 14 个调用。图上给容器画的是中性框而不是墙——<b>框线不等于保护</b>，下一张图会把这件事讲死。</figcaption>
+</figure>
+
+<h2 id="life">四、一个会话的一生</h2>
+
+<h3>启动顺序，以及为什么不能换顺序</h3>
+
+<div class="scroll">
+<table>
+<tr><th style="width:34px">#</th><th>做什么</th><th>为什么必须在这个位置</th></tr>
+<tr><td>1</td><td>探测内核是否支持安全的路径打开方式</td><td><b>不支持就直接退出</b>，不降级。因为常见的降级做法是「悄悄退回逐段走路径」，那正好把要防的东西放进来了。</td></tr>
+<tr><td>2</td><td>确定租户身份 uid 65534</td><td><span class="tag t-gap">缺口</span> 如果被配成 0（root），这里<b>只打印一句警告</b>。而这个降权是<b>边界</b>不是加固（见第十二章 R-5）。这个守卫的其他兄弟——内核探测、缺命名空间、缺口令——全都是直接退出。<b>一行就能修。</b></td></tr>
+<tr><td>3</td><td><b>先监听端口，再动任何目录</b></td><td>关键。一个已经打开的网络连接能跟着进程换根目录，一个<b>文件路径</b>不能。顺序反了就再也绑不上了。</td></tr>
+<tr><td>4</td><td>把自己重新执行一遍，同时切进新的挂载视野</td><td>见第十二章 R-2：在 Go 里直接切换视野<b>只会搬动一个线程</b>，实测 6 个新开的 shell 有 4 个看不见新视野——而且症状是<b>测试全绿</b>。必须在「重新执行」这个时刻由内核来切。</td></tr>
+<tr><td colspan="3" style="background:var(--code-bg);text-align:center;font-weight:600">—— 第二阶段开始，以下都在新视野里 ——</td></tr>
+<tr><td>5</td><td>读会话环境变量 → 解析 → <b>删掉文件</b></td><td>删除动作挂在 defer 上，<b>解析失败也照删</b>。</td></tr>
+<tr><td>6</td><td>读通信口令 → 检查权限位 → 读 → <b>删掉文件</b> → 长度至少 16</td><td>删得早，所以口令文件在换根之前就不存在了，沙箱里翻不到。</td></tr>
+<tr><td>7</td><td>隔离模式下没有口令 → <b>直接退出</b></td><td>有一条专门的检查项 <code>make auth-required</code> 钉住它。这里如果只是警告，就是「一个报告说自己做好了、实际什么也没做的控制」。</td></tr>
+<tr><td>8</td><td>搭目录树 → <b>换根</b> → <b>把旧的根整个摘掉</b> → 挂 <code>/proc</code>、<code>/tmp</code>、建 <code>/dev</code></td><td>「摘掉旧根」这一步的代码旁边写着：<b>在它跑完之前，上面所有关于隔离的说法都是假的</b>。<code>/proc</code> 必须在换根<b>之后</b>挂——用旧视野的 <code>/proc</code>，等于给租户递了一扇通向外面的窗户。</td></tr>
+<tr><td>9</td><td>启动服务</td><td><b>这是任何租户代码能跑起来的第一刻。</b>前面全部完成之前，模型碰不到任何东西。</td></tr>
+</table>
+</div>
+
+<figure>
+<p class="fig-t">图 3 · 一个顺序，一个防护，两个缺口</p>
+<svg viewBox="0 0 760 1000" role="img" aria-label="自上而下的启动顺序。左边两条轨道：一条代表已打开的连接，一路穿过换根那条横线继续向下；另一条代表文件路径，在换根处戛然而止。下方三块结论，一好两坏。">
+<title>先开端口，再造视野</title>
+<desc>一个已经打开的连接能跟着换根，一条文件路径不能。同一个性质导出一个防护和两个缺口。</desc>
+<defs>
+  <marker id="f3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+</defs>
+
+<path d="M40 30 H84" class="edge-ok"/>
+<text x="98" y="38" class="sm t-ok">一个打开的连接（fd 3）—— 能跨过换根</text>
+<path d="M40 62 H84" class="edge-gap"/>
+<text x="98" y="70" class="sm t-gap">一条文件路径 —— 不能</text>
+
+<!-- 两条轨道。ok 从「打开端口」起，一路到底；gap 从「读文件」起，撞在换根上。 -->
+<path d="M40 180 V694" class="edge-ok"/>
+<path d="M76 356 V568" class="edge-gap"/>
+<path d="M64 568 H88" class="edge-gap"/>
+
+<rect x="104" y="92" width="632" height="76" rx="7" class="boxq"/>
+<text x="124" y="126" class="lbl">1 · 探测内核的安全打开方式</text>
+<text x="124" y="158" class="sm">不支持就直接退出，不降级</text>
+
+<rect x="104" y="180" width="632" height="76" rx="7" class="box-ok"/>
+<text x="124" y="214" class="lbl">2 · 打开监听端口</text>
+<text x="124" y="246" class="sm">此时还没有任何新视野</text>
+
+<rect x="104" y="268" width="632" height="76" rx="7" class="boxq"/>
+<text x="124" y="302" class="lbl">3 · 重新执行自己，同时切进新视野</text>
+<text x="124" y="334" class="sm">在 Go 里自己切只会搬走一个线程，症状是测试全绿</text>
+
+<rect x="104" y="356" width="632" height="76" rx="7" class="box-gap"/>
+<text x="124" y="390" class="lbl">4 · 读会话环境变量 → 立刻删掉文件</text>
+<text x="124" y="422" class="sm">删除挂在 defer 上，解析失败也照删</text>
+
+<rect x="104" y="444" width="632" height="76" rx="7" class="box-gap"/>
+<text x="124" y="478" class="lbl">5 · 读通信口令 → 立刻删掉文件</text>
+<text x="124" y="510" class="sm">删得比换根早，所以沙箱里翻不到</text>
+
+<text x="380" y="552" class="sm t-acc" text-anchor="middle">6 · 换根 → 把旧的根整个摘掉</text>
+<path d="M24 568 H736" class="wall"/>
+<text x="380" y="600" class="sm t-acc" text-anchor="middle">连接跟着走了，路径没跟着走</text>
+
+<rect x="104" y="618" width="632" height="76" rx="7" class="boxq"/>
+<text x="124" y="652" class="lbl">7 · 开始服务</text>
+<text x="124" y="684" class="sm t-gap">租户代码能跑起来的第一刻</text>
+
+<rect x="104" y="726" width="632" height="56" rx="7" class="box-ok"/>
+<text x="124" y="762" class="lbl t-ok">✔ 口令在换根之前就已经不存在了</text>
+
+<rect x="104" y="794" width="632" height="84" rx="7" class="box-gap"/>
+<text x="124" y="828" class="lbl t-gap">✘ 常驻程序停一次就永久死亡</text>
+<text x="124" y="860" class="sm mono">docker start → 退出码 1：/run/session-env 不存在</text>
+
+<rect x="104" y="890" width="632" height="84" rx="7" class="box-gap"/>
+<text x="124" y="924" class="lbl t-gap">✘ /workspace 被锁在停掉的容器里</text>
+<text x="124" y="956" class="sm">唯一能清理它的命令，会把它删掉</text>
+</svg>
+<figcaption><b>这不是配置疏漏，是同一个性质的两面。</b>端口必须在造视野<b>之前</b>打开，因为一个已打开的连接能跟着换根走，一条路径不能；而口令和配置文件被读完就删、并且删在换根<b>之前</b>，所以沙箱里翻不到它们——代价就是这个进程再也起不来。<br><b>[实测]</b> 我停掉再启动一个探针容器，它以退出码 1 死掉，报 <code>/run/session-env</code> 不存在。容器<b>没有设任何重启策略</b>。设计里的答案是控制面重新发口令 + 从持久化存储恢复文件，<b>两个都是零行代码</b>。</figcaption>
+</figure>
+
+<h3>什么时候生、什么时候死</h3>
+
+<div class="scroll">
+<table>
+<tr><th>东西</th><th>生</th><th>死</th></tr>
+<tr><td>通信口令文件</td><td>启动前写到临时目录</td><td>沙箱里那份在换根前就删了；宿主机那份用完删目录。<b>它消失本身被当成「常驻程序已认证」的信号。</b></td></tr>
+<tr><td><code>/workspace</code> 里的文件</td><td>容器创建时</td><td><code>docker rm -f</code> 时。也就是说<b>下一次 <code>make fleet-up</code> 会抹掉所有 agent 的工作目录</b>，不只是新加那个。</td></tr>
+<tr><td>对话记录</td><td>每个 agent 一份，在运行时进程内存里</td><td><b><code>make web</code> 一停就没了。</b>目前<b>不落盘</b>。</td></tr>
+<tr><td>僵尸进程</td><td>每个没被回收的子进程</td><td><b>永远不死，直到容器没了。</b>见下。</td></tr>
+<tr><td>后台进程</td><td>命令里带 <code>&amp;</code> 且重定向了输出的</td><td><b>永远不死，直到容器没了。</b></td></tr>
+</table>
+</div>
+
+<div class="callout danger">
+<span class="h">[实测] 常驻程序死一次就再也起不来</span>
+<p>我启了一个探针容器，停掉，再启动：它以退出码 1 死掉，报 <code>/run/session-env: 文件不存在</code>。原因就是上面第 5、6 步——那两个文件读完就删了，重启时读不到，而代码把「读不到」直接当成致命错误。</p>
+<p>而且容器启动时<b>没有设任何重启策略、没有健康检查</b>。所以：<b>一个因为内存爆了、崩溃了、或者被停掉的沙箱，就是永久死亡，它 <code>/workspace</code> 里的文件被锁在一个停掉的容器里，唯一能清理它的命令（<code>fleet-up</code>）会把它删掉。</b></p>
+<p>让口令在沙箱里读不到的那个特性，和让沙箱救不回来的那个特性，是同一个。设计里的答案是控制面重新发口令 + 从持久化存储恢复文件，<b>两个都没建</b>。</p>
+</div>
+
+<h2 id="cap">五、每一项能力：怎么给的、存哪、被什么拦住</h2>
+
+<p>下面每一块都按同样四行读：<b>引入</b>（agent 怎么得到这个能力）、<b>保存</b>（什么东西留下来、留多久）、<b>隔离</b>（什么拦着它越界）、<b>证据</b>。</p>
+
+<!-- C1 -->
+<section class="cap" id="c1">
+<div class="caphead"><span class="n">1 · 文件读写</span><span class="sub">12 个远程调用</span><span class="tag t-ok">已建成</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">
+运行时实现了一套对象，长得跟本地文件系统操作一模一样，但每个方法背后都是一次远程调用。<b>上游 agent 框架一行没改</b>——它本来就允许换一个文件系统实现进去。<br>
+其中 <code>cwd</code>、路径拼接、绝对化这几个是<b>纯本地计算，不走网络</b>。<br>
+常驻程序<b>刻意不记任何状态</b>：没有「当前目录」的概念，不能 <code>cd</code>。所以传相对路径进来会被直接拒绝——那是调用方的 bug。
+</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">
+<b>只有 <code>/workspace</code> 是会被保留的可写目录。</b><br>
+<b>[实测]</b> 在这个台架上它其实是容器的可写层，所以它能扛住运行时重启，但扛不住 <code>docker rm -f</code>。<br>
+<code>/tmp</code>、<code>/run/agent-scratch</code> 和根目录都是内存盘，一律不保留。<br>
+<span class="tag t-design">设计中</span> 真正的快照/恢复机制在 <code>docs/specs/durable-store.md</code> 里写好了，<b>零行代码</b>。
+</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v">
+<b>靠的是挂载视野，不是路径检查。</b>换根 + 把旧根摘掉，这两步之后，宿主机的文件在这个视野里<b>压根不存在</b>——符合上面那条判据的第 1 种。<br>
+远程调用这条路上还有一层加固：用内核提供的「解析不许跑出根」的打开方式。但代码自己写得很清楚：<b>命名空间建立之后，这个东西是在做寻址，不是在做隔离。</b>
+</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v">
+<b>[实测]</b> 读宿主机诱饵文件 → 「找不到」；绕道 <code>/proc/1/root/...</code> 读 → 被拒。<br>
+<b>[V]</b> 一致性测试同时从远程调用<b>和</b> shell 两条路验证隔离——因为 shell 那条路根本不经过远程调用层。
+</div></div>
+</section>
+
+<!-- C3 -->
+<section class="cap" id="c3">
+<div class="caphead"><span class="n">2 · 执行命令</span><span class="sub">唯一一个降权运行的调用</span><span class="tag t-ok">已建成</span> <span class="tag t-gap">带 3 个缺口</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">
+一个流式远程调用。<b>做成流式是被逼的</b>：上游框架的接口把标准输出定义成「一块一块回调」，如果做成一次性返回，那些回调就永远不会被触发，而且没人会发现。<br>
+服务端拿到的是<b>一整个字符串</b>，直接交给 <code>/bin/sh -c</code>。线路上<b>没有</b>参数数组这种形式——因为上游接口的签名本来就只给字符串。这一点决定了后面「文件定义的工具」为什么必须做引号转义。
+</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">
+命令本身不留任何东西。它写出去的字节按上一节的规则。<br>
+<b>[实测] 但是：一个把输出重定向掉的后台进程能活过这次调用。</b><code>sleep 20 &gt;/dev/null 2&gt;&amp;1 &amp;</code> 这条命令 <b>1 毫秒</b>就返回了，进程照样在跑。没有任何东西会杀它、回收它、限制它。
+</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v">
+<b>只有两样东西</b>：<br>
+(1) 挂载视野。代码原话：「它不检查命令字符串里的路径。<b>它做不到。</b>」<br>
+(2) 每次执行都把子进程降权成 uid 65534，并且单独开一个进程组，好让超时能把整棵树杀干净。<br>
+<b>[实测]</b> <code>id</code> 返回 <code>uid=65534(nobody)</code>。
+</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v">
+<b>[实测]</b> 同一个视野里两个身份的对比最能说明问题：shell 里 <code>echo x &gt; /tenant-probe</code> → <b>权限拒绝</b>；而远程调用写同一个位置 → <b>成功</b>。因为后者是 root。<br>
+<b>[实测]</b> 以租户身份读 <code>/proc/1/root/&lt;宿主机路径&gt;</code> → 不存在；<b>但在同一个视野里以 root 身份读 → 读到了宿主机的诱饵</b>。所以<b>降权是边界，不是加固</b>。
+</div></div>
+</section>
+
+<figure>
+<p class="fig-t">图 4 · 同一个视野，三种身份，三种结果</p>
+<svg viewBox="0 0 760 780" role="img" aria-label="顶部十四个方格代表十四个远程调用，其中十三个是 root，只有一个降权。下方一个中性大框代表同一个会话挂载视野，框内四条结果带颜色各不相同，说明同一个视野里不同身份够得到的东西完全不同。">
+<title>同一个视野，三种身份</title>
+<desc>墙对谁都一样硬，差别全在墙里面。会话内的 root 和远程调用的 root 不是同一件事。</desc>
+<defs>
+  <marker id="f4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+  <marker id="f4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warn)"/></marker>
+</defs>
+
+<rect x="40"  y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="82"  y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="124" y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="166" y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="208" y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="250" y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="292" y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="334" y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="376" y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="418" y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="460" y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="502" y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="544" y="20" width="34" height="34" rx="5" class="boxq" style="stroke:var(--accent)"/>
+<rect x="586" y="20" width="34" height="34" rx="5" class="box-ok"/>
+<text x="380" y="88" class="sm" text-anchor="middle">13 个调用以 root 跑，只有「执行命令」降到 uid 65534</text>
+
+<text x="152" y="130" class="lbl" text-anchor="middle">远程调用</text>
+<text x="152" y="162" class="sm" text-anchor="middle">以 uid 0 跑</text>
+<text x="380" y="130" class="lbl" text-anchor="middle">执行命令</text>
+<text x="380" y="162" class="sm" text-anchor="middle">降到 uid 65534</text>
+<text x="608" y="130" class="lbl t-warn" text-anchor="middle">运维 nsenter</text>
+<text x="608" y="162" class="sm t-warn" text-anchor="middle">会话内 root shell</text>
+<path d="M152 176 V208" class="edge" marker-end="url(#f4-a)"/>
+<path d="M380 176 V208" class="edge" marker-end="url(#f4-a)"/>
+<path d="M608 176 V208" class="edge-warn" marker-end="url(#f4-w)"/>
+
+<!-- 中性框，不是墙。框线不等于保护：框内四条带颜色各不相同。 -->
+<rect x="24" y="214" width="712" height="500" rx="10" class="box"/>
+<text x="44" y="250" class="hd">同一个会话挂载视野</text>
+
+<rect x="44" y="270" width="672" height="88" rx="7" class="box-ok"/>
+<text x="64" y="304" class="sm mono">writeFile("/rpc-probe")</text>
+<text x="64" y="340" class="lbl t-ok">远程调用（root）→ 成功</text>
+
+<rect x="44" y="370" width="672" height="88" rx="7" class="box-gap"/>
+<text x="64" y="404" class="sm mono">echo x &gt; /tenant-probe</text>
+<text x="64" y="440" class="lbl t-gap">shell（uid 65534）→ 权限拒绝</text>
+
+<rect x="44" y="470" width="672" height="88" rx="7" class="box-ok"/>
+<text x="64" y="504" class="sm mono">readTextFile("/proc/1/root/…宿主机诱饵")</text>
+<text x="64" y="540" class="lbl t-ok">远程调用（root）→ 被内核拒：invalid</text>
+
+<rect x="44" y="570" width="672" height="110" rx="7" class="box-warn"/>
+<text x="64" y="604" class="sm mono">cat /proc/1/root/…宿主机诱饵</text>
+<text x="64" y="640" class="lbl t-warn">nsenter 的会话内 root shell → 读到诱饵</text>
+<text x="64" y="672" class="sm t-warn">运维能力，不是租户能力</text>
+
+<text x="380" y="750" class="lbl t-fg" text-anchor="middle">所以降权是边界，不是加固</text>
+</svg>
+<figcaption>第 3 行和第 4 行<b>不能合并</b>，这是两件事：走远程调用读那条路径，被内核挡下、返回 <code>invalid</code>；<b>真正读到诱饵的是从容器外面拿到的 root shell</b>，那是运维能力，不是租户能力——<b>「执行命令」永远降权，通过这 14 个调用拿不到 root shell。</b><br>注意这个大框画的是<b>中性框而不是墙</b>：同一个视野里，两个身份够得到的东西完全不同，所以<b>框线不代表保护</b>。也正因为如此，每往这个接口加一个方法，租户从那一刻起就以 root 够得着它。</figcaption>
+</figure>
+
+<div class="callout danger">
+<span class="h">[实测] 「执行命令」的三个缺口</span>
+<div class="scroll">
+<table>
+<tr><th>现象</th><th>实测结果</th><th>为什么</th></tr>
+<tr><td><code>sleep 3 &amp; echo bg; exit 0</code></td><td>调用被卡住 <b>3007 毫秒</b></td><td>后台子进程还攥着输出管道，服务端要等管道读完才收工。</td></tr>
+<tr><td><code>sleep 20 &gt;/dev/null 2&gt;&amp;1 &amp;</code></td><td><b>1 毫秒</b>返回，进程活着</td><td>正常退出时不杀任何东西。<b>而操作台的说明文字告诉用户后台进程不会留下——说反了。</b></td></tr>
+<tr><td><code>sleep 5</code> 设 1 秒超时</td><td>返回 <b>成功、退出码 137、没有错误</b></td><td>超时被当成普通结果返回，工具层把 137 渲染成「SIGKILL / 内存不足」。<b>模型被告知它是被内存打死的，其实是超时。</b>协议里明明定义了一个「终止原因」字段，全部运行时代码里<b>从来没人读过它</b>。</td></tr>
+</table>
+</div>
+<p><b>还有：8 个僵尸进程</b>——在一个用了大约 50 分钟的沙箱上实测出来的，全是没人回收的孙进程。设计文档两处都写了「回收僵尸进程」是 1 号进程的职责，<b>代码里搜不到任何相关调用</b>。这是产品缺陷，不是台架特有的问题。</p>
+<p><b>没有标准输入。</b>协议里根本没这个字段，所以 <code>cat</code> 之类的命令直接读到文件末尾。修法在上游清单里排着，没做。</p>
+</div>
+
+<!-- C4 -->
+<section class="cap" id="c4">
+<div class="caphead"><span class="n">3 · 内置工具（read / write / bash）</span><span class="tag t-ok">已建成</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">
+上游框架<b>一个工具都不带</b>，全是这个项目自己写的。三个工厂函数，每个都<b>捏着一个特定沙箱的句柄</b>，每个 agent 启动时各造一套。<br>
+参数结构是模块级常量，所以 N 个 agent 共用同一批结构对象，上游那个按对象身份做缓存的校验器每次都能命中——这是省内存的关键细节。
+</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">工具对象本身活在运行时进程里，进程一死就没。它<b>造成的效果</b>按第 1 节的规则保存。</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v">
+<b>它在任何环节都不是边界。</b>一个工具就是「绑到某一个沙箱上的一个句柄」。代码注释写得很直白：<b>如果把同一个工具数组共享给 N 个 agent，那所有 agent 的 <code>bash</code> 都会跑进第 1 号沙箱。</b><br>
+<span class="tag t-gap">缺口</span> <b>没有任何东西能发现这个错误</b>：它能编译、能运行、状态页只按名字显示工具、路径策略两边看到的字符串一模一样、健康检查也不返回会话标识。唯一建好的防线是启动时断言「没有两个 agent 共用同一条线路或同一个口令」——而这条断言恰好抓不到这个情况。
+</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v">
+<b>[V]</b> 这里有个有意思的反转：上游要求文件操作方法<b>永远不许抛异常</b>（错误必须当返回值），但又要求工具的执行函数<b>必须靠抛异常</b>报错。所以中间有 4 行专门做这个转换。<br>
+<b>[V]</b> 命令退出码非零<b>不算</b>工具失败——这是对的，模型需要看到失败的输出。
+</div></div>
+</section>
+
+<div class="callout warn">
+<span class="h">[R] 一个还活着的老 bug，跟一个已经修掉的一模一样</span>
+<p><code>bash</code> 工具的超时参数被声明成<b>浮点数</b>，而线路上是<b>无符号整数</b>。所以 <code>timeout: 0.5</code> 会被转成 0，而 <b>0 的含义是「不设超时」</b>——跟请求的意思正好相反。</p>
+<p>同一类 bug 项目已经在另一个参数上修过了（那次是「读多少行」，0 被当成「读全部」，修法是判断 <code>&gt; 0</code> 而不是判断「有没有传」）。<b>唯独这一处没跟上。</b></p>
+</div>
+
+<!-- C5 -->
+<section class="cap" id="c5">
+<div class="caphead"><span class="n">4 · 文件定义的工具</span><span class="sub">写一个 JSON 就多一个工具</span><span class="tag t-ok">已建成</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">
+往 agent 的工具目录里丢一个 <code>.json</code>，点一下「重新加载」，模型就有这个工具了。<br>
+<b>关键：这个目录从来不挂进沙箱。</b>唯一挂进去的宿主机目录是技能目录。<br>
+<b>这些 JSON 是「数据」，永远不是「代码」</b>——这是项目的一条明确决定，所以校验极严：禁用一批危险键名、参数类型只允许标量、引用语法在进入逐项检查<b>之前</b>就被整体拒掉、名字必须匹配严格的正则、用「自有属性」检查而不是「属性存在」检查，这样 <code>required: ["toString"]</code> 这种也混不进来。
+</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">宿主机上那个 JSON 文件长期存在。沙箱里什么也不留。解析出来的参数结构会被一直握着，同样是为了让上游的缓存命中。</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v">
+<b>核心形状：定义在外面，执行在里面。</b>运行时从来不执行工具体，它只决定该发哪一个远程调用。<br>
+执行类的工具会把每个参数做 POSIX 单引号转义，再拼成一个字符串。<b>为什么必须转义：因为线路上只有字符串形式，没有参数数组形式</b>（见第 2 节）。<br>
+隔离本身没有新增任何东西——就是第 1、2 节那两条。
+</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v">
+<b>[V]</b> 单引号转义是<b>完全</b>可靠的，因为 POSIX 单引号里不存在任何转义序列；空字节被拒绝，因为系统调用的参数以空字节结尾，它根本传不进去。<br>
+<b>[V]</b> <code>make manifest</code> 会把 20 个特殊字符<b>真的送进沙箱里那个 shell</b>，要求原样返回。
+</div></div>
+</section>
+
+<figure>
+<p class="fig-t">图 5 · 定义在外面，执行在里面</p>
+<svg viewBox="0 0 760 600" role="img" aria-label="左边是宿主机：工具目录的 JSON、校验、运行时；中间一堵竖着的墙，墙上只有一条通道，通道里写着一整个字符串；右边是沙箱里的 shell。另有一条箭头从工具目录撞在墙上被拒绝，标注工具目录从不挂进沙箱。">
+<title>工具：定义在外面，执行在里面</title>
+<desc>线路上过去的只有一个字符串，所以工具的 JSON 从来不进沙箱，所以引号转义是必须的。</desc>
+<defs>
+  <marker id="f5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+  <marker id="f5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--gap)"/></marker>
+</defs>
+
+<text x="24" y="44" class="hd">宿主机</text>
+<text x="548" y="44" class="hd">沙箱</text>
+<path d="M430 20 V490" class="wall"/>
+
+<rect x="24" y="64" width="300" height="56" rx="7" class="box"/>
+<text x="44" y="100" class="lbl mono">工具目录 *.json</text>
+<path d="M174 120 V138" class="edge" marker-end="url(#f5-a)"/>
+
+<rect x="24" y="142" width="300" height="150" rx="7" class="boxq"/>
+<text x="44" y="178" class="lbl">校验：只当数据看</text>
+<text x="44" y="210" class="sm">禁危险键名 · 只允许标量</text>
+<text x="44" y="242" class="sm">引用语法整体拒绝</text>
+<text x="44" y="274" class="sm">这是数据校验，不是边界</text>
+<path d="M174 292 V308" class="edge" marker-end="url(#f5-a)"/>
+
+<rect x="24" y="312" width="300" height="118" rx="7" class="box"/>
+<text x="44" y="348" class="lbl">运行时</text>
+<text x="44" y="380" class="sm">只决定发哪一个调用</text>
+<text x="44" y="412" class="sm">它从来不执行工具体</text>
+
+<text x="430" y="334" class="sm" text-anchor="middle">线路上没有参数数组</text>
+<rect x="324" y="346" width="212" height="52" rx="7" class="box-ok"/>
+<text x="430" y="380" class="lbl t-ok" text-anchor="middle">一整个字符串</text>
+<path d="M536 372 H544" class="edge" marker-end="url(#f5-a)"/>
+
+<rect x="548" y="312" width="188" height="118" rx="7" class="box-ok"/>
+<text x="568" y="350" class="lbl t-ok">沙箱里执行</text>
+<text x="568" y="386" class="sm mono">/bin/sh -c</text>
+<text x="568" y="418" class="sm">uid 65534</text>
+
+<text x="100" y="452" class="lbl t-gap">工具目录从不挂进沙箱</text>
+<path d="M100 468 H408" class="edge-gap"/>
+<text x="424" y="477" class="lbl t-gap" text-anchor="middle">✕</text>
+<text x="100" y="504" class="sm">唯一挂进去的宿主机目录，是技能目录</text>
+
+<rect x="24" y="528" width="712" height="56" rx="7" class="box-gap"/>
+<text x="44" y="564" class="lbl t-gap">[U] 谁能往工具目录里写文件，谁就拥有这个沙箱的权限</text>
+</svg>
+<figcaption>这张图的形状就是结论：<b>工具的定义永远在墙外，只有执行在墙里。</b>运行时从来不执行工具体，它只决定发哪一个调用。<br>中间那条通道之所以只能是「一整个字符串」，是因为上游接口的签名本来就只给字符串——<b>正是这一点让 POSIX 单引号转义成为必须</b>，而不是一个可选的谨慎做法。左边那个校验框画成灰色而不是绿色：它拦的是格式错误，<b>不是边界</b>；隔离本身没有新增任何东西，就是文件读写和执行命令那两条。</figcaption>
+</figure>
+
+<div class="callout warn">
+<span class="h">[R] 一个陷阱，以及项目已经踩对了的修法</span>
+<p>上游那个「更新工具集」的函数如果<b>只传一个参数</b>，它会保留旧的「启用列表」，然后拿旧列表去校验新的工具表。后果是方向相关的：<b>加</b>一个工具 → 它在表里但永远不会被提供给模型；<b>删</b>一个工具 → 永久抛「未知工具」异常。</p>
+<p>项目的代码<b>两个参数都传了</b>，是对的。<span class="tag t-gap">缺口</span> 但由此带来一个限制：<b>加载了的工具每一轮都是启用的，没有「加载但先不给」这个状态。</b></p>
+</div>
+
+<!-- C6 -->
+<section class="cap" id="c6">
+<div class="caphead"><span class="n">5 · 技能</span><span class="sub">同一个目录，两条完全独立的引入路径</span><span class="tag t-ok">已建成</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">
+一个技能就是一个目录，里面有个 <code>SKILL.md</code>，开头一段元信息，剩下是正文。<b>没有描述、或描述为空，这个技能会被直接丢掉</b>（会打一条诊断）。找到 <code>SKILL.md</code> 之后就不再往下递归，所以 <code>scripts/</code> 之类是这个技能的附属资源，不会被当成嵌套技能。<br>
+<b>配置里一个字段，产生两条独立的引入：</b><br>
+① 运行时在<b>宿主机上</b>读这些文件的内容（为了写进系统提示词）；<br>
+② Docker 把同一个目录<b>只读挂进沙箱</b>的 <code>/skills</code>。<br>
+一个字段管两头，所以这两者不会走偏。
+</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">宿主机上的文件长期存在（属于控制面）。沙箱里那个挂载随视野一起消失，<b>从不被快照</b>。运行时内存里那份技能列表只有点「重新加载」才刷新。</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v">
+<b>两个是真边界，两个不是：</b><br>
+✔ <b>边界 1</b>：用内核的「递归设为只读」把整棵子树标死。这是<b>挂载标志</b>，所以<b>连 root 也写不了</b>，而且嵌套在里面的挂载也一并生效。<br>
+✔ <b>边界 2</b>：Docker 那侧的 <code>:ro</code>——这条防的是容器写坏你的仓库。<br>
+✘ 运行时那个只读环境对写操作的拒绝：<b>租户根本够不着它</b>，不算边界。<br>
+✘ 工具层路径策略：它的允许列表<b>包含</b> <code>/skills</code>，所以「往 /skills 写」这个请求<b>能通过策略</b>，最后是被内核挡下的。
+</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v">
+<b>[实测]</b> <code>test -w /skills</code> 报<b>可写</b>，而实际打开写 → <b>只读文件系统</b>。因为 <code>test -w</code> 查的是文件系统的整体标志，不是这个挂载点的只读标志。<b>别信 <code>test -w</code>。</b><br>
+<b>[V]</b> 有 7 条具名断言守着，包括一个刻意在技能层<b>里面</b>先建一个可写内存盘、再做递归只读，然后断言<b>连 root 也写不进去</b>。
+</div></div>
+</section>
+
+<div class="callout note">
+<span class="h">为什么必须专门造一个「只读的宿主机环境」对象</span>
+<p>上游的技能加载器只通过「文件系统接口」读文件，它自己不碰 <code>node:fs</code>。而<b>沙箱的那个实现恰好满足同一个接口</b>——所以<b>直接把沙箱环境传进去，能编译、能跑</b>。那就等于让「沙箱里面」决定了「沙箱外面」看到什么配置，正好把不可谈判的第 1 条反过来了。</p>
+<p>所以有了一个专门的只读实现：所有写操作返回「不支持」，<b>执行命令无条件拒绝</b>。执行那个方法之所以要写出来，是因为接口强制它存在——<b>让它不可用的唯一办法，就是把它实现成一个拒绝</b>。</p>
+<p><span class="tag t-gap">缺口</span> 项目自己在 <code>CLAUDE.md</code> 里说这里「需要一个带标记的类型或者一条 lint 规则」——<b>而 Makefile 里没有 lint 目标，package.json 里也没有 lint 脚本。</b></p>
+</div>
+
+<div class="callout note">
+<span class="h">技能脚本：为什么技能层<b>故意</b>不加「禁止执行」标志</span>
+<p>技能可以带脚本（例如 <code>scripts/summarize.py</code>）。技能层没有加「禁止执行」这个挂载标志，是<b>有意的</b>，理由写在代码里：<b>内核要执行一个脚本，前提是这个视野里真有这么个文件、在这么个路径上——一段凭空拼出来的提示词是执行不了的。</b></p>
+<p><b>[R] 一个测过的坑</b>：<code>sh 脚本</code> 这种跑法<b>什么也证明不了</b>。在一个明确设了「禁止执行」的只读挂载上、文件权限 0644 的情况下：<code>sh 脚本</code> 返回 0 并打出内容，而 <code>./脚本</code> 返回 126。所以断言必须用<b>直接执行</b>的形式。</p>
+</div>
+
+<!-- C8 -->
+<section class="cap" id="c8">
+<div class="caphead"><span class="n">6 · 系统提示词</span><span class="tag t-ok">已建成</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">用<b>回调形式</b>而不是固定字符串——上游每一轮都会重新调用它，拿到当时的资源列表。技能清单那一段由上游的格式化函数生成，做了 XML 转义。</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">什么也不存，每轮重算。</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v">
+它本身是运行时的一个字符串，谈不上隔离。<b>但它是「沙箱内路径」进入模型视野的那条通道</b>：技能的文件路径原样写进提示词里，模型随后<b>通过沙箱</b>去打开那个路径。这正是那个只读环境对象必须<b>说沙箱里的路径</b>、并且把宿主机路径藏成私有字段的原因。
+</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v">
+<b>[V]</b> <b>上游框架自己从来不注入技能。</b>那个格式化函数虽然导出了，但对话循环里一次都没调用过。技能是这个项目自己拼进提示词的。<br>
+<b>[R]</b> 如果用固定字符串，技能那一段会<b>被冻结在启动那一刻</b>，而资源列表还在偷偷更新——两者悄悄脱节。
+</div></div>
+</section>
+
+<!-- C9 -->
+<section class="cap" id="c9">
+<div class="caphead"><span class="n">7 · 对话记录</span><span class="tag t-ok">结构对</span> <span class="tag t-gap">但不落盘</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">每个 agent 一份存储对象，创建时带上 <b>actorId</b>（谁在操作）。上游把「会话存储」定义成一个<b>纯抽象接口</b>——这正是对话记录能待在沙箱外面的原因。</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v"><b>哪也不存。<code>make web</code> 一停就全没了。</b>代码里六处创建会话的地方全是内存实现。</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v">它<b>根本不在沙箱里</b>，这是最强的隔离形式。<br>但要注意<b>内容是会流进去的</b>：命令输出、文件内容，以及<b>会话环境变量里的任何东西</b>——那些是任何租户进程都能读到的。</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v">
+<b>[V]</b> <b>压缩从来没跑过。</b>上游有压缩函数，但整个项目代码里<b>零次调用</b>。上下文只增不减，那个 40 万 token 的窗口配置<b>没有任何东西在执行它</b>。<br>
+<b>[V]</b> <b>agent 写进 /workspace 的东西不会自动回到上下文里。</b>
+</div></div>
+</section>
+
+<div class="callout warn">
+<span class="h">两件跟设计相反的事</span>
+<p><b>① 持久性反了。</b>设计里写的是「对话记录活得比文件久」。<b>现在的实际情况是：对话记录只在内存里，而 <code>/workspace</code> 的文件反而能扛住运行时重启。</b></p>
+<p><b>② 归属信息只走了一条路。</b>只有多 agent 那条路径带了 <code>actorId</code>；单 agent 演示、压测、策略检查等等创建会话时<b>都没带任何元信息</b>。而设计要求的轮次编号、贡献者列表这些字段，<b>代码里一个都不存在</b>。</p>
+<p>这一条踩到了不可谈判的第 4 条：<b>归属必须先于持久化</b>，因为它<b>补不回来</b>。项目自己也写了：现在这个窗口之所以还便宜，纯粹是因为存储还在内存里。</p>
+</div>
+
+<!-- C10 -->
+<section class="cap" id="c10">
+<div class="caphead"><span class="n">8 · 模型密钥</span><span class="tag t-ok">这块做得最干净</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">只从运行时进程的环境变量读，<b>仓库里刻意不存任何一份</b>。</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">只在宿主机进程的环境里。这个仓库从不写它。</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v"><b>结构性的：沙箱里没有模型密钥，也没有任何一条通向它的代码路径。</b>代码注释一句话概括：常驻程序<b>有内核特权、没有密钥</b>；TypeScript 那半<b>有密钥、没有内核特权</b>。</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v"><b>[V]</b> 有一条自动检查，扫描常驻程序自己的环境变量，看有没有 KEY / TOKEN / SECRET / PASSWORD / CREDENTIAL 这些词。<br><b>[实测]</b> 常驻程序的环境变量总共就 5 个：PATH、HOSTNAME、HOME 和两个阶段交接用的内部变量。<b>别的什么都没有。</b></div></div>
+</section>
+
+<div class="callout warn">
+<span class="h">[V] <span class="tag t-gap">缺口</span> 一件没人要求、但默认在发生的事</span>
+<p>上游的模型客户端默认会开启「会话亲和」，把<b>会话 ID 当成请求头发给模型中转服务</b>。这个项目的会话 ID 是 <code>rig-<i>agent名</i></code>，所以 <b>agent 的名字每次请求都会被送出去</b>。<code>actorId</code> 没有被送。严重性低，但应该知道。</p>
+</div>
+
+<!-- C11 -->
+<section class="cap" id="c11">
+<div class="caphead"><span class="n">9 · 会话环境变量</span><span class="sub">控制面投影的雏形</span><span class="tag t-ok">已建成</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">一个权限 0600 的文件，每行 <code>KEY=VALUE</code>。启动时读一次，<b>读完立刻删掉，解析失败也照删</b>。合并进租户环境时<b>投影的值优先</b>，但 PATH 和 HOME 的兜底值在合并<b>之后</b>再补一遍，这样一行 <code>PATH=</code> 不会把它清空。</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">只在常驻程序的内存里，和每个被执行命令的子进程环境里。<b>[实测]</b> 那个文件在沙箱里<b>和</b>容器文件系统里<b>都已经不存在了</b>。</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v"><b>一份白名单，只有 5 个名字</b>：PATH、LANG、LC_ALL、TERM、TZ，外加 HOME 被强制成 <code>/workspace</code>。其余全部清掉，<b>包括两个阶段交接用的内部变量</b>。<br><b>[实测]</b> 租户 shell 的完整环境就是：投影里那一个变量 + HOME + PATH + shell 自己加的两个。</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v"><b>[V]</b> 为什么用<b>文件</b>而不是命令行参数：<code>/proc/&lt;pid&gt;/cmdline</code> 是<b>所有人可读</b>的，而 <code>/proc/&lt;pid&gt;/environ</code> 只有自己可读。代码注释里写着「<b>已复现：租户代码从 /proc/1/cmdline 里把值读出来了</b>」。</div></div>
+</section>
+
+<div class="callout note">
+<span class="h">[R] 一条推不翻的物理限制，以及由它导出的铁律</span>
+<p>「先让脏东西进环境变量、启动时再清掉」这个做法<b>不可能work</b>：<code>/proc/&lt;pid&gt;/environ</code> 读的是内核在<b>程序启动那一刻</b>填好的那块内存，而语言层的「删除环境变量」只改进程自己的副本，那块内存原封不动。项目专门写了个测试量这件事，而且如果结论反过来测试会大声失败。</p>
+<p><b>[实测]</b> 我复现了：常驻程序自己的环境里那两个内部变量<b>现在还读得到</b>。</p>
+<p><b>由此得出的铁律（代码里大写写着）：任何敏感信息都绝对不能放进常驻程序的环境变量，因为放进去就再也拿不出来了。</b></p>
+<p>另外要说清楚：<b>这份投影是「渲染出来的配置通道」，不是保险箱。</b>里面的值按设计就是每个租户进程都能读到的，所以模型能看见，所以会被抄进对话记录。</p>
+</div>
+
+<!-- C12 -->
+<section class="cap" id="c12">
+<div class="caphead"><span class="n">10 · 身份与认证（通信口令）</span><span class="tag t-ok">已建成</span> <span class="tag t-gap">3 个缺口</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">一个文件：先检查权限位（组或其他人可读就拒绝）→ 读 → <b>删</b> → 长度至少 16。多 agent 模式下每个 agent 的口令由「种子 + agent 名」哈希出来。</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">没有任何长期副本。唯一那份是被立刻删掉的临时文件。</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v"><b>14 个调用全都要验，包括健康检查</b>——因为内核版本和隔离状态本身就是侦察信息。用恒定时间比较，错误信息刻意含糊。</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v"><b>[实测]</b> 不带口令或带错口令：健康检查报「未认证」，读文件报「权限不足」，执行命令报「shell 不可用」。</div></div>
+</section>
+
+<div class="callout danger">
+<span class="h">项目自己就说了：这个口令<b>不是边界</b></span>
+<p>代码注释原话：「口令是<b>认证</b>，而判据第 2 条说认证不是边界……它<b>拦不住租户代码建立连接</b>，只拦住它被服务。」</p>
+<p><b>[实测]</b> 以租户身份在沙箱里 <code>nc -z 127.0.0.1 9090</code> → <b>连上了</b>。</p>
+<p><b>三个具体缺口：</b></p>
+<ol>
+<li>只查权限位，<b>不查文件属主</b>——而注释和决策文档都写的是「0600 且属于 root」。一个属于租户的 0600 文件能通过检查。</li>
+<li>删除失败只是<b>警告</b>。具体怎么变成假的：如果把口令当成<b>单个文件</b>挂进去，那个挂载点是「使用中」的，删除会失败，口令就<b>留在宿主机上</b>。现在的修法是挂<b>目录</b>，并且把「文件消失」当成启动成功的信号。</li>
+<li><b>台架的种子是仓库里的公开常量</b>（两个地方写着），所以每个口令都能被公开推导出来。<b>[实测]</b> 我用公开种子推出了全部三个口令并成功认证。产品形态怎么发口令是 <span class="tag t-design">设计中</span>，没建。</li>
+</ol>
+</div>
+
+<!-- C13 -->
+<section class="cap" id="c13">
+<div class="caphead"><span class="n">11 · 网络</span><span class="tag t-gap">全系统最大的缺口</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">靠「什么也没做」引入的。容器启动时<b>没指定任何网络参数、没有代理、没有 DNS 覆盖</b>。常驻程序只换了挂载视野，<b>没有换网络视野</b>。</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">—</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v"><b>没有任何东西在隔离它。</b>决策文档明确记了这一点，而且记了「给每个 agent 单独建一个 Docker 网络<b>也解决不了</b>」——OrbStack 会注入一条全放行的防火墙规则。</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v"><b>[实测]</b> 以租户身份在沙箱里：<code>wget http://example.com</code> → 拿到了真页面；扫另外两个沙箱的 9090 端口 → <b>全开</b>；<code>host.docker.internal</code> 能解析，<b>操作台的 8787–8790 四个端口全开</b>。</div></div>
+</section>
+
+<!-- C14 -->
+<section class="cap" id="c14">
+<div class="caphead"><span class="n">12 · CPU / 内存 / 进程数 / 磁盘</span><span class="tag t-gap">完全没有限制</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">没有任何东西设过限制。</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">—</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v"><b>[实测]</b> 容器：内存不限、CPU 不限、进程数不限。从沙箱里面看：<b>16 核、16 GB 内存</b>（整台虚拟机的量）。资源控制组目录<b>在沙箱视野里根本不存在</b>。文件大小不限、内存用量不限、最大进程数 64277。<br><b>写文件在服务端没有任何大小上限</b>（读却有 64 MiB 上限）。<code>/tmp</code> 和临时盘建的时候<b>没设容量</b>，所以往里塞东西直接吃虚拟机的内存。</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v"><b>这是<u>唯一一个</u>在决策文档「待解决」表里连条目都没有的缺口。</b>而设计文档里那个「按字节增量决定要不要做快照」的机制，前提恰恰是<b>一个会话的增量是有界的</b>。</div></div>
+</section>
+
+<!-- C15 -->
+<section class="cap" id="c15">
+<div class="caphead"><span class="n">13 · 时间、时区、语言、随机数</span><span class="tag t-warn">没配置，但今天是对的</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">什么都没配。</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">—</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v">时钟就是宿主机的（没有独立时间视野）。随机数来自真正的设备节点。</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v"><b>[实测]</b> 时间显示 UTC；时区文件不存在；语言变量为空；连 <code>locale</code> 命令都没有——<b>所有会话都跑在 UTC 和最基础的 C 语言环境下</b>。<br><b>[实测]</b> 系统运行时长显示的是<b>虚拟机</b>的 1,371,091 秒，不是这个会话的——因为没有独立的进程视野。</div></div>
+</section>
+
+<div class="callout warn">
+<span class="h"><span class="tag t-design">设计中</span> 别以为今天对了以后就对</span>
+<p>设计文档记了两个虚拟机休眠唤醒特有的坑：<b>①</b> 唤醒后随机数种子的重播有一段竞态窗口；<b>②</b> 唤醒后墙上时钟是<b>从快照那一刻继续走的</b>，所以所有超时、缓存过期、令牌有效期<b>全都错了休眠那么久</b>。设计里对第一个的答案是让热快照<b>只能用一次</b>。这些都没建。</p>
+</div>
+
+<!-- C16 -->
+<section class="cap" id="c16">
+<div class="caphead"><span class="n">14 · 设备节点与临时文件</span><span class="tag t-ok">建成</span> <span class="tag t-gap">但缺的东西会坏事</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v"><code>/dev</code> 是个普通目录，里面手工造了 4 个设备节点：null、zero、random、urandom。<b>刻意不用系统自动生成的设备目录</b>，这样租户碰不到块设备之类的东西。节点缺失或权限不对都是<b>致命错误</b>。<br>临时文件落在 <code>/tmp</code>，先以 root 创建再改归属给租户。</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">都不保存，内存盘。</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v">租户不能在 <code>/dev</code> 里造节点。<b>但通过远程调用的 root 身份可以在里面创建普通文件</b>——<b>[实测]</b> 现在那儿就躺着一个 3 字节的普通文件 <code>stdout</code>，是之前某次探针留下的。所以「就 4 个节点」是<b>启动时的状态，不是一个不变量</b>。</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v"><b>[实测]</b> 一个特别好的例子：列目录时返回的<b>只有那个普通文件</b>——<b>4 个设备节点全被悄悄丢掉了</b>，因为文件类型枚举只有 3 种（文件/目录/软链），设备不在其中。这是项目记录的「陷阱 2」在真实系统上最清楚的一次演示。</div></div>
+</section>
+
+<div class="callout danger">
+<span class="h"><span class="tag t-gap">缺口</span> 两个隔了两个文件的决定，互相抵消了</span>
+<p><b>[实测] 缺席的东西：</b><code>/dev/stdin</code>、<code>/dev/stderr</code>、<code>/dev/fd</code>、<code>/dev/tty</code>、<code>/dev/full</code>、伪终端，以及 <b><code>/dev/shm</code></b>。</p>
+<p>实测后果：在沙箱里跑 <code>python3 -c "multiprocessing.Pool(2)"</code> → <b>报错找不到文件</b>。这一下带走了 Python 的进程池、<code>pytest -n</code>、sklearn 的多进程等等一大片。</p>
+<p><b>讽刺的地方要直说：</b>项目在另一个文件里<b>特意</b>保留了 <code>/proc/cpuinfo</code>、<code>/proc/meminfo</code>，理由白纸黑字写着是「让 Node、JVM、<code>make -j</code> 和 <b>Python 的 multiprocessing</b> 能正确判断自己有多少资源」——结果 <code>/dev</code> 的搭法把这些库<b>运行所需</b>的 <code>/dev/shm</code> 给拿掉了。<b>两个分开评估的决定，互相把对方抵消了。</b></p>
+<p>修法（补一个 <code>/dev/shm</code> 内存盘、几个符号链接）<b>不损失任何边界</b>，因为 <code>/dev</code> 本来就在会话自己的内存盘上。</p>
+</div>
+
+<!-- C20 -->
+<section class="cap" id="c20">
+<div class="caphead"><span class="n">15 · 操作台网页</span><span class="tag t-gap">这里是 T1 的入口</span></div>
+<div class="caprow"><div class="k">引入</div><div class="v">每个 agent 一个 HTTP 服务（8788/8789/8790），外加一个总的壳页面（8787）。路由有：列目录、读文件、重新加载、中止、提交提示词、列 agent。</div></div>
+<div class="caprow"><div class="k">保存</div><div class="v">每个 agent 一个 2 MiB 的回放缓冲区；工具输出在进缓冲区之前先截到 64 KiB——因为线路上限是 128 MiB，一条 <code>cat 大文件</code> 就能让每个 agent 常驻 128 MiB。</div></div>
+<div class="caprow"><div class="k">隔离</div><div class="v">
+<b>「列目录」和「读文件」两个接口，直接把 URL 参数里的路径原样送进那条 root 权限的远程调用，中间没有任何检查。</b><br>
+来源检查<b>只对 POST 生效</b>，而且<b>在请求没带来源头时直接放行</b>——这是刻意的，为了方便用命令行脚本调试台架。<br>
+工具层的路径策略是挂在对话循环上的钩子，<b>这些 HTTP 路由完全不经过它</b>。
+</div></div>
+<div class="caprow ev"><div class="k">证据</div><div class="v">见下一章 T1，我自己复现过。</div></div>
+</section>
+
+<h2 id="mounts">六、沙箱里逐个目录</h2>
+<p class="small"><b>[实测]</b> 从运行中的 <code>agentenv-one</code> 会话里读出来的，一共 13 个挂载点。</p>
+
+<figure>
+<p class="fig-t">图 6 · 沙箱里有什么，以及哪些东西不在这张图上</p>
+<svg viewBox="0 0 760 970" role="img" aria-label="上方一个中性大框列出会话根目录里的各个位置，只读的、可写的、特殊的分三组，只有 workspace 标着唯一会被保留。下方一个虚线框列出这个视野里根本不存在的路径。">
+<title>沙箱里就这么大</title>
+<desc>里面就这么点东西，只有一格会留下来；边界的形状不是那条框线，是「那些字节根本不在这张图里」。</desc>
+
+<rect x="24" y="20" width="712" height="570" rx="10" class="boxq"/>
+<text x="44" y="56" class="hd">会话的根目录 /</text>
+<text x="44" y="88" class="sm">根本身是内存盘 · 租户不可写 · 会话内 root 可写</text>
+
+<rect x="44" y="110" width="330" height="112" rx="7" class="box"/>
+<text x="64" y="146" class="sm mono">/bin /sbin /usr</text>
+<text x="64" y="178" class="sm mono">/lib /etc</text>
+<text x="64" y="210" class="sm">只设了只读，没有别的保护标志</text>
+
+<rect x="394" y="110" width="322" height="112" rx="7" class="box"/>
+<text x="414" y="146" class="sm mono">/skills</text>
+<text x="414" y="178" class="sm">递归只读（挂载标志）</text>
+<text x="414" y="210" class="sm t-ok">root 也写不了</text>
+
+<rect x="44" y="236" width="330" height="112" rx="7" class="box-ok"/>
+<text x="64" y="272" class="sm mono">/workspace</text>
+<text x="64" y="304" class="sm">可写 · 归租户所有</text>
+<text x="64" y="336" class="lbl t-ok">唯一会被保留的</text>
+
+<rect x="394" y="236" width="322" height="112" rx="7" class="box"/>
+<text x="414" y="272" class="sm mono">/tmp</text>
+<text x="414" y="304" class="sm">可写 · 内存盘</text>
+<text x="414" y="336" class="sm">从不保留</text>
+
+<rect x="44" y="362" width="672" height="84" rx="7" class="box-warn"/>
+<text x="64" y="396" class="sm mono">/run/agent-scratch</text>
+<text x="64" y="428" class="sm t-warn">标志为空，而且常驻程序自己根本不用它</text>
+
+<rect x="44" y="460" width="330" height="112" rx="7" class="box"/>
+<text x="64" y="496" class="sm mono">/proc</text>
+<text x="64" y="528" class="sm">别人的进程直接不存在</text>
+<text x="64" y="560" class="sm">cpuinfo / meminfo 还在</text>
+
+<rect x="394" y="460" width="322" height="112" rx="7" class="box-warn" style="stroke-dasharray:6 4"/>
+<text x="414" y="496" class="sm mono">/dev</text>
+<text x="414" y="528" class="sm">不是挂载，是普通目录</text>
+<text x="414" y="560" class="sm t-gap">root 能往里建普通文件</text>
+
+<text x="380" y="614" class="sm t-gap" text-anchor="middle">/dev/shm 缺席 → Python 的多进程跑不起来</text>
+
+<rect x="24" y="640" width="712" height="190" rx="10" class="ghost"/>
+<text x="44" y="674" class="lbl">这个视野里根本没有 ——</text>
+<text x="60" y="714" class="sm mono">/sys</text>
+<text x="60" y="746" class="sm mono">/home</text>
+<text x="60" y="778" class="sm mono">/var</text>
+<text x="60" y="810" class="sm mono">/lib64</text>
+<text x="290" y="714" class="sm mono">/sessions</text>
+<text x="290" y="746" class="sm mono">/skills-src</text>
+<text x="290" y="778" class="sm mono">/rig-token</text>
+<text x="290" y="810" class="sm mono">/proc/kcore</text>
+<text x="520" y="714" class="sm mono">/dev/shm</text>
+<text x="520" y="746" class="sm mono">/dev/stdin</text>
+<text x="520" y="778" class="sm mono">/dev/fd</text>
+<text x="520" y="810" class="sm mono">/dev/tty</text>
+
+<rect x="24" y="858" width="712" height="90" rx="10" class="box-ok"/>
+<text x="44" y="894" class="lbl t-ok">边界不是那条框线，是「这些字节不在这张图里」</text>
+<text x="44" y="926" class="sm">这正是判据的第 1 种形状</text>
+</svg>
+<figcaption>虚线那一组画成灰色<b>不是红色</b>——「不存在」在这里是好事，红色只留给真有洞的地方。<b>[实测]</b> 这份缺席清单是从运行中的会话逐条读出来的，不是推断的。<br>上面那个大框刻意用中性框：<b>框内并不是一律安全</b>，所以框里三组的颜色各不相同。<code>/dev</code> 画成虚线，因为「就 4 个设备节点」是<b>启动那一刻的状态，不是一个不变量</b>——现在里面就躺着一个 root 通过远程调用建出来的普通文件。每个挂载的完整标志见下表，图里放不下。</figcaption>
+</figure>
+
+<div class="scroll">
+<table>
+<tr><th>路径</th><th>怎么来的</th><th>实测标志</th><th>租户可写</th><th>会话内 root 可写</th><th>保留</th></tr>
+<tr><td><code>/</code></td><td>内存盘</td><td>可读写 · <b>没有 nosuid/nodev/noexec</b></td><td>否</td><td><b>是</b></td><td>否</td></tr>
+<tr><td><code>/bin /sbin /usr /lib /etc</code></td><td>递归绑定 + 递归设只读</td><td>只读 · <b>只有只读，没有其他保护标志</b></td><td>否</td><td><b>否</b></td><td>—</td></tr>
+<tr><td>…<code>/etc</code> 下 3 个嵌套挂载</td><td>被递归继承</td><td>只读</td><td>否</td><td><b>否</b></td><td>—</td></tr>
+<tr><td><code>/workspace</code></td><td>绑定挂载，<b>不递归</b>，然后改归属</td><td>可读写</td><td><b>是</b>（属 nobody）</td><td>是</td><td><b>唯一被保留的</b></td></tr>
+<tr><td><code>/skills</code></td><td>递归绑定 + 递归设只读</td><td>只读</td><td>否</td><td><b>否</b></td><td>否</td></tr>
+<tr><td><code>/run/agent-scratch</code></td><td>内存盘，<b>标志为空</b></td><td>可读写 · <b>没有 nosuid/nodev</b></td><td>是</td><td>是</td><td>从不</td></tr>
+<tr><td><code>/tmp</code></td><td>内存盘 + nosuid + nodev</td><td>可读写 · nosuid,nodev</td><td>是</td><td>是</td><td>从不</td></tr>
+<tr><td><code>/proc</code></td><td>procfs + nosuid,nodev,noexec + <b>隐藏其他进程</b></td><td>已生效</td><td>—</td><td>—</td><td>伪文件</td></tr>
+<tr><td><code>/dev</code></td><td><b>不是挂载</b>，是普通目录 + 4 个节点</td><td>—</td><td>只能用节点</td><td><b>是，能建普通文件</b></td><td>否</td></tr>
+</table>
+</div>
+
+<p><b>[实测] 完全不存在的东西：</b><code>/sys</code>、宿主机诱饵目录、<code>/sessions</code>、技能源目录、口令目录、会话环境变量文件、<code>/home</code>、<code>/var</code>、<code>/proc/kcore</code>。</p>
+
+<h3><code>/proc</code> 里别人的进程为什么是「不存在」而不是「没权限」</h3>
+<p>挂载 <code>/proc</code> 时开了「隐藏其他进程」这个选项，把「常驻程序的环境变量文件权限是 0400 且属于 root」这句话，<b>转换成了「那个路径在这个视野里根本不存在」</b>——正好是判据第 1 条要的形状。</p>
+<p><b>[实测]</b> 租户 <code>cat /proc/1/environ</code> → <b>「文件不存在」</b>（不是「权限不足」）。仍然能读的：自己的进程目录，以及<b>所有非进程的文件</b>——<code>/proc/cpuinfo</code>、<code>/proc/meminfo</code>、<code>/proc/stat</code>，这些是<b>特意留着</b>的。</p>
+
+<div class="callout warn">
+<span class="h"><span class="tag t-gap">缺口</span> 守这条的测试守不住</span>
+<p>关于「隐藏其他进程」的 4 项检查确实会跑、会打印，但它们<b>不在父测试那份「必须出现的检查名」清单里</b>，而且打印失败<b>不影响子进程的退出码</b>。结果是：这个防护如果坏了，<code>make isolation</code> 会打印 FAIL，而 <b><code>go test</code> 照样通过</b>。</p>
+<p>讽刺的是，那份具名清单的存在理由，代码注释里写的正是「让一个悄悄停止运行的检查表现为失败，而不是表现为不存在」。</p>
+</div>
+
+<h2 id="multi">七、多个 agent 是怎么分开的</h2>
+
+<h3>一个结构性事实：一个常驻程序 = 永远只有一个会话</h3>
+<p>会话目录这个参数<b>从来没有传到服务层</b>，而且常驻程序是把<b>自己这个进程</b>换根到会话目录里去的。所以它在结构上就不可能中途切换到另一个会话。</p>
+<p><b>由此推出：N 个 agent 就是 N 个容器，一行 Go 代码都不用改。</b>通信线路本身<b>就是</b>沙箱的身份。</p>
+
+<h3>什么是每个 agent 独有的，什么是共享的</h3>
+<div class="scroll">
+<table>
+<tr><th>每个 agent 独有</th><th>全体共享</th></tr>
+<tr><td>容器、挂载视野、进程视野<br>工具目录、技能目录<br>模型和系统提示词<br>对话记录、通信口令<br><b>浏览器里的独立端口（也就是独立来源）</b></td><td>一个 Node 运行时进程<br>一个 Docker 镜像（80.8 MB）<br>一套模型客户端<br>一份模型密钥</td></tr>
+</table>
+</div>
+
+<div class="callout danger">
+<span class="h">[R] 代码里有句话是错的，四个地方都写着</span>
+<p>「每个 agent 有自己的挂载、进程和<b>用户</b>视野」——<b>用户视野那半是假的</b>。<b>[实测]</b> 三个容器共享同一个用户视野，映射是 0→0 全量，也就是说<b>根本没有独立的用户视野</b>。挂载和进程视野确实是独立的。</p>
+<p>后果：<b>容器里的 root 就是虚拟机里的 root</b>，而且这些容器还开着 <code>--cap-add SYS_ADMIN</code> 和关掉的系统调用过滤。这是台架的妥协（下面第十章会说为什么），但这句话必须改掉。</p>
+</div>
+
+<h3>怎么证明它们真的分开：用测量，不用断言</h3>
+<p>这里有个关键设计：<b>健康检查对 N 个沙箱返回的字节是完全一样的</b>，所以<b>没有任何一个远程调用能区分「N 个沙箱」和「同一个沙箱查了 N 次」</b>。因此隔离必须<b>测</b>，不能<b>断言</b>。</p>
+<p>做法：每个 agent 先在自己的工作目录里种一个随机串，然后每个 agent 都被问「你能看到什么」，问三遍——以租户身份问、以 root 身份走远程调用问、通过进程目录问。</p>
+<ul>
+<li><b>对角线是阳性对照</b>：如果一个 agent 连<b>自己</b>种的串都看不见，整轮判失败——否则一个什么都看不见的探针会「无声地通过」。</li>
+<li><b>还有一个阴性对照</b>：把三个 agent 全部指向同一个常驻程序再跑一遍，<b>这一轮必须失败</b>。实测抓到 12 处异常，形状正好是「串台」应有的样子。</li>
+</ul>
+<p><b>结果：27 格全干净。</b>这 27 格之所以可信，<b>完全是因为那两个对照</b>——一个从没红过的矩阵不算闸门。</p>
+
+<figure>
+<p class="fig-t">图 7 · 墙没有塌，是从墙外面绕过去的</p>
+<svg viewBox="0 0 760 780" role="img" aria-label="上半：三个沙箱之间立着两堵墙，探测被墙挡住，27 格全干净。下半：同样三个沙箱、同样两堵墙，但一条线从沙箱头顶的空白绕上去连到宿主机的操作台，再从操作台落回另一个沙箱，全程一堵墙都没有穿过。">
+<title>量过的是这条轴，洞在另一条轴</title>
+<desc>27 格是诚实的，它确实覆盖了它声称覆盖的那个面。问题不在这 27 格里，在没有第二条轴。</desc>
+<defs>
+  <marker id="f7-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--ok)"/></marker>
+  <marker id="f7-gap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--gap)"/></marker>
+</defs>
+
+<!-- ===== 面板 A：量过的那条轴 ===== -->
+<text x="40" y="40" class="hd t-ok">量过的那条轴：文件视野</text>
+<rect x="40"  y="110" width="200" height="90" rx="8" class="box-ok"/>
+<rect x="280" y="110" width="200" height="90" rx="8" class="box-ok"/>
+<rect x="520" y="110" width="200" height="90" rx="8" class="box-ok"/>
+<text x="140" y="150" class="lbl t-ok" text-anchor="middle">沙箱一</text>
+<text x="380" y="150" class="lbl t-ok" text-anchor="middle">沙箱二</text>
+<text x="620" y="150" class="lbl t-ok" text-anchor="middle">沙箱三</text>
+<path d="M254 96 V214" class="wall"/>
+<path d="M494 96 V214" class="wall"/>
+<path d="M196 180 H246" class="edge-ok" marker-end="url(#f7-ok)"/>
+<path d="M324 180 H262" class="edge-ok" marker-end="url(#f7-ok)"/>
+<path d="M436 180 H486" class="edge-ok" marker-end="url(#f7-ok)"/>
+<path d="M564 180 H502" class="edge-ok" marker-end="url(#f7-ok)"/>
+<text x="380" y="250" class="sm" text-anchor="middle">27 格全干净 · 对角线是阳性对照 · 阴性对照抓到 12 处异常</text>
+
+<!-- ===== 面板 B：同样的沙箱，同样的墙，一模一样重画一遍 ===== -->
+<text x="40" y="312" class="hd t-gap">没量过的那条轴：网络</text>
+<rect x="40" y="330" width="680" height="86" rx="8" class="boxq"/>
+<text x="64" y="364" class="lbl">宿主机上的运行时 ＋ 操作台</text>
+<text x="64" y="396" class="sm mono t-gap">8787 · 8788 · 8789 · 8790　全开</text>
+
+<rect x="40"  y="520" width="200" height="90" rx="8" class="box-ok"/>
+<rect x="280" y="520" width="200" height="90" rx="8" class="box-ok"/>
+<rect x="520" y="520" width="200" height="90" rx="8" class="box-ok"/>
+<text x="140" y="560" class="lbl t-ok" text-anchor="middle">沙箱一</text>
+<text x="380" y="560" class="lbl t-ok" text-anchor="middle">沙箱二</text>
+<text x="620" y="560" class="lbl t-ok" text-anchor="middle">沙箱三</text>
+<path d="M254 506 V624" class="wall"/>
+<path d="M494 506 V624" class="wall"/>
+
+<!-- 绕行。两条曲线走的都是盒子头顶的空白，x 坐标从不接近 254 或 494。 -->
+<path d="M140 520 C 140 470 166 438 194 418" class="edge-gap" marker-end="url(#f7-gap)"/>
+<path d="M600 416 C 600 466 618 494 620 514" class="edge-gap" marker-end="url(#f7-gap)"/>
+<text x="380" y="476" class="lbl t-gap" text-anchor="middle">这一段没有墙</text>
+
+<!-- T2：可达性实测，利用未验证 —— 所以是虚线。走在两堵墙的下缘之外。 -->
+<path d="M140 610 V676 H620 V614" class="edge-gap-u" marker-end="url(#f7-gap)"/>
+<text x="380" y="636" class="sm mono" text-anchor="middle">192.168.215.{2,3,4}:9090 全开</text>
+<text x="380" y="664" class="sm t-gap" text-anchor="middle">[U] 可达性实测过，利用未验证</text>
+
+<rect x="40" y="702" width="680" height="56" rx="8" class="box-gap"/>
+<text x="380" y="738" class="lbl t-gap" text-anchor="middle">墙一次都没被打穿，每一步用的都是本来就开着的门</text>
+</svg>
+<figcaption>两块面板里，<b>三个沙箱和两堵墙的位置一模一样</b>——这就是论证本身。上半是隔离矩阵量的那个面，结论是诚实的；下半是同样的沙箱，而绕行的路线<b>从头到尾没有和任何一堵墙相交</b>，它走的是盒子头顶那片从来没人量过的空白。<br><b>[实测]</b> 我以租户身份在沙箱一里做到了：读到含 <code>actorId</code> 的完整名册、读到 agent two 的技能目录、通过 agent three 那条 root 通道读到进程环境变量；<code>POST /prompt</code> 回 400「空提示词」说明请求<b>已经进到处理函数</b>。<br>最下面那条<b>虚线</b>是另一回事（T2）：沙箱之间那条 root 文件通道<b>可达性是实测的，能不能真的利用还没验证</b>——种子在沙箱里够不着，镜像里也没带客户端。但「镜像里没带客户端」<b>正是这个项目自己用来形容非边界的说法</b>。</figcaption>
+</figure>
+
+<h3>浏览器这一层：每个 agent 一个来源</h3>
+<p>每个 agent 的页面跑在自己的端口上，也就是浏览器眼里的<b>独立来源</b>。同源策略是判据第 1 种形状的控制（「那些字节不在这个来源里」），不是一个靠转义来防的东西。</p>
+<p><b>[实测]</b> 从壳页面去读任何一个子页面的文档 → 三个全部抛异常。跨 agent 的 POST → 403。曾经真的在这个页面上执行过的那个 XSS 载荷，重新做成一个真实文件名再试 → 现在只是一段没用的文本。</p>
+<p>顺带一个诚实的说明：正因为壳页面<b>读不了</b>子页面（这正是隔离在起作用），标签页上那个「忙碌中」的指示灯不能从子页面拿，只能由壳自己的服务器给——它手里有全部 agent 的状态。</p>
+
+<h2 id="threat">九、现在有哪些洞（按严重程度）</h2>
+
+<div class="card" style="border-color:var(--gap)">
+<h3 style="color:var(--gap);margin-top:0">T1 <span class="tag t-gap">严重</span> 沙箱能通过你的操作台读写所有 agent</h3>
+<p><b>我自己复现过</b>，以 uid 65534 的身份在 <code>agentenv-one</code> 的会话里跑：</p>
+<div class="scroll">
+<table>
+<tr><th>做了什么</th><th>结果</th></tr>
+<tr><td>先证明我确实在沙箱里</td><td>宿主机诱饵文件「不存在」；<code>/sessions</code> 「不存在」 ✔ 隔离是好的</td></tr>
+<tr><td><code>host.docker.internal</code> 能解析吗</td><td><b>能</b>，解析到 0.250.250.254</td></tr>
+<tr><td>操作台 8787 端口</td><td><b>开着</b></td></tr>
+<tr><td>读 <code>:8787/agents</code></td><td><b>拿到完整名册</b>：全部 id、标签、端口、<b>通信线路地址</b>、<b>actorId</b>、模型、工具和技能目录</td></tr>
+<tr><td>读 <code>:8789/fs?path=/skills</code></td><td><b>拿到 agent two 的技能目录</b>——这些字节<b>不在我的视野里</b></td></tr>
+<tr><td>读 <code>:8790/file?path=/proc/1/environ</code></td><td><b>拿到了</b>，因为这个路由走的是 agent three 那条 <b>root 权限</b>的通道</td></tr>
+<tr><td>往 <code>:8790/prompt</code> 发 POST</td><td>返回 <b>400「空提示词」</b>——<b>说明请求已经进到处理函数了</b>，来源检查没拦住（我没有真的注入提示词）</td></tr>
+<tr><td><code>wget http://example.com</code></td><td><b>拿到真页面</b></td></tr>
+</table>
+</div>
+<p><b>为什么没人发现：</b>隔离矩阵测的是<b>挂载视野</b>（27 格全对，这个结论是诚实的），而网络那一节只报了「容器之间互通」。至于「只绑 127.0.0.1」这个决定，代码注释里的推理对象是<b>局域网上的其他机器</b>和<b>操作者的浏览器</b>，<b>从来没有把沙箱本身当成威胁来源考虑过</b>。<code>host.docker.internal</code> 这个名字在整个仓库里<b>零次出现</b>。</p>
+<p><b>它踩了两条不可谈判：</b>第 1 条（沙箱外面不许从沙箱里面取得权限）在网络层被反过来了；第 3 条（隔离是平台的事，会话可见性是交互应用的事，别互相实现）也反了——<b>交互应用变成了一个隔离面</b>。</p>
+</div>
+
+<div class="card" style="border-color:var(--gap)">
+<h3 style="color:var(--gap);margin-top:0">T2 <span class="tag t-gap">严重</span> 每个 agent 那条 root 权限的文件通道，别的 agent 都够得着</h3>
+<p><b>[实测]</b> 从 1 号沙箱扫 <code>192.168.215.{2,3,4}:9090</code> → <b>全开</b>。镜像里 python3、nc、wget、git 都在。</p>
+<p>横在「1 号的租户」和「2 号的 root 文件接口」之间的<b>只有那个口令</b>——而口令是「公开种子 + agent 名」哈希出来的，<b>项目自己说口令不是边界</b>。</p>
+<p><b>[U]</b> 从沙箱内部实际利用还没验证：种子在沙箱里够不着，镜像里也没带 gRPC 客户端。但<b>可达性是实测的</b>，而「镜像里没带客户端」正是项目自己用来形容<b>非边界</b>的那种说法。文档记了可达性，<b>但从来没有把它和「口令不是边界」这件事连起来</b>。</p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">T3 <span class="tag t-gap">高</span> 资源可以随便耗尽</h3>
+<p>没有内存限制、没有 CPU 限制、没有进程数限制、没有资源控制组、没有并发执行上限、不回收僵尸、内存盘不限容量、写文件不限大小。沙箱里看到的是 16 核 16 GB。<b>这是唯一一个连「待解决」条目都没有的缺口。</b></p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">T4 <span class="tag t-gap">高</span> 外网完全放行</h3>
+<p><b>[实测]</b> 沙箱里 <code>wget http://example.com</code> 直接拿到页面。设计里的答案是一个<b>只放行白名单的出口代理</b>，代替沙箱保管各种令牌——<span class="tag t-design">设计中</span>，<b>零行代码</b>，而且这个设计只在两处很隐蔽的地方被提到过。</p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">T5 <span class="tag t-gap">中</span> 租户能在自己的嵌套视野里当 root</h3>
+<p><b>[实测]</b> <code>unshare -Ur id</code> → <code>uid=0(root)</code>，拿到全套能力位。</p>
+<p><b>它没有攻破项目依赖的那两个控制</b>——进程目录那条路依然「不存在」，技能层依然改不成可写。但这意味着：<b>那个降权决定，现在面对的是一个能在自己视野里当 root 的租户</b>，而这件事只对着两样东西验过。</p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">T6 <span class="tag t-gap">中</span> 基础镜像里只要有一个 setuid 程序，全部只读挂载就都白做了</h3>
+<p>递归只读那一步<b>只设了「只读」</b>，没有设「禁止 setuid」。<b>[实测]</b> 那几个目录挂上来确实只有只读标志。</p>
+<p>如果镜像哪天带进来一个 setuid root 的程序，租户执行它就变成会话内的 root——而按项目自己的论证，会话内的 root <b>会让所有只读挂载失效</b>，并且重新打开那条进程目录逃逸路径。</p>
+<p><b>[实测] 缓解的一面：</b>现在在活的会话里搜 setuid/setgid 程序 → <b>一个都没有</b>。所以今天这是一条「镜像清单属性」——而「镜像清单属性」恰恰是项目用来<b>否决非边界</b>时用的那个词。</p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">T7 <span class="tag t-gap">中</span> 追不到、杀不掉、回收不了的后台进程</h3>
+<p>一个重定向了输出的后台进程能活过调用，而且<b>够不着</b>（协议里没有杀进程、发信号、列进程这些调用）、<b>不受限</b>、退出后<b>变成永久僵尸</b>。操作台的说明文字告诉用户的正好相反。</p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">T8 <span class="tag t-gap">中低</span> 那个「扁平模式」目标会把 root 文件接口<b>无认证</b>地开到所有网卡上</h3>
+<p><code>make daemon-up-flat</code> 不带任何参数跑镜像，所以走的是镜像默认命令：<b>没有口令文件</b>，而且端口映射用的是绑定所有网卡的那种短写法——正是 Makefile 自己在<b>隔离目标</b>那里点名批评并修好了的那个缺陷，多 agent 那里也修了，<b>唯独第三个调用点没修</b>。</p>
+<p><b>正确的定位：扁平模式是一台用来做对照的仪器，不是一种部署方式。</b>应该在名字和注释里说死。</p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">T9 <span class="tag t-gap">低</span> 14 个调用里 13 个以 root 跑，而且租户够得着这个接口</h3>
+<p>决策文档写清了真实代价：<b>每往这个接口加一个方法，从加进去那一刻起租户代码就够得着它</b>；哪天有人加个改权限、加个挂载、或者加一个跳过降权的执行选项，那就是一次逃逸。删除操作现在<b>不做属主检查</b>——root 能删掉这个视野里的任何东西。</p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">T10 <span class="tag t-ok">已处理</span> 页面里的脚本注入</h3>
+<p>这个是真处理好了：每个 agent 一个独立来源，从不发跨源放行头，工作区面板改成了逐个节点构造而不是拼字符串，影响范围被限制在单个来源内。</p>
+</div>
+
+<h2 id="add">八、怎么加一个新能力</h2>
+
+<div class="scroll">
+<table>
+<tr><th>加什么</th><th>怎么做</th><th>要不要重启</th></tr>
+<tr><td><b>一个工具（JSON）</b></td><td>往那个 agent 的工具目录丢一个 <code>.json</code>，在它的页面上点「重新加载」。</td><td><b>不用。</b>正在忙的时候会返回 409。</td></tr>
+<tr><td><b>一个内置工具（TS）</b></td><td>改 <code>src/tools.ts</code>。</td><td><b>要重启 <code>make web</code></b>——内置工具只在启动时造一次。</td></tr>
+<tr><td><b>一个技能</b></td><td>在技能目录下建 <code>&lt;名字&gt;/SKILL.md</code>，描述不能为空。</td><td><b>内容改了立刻生效</b>（挂载直通 Mac 上的路径）。只有提示词里那段「有哪些技能」的清单需要点一下「重新加载」。<br><span class="small">注：Makefile 的注释在这里说轻了，它写的是「下次 <code>make daemon-up</code> 才生效」。</span></td></tr>
+<tr><td><b>一个技能脚本</b></td><td>放进 <code>scripts/</code>，权限 0755。</td><td>不用。</td></tr>
+<tr><td><b>一个新的工具包</b></td><td>建 <code>demo/kits/&lt;名字&gt;/{tools,skills}/</code>，然后加一个 agent 指向它。三个包是<b>刻意互不重叠</b>的——这才能让三个页面是真的三个不同 agent，而不是同一个的三份拷贝。</td><td>见下一行。</td></tr>
+<tr><td><b>一个 agent</b></td><td>在 <code>demo/fleet.json</code> 加一条，跑 <code>make fleet-up</code>，重启 <code>make web</code>。</td><td><b>两个都要。</b><br><b>⚠ <code>make fleet-up</code> 会抹掉<u>所有</u> agent 的工作目录</b>，不只是新加的那个——它会遍历全部 agent 并且每个都先强制删除容器，而工作目录就在容器的可写层上。<b>没有「只起某一个」的命令。</b></td></tr>
+</table>
+</div>
+
+<div class="callout warn">
+<span class="h">两个写死的路径，改了会悄悄出错</span>
+<p>沙箱里的 <code>/workspace</code> 和 <code>/skills</code> 这两个位置在 Go 那边是<b>写死</b>的。改运行时那边的常量，只会挪动工作目录、路径策略和提示词，<b>常驻程序那边一点不动</b>。</p>
+<p>其中 <code>/skills</code> 那个有一次探测（每个 agent 一次，只是打诊断不致命）；<b><code>/workspace</code> 那个完全没有探测。</b><span class="tag t-gap">缺口</span> 而且那次探测只查「存不存在、是不是目录」，<b>从不校验内容或哈希</b>。</p>
+</div>
+
+<h2 id="rig">十、现在（台架） vs 设计（产品）</h2>
+
+<div class="scroll">
+<table>
+<tr><th>方面</th><th><span class="tag t-ok">台架：已建成、量过</span></th><th><span class="tag t-design">产品：已设计、没建</span></th></tr>
+<tr><td>沙箱引擎</td><td>OrbStack 上的 Docker 容器，开着 <code>SYS_ADMIN</code> 和关掉的系统调用过滤。<b>这两个都是台架的妥协，不是设计要求</b>——Docker 默认的过滤器连带着特权也不让换根。</td><td>每个会话一台 Firecracker 微虚拟机。<b>顺带一提：设计里的开发环境引擎也不是 Docker</b>，是 <code>apple/container</code> 加一个 Swift 中转。</td></tr>
+<tr><td>视野隔离</td><td><b>只换了挂载视野</b>，没有独立的进程、网络、IPC、主机名视野。</td><td>微虚拟机自带全套；在里面常驻程序就是自己内核上的 1 号进程，<b>根本不需要换视野</b>。</td></tr>
+<tr><td>通信</td><td>TCP，只走本机回环。</td><td>虚拟机专用通道。<b>解析代码在，一调用就抛异常；那个握手函数整个仓库里搜不到，只有两条注释提到它。</b></td></tr>
+<tr><td>口令</td><td>公开常量做种子，<b>故意公开的</b>。</td><td>控制面每个会话现发一个，分别交给运行时和沙箱，<b>不落盘、不进环境变量</b>。</td></tr>
+<tr><td>工作目录持久化</td><td>容器的可写层，<code>docker rm -f</code> 就没了。</td><td>内容寻址存储：结构树在 Postgres、字节在 S3、大文件切块、用标记清除做垃圾回收<b>而不是引用计数</b>。<b>零行代码。</b></td></tr>
+<tr><td>生命周期</td><td><b>只有一个状态：运行中。</b></td><td>新建→热→温→冷→过期，每级有明确的延迟预算；按字节增量决定要不要快照；<b>基础镜像变更会被写进对话记录，好让模型自己看见</b>。</td></tr>
+<tr><td>对话记录</td><td>内存，<code>make web</code> 一停就没。</td><td>持久化，保留 6 年，作者字段非空且建索引，每轮都盖上轮次和贡献者。</td></tr>
+<tr><td>资源限制</td><td><b>没有。</b></td><td>虚拟机的事（一处提到 jailer + 资源控制组，<b>没有细化规格</b>）。</td></tr>
+<tr><td>网络</td><td><b>各个方向全通。</b></td><td>只放行白名单的出口代理，代管每会话令牌。</td></tr>
+<tr><td>标准输入</td><td><b>没有</b>，命令拿到的是空设备。</td><td>上游清单第 4 项，是纯增补，没做。</td></tr>
+<tr><td>持久 shell</td><td><b>没有。</b></td><td>上游清单第 7 项。缺了它，<code>export</code>、<code>nvm use</code>、<code>source .venv/bin/activate</code> <b>全都悄悄不生效</b>。</td></tr>
+</table>
+</div>
+
+<h2 id="num">十一、测出来的数字</h2>
+
+<div class="scroll">
+<table>
+<tr><th>指标</th><th>值</th><th>怎么来的 / 注意什么</th></tr>
+<tr><td>单次远程调用延迟</td><td><b>中位数 153 微秒</b>（3000 次）</td><td><b>比设计文档里那个「几十毫秒」的估计快了约 250 倍</b>，直接把一个悬着的疑问解决了。<b>[U] 但要注意</b>：这是 Apple 芯片上跨 OrbStack 虚拟机边界的 TCP，<b>不是</b>服务器芯片上走虚拟机专用通道。这个测量<b>刻意不放进 <code>make all</code></b>——「是个要记录的数字，不是要通过的闸门」，所以它<b>可能悄悄劣化</b>。</td></tr>
+<tr><td>每多一个会话的内存</td><td><b>217–342 KB</b>（闸门 5 MB）</td><td>余量 17–23 倍。<b>[R]</b> 这个数字依赖强制垃圾回收；不强制的话同样条件报 380 KB，而且有个「388 KB」的未回收数字曾经进了两个 README——<b>「反正闸门结论一样，所以没人去看」</b>。<br><b>只报区间，不要报三位数的单点值。</b></td></tr>
+<tr><td>每个沙箱容器内存</td><td>空闲 <b>5.8 MiB</b>；<b>[实测]</b> 用过之后 5.08 / 11.61 / 16.6 MiB</td><td>会随使用增长，所以应该报区间并说明。</td></tr>
+<tr><td>镜像</td><td><b>80.8 MB</b>，全体共享一份</td><td></td></tr>
+<tr><td>隔离矩阵</td><td><b>27 格全干净</b></td><td>3 个会话 × 3 种探法 × 3 个目标。</td></tr>
+<tr><td>阴性对照</td><td><b>12 处异常</b></td><td><b>这一轮干净反而是失败</b>。</td></tr>
+<tr><td>跨 agent 网络</td><td><b>6/6 方向全通</b></td><td>每次都作为<b>报告</b>打印，不作为断言。</td></tr>
+<tr><td>僵尸进程</td><td><b>8 个</b>（用了约 50 分钟之后）</td><td>见 T7。</td></tr>
+<tr><td>沙箱里看到的资源</td><td><b>16 核、16 GB</b></td><td>整台虚拟机的量，见 T3。</td></tr>
+<tr><td>各种上限</td><td>单条消息 128 MiB · 单次读 64 MiB · 命令输出分块 32 KiB · 页面回放 64 KiB</td><td><b>读写不对称</b>：读超限会被<b>拒绝</b>（不是截断），而<b>写完全没有服务端上限</b>，命令输出<b>两边都没有上限</b>——客户端把每一块都往一个不设上限的数组里塞。</td></tr>
+<tr><td>2000 实例成本估算</td><td>约 $3.6k / 月 vs 约 $47k / 月</td><td><b>推理花费完全没算进去</b>——成本字段现在全是 0。</td></tr>
+<tr><td><b>没量过、而且更大的</b></td><td>2000 × 512 MiB = <b>1 TiB 客户机内存</b></td><td>被点名为主导成本，对应的实验<b>没做</b>。另外：长会话的上下文增长没量过；每个 agent 2 MiB 的回放缓冲区在 2000 规模下是 <b>4 GiB</b>；<b>N 份工具结构编译对现有的内存闸门是不可见的</b>，因为那个压测建的会话根本不加载工具和技能。</td></tr>
+</table>
+</div>
+
+<h2 id="traps">十二、看起来对、其实错的地方</h2>
+<p class="lede">下面每一条都是「一个看上去完全合理的做法，实际是错的」。这些是这个项目最值钱的部分——每一条都花了真实的调试时间才挖出来。</p>
+
+<div class="card">
+<h4 style="margin-top:0">R-1 · 「重新挂载成只读 + 递归」这个组合<b>不递归，而且不报错</b></h4>
+<p>内核处理这几个标志时会先走「重新配置」那条分支，那条分支<b>只改一个挂载点，并且忽略递归标志</b>。</p>
+<p><b>这个 bug 曾经是活的</b>：<code>/etc</code> 在只读列表里，而 <code>/etc</code> 下面有三个 Docker 塞进来的挂载点，于是它们在「只读的基础镜像」里<b>是可写的</b>——往里写会落到 Docker 宿主机上的容器目录里，也就是<b>从沙箱里面改到了沙箱外面的字节</b>。</p>
+<p><b>为什么所有断言都没抓到：它们全都在挂载点的最<u>顶层</u>探一个文件，而顶层确实是只读的。</b></p>
+<p><b>由此得出的通用教训：一条隔离断言必须放在「隔离可能不成立」的地方，而不是最好写的地方。</b></p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-2 · 在 Go 里切换挂载视野<b>只搬动一个线程，而且失败表现为测试通过</b></h4>
+<p>实测：切换的那个线程搬走了，另外 4 个没有，<b>之后 fork 出来的 6 个 shell 有 4 个看不见新视野</b>。这个项目第一次跑隔离测试是全绿的——纯属调度运气，同样的代码下一次就红了。</p>
+<p><b>一个只在会话的头两条命令有效的边界，比没有边界更糟。</b>修法是在「重新执行」那一刻让内核来切，那时候进程只有一个线程。另外加了个运行时守卫，进程要是跨在两个视野之间就拒绝干活。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-3 · 更严格的那个内核选项会<b>搞坏所有真实工具链</b></h4>
+<p>那个选项在遇到绝对路径的符号链接时<b>无条件</b>报错，而且是<b>在判断这个链接指向哪之前</b>就报。结果 <code>node_modules/.bin</code>、pnpm 的存储链接、Python 虚拟环境<b>全部失效</b>。</p>
+<p>裁决方式值得学：<b>先写下「什么结果算失败」，再拿真内核去跑</b>。换成宽松一点的那个选项之后，链接能解析，而且照样跑不出去。</p>
+<p><b>第二个测试才是「为什么产品必须换根」的真正理由</b>：一个绝对路径的符号链接<b>当且仅当</b>它的文字在「根就是 / 」的视野里是对的时候才能解析。所以换根是<b>功能要求</b>，不只是多一层防护。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-5 · 光有独立视野<b>关不住</b>进程目录那条路；<b>降权才关得住</b></h4>
+<p>实测：在沙箱里带着特权时，<code>cat /proc/1/root/&lt;宿主机路径&gt;</code> <b>穿过视野读到了宿主机的诱饵</b>。</p>
+<p><b>所以降权是边界，不是加固。</b>顺带一提，一个 CVSS 10.0 的真实漏洞是从另一个方向得出同一个结论的——根因不在虚拟机管理器，而在<b>客户机里的代码握着特权</b>。</p>
+<p>值得保留的精度：<b>租户看到的是「不存在」</b>（那是「隐藏其他进程」造成的）；就算把「隐藏」拿掉，降权仍然会用另一种方式挡住它。<b>是两层机制。</b></p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-7 · 把合并后的环境变量<b>排个序</b>，会悄悄丢掉控制面下发的值</h4>
+<p>Go 的进程库对重复的环境变量<b>保留最后一个</b>。所以一排序，<b>只要投影的值排在内置值前面，内置的就赢了</b>：一个下发的 <code>PATH=/opt/toolchain/bin</code> 被悄悄丢弃，而 <code>PATH=/x/bin</code> 却悄悄生效。</p>
+<p><b>更值得记的是：当时代码注释里给的理由在机制和方向上都是错的。</b>谁照着那句注释推理，会得出相反的结论。现在改成了用映射表，排序只为了输出稳定。而且新测试<b>特意挑了排序在内置值<u>前面</u>的值</b>。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-10 · 「最多读几行」是<b>线路预算</b>，不是<b>读取预算</b>——而且四个地方还写着相反的话，其中一个是绿色的测试</h4>
+<p>服务端其实是<b>先把整个文件读进来</b>，然后再切前 N 行。所以沙箱里的读盘 I/O <b>根本不受这个参数约束</b>。</p>
+<p>这个被推翻的说法现在还活在：协议文件的注释里（写着「这是读取预算，不是后置过滤」）、两个运行时文件里，以及<b>最糟的一个</b>——一致性测试里有一条断言，<b>它的名字就叫「最多读几行是读取预算」</b>，而它之所以通过，是因为它只检查了返回了 2 行。</p>
+<p><b>一条绿色的、断言着已被推翻结论的测试，是这个仓库里最坏的形状。</b></p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-12 · 超时被报成「被内存打死」</h4>
+<p>协议和设计文档<b>两处</b>都写了：要返回 128+信号<b>并且带一个明确的区分字段，好让程序不用去解析那个数字</b>。而服务端返回的是「成功 + 退出码 137 + 没有错误」，工具层于是渲染成 <code>[exit 137 — SIGKILL/OOM]</code>。</p>
+<p><b>[V] 那个「终止原因」字段在整个运行时代码里只出现过一次——类型声明那一行——从来没有人读过它。</b>而真正表示超时的那个错误分支，只有在 gRPC 层超时时才会产生，<b>而客户端从来不设 gRPC 超时</b>，所以那是死代码。</p>
+<p>没人抓到的原因：测试断言写的是「要么失败、要么退出码非零」，<b>两种情况都能过</b>。</p>
+
+<figure>
+<p class="fig-t">图 8 · 超时是怎么变成「内存不足」的</p>
+<svg viewBox="0 0 760 580" role="img" aria-label="一条自上而下的四段链。前两段是绿色，表示常驻程序和线路送出的信息都是对的；中间断开一截；后两段是红色，工具层只好去解析退出码数字，模型于是被告知自己是被内存打死的。">
+<title>137 的三次转述</title>
+<desc>常驻程序返回的信息是对的，链条上有一个接头从来没有人接上。</desc>
+<defs>
+  <marker id="f8-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+  <marker id="f8-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--gap)"/></marker>
+</defs>
+
+<rect x="24" y="20" width="712" height="90" rx="8" class="box-ok"/>
+<text x="44" y="56" class="lbl t-ok">① 常驻程序返回的是对的</text>
+<text x="44" y="90" class="sm mono">exitCode=137 · termReason=超时 · error=nil</text>
+<path d="M380 110 V130" class="edge" marker-end="url(#f8-a)"/>
+
+<rect x="24" y="134" width="712" height="90" rx="8" class="box-ok"/>
+<text x="44" y="170" class="lbl t-ok">② 线路把三样都送到了</text>
+<text x="44" y="204" class="sm mono">ok=true · exitCode=137 · termReason=超时</text>
+
+<path d="M380 224 V242" class="edge-gap"/>
+<text x="380" y="266" class="sm t-gap" text-anchor="middle">断在这里：「终止原因」这个字段在运行时代码里只出现过一次</text>
+<text x="380" y="294" class="sm t-gap" text-anchor="middle">—— 类型声明那一行，从来没有人读过它</text>
+<path d="M380 304 V316" class="edge-gap" marker-end="url(#f8-g)"/>
+
+<rect x="24" y="320" width="712" height="90" rx="8" class="box-gap"/>
+<text x="44" y="356" class="lbl t-gap">③ 工具层只好去解析那个数字</text>
+<text x="44" y="390" class="sm mono">[exit 137 — SIGKILL/OOM]</text>
+<path d="M380 410 V430" class="edge-gap" marker-end="url(#f8-g)"/>
+
+<rect x="24" y="434" width="712" height="90" rx="8" class="box-gap"/>
+<text x="44" y="470" class="lbl t-gap">④ 模型被告知：我是被内存打死的</text>
+<text x="44" y="504" class="sm">其实那是超时。区分字段送到了，只是没人读。</text>
+
+<text x="380" y="562" class="sm" text-anchor="middle">要改的是运行时那一侧去读这个字段，不是改常驻程序返回什么</text>
+</svg>
+<figcaption>分色的位置就是结论：<b>前两段是绿色——它们本来就是对的。</b>协议和设计文档两处都要求返回一个明确的「终止原因」，好让程序不用去解析 137 这个数字；常驻程序确实送了，线路也确实传了。<b>断点在运行时那一侧：这个字段在全部运行时代码里只出现过一次，就是类型声明那一行。</b>所以不要去改常驻程序。</figcaption>
+</figure>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-13 · 「你写了个只读挂载」和「线路断了」用的是同一个错误码</h4>
+<p>错误映射表处理了 14 种系统错误，<b>只读文件系统不在其中</b>。<b>[实测]</b> 往 <code>/etc</code> 和 <code>/skills</code> 写，两个都返回 <code>unknown: 只读文件系统</code>。</p>
+<p>这跟同一个文件往上两行写的原则直接冲突：「<b><code>unknown</code> 是留给线路断了用的——模型读到 unknown 会重试，而这个重试永远不会成功。</b>」</p>
+<p>测试为什么漏了：那条只读断言是<b>走 shell</b> 做的，不是走远程调用；唯一那条走远程调用的断言只检查了「失败了」。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-14 · 读一个二进制文件会炸成传输层错误</h4>
+<p>服务端直接把字节塞进一个协议里定义为字符串的字段，而那种字段<b>必须是合法 UTF-8</b>。<b>[实测]</b> 读 <code>/bin/busybox</code> → <code>unknown: 传输层 13 INTERNAL: 序列化时出错</code>。</p>
+<p>错误映射表看不见它，因为失败发生在处理函数<b>已经返回成功之后</b>。而且常驻程序在这之前已经白读了最多 64 MiB。</p>
+<p><b>操作台自己就会踩到</b>：文件浏览器用的正是这个调用，所以<b>在工作区面板里点任何一个二进制文件，都会出这个错</b>。没有任何测试覆盖它。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-16 · 「永不抛异常」这条规矩被同一种形状破坏了两次</h4>
+<p>任何写在<b>参数列表里</b>求值的东西，都跑在那个「保证不抛」的函数<b>外面</b>。因为这些方法是 async 的，破坏表现为 promise 被拒绝。</p>
+<p>修法是把检查<b>集中做一次</b>，这样以后新加的方法自动继承。</p>
+<p><b>这不是理论问题</b>：工具调用的参数类型是任意值，类型转换并不能收窄所有形状。现在的测试里有一个<b>自定义了字符串转换方法的对象，而那个方法决定了最终被打开的是哪个路径</b>——之前的测试只喂恶意<b>字符串</b>，抓不到这个。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-20 · 那个只读环境对象<b>返回过零个技能，无声地，两次，两个不同原因</b></h4>
+<p>① 拿解析后的路径去和<b>没解析</b>的根目录比，导致「根目录不在自己里面」。<br>
+② 根目录解析了之后<b>还是</b>零个——因为查文件信息用的是不跟随符号链接的那种，而一个软链的根被报成了「软链」类型。</p>
+<p><b>由此保留下来的区分很值钱：根目录是配置，只解析一次；根目录<u>里面</u>的路径保持不跟随软链的语义。</b></p>
+<p>③ 还有第三个：用「以 .. 开头」判断越界，会把一个叫 <code>..foo</code> 的兄弟目录误判。正确做法是按路径分段比较——常驻程序那边也需要同样的修正。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-28 · 一个<b>挂进沙箱、模型看得见</b>的技能文件，教了模型一个错的错误信息</h4>
+<p><code>sandbox-notes</code> 这个技能里写着：「往 <code>/skills</code> 或 <code>/etc</code> 写会看到『权限拒绝』——说明挂载是只读的。」</p>
+<p><b>[实测] 错的。</b>只读挂载返回的是「只读文件系统」；走远程调用看到的更是 <code>unknown</code>（就是 R-13）。</p>
+<p><b>这个技能存在的唯一目的就是教模型认这个错误，而它教的正好是模型不会看到的那个字符串。</b>而且它不是文档，是运行中的系统的一部分。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-31 · 隔离矩阵自己的超时<b>单位写错了</b>，所以它根本没有超时</h4>
+<p>那个超时参数的单位是<b>秒</b>，而代码传的是 <code>15_000</code>——也就是 <b>4 小时 10 分钟</b>。这个 <code>15_000</code> 是同一个作者在另一个文件里<b>正确使用</b>的毫秒写法。</p>
+<p><b>后果：那个跨会话隔离矩阵——一个在 <code>make all</code> 里的闸门——没有可用的超时。一个卡住的探针会把 CI 挂住，而不是让它失败。</b>跟 R-11 是同一类单位混淆，而且发生在那个「职责就是当闸门」的文件里。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-34 · 台架<b>高估</b>了产品会话能看到的东西</h4>
+<p>因为只换了挂载视野，台架会话看到的 <code>/proc</code> 其实是<b>容器的</b>，所以 <code>/proc/1</code> 是容器的初始进程，<b>不是会话的</b>。</p>
+<p><b>所以不能拿台架当证据去说「一个会话一台微虚拟机就意味着 /proc 属于这个会话」。</b><b>[实测]</b> 以 root 看 <code>/proc</code> 有 671 项，租户只看到 9 项。真正撑住台架的是降权那一条。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">R-35 · 「租户身份配成 root」只是警告，不是拒绝</h4>
+<p>这个常驻程序里<b>其他每一个会让隔离失效的条件都是直接退出</b>——内核探测、缺视野、缺口令。唯独这一个是打印一句警告。</p>
+<p>而项目自己把降权归类为<b>边界</b>。所以这里是「一个报告说自己做好了、实际什么也没做的控制」——正是项目专门记录过的那种 bug 形状。<b>一行就能修。</b></p>
+</div>
+
+<h2 id="todo">十三、还没验证的，别糊过去</h2>
+<ol>
+<li><b>[U]</b> 从存储恢复回来的工作目录，属主是什么？现在只有<b>顶层</b>被改过归属，而上游的文件信息结构里<b>既没有权限位也没有属主</b>。</li>
+<li><b>[U]</b> 临时文件返回的路径在工具层策略的允许范围<b>之外</b>，所以模型拿到一个临时路径再传回来会被拒。<b>记录在案，没解决。</b></li>
+<li><b>[U]</b> 会话环境变量的解析：不拒绝重复键、不去引号、不支持多行、注释符只认行首。</li>
+<li><b>[U]</b> 路径规范化对「正要创建的文件」返回「找不到」，所以工具层策略没法用它来堵自己那个软链洞——除非策略变得能区分读写。</li>
+<li><b>[U]</b> 工具清单里的字面参数和路径<b>从来不被检查</b>——<b>谁能往工具目录里写文件，谁就拥有这个沙箱的权限</b>。</li>
+<li><b>[U]</b> T2 从沙箱内部到底能不能真的利用：可达性是实测的，但种子在沙箱里够不着，镜像里也没带客户端。</li>
+<li><b>[U]</b> 技能元信息里那个「允许哪些工具」的字段被解析之后<b>就丢掉了</b>，而决策文档把它当成有授权含义的东西在用。</li>
+<li><b>[U]</b> 没有配置版本号、没有技能集哈希、<b>技能字节没有任何完整性校验</b>（只查了目录存不存在）。</li>
+<li><b>[U]</b> 那个虚拟机专用通道的测试<b>是一次内核测量，不是一个测试</b>——它<b>刻意永远不让构建失败</b>。</li>
+<li><b>[U]</b> 三套检查项的数量（71 / 119 / 81）来自一次没有复现过的运行。目标本身确实在 <code>make all</code> 里，但<b>数字没复现过</b>。</li>
+</ol>
+
+<h2 id="fix3">附：三个最短、最值的修法</h2>
+<p>这三个的共同点是<b>代码跟它自己的文档互相矛盾</b>：</p>
+<ol>
+<li><b>把「租户身份配成 root」改成直接退出</b>——这个常驻程序里其他每一个同类条件都已经是了。</li>
+<li><b>把「只读文件系统」这个错误映射掉</b>——现在它返回 <code>unknown</code>，而 <code>unknown</code> 的含义是「线路断了，可以重试」，于是模型会永远重试一件永远不会成功的事。</li>
+<li><b>改掉 <code>sandbox-notes</code> 技能里那句错误信息</b>——它是挂进沙箱、模型读得到的运行中的系统，而它教的是唯一那个模型不会看到的字符串。</li>
+</ol>
+
+<div class="foot">
+<p>本文档由对代码的逐行核查生成，所有 <b>[实测]</b> 结论是 2026-07-31 在运行中的三个沙箱（<code>agentenv-one/two/three</code>）上真跑出来的。第九章 T1 由我本人复现。</p>
+<p>相关文档：<code>docs/architecture.md</code>（产品架构）· <code>docs/decisions.md</code>（决策与理由）· <code>docs/falsified.md</code>（被推翻的结论）· <code>docs/specs/</code>（各子系统规格）· <code>skeleton/README.md</code>（台架怎么跑）。</p>
+</div>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var links = [].slice.call(document.querySelectorAll('nav a'));
+  var map = {};
+  links.forEach(function(a){
+    var el = document.getElementById(a.getAttribute('href').slice(1));
+    if (el) map[a.getAttribute('href').slice(1)] = a;
+  });
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      var a = map[e.target.id];
+      if (!a) return;
+      if (e.isIntersecting) {
+        links.forEach(function(x){ x.style.color=''; x.style.borderLeftColor='transparent'; x.style.fontWeight=''; });
+        a.style.color='var(--fg)';
+        a.style.borderLeftColor='var(--accent)';
+        a.style.fontWeight='600';
+      }
+    });
+  }, {rootMargin:'-10% 0px -80% 0px'});
+  Object.keys(map).forEach(function(id){ obs.observe(document.getElementById(id)); });
+})();
+</script>
+</body>
+</html>

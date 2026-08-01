@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-platform 系统总览</title>
+<style>
+:root{
+  --bg:#fbfaf8; --fg:#22201d; --muted:#6b6560; --line:#e3ded7; --card:#fff;
+  --code-bg:#f2efea; --accent:#8a5a2b;
+  --ok:#2f7d4f; --ok-bg:#e8f4ec; --design:#2f5f9e; --design-bg:#e7eef8;
+  --gap:#a8452c; --gap-bg:#fbeae5; --warn:#8a6a12; --warn-bg:#f8f1dd;
+  --purple:#6b4a9e; --purple-bg:#efe9f8;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#17161a; --fg:#e6e2dc; --muted:#9b948c; --line:#33302f; --card:#1f1e22;
+    --code-bg:#26242a; --accent:#d9a066;
+    --ok:#7fc79b; --ok-bg:#1d2c23; --design:#8db2e3; --design-bg:#1b2430;
+    --gap:#e8907a; --gap-bg:#31201c; --warn:#d9bd6e; --warn-bg:#2c2618;
+    --purple:#b79ae0; --purple-bg:#262031;
+  }
+}
+:root[data-theme=dark]{
+  --bg:#17161a; --fg:#e6e2dc; --muted:#9b948c; --line:#33302f; --card:#1f1e22;
+  --code-bg:#26242a; --accent:#d9a066;
+  --ok:#7fc79b; --ok-bg:#1d2c23; --design:#8db2e3; --design-bg:#1b2430;
+  --gap:#e8907a; --gap-bg:#31201c; --warn:#d9bd6e; --warn-bg:#2c2618;
+  --purple:#b79ae0; --purple-bg:#262031;
+}
+:root[data-theme=light]{
+  --bg:#fbfaf8; --fg:#22201d; --muted:#6b6560; --line:#e3ded7; --card:#fff;
+  --code-bg:#f2efea; --accent:#8a5a2b;
+  --ok:#2f7d4f; --ok-bg:#e8f4ec; --design:#2f5f9e; --design-bg:#e7eef8;
+  --gap:#a8452c; --gap-bg:#fbeae5; --warn:#8a6a12; --warn-bg:#f8f1dd;
+  --purple:#6b4a9e; --purple-bg:#efe9f8;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+code,.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:.87em}
+code{background:var(--code-bg);padding:.1em .38em;border-radius:4px;word-break:break-word}
+pre{background:var(--code-bg);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.6;font-size:13px;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+a{color:var(--accent)}
+
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:44px;max-width:1280px;margin:0 auto;padding:0 26px}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:34px 0 60px;font-size:13.5px;line-height:1.5}
+nav .navtitle{font-weight:700;font-size:15px;margin-bottom:4px}
+nav .navsub{color:var(--muted);font-size:12px;margin-bottom:18px}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:4px 10px;border-left:2px solid transparent;border-radius:0 4px 4px 0}
+nav a:hover{color:var(--fg);background:var(--code-bg)}
+nav .navgroup{margin-top:14px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);opacity:.75;padding:0 10px 3px}
+main{padding:34px 0 120px;min-width:0}
+@media(max-width:900px){
+  .wrap{grid-template-columns:1fr;gap:0}
+  nav{position:static;max-height:none;padding:20px 0 0;border-bottom:1px solid var(--line);margin-bottom:20px}
+  nav a{display:inline-block;border-left:none}
+}
+
+h1{font-size:31px;line-height:1.3;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:23px;margin:56px 0 14px;padding-top:18px;border-top:1px solid var(--line);letter-spacing:-.01em}
+h2:first-of-type{border-top:none;padding-top:0}
+h3{font-size:18px;margin:34px 0 10px}
+h4{font-size:15px;margin:22px 0 8px;color:var(--muted)}
+p,li{max-width:75ch}
+ul,ol{padding-left:22px}
+li{margin:5px 0}
+.lede{font-size:17px;color:var(--muted);max-width:70ch}
+
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}
+.scroll table{margin:0}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;line-height:1.6}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+td p:first-child{margin-top:0} td p:last-child{margin-bottom:0}
+
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:4px;letter-spacing:.02em;white-space:nowrap;vertical-align:.08em}
+.t-rig{background:var(--purple-bg);color:var(--purple)}
+.t-ok{background:var(--ok-bg);color:var(--ok)}
+.t-gap{background:var(--gap-bg);color:var(--gap)}
+.t-warn{background:var(--warn-bg);color:var(--warn)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:18px 0}
+.card>h3,.card>h4{margin-top:0}
+.callout{border-left:4px solid var(--accent);background:var(--card);border-radius:0 8px 8px 0;padding:14px 18px;margin:18px 0}
+.callout.danger{border-left-color:var(--gap);background:var(--gap-bg)}
+.callout.note{border-left-color:var(--design)}
+.callout.warn{border-left-color:var(--warn);background:var(--warn-bg)}
+.callout.rig{border-left-color:var(--purple);background:var(--purple-bg)}
+.callout p:first-child{margin-top:0} .callout p:last-child{margin-bottom:0}
+.callout .h{font-weight:700;display:block;margin-bottom:5px}
+
+.why{border:1px solid var(--line);border-left:4px solid var(--design);background:var(--design-bg);border-radius:0 8px 8px 0;padding:13px 18px;margin:18px 0;font-size:14.5px}
+.why .h{font-weight:700;display:block;margin-bottom:4px;font-size:13px;letter-spacing:.04em;color:var(--design)}
+.why p:first-of-type{margin-top:0} .why p:last-child{margin-bottom:0}
+
+.steps{counter-reset:s;margin:20px 0;padding:0;list-style:none}
+.steps li{counter-increment:s;position:relative;padding:0 0 0 40px;margin:0 0 14px;max-width:75ch}
+.steps li::before{
+  content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;
+  background:var(--code-bg);border:1px solid var(--line);color:var(--muted);
+  font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;
+}
+
+/* ---- 图 ---- */
+figure{margin:26px 0;padding:0}
+figure svg{display:block;width:100%;height:auto;max-width:min(620px,100%)}
+figcaption{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.65;max-width:75ch}
+figcaption b{color:var(--fg)}
+.fig-t{font-size:13px;font-weight:700;letter-spacing:.02em;margin:0 0 6px;color:var(--muted)}
+svg text{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+svg .mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
+/* Font sizes are viewBox units, not px. At the 620px desktop cap a 760-wide
+   viewBox scales by 0.816; on a 375px phone it scales by ~0.43. The media query
+   is what keeps the small tier above 9px there -- checked at 375px, not inferred. */
+svg .hd{font-size:24px;font-weight:700;fill:var(--fg)}
+svg .lbl{font-size:20px;fill:var(--fg)}
+svg .sm{font-size:17px;fill:var(--muted)}
+@media(max-width:560px){
+  svg .hd{font-size:32px} svg .lbl{font-size:27px} svg .sm{font-size:23px}
+}
+svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+svg .boxq{fill:var(--code-bg);stroke:var(--line);stroke-width:1.5}
+svg .box-ok{fill:var(--ok-bg);stroke:var(--ok);stroke-width:1.5}
+svg .box-gap{fill:var(--gap-bg);stroke:var(--gap);stroke-width:1.5}
+svg .box-warn{fill:var(--warn-bg);stroke:var(--warn);stroke-width:1.5}
+svg .ghost{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 5}
+svg .edge{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .edge-ok{stroke:var(--ok);stroke-width:2;fill:none}
+svg .edge-gap{stroke:var(--gap);stroke-width:2.5;fill:none}
+svg .edge-warn{stroke:var(--warn);stroke-width:2;fill:none}
+/* THE WALL. --accent means "trust boundary" and nothing else, in every figure.
+   A plain box border must never be drawn in this colour: two identities inside
+   one namespace reach different things, so a border is not protection. */
+svg .wall{stroke:var(--accent);stroke-width:2.5;fill:none}
+svg .t-ok{fill:var(--ok)} svg .t-gap{fill:var(--gap)}
+svg .t-warn{fill:var(--warn)} svg .t-design{fill:var(--design)}
+svg .t-fg{fill:var(--fg)} svg .t-acc{fill:var(--accent)}
+hr{border:none;border-top:1px solid var(--line);margin:40px 0}
+.foot{color:var(--muted);font-size:13px;margin-top:60px;padding-top:20px;border-top:1px solid var(--line)}
+.small{font-size:13px;color:var(--muted)}
+.nowrap{white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav>
+  <div class="navtitle">agent-platform</div>
+  <div class="navsub">系统总览</div>
+
+  <div class="navgroup">从哪开始</div>
+  <a href="#what">一、它在做什么</a>
+  <a href="#why">二、五条不许破的规矩</a>
+  <a href="#map">三、全貌：三个进程</a>
+
+  <div class="navgroup">底座</div>
+  <a href="#session">四、「会话」是什么</a>
+  <a href="#sandbox">五、沙箱怎么搭，里面有什么</a>
+  <a href="#wire">六、那根线：14 个调用</a>
+
+  <div class="navgroup">能力怎么进来</div>
+  <a href="#boot">七、第一句话之前</a>
+  <a href="#skills">八、Skills 怎么加载</a>
+  <a href="#tools">九、Tools 怎么定义和执行</a>
+  <a href="#cli">十、沙箱里能跑什么命令</a>
+
+  <div class="navgroup">跑起来</div>
+  <a href="#model">十一、模型怎么被调用</a>
+  <a href="#trace">十二、一次工具调用全程</a>
+
+  <div class="navgroup">清单</div>
+  <a href="#env">十三、变量、口令、密钥</a>
+  <a href="#rig">十四、哪些是台架</a>
+  <a href="#notbuilt">十五、设计了还没建的</a>
+</nav>
+
+<main>
+
+<h1>agent-platform 系统总览</h1>
+<p class="lede">这份文档回答一个问题：<b>这个系统是怎么转起来的。</b>主线是今天真的跑得起来的代码，设计理念穿插在每一节里回答「为什么这么做」。想看边界验证、实测数字和反直觉结论，去另一份 <a href="agent-anatomy.html">结构与能力总览</a>。</p>
+
+<h2 id="what">一、它在做什么</h2>
+
+<p>一个自建的多租户 agent 平台，目标规模大约 <b>2000 个 agent 实例</b>。每个租户的 agent 在自己的沙箱里干活：读写文件、跑命令、调工具、用技能。平台负责的是<b>把它们彼此隔开</b>，以及<b>把能力送进去</b>。</p>
+
+<p>整套东西的形状，是被两件事逼出来的——一个是算术，一个是安全规则。</p>
+
+<h3>算术：为什么运行时在沙箱外面</h3>
+
+<p>驱动 agent 的那套运行时（<code>@earendil-works/pi-agent-core</code>）跑起来要占 <b>244.3 MB</b> 常驻内存。但它<b>每多带一个会话，只多花几百 KB</b>。</p>
+
+<p>实测过：50 个会话时每个多花 235 KB，100 个时 217 KB，200 个时 342 KB；另一组五次运行是 244–294 KB。项目给自己定的红线是「每会话不超过 5 MB」，现在还有 17 到 23 倍的余量。</p>
+
+<p>算一下：<b>一个进程装 50 个会话</b>是 244.3 + 50×0.235 ≈ 256 MB，摊到每个会话约 <b>5.1 MB</b>；<b>一个沙箱配一个运行时</b>，每个会话是 <b>244.3 MB</b>。差了将近五十倍。</p>
+
+<p>反过来说也成立——<b>如果不复用，把运行时放在沙箱外面反而比放在里面更糟</b>，因为你既付了进程的钱，又多付了一根网络线的钱。</p>
+
+<p class="small">读决策文档时会碰到一个「0.98 MB 每会话 / 41 倍」的数字，那是<b>骨架还没搭之前的估算</b>，仓库里已经被上面这些实测值取代了——当时没有传输层、没有工具、没有会话存储。</p>
+
+<div class="why">
+<span class="h">为什么这条是理念而不是优化</span>
+<p>项目把「复用是理由，不是优化」写成了不许破的第五条。它有一个专门的测试（<code>mux.ts</code>）：真起 N 个完整的 agent，每个都跑完一个真回合，然后测每会话的边际内存。<b>这个数字一旦不成立，整个架构就该推翻重来</b>——不是「调一下参数」。</p>
+</div>
+
+<h3>规则：什么才算一堵墙</h3>
+
+<p>模型手里有一个叫 <code>bash</code> 的工具，参数是一整条 shell 命令字符串。这条字符串<b>没法检查</b>——你可以拦下 <code>read {path: "/etc/passwd"}</code>，但拦不住 <code>bash {command: "cat /etc/passwd"}</code>，也拦不住 <code>cat $(echo L2V0Yw== | base64 -d)/passwd</code>。</p>
+
+<p>于是项目定了一条判据：<b>一个控制只有满足下面两条之一，才算边界。</b></p>
+
+<ol>
+<li>「那些字节根本不在这个挂载视野里」——文件不存在，读不到。</li>
+<li>「内核保证路径解析跑不出去」——用 <code>openat2</code> 的 <code>RESOLVE_IN_ROOT</code>，越界由内核拒。</li>
+</ol>
+
+<p>如果一个方案的理由是「有一条路径规则会拦住它」，<b>那它就是错的</b>。这条判据在这个仓库里被反复用来否决看起来很合理的设计。</p>
+
+<h2 id="why">二、五条不许破的规矩</h2>
+
+<p>这五条写在 <code>CLAUDE.md</code> 里。每一条都对应一个具体的失败，以及代码里一个具体的落点。</p>
+
+<div class="card">
+<h4 style="margin-top:0">① 沙箱外面的东西，绝不从沙箱里面读取权威</h4>
+<p>配置、凭证、允许清单都是<b>控制面的状态</b>；沙箱拿到的只是一份渲染好的只读投影。</p>
+<p><b>落点是一个类型，不是一句约定。</b>技能是通过 <code>ControlPlaneEnv</code> 加载的——一个只读的、宿主机支撑的环境对象，它的 <code>exec</code> 无条件返回「这里没有 shell」，所有写入方法无条件返回「不支持」。想从沙箱读技能，<b>类型上就写不出来</b>。</p>
+<p>工具定义同理：<code>toolsDir</code> 用 <code>node:fs</code> 在运行时进程里读，<b>从来不挂进容器</b>。代码里的理由写得很直白——从沙箱读工具定义，等于让「能写这个目录的租户自己定义自己的工具」，这是第一条规矩反过来念。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">② <code>bash</code> 绕过一切路径检查</h4>
+<p>这条是上一节那个判据的正式版。它的落点在常驻程序处理执行请求的地方，代码注释写着：<b>「它不检查命令字符串里的路径。它做不到。」</b></p>
+<p>工具层那道路径策略也<b>故意不看</b> <code>command</code> 这个参数——把它列进去会暗示一种代码根本没有的保护。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">③ 隔离边界是 agent 的事，会话可见性是应用的事</h4>
+<p>平台负责「A 的字节不在 B 的视野里」；「这个用户能不能看到那次对话」是上层交互应用的事。<b>两者绝不互相实现。</b></p>
+<p class="small">这一条今天<b>在代码里没有落点</b>——没有检索服务、没有可见性判断、没有按 agent 分域的查询条件。它是一条边界纪律，不是一个已建成的模块。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">④ 归属信息必须先于持久化存在</h4>
+<p>每个 agent 配置<b>必须</b>带 <code>actorId</code>，并且在会话对象构造的那一刻就写进元数据。少写一个是<b>编译错误</b>。</p>
+<p>理由是：这种字段<b>补不回来</b>。项目引用了一个真实教训——另一个系统里的 <code>sessions.user_id</code> 因为上线时没带，永远是空值。</p>
+<p class="small">今天存储还是内存里的数组，所以这一条是「现在做，因为现在做是免费的」。</p>
+</div>
+
+<div class="card">
+<h4 style="margin-top:0">⑤ 复用是运行时放在外面的理由，不是优化</h4>
+<p>见上一节的算术。有专门的测试守着这个数字。</p>
+</div>
+
+<h2 id="map">三、全貌：三个进程，一根线</h2>
+
+<figure>
+<p class="fig-t">图 1 · 一个运行时进程，N 个沙箱</p>
+<svg viewBox="0 0 760 700" role="img" aria-label="系统全貌：上方是模型中继，中间是 Node 运行时进程，下方隔着沙箱边界的是三个沙箱">
+<title>系统全貌</title>
+<desc>模型中继在最上方，Node 运行时进程在中间并持有模型密钥、对话记录、工具定义与技能清单，一条代表沙箱边界的线之下是三个各自独立的沙箱，运行时用三条独立的线路分别连到它们。</desc>
+<defs>
+<marker id="f1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+<marker id="f1-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 z" fill="var(--ok)"/></marker>
+</defs>
+
+<text x="30" y="34" class="sm">沙箱外面（宿主机）</text>
+
+<rect x="230" y="56" width="300" height="130" rx="8" class="boxq"/>
+<text x="380" y="96" class="hd" text-anchor="middle">模型中继</text>
+<text x="380" y="130" class="sm mono" text-anchor="middle">CRS_BASE_URL</text>
+<text x="380" y="162" class="sm" text-anchor="middle">纯 http，地址写死在源码里</text>
+
+<path d="M380 186 V232" class="edge" marker-end="url(#f1-a)" marker-start="url(#f1-a)"/>
+<text x="400" y="216" class="sm">每回合一次，流式返回</text>
+
+<rect x="30" y="236" width="700" height="210" rx="8" class="box"/>
+<text x="54" y="278" class="hd">Node 运行时 · 一个进程</text>
+<text x="54" y="310" class="sm mono">skeleton/runtime/src/web.ts</text>
+<text x="54" y="348" class="lbl">模型密钥 · 对话记录 · 工具定义 · 技能清单</text>
+<text x="54" y="380" class="lbl">路径策略 · N+1 个网页端口（都只绑本机）</text>
+<text x="54" y="414" class="sm">N 个会话共用这一个进程，这就是整套架构的理由</text>
+
+<path d="M140 446 V536" class="edge-ok" marker-end="url(#f1-ok)"/>
+<path d="M380 446 V536" class="edge-ok" marker-end="url(#f1-ok)"/>
+<path d="M620 446 V536" class="edge-ok" marker-end="url(#f1-ok)"/>
+
+<text x="260" y="474" class="lbl t-acc" text-anchor="middle">沙箱边界</text>
+<path d="M20 486 H740" class="wall"/>
+
+<rect x="30" y="536" width="220" height="140" rx="8" class="box-ok"/>
+<rect x="270" y="536" width="220" height="140" rx="8" class="box-ok"/>
+<rect x="510" y="536" width="220" height="140" rx="8" class="box-ok"/>
+<text x="140" y="578" class="lbl" text-anchor="middle">沙箱一</text>
+<text x="380" y="578" class="lbl" text-anchor="middle">沙箱二</text>
+<text x="620" y="578" class="lbl" text-anchor="middle">沙箱三</text>
+<text x="140" y="612" class="sm mono" text-anchor="middle">agentenvd</text>
+<text x="380" y="612" class="sm mono" text-anchor="middle">agentenvd</text>
+<text x="620" y="612" class="sm mono" text-anchor="middle">agentenvd</text>
+<text x="140" y="646" class="sm" text-anchor="middle">= 一个会话</text>
+<text x="380" y="646" class="sm" text-anchor="middle">= 一个会话</text>
+<text x="620" y="646" class="sm" text-anchor="middle">= 一个会话</text>
+</svg>
+<figcaption><b>一个 Node 进程，N 个 Go 常驻程序。</b>模型密钥和对话记录只在墙外面。三条绿线是三条独立的线路（本机 TCP，各自的端口，各自的口令）——<b>连哪个端口，就是在用哪个沙箱</b>，线路上没有任何「会话编号」字段。</figcaption>
+</figure>
+
+<h3>三个进程各自是什么</h3>
+
+<div class="scroll">
+<table>
+<thead><tr><th>进程</th><th>在哪</th><th>负责什么</th><th>关键文件</th></tr></thead>
+<tbody>
+<tr>
+<td><b>Node 运行时</b></td>
+<td>沙箱外面，宿主机</td>
+<td>驱动 agent 循环、调模型、持有模型密钥和对话记录、加载工具定义和技能清单、装路径策略、开网页端口</td>
+<td><code>runtime/src/web.ts</code></td>
+</tr>
+<tr>
+<td><b>Go 常驻程序</b></td>
+<td>沙箱里面（<b>它自己就是沙箱</b>）</td>
+<td>搭会话根目录、把自己换根进去、对外提供 14 个远程调用（文件操作 + 执行命令 + 健康检查）</td>
+<td><code>daemon/*.go</code></td>
+</tr>
+<tr>
+<td><b>模型中继</b></td>
+<td>外部服务</td>
+<td>OpenAI Responses 协议的中转，运行时通过它调模型</td>
+<td>不在本仓库</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>两侧唯一共享的东西是接口定义文件 <code>proto/agentenv.proto</code>：<b>14 个远程调用</b>，其中 12 个文件操作、1 个执行命令（流式）、1 个健康检查。</p>
+
+<div class="callout note">
+<span class="h">「运行时在外面」在代码上意味着什么</span>
+<p>意味着 agent 的<b>每一次文件读写和每一条命令</b>都要过一根线。上游那套运行时把文件系统和 shell 抽象成一个接口（<code>ExecutionEnv</code>），本仓库把这个接口<b>用 gRPC 重新实现了一遍</b>（<code>vsock-env.ts</code>），另一头是 Go 常驻程序。</p>
+<p>同一个接口还有第二个实现 <code>ControlPlaneEnv</code>：它用宿主机的 <code>node:fs</code> 读文件，但对外说的是<b>沙箱里的路径</b>。技能就是这么加载的——读的是宿主机的字节，交出来的路径已经是 <code>/skills/...</code>。</p>
+</div>
+
+<h2 id="session">四、「会话」是什么</h2>
+
+<p>这个词在这个仓库里<b>指两个完全不相干的东西</b>，而且两者的命运不一样。不先分开，后面每一节都会读歪。</p>
+
+<figure>
+<p class="fig-t">图 2 · 「会话」这个词的两个意思</p>
+<svg viewBox="0 0 760 700" role="img" aria-label="会话的两个含义：一是沙箱侧的一个常驻进程，二是运行时侧的一份内存中的对话记录">
+<title>会话的两个含义</title>
+<desc>上方面板说明会话等于一个常驻进程，工作目录里的文件能活下来但挂载视野随进程消失；下方面板说明会话也指运行时进程内存里的一份对话记录，进程重启就没了；两者之间用虚线标注互不相干。</desc>
+
+<rect x="30" y="56" width="700" height="254" rx="8" class="box-ok"/>
+<text x="54" y="98" class="hd">① 会话 = 一个常驻进程</text>
+<text x="54" y="132" class="sm mono">agentenvd -isolate -session-dir /sessions/one</text>
+<text x="54" y="170" class="lbl">进程一开机就把自己换根进这个会话，换不回来</text>
+<text x="54" y="202" class="lbl">线路上没有会话编号：连哪个端口 = 用哪个沙箱</text>
+<text x="54" y="238" class="lbl t-ok">活得下来：工作目录里的文件</text>
+<text x="54" y="272" class="lbl t-gap">活不下来：进程一停，整个挂载视野被内核回收</text>
+
+<path d="M380 310 V366" class="ghost"/>
+<text x="400" y="344" class="sm">两者之间没有任何关联</text>
+
+<rect x="30" y="366" width="700" height="220" rx="8" class="box"/>
+<text x="54" y="408" class="hd">② 会话 = 一份对话记录</text>
+<text x="54" y="442" class="sm mono">new Session(new InMemorySessionStorage(...))</text>
+<text x="54" y="480" class="lbl">活在运行时进程的内存里，就是一个普通数组</text>
+<text x="54" y="512" class="lbl">不落盘，也不进沙箱</text>
+<text x="54" y="546" class="lbl t-gap">运行时进程一重启，全没了</text>
+
+<text x="380" y="632" class="hd" text-anchor="middle">文件还在，对话没了</text>
+<text x="380" y="668" class="sm" text-anchor="middle">这是今天的真实行为，不是设计意图</text>
+</svg>
+<figcaption><b>两个「会话」互不相干。</b>沙箱那一侧的会话是一个 Linux 进程；运行时那一侧的会话是一份内存里的消息数组。<b>没有任何东西把它们对起来</b>——工作目录能熬过运行时重启，对话记录不能。</figcaption>
+</figure>
+
+<h3>会话一：一个常驻进程</h3>
+
+<p><b>一个常驻程序 = 一个会话，永久绑定。</b>这不是约定，是结构决定的：</p>
+
+<ul>
+<li><code>-session-dir</code> 这个参数<b>只在两个地方被读到</b>，而且<b>从来没到过 gRPC 服务器</b>——服务器是在换根之后才构造的，构造它的那些值里不含任何会话身份。</li>
+<li>接口定义文件里 14 个调用，<b>没有一个消息带会话编号</b>。</li>
+<li>常驻程序里<b>没有 <code>setns</code></b>，也不可能有——从 Go 里调 <code>unshare(CLONE_NEWNS)</code> <b>只会挪动当前这一个操作系统线程</b>，之后 fork 出来的进程落在哪个视野全看运气。实测过：6 个 fork 出来的 shell 里有 <b>4 个看不到新视野</b>。</li>
+</ul>
+
+<div class="why">
+<span class="h">为什么这条决定了「N 个 agent = N 个容器」</span>
+<p>因为一个进程换根之后就回不去了，<b>它这辈子只能服务这一个会话</b>。想要 N 个隔离的会话，就得有 N 个进程。这不是资源浪费——常驻程序本身只占约 5.8 MiB 常驻内存，N 个容器共用同一个 80.8 MB 镜像。</p>
+<p>顺带一个很好的性质：<b>线路就是身份</b>。不需要在协议里加会话字段，也就不存在「传错会话编号」这个 bug 类别。</p>
+</div>
+
+<h3>会话二：一份对话记录</h3>
+
+<p>上游那套运行时把「对话记录存哪」做成了一个纯抽象接口（<code>SessionStorage</code>）。本仓库传进去的实现是 <code>InMemorySessionStorage</code>——<b>运行时进程内存里的一个数组</b>。</p>
+
+<p>这个设计是对的：<b>对话记录结构上不可能进沙箱</b>，因为它和沙箱环境是 agent 配置里两个独立的字段，运行时从来不从其中一个推导另一个。</p>
+
+<div class="callout warn">
+<span class="h">这里有一个类型陷阱，还没堵上</span>
+<p>沙箱环境这个接口<b>继承自文件系统接口</b>。所以把沙箱环境当成对话存储传进去，<b>能编译通过</b>，而且会是一次彻底的跨会话泄漏。记录在案的修法是加一个品牌类型或者一条 lint 规则，<b>两个都还没做</b>。</p>
+</div>
+
+<h3>什么活得下来，什么活不下来</h3>
+
+<div class="scroll">
+<table>
+<thead><tr><th>东西</th><th>存在哪</th><th>会话结束后</th></tr></thead>
+<tbody>
+<tr><td>工作目录 <code>/workspace</code> 里的文件</td><td>宿主机上的一个目录，绑进沙箱</td><td class="nowrap">活着（但见下面的提醒）</td></tr>
+<tr><td><code>/tmp</code> 和临时暂存区</td><td>内存里的临时文件系统</td><td>没了</td></tr>
+<tr><td>沙箱根目录本身</td><td>内存里的临时文件系统</td><td>没了</td></tr>
+<tr><td>对话记录</td><td>运行时进程的内存</td><td>随运行时进程一起没</td></tr>
+<tr><td>口令和会话变量文件</td><td>——</td><td>开机时就被删了，见第五节</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="callout danger">
+<span class="h">台架里工作目录其实也不安全</span>
+<p>演示台架的 <code>docker run</code> <b>没有给会话目录挂宿主机卷</b>，那些字节就在容器自己的可写层里。所以 <code>make fleet-down</code> 把容器删掉的同时，<b>所有会话的文件也没了</b>。</p>
+<p>而代码注释里把工作目录描述成「唯一会被捕获、能熬过休眠的挂载」。<b>注释描述的是设计，不是今天的行为</b>——这是整个代码树里对新读者最有误导性的一处。</p>
+</div>
+
+<p>会话<b>没有恢复</b>：没有任何代码读取上一个会话的状态、重放对话或者重新接上一个会话根目录。持久化存储、休眠/唤醒、内容寻址、30 天保留——这些在 <code>docs/specs/</code> 里写得很完整，<b>代码一行没有</b>。</p>
+
+<p>会话也<b>没有任何上限</b>：没有生命周期限制、没有闲置回收、没有资源天花板。临时文件系统没设大小上限（实测每个 7.9G，等于宿主机内存的一半），容器没设内存和进程数限制。</p>
+
+<h2 id="sandbox">五、沙箱怎么搭起来，里面有什么</h2>
+
+<h3>开机：顺序本身是承重的</h3>
+
+<figure>
+<p class="fig-t">图 3 · 常驻程序开机的六步</p>
+<svg viewBox="0 0 760 930" role="img" aria-label="常驻程序开机的六个步骤，第五步换根之后宿主机就够不着了">
+<title>常驻程序开机顺序</title>
+<desc>六个步骤自上而下：先在旧根里打开端口，再重新执行自己进入新的挂载视野，然后读走并删除口令与会话变量两个文件，接着搭建新根，第五步换根并卸掉旧根，一条边界线之后第六步才挂载 proc、tmp 和设备节点。</desc>
+<defs>
+<marker id="f3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+</defs>
+
+<text x="30" y="34" class="sm">顺序画反，结论就反了</text>
+
+<rect x="30" y="52" width="700" height="92" rx="8" class="box"/>
+<text x="54" y="90" class="lbl">① 还在旧的根里，先把监听端口打开</text>
+<text x="54" y="124" class="sm">打开的文件句柄能活过换根，路径不能</text>
+<path d="M380 144 V172" class="edge" marker-end="url(#f3-a)"/>
+
+<rect x="30" y="176" width="700" height="92" rx="8" class="box"/>
+<text x="54" y="214" class="lbl">② 重新执行自己，带上「新挂载视野」标志</text>
+<text x="54" y="248" class="sm">端口作为 3 号句柄交给新进程</text>
+<path d="M380 268 V296" class="edge" marker-end="url(#f3-a)"/>
+
+<rect x="30" y="300" width="700" height="126" rx="8" class="box-ok"/>
+<text x="54" y="338" class="lbl">③ 读走口令和会话变量两个文件，读完立刻删</text>
+<text x="54" y="372" class="sm">口令文件权限必须是 0600，否则拒绝开机</text>
+<text x="54" y="406" class="sm">这一步必须在换根之前，之后这两个路径就不存在了</text>
+<path d="M380 426 V454" class="edge" marker-end="url(#f3-a)"/>
+
+<rect x="30" y="458" width="700" height="126" rx="8" class="box"/>
+<text x="54" y="496" class="lbl">④ 搭新根：一层内存文件系统当作新的 /</text>
+<text x="54" y="530" class="sm">系统目录只读绑进来 · 工作目录可写 · 技能目录只读</text>
+<text x="54" y="564" class="sm">只读是递归的，用的是 mount_setattr</text>
+<path d="M380 584 V612" class="edge" marker-end="url(#f3-a)"/>
+
+<rect x="30" y="616" width="700" height="92" rx="8" class="box"/>
+<text x="54" y="654" class="lbl">⑤ 换根，然后把旧根整个卸掉</text>
+<text x="54" y="688" class="sm">卸掉之前，旧根是一扇通往整台宿主机的活窗口</text>
+<path d="M380 708 V734" class="edge" marker-end="url(#f3-a)"/>
+
+<text x="260" y="762" class="lbl t-acc" text-anchor="middle">墙在这里生效</text>
+<path d="M20 774 H740" class="wall"/>
+
+<rect x="30" y="806" width="700" height="92" rx="8" class="box"/>
+<text x="54" y="844" class="lbl">⑥ 换根之后，才挂 /proc、/tmp 和四个设备节点</text>
+<text x="54" y="878" class="sm">/proc 最后挂，否则旧视野的 /proc 会漏出宿主机</text>
+</svg>
+<figcaption><b>三处顺序是承重的。</b>端口在换根<b>之前</b>打开，因为句柄能活过换根而路径不能。口令在换根<b>之前</b>读掉并删掉——这正是它在沙箱里翻不到的原因。<code>/proc</code> 在换根<b>之后</b>才挂，否则旧视野残留的 <code>/proc</code> 会把宿主机递出去。</figcaption>
+</figure>
+
+<h3>搭出来的沙箱长什么样</h3>
+
+<div class="scroll">
+<table>
+<thead><tr><th>路径</th><th>是什么</th><th>租户 shell</th><th>远程调用（root）</th></tr></thead>
+<tbody>
+<tr><td><code>/</code></td><td>一层内存文件系统，root 所有，权限 0755</td><td>只读</td><td class="nowrap">可写</td></tr>
+<tr><td><code>/bin /sbin /usr /lib /etc</code></td><td>从容器根文件系统绑进来</td><td>只读</td><td class="nowrap">只读（真的）</td></tr>
+<tr><td><code>/workspace</code></td><td>会话目录，绑进来，顶层改归租户</td><td class="nowrap">可写</td><td class="nowrap">可写</td></tr>
+<tr><td><code>/skills</code></td><td>技能目录，递归只读</td><td>只读</td><td class="nowrap">只读（真的）</td></tr>
+<tr><td><code>/tmp</code></td><td>内存文件系统，1777</td><td class="nowrap">可写</td><td class="nowrap">可写</td></tr>
+<tr><td><code>/run/agent-scratch</code></td><td>内存文件系统，1777，永不捕获</td><td class="nowrap">可写</td><td class="nowrap">可写</td></tr>
+<tr><td><code>/proc</code></td><td>挂了 <code>hidepid=2</code></td><td>只看得到自己的进程</td><td>同左</td></tr>
+<tr><td><code>/dev</code></td><td>只造了四个字符设备</td><td>只读</td><td class="nowrap">可写</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="callout warn">
+<span class="h">「可写的地方只有三处」这句话要加限定词</span>
+<p>对<b>租户 shell</b>（65534 身份）来说，可写的确实只有工作目录、<code>/tmp</code> 和暂存区。</p>
+<p>但 14 个远程调用里有 13 个<b>以 root 身份、以 <code>/</code> 为解析根</b>运行。实测过：通过远程调用往 <code>/dev/</code>、<code>/run/</code> 甚至 <code>/</code> 本身写文件<b>都成功了</b>。区别在于机制不同——<code>/</code> 和 <code>/run</code> 是 root 所有的 0755 内存文件系统，<b>对租户是权限不足，不是只读挂载</b>；而 <code>/etc /usr /bin /skills</code> 是真正的只读挂载，<b>连 root 也写不进去</b>。</p>
+<p>顺带一个后果：因为根是 root 所有的 0755，<b>root 通道往那里丢下的任何文件，65534 都能执行</b>。</p>
+</div>
+
+<p>不存在的东西也值得说：<b>没有 <code>/sys</code></b>（所以读 CPU 拓扑、cgroup 限制、块设备的工具什么也看不到），没有 <code>/var</code>、<code>/root</code>、<code>/home</code>、<code>/opt</code>。<code>/lib64</code> 写在只读绑定清单里但 Alpine 没有这个目录，于是<b>被静默跳过</b>——清单里缺的条目不报错，只是不挂。</p>
+
+<h3>诚实的围墙账本</h3>
+
+<p>文件系统层面的隔离是<b>真的，而且是测出来的</b>：一个 N×N 的矩阵，每格用三种方式探（租户 <code>cat</code>、root 权限的远程调用、穿 <code>/proc/&lt;pid&gt;/root</code>），带一个正对照（一个沙箱看不到自己的标记就算失败）和一个负对照（把所有槽位指向同一个常驻程序，<b>必须</b>报出问题）。</p>
+
+<p>但下面这些<b>不是</b>：</p>
+
+<div class="callout danger">
+<span class="h">仓库自己打印在屏幕上的那句话是错的</span>
+<p>四个地方（<code>fleet.ts</code>、<code>fleet-isolation.ts</code>、<code>fleet.html</code>、<code>demo/fleet.json</code>）都写着沙箱之间「由挂载、PID 和<b>用户</b>命名空间隔离」。</p>
+<p>实测：沙箱里 <code>/proc/self/uid_map</code> 是 <code>0 0 4294967295</code>——<b>根本没有用户命名空间</b>，是全量恒等映射。常驻程序里唯一的命名空间标志是 <code>CLONE_NEWNS</code>（挂载）。PID 命名空间来自 Docker，不是平台给的。</p>
+<p><b>照抄这句话会声称一种代码里没有的隔离。</b></p>
+</div>
+
+<ul>
+<li><b>网络：完全没有隔离。</b>没有网络命名空间，没有出口过滤。实测从沙箱里能解析 DNS、能访问公网、能任意对外连接、能监听端口，<b>也能连上常驻程序自己的 gRPC 端口</b>。</li>
+<li><b>资源：没有任何配额。</b>内存文件系统用内核默认（宿主机内存的一半），容器没设内存和进程数上限。<b>租户把 <code>/tmp</code> 填满，填的是宿主机的内存。</b></li>
+<li><b>降权是一个开关，不是一条不变量。</b>见下一节。</li>
+</ul>
+
+<h2 id="wire">六、那根线：14 个调用、两种身份、一个口令</h2>
+
+<h3>14 个调用</h3>
+
+<p>12 个文件操作（读文本、按行读、读二进制、写、追加、文件信息、列目录、规范化路径、建目录、删除、建临时目录、建临时文件）+ 1 个执行命令（服务端流式）+ 1 个健康检查。</p>
+
+<p>两条约定值得记住：</p>
+
+<ul>
+<li><b>没有任何消息带会话编号。</b>线路就是身份。</li>
+<li><b>操作方法永不抛异常。</b>上游接口要求每一次失败都变成一个<b>值</b>，挂在一次成功的 gRPC 响应上。常驻程序有一整个文件专门把系统错误码映射成上游那套错误类型。</li>
+</ul>
+
+<h3>两种身份</h3>
+
+<div class="callout">
+<span class="h">13 个以 root 跑，只有「执行命令」降到 65534</span>
+<p>文件操作和健康检查都是 root，解析根是 <code>/</code>。只有执行命令这一个会给子进程设身份。</p>
+<p>为什么降权是<b>边界</b>而不是加固：实测过，光有一个独立的挂载视野<b>关不上</b> <code>/proc/&lt;pid&gt;/root</code>——在沙箱里拿到 root，<code>cat /proc/1/root/&lt;宿主机路径&gt;</code> 能<b>穿过命名空间</b>把宿主机的诱饵文件读出来。代码注释里点名了这正是某个满分漏洞的原理。</p>
+</div>
+
+<div class="callout danger">
+<span class="h">但降权可以被一个参数关掉，而且只是警告</span>
+<p><code>-tenant-uid 0</code> 会让身份解析返回空，执行命令那一步就<b>整个跳过设身份</b>，常驻程序照常开机，只打印一行「警告：租户代码将以 root 运行」。</p>
+<p>这个常驻程序里<b>其他每一个会让隔离失效的条件都是直接退出</b>——内核探测失败、缺会话目录、缺口令文件，全是致命错误。<b>唯独这一个是警告。</b></p>
+</div>
+
+<h3>一个口令</h3>
+
+<p>口令作为 gRPC 元数据头 <code>x-agentenv-token</code> 挂在<b>每一次</b>调用上，普通调用和流式调用两个拦截器都装了，<b>没有任何方法豁免</b>（健康检查也要带），比较用的是常数时间比较。</p>
+
+<p>口令怎么来的：</p>
+
+<ol>
+<li>运行时算出 <code>sha256(种子 + agent 编号)</code>——<b>推导出来的，不存盘</b>。</li>
+<li>写进一个 0700 目录下的 0600 文件，把<b>目录</b>（不是文件）绑进容器。绑单个文件会让删除失败。</li>
+<li>常驻程序开机时读一次，<b>立刻删掉</b>，而且是在换根之前。</li>
+<li>运行时轮询宿主机上那个文件是否消失，<b>文件消失就是「常驻程序起来了并且认证过了」的带内证明</b>。</li>
+</ol>
+
+<p>口令<b>从不进入常驻程序的环境变量或命令行</b>——因为 <code>/proc/&lt;pid&gt;/cmdline</code> 是全局可读的，而 <code>/proc/&lt;pid&gt;/environ</code> 不是。这个差别是实测出来的，早期版本用命令行参数传会话变量，被租户代码从 <code>/proc/1/cmdline</code> 里读出来过。</p>
+
+<div class="callout danger">
+<span class="h">三个必须一起说的限定词</span>
+<p><b>一、口令为空时，这道门全开。</b>认证检查的第一行是「如果没配口令就直接放行」。这不是假设——<code>make daemon-up-flat</code> 就是这么一个受支持的目标：不带隔离参数、不带口令文件，而且用 <code>-p 9090:9090</code> 绑在 <b>0.0.0.0</b> 上（其他地方都是绑本机）。</p>
+<p><b>二、降权可以被参数关掉</b>（见上）。</p>
+<p><b>三、这个端点从沙箱里够得着，而且是设计如此。</b>实测：沙箱里连本机 9090 端口，连得上。口令是<b>纵深</b>，不是边界——结构性的修法（常驻程序不监听，开机时主动往外拨）需要一种还没实现的传输方式。</p>
+</div>
+
+<h3>路径解析</h3>
+
+<p>用 <code>openat2</code> 加 <code>RESOLVE_IN_ROOT | RESOLVE_NO_MAGICLINKS</code>。<b>内核不支持就拒绝开机</b>，不降级——因为降级之后就变成用户态逐段走路径，而那是有名的可绕过做法。</p>
+
+<div class="why">
+<span class="h">为什么不用看起来更严的那个标志</span>
+<p><code>RESOLVE_BENEATH</code> 是最初的选择，但它对<b>任何绝对软链接</b>都无条件返回错误。这会直接搞坏 <code>node_modules/.bin</code>、pnpm 的存储链接和 Python 虚拟环境——<b>边界正确但产品不可用</b>。现在只在不该出现绝对软链接的只读挂载上用它。</p>
+<p>还有一个连带结论：<code>RESOLVE_IN_ROOT</code> 会把绝对软链接<b>相对解析根重新解释</b>，所以解析根必须<b>就是</b>命名空间的根。这就是为什么隔离模式下解析根被强制改写成 <code>/</code>。</p>
+</div>
+
+<h2 id="boot">七、第一句话之前发生了什么</h2>
+
+<p>运行时启动时，为配置里的<b>每个 agent</b> 建一个「槽位」。这一整套<b>全在宿主机上完成，一个模型都还没调</b>：</p>
+
+<ol class="steps">
+<li><b>拨号。</b>建一个沙箱环境对象，连到这个 agent 的常驻程序端口，工作目录设为 <code>/workspace</code>，口令由 agent 编号推导。</li>
+<li><b>健康检查。</b>连不上就直接抛错，<b>在能服务任何提示词之前</b>。</li>
+<li><b>三个内置工具。</b><code>bash</code>、<code>read</code>、<code>write</code>，都绑定到<b>这一个</b>沙箱环境上。上游那套运行时<b>自己一个工具都不带</b>。</li>
+<li><b>加载工具清单。</b>用 <code>node:fs</code> 从宿主机的工具目录读 JSON 文件，逐个校验。</li>
+<li><b>加载技能。</b>用 <code>ControlPlaneEnv</code> 从宿主机的技能目录读，<b>零次沙箱调用</b>。</li>
+<li><b>探一次技能挂载。</b>往这个 agent 自己的常驻程序发一次「<code>/skills</code> 存在吗」。不存在就记一条诊断信息继续跑——因为运行时不管常驻程序有没有拿到技能参数都会加载技能，<b>这条诊断是「忘了配参数」和「模型被自信地告知一个不存在的路径」之间唯一的拦阻</b>。</li>
+<li><b>建会话对象</b>，元数据里带上 <code>actorId</code> 和 agent 编号（第四条规矩）。</li>
+<li><b>构造 agent 外壳</b>：模型、沙箱环境、会话、工具集、技能、系统提示词（<b>回调形式</b>，所以每回合重算）。</li>
+<li><b>装路径策略</b>，允许的根目录是工作目录和技能目录。</li>
+</ol>
+
+<div class="why">
+<span class="h">为什么允许的根目录只能是这两个，不能更细</span>
+<p>有人试过一个能省 N 个容器的设计：<b>一个沙箱，每个 agent 一个子目录</b>，路径策略的根设成 <code>/workspace/agent-a</code>。这个写法能编译、能通过策略安装、<b>然后泄漏</b>——<code>read {path: "../agent-b/x"}</code> 被拦，但 <code>bash {command: "cat ../agent-b/x"}</code> <b>放行</b>。</p>
+<p>这就是第二条规矩说的那件事。所以根目录被钉死在 <code>/workspace</code>。</p>
+</div>
+
+<h2 id="skills">八、Skills 怎么加载</h2>
+
+<h3>一个技能长什么样</h3>
+
+<p>一个目录，里面有一个 <code>SKILL.md</code>，头部是 YAML 元信息（<code>name</code>、<code>description</code>），正文是自由格式的 markdown，旁边可以放 <code>scripts/</code> 之类的文件。</p>
+
+<div class="scroll">
+<table>
+<thead><tr><th>规则</th><th>不满足会怎样</th></tr></thead>
+<tbody>
+<tr><td><code>description</code> 必填</td><td class="nowrap"><b>技能被丢弃</b>，出一条诊断信息</td></tr>
+<tr><td>元信息能被解析</td><td class="nowrap"><b>技能被丢弃</b></td></tr>
+<tr><td><code>name</code> 缺省取父目录名</td><td>——</td></tr>
+<tr><td><code>name</code> 只能是小写字母数字和连字符，最长 64</td><td>只是警告，技能<b>照样加载并送到模型面前</b></td></tr>
+<tr><td><code>name</code> 和父目录名不一致</td><td>只是警告</td></tr>
+<tr><td><code>description</code> 超过 1024 字</td><td>只是警告，<b>不截断也不拒绝</b></td></tr>
+</tbody>
+</table>
+</div>
+
+<p><b>整个加载器只有两种硬拒绝</b>：没有描述，和元信息解析不了。其余全是警告。</p>
+
+<p>几个容易踩的地方：</p>
+<ul>
+<li>加载器<b>也接受技能根目录下的裸 <code>.md</code> 文件</b>当技能。这种技能的名字缺省取<b>父目录</b>名，也就是技能目录本身的名字——很难看懂的失败。</li>
+<li>发现过程<b>是递归的</b>：任何没有 <code>SKILL.md</code> 的子目录会继续往下找。同时它<b>遵守 <code>.gitignore</code></b>——一条忽略规则可以让技能悄悄消失，而且没有诊断。</li>
+<li>一旦在某个目录找到 <code>SKILL.md</code> 就<b>停止下探</b>，所以 <code>scripts/</code>、<code>references/</code> 是这个技能的附属资源，不会被当成嵌套技能。</li>
+<li><b>技能名不去重。</b>两个 <code>SKILL.md</code> 都叫 <code>csv-summary</code>，两个都会加载、都会出现在模型面前。（工具清单那边是<b>会</b>查重名的，别以为对称。）</li>
+</ul>
+
+<h3>一个字段，两条独立的路</h3>
+
+<figure>
+<p class="fig-t">图 4 · Skills：一个配置字段，两条独立的路</p>
+<svg viewBox="0 0 760 700" role="img" aria-label="技能目录这一个配置字段同时驱动两条路：宿主机侧的读取和沙箱侧的只读挂载">
+<title>技能的两条路</title>
+<desc>配置里的技能目录字段向下分成两条路：左边是运行时在宿主机上直接读取并只把名字描述和路径放进系统提示词，右边是把同一个目录以只读方式挂进沙箱让脚本能真正执行。</desc>
+<defs>
+<marker id="f4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+</defs>
+
+<rect x="215" y="52" width="330" height="86" rx="8" class="boxq"/>
+<text x="380" y="92" class="hd" text-anchor="middle">配置里的一个字段</text>
+<text x="380" y="124" class="sm mono" text-anchor="middle">skillsDir</text>
+
+<path d="M380 138 V166 H160 V204" class="edge" marker-end="url(#f4-a)"/>
+<path d="M380 138 V166 H600 V204" class="edge" marker-end="url(#f4-a)"/>
+
+<rect x="30" y="208" width="330" height="282" rx="8" class="box"/>
+<text x="52" y="248" class="hd">路 A · 宿主机读</text>
+<text x="52" y="282" class="sm mono">ControlPlaneEnv</text>
+<text x="52" y="320" class="lbl">读的是宿主机上的字节</text>
+<text x="52" y="352" class="lbl">零次沙箱调用</text>
+<text x="52" y="390" class="lbl">只把名字、一句话描述</text>
+<text x="52" y="422" class="lbl">和路径放进系统提示词</text>
+<text x="52" y="460" class="sm t-warn">正文不进提示词</text>
+
+<rect x="400" y="208" width="330" height="282" rx="8" class="box-ok"/>
+<text x="422" y="248" class="hd">路 B · 挂进沙箱</text>
+<text x="422" y="282" class="sm mono">-v …:/skills-src:ro</text>
+<text x="422" y="320" class="lbl">常驻程序把它绑到</text>
+<text x="422" y="352" class="lbl">/skills 并递归设成只读</text>
+<text x="422" y="390" class="lbl">脚本能在沙箱里真跑</text>
+<text x="422" y="422" class="lbl">改不动，连 root 也改不动</text>
+<text x="422" y="460" class="sm t-ok">mount_setattr 递归生效</text>
+
+<text x="380" y="538" class="lbl" text-anchor="middle">两条路都从同一个字段来，所以配不歪</text>
+<text x="380" y="574" class="sm" text-anchor="middle">但两次进程启动之间仍可能不一致，所以每个槽位都探一次</text>
+
+<text x="380" y="628" class="hd" text-anchor="middle">模型想看正文，得自己去读那个文件</text>
+<text x="380" y="664" class="sm" text-anchor="middle">read 工具能到 /skills，只因为运行时把它加进了允许根目录</text>
+</svg>
+<figcaption><b>一个字段，两次独立的引入。</b>路 A 让模型<b>知道</b>有这个技能，路 B 让技能的脚本<b>真的能跑</b>。两条都需要——一个只在提示词里出现的技能，它的脚本在沙箱里根本不存在。</figcaption>
+</figure>
+
+<p><b>路 B 其实有两跳</b>，容易漏掉一跳：宿主机目录 → 容器里的 <code>/skills-src</code>（Docker 挂的）→ 沙箱里的 <code>/skills</code>（常驻程序绑的）。所以 <code>-skills-dir</code> 这个参数指的是<b>换根之前</b>容器里的路径，换根之后那个路径就不存在了——常驻程序的错误信息里专门写了这一点。</p>
+
+<h3>模型到底看到什么</h3>
+
+<p>系统提示词里的技能块只有三样：<b>名字、一句话描述、沙箱里的位置</b>，外加一句「任务对得上的时候，去把这个技能文件整个读一遍」。<b>正文一个字都不在提示词里。</b></p>
+
+<div class="why">
+<span class="h">为什么这么省</span>
+<p>这是渐进披露：N 个技能的正文全塞进提示词，每回合都要付一次这个 token 钱，而模型九成用不上。让模型自己去读，代价是<b>它需要时的一次工具调用</b>。</p>
+<p>顺带说：技能加载<b>零次沙箱调用</b>——如果从沙箱里读，N 个技能要花大约 6+6N 次远程调用。</p>
+</div>
+
+<p>还有一个反直觉的点：<b>外壳自己不会注入技能</b>。把技能格式化进提示词的那个函数是上游导出的，但上游的 agent 循环<b>从来不调它</b>——是 <code>web.ts</code> 里那一行显式调的。<b>把那一行删掉，技能照样挂在沙箱里，模型什么也不知道。</b></p>
+
+<p>相应地，命令行版的 REPL（<code>agent.ts</code>）<b>根本不加载技能</b>，它的路径策略也只允许工作目录。<b>技能是网页版独有的功能</b>，不是平台的通用能力。</p>
+
+<h3>技能怎么被执行</h3>
+
+<p>两条路，最后落到同一个地方：</p>
+
+<ol>
+<li><b>通过工具清单</b>：一个 JSON 文件声明 <code>python3 /skills/csv-summary/scripts/summarize.py {{path}}</code>。</li>
+<li><b>模型直接敲 <code>bash</code></b>：技能正文里就写着完整命令。</li>
+</ol>
+
+<p>两条都变成一次执行命令的远程调用，以 65534 身份在沙箱里跑 <code>/bin/sh -c</code>。</p>
+
+<h3>技能改不动，靠的是内核不是策略</h3>
+
+<div class="callout warn">
+<span class="h">路径策略拦不住往技能目录写</span>
+<p>路径策略<b>完全不看工具名</b>，也不区分读写。<code>/skills</code> 在允许的根目录里，所以 <code>write {path: "/skills/..."}</code> <b>通过策略</b>。</p>
+<p>拦住它的是<b>内核</b>，返回「只读文件系统」。这正是第二条规矩要的形状：保护来自「这个挂载是只读的」，不来自「有条规则会拦住它」。</p>
+</div>
+
+<p>只读用的是 <code>mount_setattr</code> 加递归标志。看起来更自然的那种写法（重挂并带上递归和只读标志）<b>不会递归，而且失败时一声不吭</b>——这个 bug 在这个台架里真实存在过：容器的 <code>/etc/resolv.conf</code> 之类是 Docker 绑进来的，往「只读的基础镜像」里写，写到了 Docker 宿主机上。</p>
+
+<p>有<b>两套独立的只读机制</b>，管的是不同的事：Docker 那个 <code>:ro</code> 挡的是<b>容器</b>写宿主机上的仓库；常驻程序那个只读挡的是<b>会话里的任何人</b>（包括 root）写这个挂载。两个都要。</p>
+
+<h2 id="tools">九、Tools 怎么定义和执行</h2>
+
+<h3>一个工具是一个 JSON 文件，永远不是一个模块</h3>
+
+<p>五个必填的顶层字段：</p>
+
+<div class="scroll">
+<table>
+<thead><tr><th>字段</th><th>要求</th></tr></thead>
+<tbody>
+<tr><td><code>name</code></td><td>小写字母开头，只能小写字母数字下划线，最长 64</td></tr>
+<tr><td><code>label</code></td><td>非空字符串。<b>永远不会发给模型</b>，只给操作台看</td></tr>
+<tr><td><code>description</code></td><td>非空字符串，发给模型</td></tr>
+<tr><td><code>parameters</code></td><td>一个 JSON Schema 对象，<b>只能是扁平的标量</b></td></tr>
+<tr><td><code>run</code></td><td><code>exec</code> / <code>read</code> / <code>write</code> <b>三选一，只能一个</b></td></tr>
+</tbody>
+</table>
+</div>
+
+<p class="small">注意：<b>「恰好五个字段」并没有被强制</b>。多写一个 <code>"version": 2</code> 会静默通过并被带上。</p>
+
+<h4>校验拦掉什么</h4>
+
+<ul>
+<li><b>八个字段名按名字直接拒</b>：<code>module</code>、<code>import</code>、<code>require</code>、<code>entry</code>、<code>js</code>、<code>ts</code>、<code>code</code>、<code>handler</code>。错误信息会告诉作者：把代码放进技能目录，然后用 <code>exec</code> 指过去。</li>
+<li><b>参数只能是标量</b>（字符串、数字、整数、布尔）。理由很实际：非标量没法安全地插进一条命令字符串。</li>
+<li><b><code>$ref</code> 和 <code>$defs</code> 整个拒</b>，做法是把 schema 序列化成文本整体扫一遍，扫在逐字段检查<b>之前</b>。</li>
+<li><b>必填项用 <code>Object.hasOwn</code> 检查</b>，不是 <code>in</code>——所以 <code>constructor</code>、<code>toString</code> 这类原型链上的名字会被拒。</li>
+<li><b>每一个 <code>{{占位符}}</code> 必须是必填参数。</b>这条最不显眼但最要命，见下面。</li>
+<li><b>和内置工具重名（不分大小写）就丢弃</b>，出诊断信息，不覆盖内置。</li>
+</ul>
+
+<div class="why">
+<span class="h">为什么占位符必须是必填的</span>
+<p>因为上游的参数校验<b>会凭空造值</b>：一个字符串参数拿到 <code>null</code>，会变成 <code>""</code>；一个整数参数拿到 <code>null</code>，会变成 <code>0</code>。</p>
+<p>于是 <code>wc -lwc {{path}}</code> 在模型没给 <code>path</code> 时会变成 <code>wc -lwc ''</code>——一条语义完全不同、而且不报错的命令。<b>强制必填是唯一能在加载时挡住这个的地方。</b></p>
+</div>
+
+<h3>模型看到的是什么</h3>
+
+<p><code>{type: "function", name, description, parameters, strict: false}</code>。<code>parameters</code> 是<b>加载时解析出来的那个对象本身</b>，一个字节都没改地发上线路——因为上游的校验器缓存是按对象<b>身份</b>索引的，复制一份会让缓存失效。</p>
+
+<div class="callout warn">
+<span class="h">模型看到的是「启用列表」，不是工具表</span>
+<p>外壳内部有两份东西：工具表，和<b>启用中的工具名列表</b>。发给模型的是后者。</p>
+<p>后果是：更新工具时<b>必须把名字列表作为第二个参数一起传</b>。只传工具表的话，工具注册上了、模型永远看不到——而且不报错。这个 bug 真的发生过：操作台上「加一个工具清单、按重新加载、模型就有了」这个招牌功能<b>静默地什么也没做</b>。</p>
+</div>
+
+<h3>怎么变成一条命令</h3>
+
+<p>拿到模型的参数之后：填占位符 → <b>每一段用 POSIX 单引号包起来</b>（里面的单引号改写成 <code>'\''</code>，遇到 NUL 字节直接抛错）→ <b>拼成一整条字符串</b>。</p>
+
+<p>为什么不用「构造参数数组，永远别拼 shell 字符串」这条标准建议？因为<b>线路上做不到</b>——执行请求里 <code>command</code> 就是一个字符串字段，常驻程序对它跑 <code>/bin/sh -c</code>。<b>没有参数数组这种东西。</b></p>
+
+<p>所以引号这件事是<b>测出来的，不是断言的</b>：20 个恶意元字符串（<code>'; touch /tmp/pwned; echo '</code>、<code>$(id)</code>、反引号、换行、通配符、Unicode……）通过工具清单送进沙箱里<b>真正的 shell</b>，要求原样返回，再加一次「有没有在沙箱里造出文件」的诱饵检查。</p>
+
+<h3>三种绑定，两种身份</h3>
+
+<div class="scroll">
+<table>
+<thead><tr><th>绑定</th><th>走哪个调用</th><th>什么身份</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>exec</code></td><td>执行命令（流式）</td><td class="nowrap"><b>降到 65534</b></td><td>工作目录来自绑定，超时以秒计，0 表示不限</td></tr>
+<tr><td><code>read</code></td><td>读文本 / 按行读</td><td class="nowrap"><b>root</b></td><td><code>maxLines</code> 限的是<b>线路</b>不是读取，见下</td></tr>
+<tr><td><code>write</code></td><td>写文件</td><td class="nowrap"><b>root</b></td><td>写完的文件会改归租户</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="callout danger">
+<span class="h">「工具清单里的东西都不特权」是错的</span>
+<p><code>read</code> 和 <code>write</code> 绑定<b>以 root 身份</b>在会话里执行。所以一个工具清单<b>可以</b>拿到一次特权文件操作；它做不到的是<b>跑一条特权命令</b>——而且连这一条都取决于降权参数没被关掉。</p>
+</div>
+
+<p class="small"><b><code>maxLines</code> 的真相：</b>按行读会先把<b>整个文件</b>读进内存，切成行，然后才切片。它限的是线路和对话记录的大小，<b>不是一个「读到第 N 行就停」的预算</b>。连带后果：一个 100 MiB 的文件配 <code>maxLines: 20</code>，会先被 64 MiB 的单次读取上限<b>拒掉</b>，行数预算根本没机会生效。</p>
+
+<h3>结果怎么回到模型</h3>
+
+<p>标准输出去掉尾部空白，如果有标准错误就加一行 <code>stderr:</code> 再接上，两个都空就是 <code>(no output)</code>，退出码非零就在末尾加 <code>[exit N]</code>。</p>
+
+<ul>
+<li><b>非零退出不算工具失败</b>，不抛异常——抛了就会把模型要的输出藏起来。</li>
+<li>退出码是 <b>128+信号</b>，所以被杀掉是 <b>137</b> 不是 0。（上游库那边这个位置返回 0，是个已知的坑，本仓库修掉了。）</li>
+<li><b>模型这条路上没有任何截断。</b>操作台网页那边 64 KiB 的上限只作用在推给浏览器的事件帧上。上游还带了一个输出截断器，<b>本仓库一次都没调用过</b>。</li>
+</ul>
+
+<h3>三个没有清单的工具</h3>
+
+<p><code>bash</code>、<code>read</code>、<code>write</code>，用 TypeScript 直接写的。<b>上游那套运行时自己一个工具都不带</b>，这三个是本仓库提供的。</p>
+
+<p class="small">一个小反讽：内置工具的名字<b>就叫 <code>bash</code></b>，而沙箱里<b>没有 bash</b>——是 BusyBox 的 ash。</p>
+
+<h3>工具清单表达不了的东西，和逃生口</h3>
+
+<p>表达不了：进程内的函数体、非标量参数、schema 引用、按次设环境变量、一个工具里发多次调用、分支逻辑、重试、输出后处理。</p>
+
+<p><b>逃生口是一个两段式的固定套路</b>，而且是端到端验证过的：把可执行代码放进一个<b>技能目录</b>（只读挂进沙箱），然后用一个 <code>exec</code> 绑定指过去。演示里的 <code>summarize_csv</code> 就是这个——绑定是 <code>python3 /skills/csv-summary/scripts/summarize.py {{path}}</code>。</p>
+
+<h3>路径策略：它是什么，不是什么</h3>
+
+<p>唯一能在工具真正执行<b>之前</b>把它拦下来的东西，拦下来时给的理由字符串<b>会原样交给模型</b>。</p>
+
+<p>它<b>按参数名字</b>判断哪个参数是路径（<code>path</code>、<code>dir</code>、<code>file</code>、<code>cwd</code>、<code>*_path</code>……）。这意味着：</p>
+
+<ul>
+<li><code>command</code> <b>故意不在名单里</b>（第二条规矩）。</li>
+<li>叫 <code>env</code> 或 <code>environment</code> 的参数容器<b>整个跳过</b>——因为环境变量的<b>键</b>就叫 <code>PATH</code>，完美匹配路径的命名习惯。</li>
+<li>它是<b>词法的，看不见软链接</b>。<code>/workspace/link -&gt; /etc</code> 能通过它，而且因为解析根是 <code>/</code>，读取随后就成功了。<b>「每个工具路径都在工作目录下」并不意味着「没有工作目录外的内容进过上下文」。</b></li>
+<li>相对路径是<b>先拼到工作目录上再判</b>，不是直接拒。</li>
+</ul>
+
+<h2 id="cli">十、沙箱里能跑什么命令</h2>
+
+<p>模型敲一条 shell 命令，落到的是 <code>/bin/sh -c "<i>那条字符串</i>"</code>，身份 65534，在换根之后的挂载视野里。</p>
+
+<p>能用什么，<b>不取决于容器镜像整体</b>，只取决于哪些目录被绑进了会话根。下面这些是在运行中的沙箱里<b>实测</b>的：</p>
+
+<div class="scroll">
+<table>
+<thead><tr><th>类别</th><th>实际情况</th></tr></thead>
+<tbody>
+<tr><td>基础镜像</td><td><code>alpine:3.21</code>，额外只装了三个包：coreutils、python3、git</td></tr>
+<tr><td>shell</td><td>BusyBox ash 1.37.0，304 个内置命令。<b>没有 bash</b></td></tr>
+<tr><td>常用命令</td><td>GNU coreutils 9.5 覆盖了 BusyBox 的同名命令（<code>ls</code> 是真的 ELF 文件）</td></tr>
+<tr><td>解释器</td><td>python3 3.12.13、git 2.47.3。<b>没有 pip，没有任何第三方 Python 包</b></td></tr>
+<tr><td>有</td><td>wget、tar、awk、sed、grep、apk</td></tr>
+<tr><td><b>没有</b></td><td><b>node、npm、bash、perl、make、cc/gcc、curl、jq</b></td></tr>
+<tr><td>装包</td><td><code>apk</code> 在 PATH 里但<b>装不了东西</b>——包数据库在只读挂载下，报的是权限错误不是找不到</td></tr>
+<tr><td>时区</td><td>没有时区数据库，时钟是 UTC</td></tr>
+<tr><td>TLS</td><td>能用，基础镜像带了根证书（所以实测的 HTTPS 请求成功了）</td></tr>
+<tr><td>setuid</td><td>会话根里<b>一个 setuid 程序都没有</b></td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>一条命令启动时的环境</h3>
+
+<p>环境<b>不是继承来的，是构造出来的</b>：一个五个名字的白名单（<code>PATH</code>、<code>LANG</code>、<code>LC_ALL</code>、<code>TERM</code>、<code>TZ</code>），强制加上 <code>HOME=/workspace</code>，再把控制面的会话投影盖上去（<b>投影优先</b>），最后把 PATH 和 HOME 的兜底值重新应用一遍，防止一个空的投影值把 shell 搞坏。</p>
+
+<p><b>实测一条命令实际看到的环境，一共五个变量：</b></p>
+
+<pre><code>DEMO_SESSION_VAR=projected-by-the-control-plane   ← 台架的示例投影
+HOME=/workspace                                   ← 强制
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+PWD=/workspace                                    ← shell 自己加的
+SHLVL=1                                           ← shell 自己加的</code></pre>
+
+<p><code>TMPDIR</code>、<code>USER</code>、<code>LOGNAME</code>、<code>SHELL</code>、<code>TERM</code>、<code>LANG</code> <b>全是空的</b>。白名单里那四个语言/终端变量之所以看着像摆设，是因为<b>镜像里根本没设它们</b>——白名单只放行「存在且非空」的。</p>
+
+<div class="why">
+<span class="h">为什么必须是白名单</span>
+<p>早期直接用 <code>os.Environ()</code>，结果<b>每个租户 shell 都能看到常驻程序自己的内部变量</b>，包括两阶段启动用的交接变量。</p>
+<p>而且这些变量<b>清不掉</b>：<code>/proc/&lt;pid&gt;/environ</code> 是内核在 <code>execve</code> 那一刻拍下的快照，在进程里删环境变量只改自己的副本。有人写过一个清理函数，<b>写完就删了</b>，因为它做不到它声称的事。</p>
+</div>
+
+<p class="small"><b>一个还开着的口子：</b>执行请求本身带一个环境变量覆盖字段，常驻程序会把它<b>合并在白名单之上</b>。今天没有任何调用方填它，工具清单格式里也没有对应的字段——但「没人填」是一个约定，不是一个控制。</p>
+
+<h3>PATH 上有一个值得注意的东西</h3>
+
+<p><code>/usr/local/bin</code> 里<b>只有一个文件：常驻程序自己</b>，权限是 <code>rwxr-xr-x</code>。实测以 65534 身份跑 <code>/usr/local/bin/agentenvd -h</code>，把参数说明打印出来了。</p>
+
+<h2 id="model">十一、模型怎么被调用</h2>
+
+<p>agent 循环<b>不是这个仓库写的</b>，是上游的 <code>@earendil-works/pi-agent-core</code>（版本 0.80.10，所有行号都是对这个版本说的）。本仓库通过一个类 <code>AgentHarness</code> 驱动它，<b>生产代码里只有两个构造点</b>：命令行 REPL 和网页版。</p>
+
+<h3>一个回合怎么走</h3>
+
+<ol class="steps">
+<li><b>提示词到达。</b>忙的时候直接返回 409；否则立刻回 202，然后<b>不等待地</b>启动这一回合——所以这一回合的寿命比那个 HTTP 请求长。</li>
+<li><b>拍一张回合快照</b>：系统提示词、工具列表、模型、思考档位、消息历史。</li>
+<li><b>调模型。</b>OpenAI Responses 协议，<code>stream: true</code>、<code>store: false</code>，走那个中继地址。</li>
+<li><b>token 流回来</b>，转成浏览器事件流，网页上逐字显示。<b>命令行 REPL 不是流式的</b>，它等整回合结束再打印。</li>
+<li><b>模型要调工具</b> → 参数强制转换和校验 → 路径策略这一关 → 真正执行。<b>同一条消息里的多个工具调用是并行执行的。</b></li>
+<li><b>结果塞回同一份上下文</b>，回到第 3 步。<b>每一轮都重建回合快照</b>，这就是「重新加载」为什么能在轮次边界生效。</li>
+<li><b>结束条件：一条不带任何工具调用的回复。</b></li>
+</ol>
+
+<h3>系统提示词是怎么拼的</h3>
+
+<p>三块，用空行连起来，<b>每回合重算</b>（因为用的是回调形式）：</p>
+
+<ol>
+<li>一段写死的基础提示词；</li>
+<li>这个 agent 在配置文件里的 <code>prompt</code> 字段；</li>
+<li>技能块（名字 + 描述 + 位置）。</li>
+</ol>
+
+<p><b>三块全部来自宿主机侧，没有任何东西从沙箱里来。</b>值得注意的是：外壳<b>确实把沙箱环境递给了</b>这个回调，是 <code>web.ts</code> 主动<b>不接</b>那个参数。第一条规矩在这里是一个「选择不用」，不是一个「拿不到」。</p>
+
+<h3>模型和思考档位怎么配</h3>
+
+<div class="scroll">
+<table>
+<thead><tr><th>项</th><th>全局默认</th><th>能不能按 agent 配</th></tr></thead>
+<tbody>
+<tr><td>模型</td><td><code>AGENT_MODEL</code>，缺省 <code>gpt-5.6-sol</code></td><td class="nowrap"><b>能</b>（配置里的 <code>model</code>），但演示里没人配</td></tr>
+<tr><td>思考档位</td><td><code>AGENT_EFFORT</code>，缺省 high</td><td class="nowrap"><b>能</b>（配置里的 <code>effort</code>），演示里 agent 三配了 low</td></tr>
+<tr><td>中继地址</td><td><code>CRS_BASE_URL</code></td><td class="nowrap"><b>不能</b>，全进程共用一个中继</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="callout warn">
+<span class="h">思考档位的环境变量没有校验</span>
+<p>配置文件里的 <code>effort</code> 会被校验（只收 low/medium/high）。但环境变量那条路是一个<b>没检查的强制类型转换</b>：<code>AGENT_EFFORT=banana</code> 不会报错，会一路走到线路上变成 <code>reasoning: {effort: "none"}</code>——<b>静默地把推理整个关掉</b>。</p>
+</div>
+
+<h3>没有的东西（都是有意或者只是没做，但都要知道）</h3>
+
+<ul>
+<li><b>没有重试。</b>上游把 OpenAI SDK 的重试次数写死成 0，本仓库没有覆盖它。</li>
+<li><b>没有请求超时。</b>唯一的超时是 OpenAI SDK 自带的 10 分钟默认值。</li>
+<li><b>没有轮次上限，没有 token 预算。</b>循环里那个可选的「回合后是否停止」钩子从来没被配上。</li>
+<li><b>没有成本统计。</b>成本每回合都在算，但模型的价格字面量<b>全是 0</b>，所以结果恒等于 0。</li>
+<li><b>没有用量累加。</b>上游把输入、输出、推理 token、缓存命中全都采到了，事件帧上也<b>确实带了全套</b>——只是<b>没有任何地方累加它们</b>，所以不存在按会话或按租户的用量总数。</li>
+<li><b>压缩上下文的功能上游实现完整，本仓库一次都没调用。</b></li>
+<li><b>「边想边打断」不存在。</b>相关队列在循环里接好了，但没有任何接口能往里塞消息；正在忙的时候提交提示词返回 409。</li>
+</ul>
+
+<div class="callout note">
+<span class="h">输出预算会随着会话变长而缩水，症状很反直觉</span>
+<p>每次请求的输出上限是动态算的：<code>min(128000, 400000 − 估算的上下文 − 4096)</code>。会话越长，这个数越小。</p>
+<p>而一条因为长度被截断的回复，会<b>让它那一整批工具调用全部失败，一个都不执行</b>。所以症状不是「话说了一半」，而是<b>「工具调用莫名其妙全被拒」</b>。</p>
+</div>
+
+<h3>关于「什么离开了这个进程」</h3>
+
+<p><b>会话编号每次请求都会发出去。</b>它作为提示词缓存的键放在请求体里，同时作为两个 HTTP 头发出去。<b><code>actorId</code> 不会发出去。</b>所以「租户的任何信息都不会到达中继」这句话是<b>不准确</b>的。</p>
+
+<h2 id="trace">十二、一次工具调用，从头到尾</h2>
+
+<figure>
+<p class="fig-t">图 5 · 一次工具调用的完整路径</p>
+<svg viewBox="0 0 760 1094" role="img" aria-label="一次工具调用从模型发出到结果回到上下文的七个步骤，中间跨过沙箱边界">
+<title>一次工具调用的完整路径</title>
+<desc>七个步骤自上而下：模型发出调用、参数强制转换与校验、路径策略、拼成一条命令字符串，跨过沙箱边界后是常驻程序执行、收回输出与退出码、拼成文字塞回上下文。</desc>
+<defs>
+<marker id="f5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+</defs>
+
+<rect x="30" y="52" width="700" height="112" rx="8" class="box"/>
+<text x="54" y="94" class="lbl">① 模型发出一次调用：工具名 + 参数</text>
+<text x="54" y="130" class="sm">同一条回复里的多个调用会并行执行</text>
+<path d="M380 164 V188" class="edge" marker-end="url(#f5-a)"/>
+
+<rect x="30" y="192" width="700" height="112" rx="8" class="box"/>
+<text x="54" y="234" class="lbl">② 按清单里的 schema 强制转换 + 校验</text>
+<text x="54" y="270" class="sm t-warn">null 会被造成 "" 或 0，所以占位符必须是必填</text>
+<path d="M380 304 V328" class="edge" marker-end="url(#f5-a)"/>
+
+<rect x="30" y="332" width="700" height="112" rx="8" class="box-warn"/>
+<text x="54" y="374" class="lbl">③ 路径策略：唯一能拦下来的地方</text>
+<text x="54" y="410" class="sm">只看名字像路径的参数，command 故意不看</text>
+<path d="M380 444 V468" class="edge" marker-end="url(#f5-a)"/>
+
+<rect x="30" y="472" width="700" height="112" rx="8" class="box"/>
+<text x="54" y="514" class="lbl">④ 填占位符，每段单引号包好，拼成一条字符串</text>
+<text x="54" y="550" class="sm">线路上没有参数数组</text>
+<path d="M380 584 V612" class="edge" marker-end="url(#f5-a)"/>
+
+<text x="260" y="640" class="lbl t-acc" text-anchor="middle">沙箱边界</text>
+<path d="M20 652 H740" class="wall"/>
+
+<rect x="30" y="684" width="700" height="146" rx="8" class="box-ok"/>
+<text x="54" y="726" class="lbl">⑤ 常驻程序在沙箱里执行</text>
+<text x="54" y="762" class="sm mono">/bin/sh -c "&lt;那条字符串&gt;"</text>
+<text x="54" y="796" class="sm">身份 65534 · 环境只有 PATH 和 HOME 加投影</text>
+<path d="M380 830 V854" class="edge" marker-end="url(#f5-a)"/>
+
+<rect x="30" y="858" width="700" height="112" rx="8" class="box-ok"/>
+<text x="54" y="900" class="lbl">⑥ 收回标准输出、标准错误、退出码</text>
+<text x="54" y="936" class="sm">退出码是 128+信号，所以被杀是 137 不是 0</text>
+<path d="M380 970 V994" class="edge" marker-end="url(#f5-a)"/>
+
+<rect x="30" y="998" width="700" height="76" rx="8" class="box"/>
+<text x="54" y="1044" class="lbl">⑦ 拼成一段文字，塞回模型的上下文</text>
+</svg>
+<figcaption><b>只有第三步能拦下来</b>，而它拦不住 <code>bash</code>。第七步值得记住：<b>非零退出不算失败</b>，只在末尾加 <code>[exit N]</code>；一个抛异常的工具<b>也不会中断循环</b>，异常会被包成一条出错的工具结果喂回去，模型接着下一轮。</figcaption>
+</figure>
+
+<h2 id="env">十三、变量、口令、密钥全清单</h2>
+
+<figure>
+<p class="fig-t">图 6 · 两把钥匙，从不见面</p>
+<svg viewBox="0 0 760 740" role="img" aria-label="模型密钥与远程调用口令两者都不会进入沙箱，沙箱里一条命令只看到五个环境变量">
+<title>两把钥匙与沙箱里的环境</title>
+<desc>左边是模型密钥，只从运行时进程的环境变量读，从不落盘从不进容器；右边是远程调用口令，写成一个权限受限的文件被读一次就删。两者都在沙箱边界处被挡住，沙箱里一条命令实际只看到五个环境变量。</desc>
+<rect x="30" y="56" width="330" height="250" rx="8" class="box"/>
+<text x="52" y="96" class="hd">模型密钥</text>
+<text x="52" y="130" class="sm mono">CRS_API_KEY</text>
+<text x="52" y="168" class="lbl">只从运行时进程的</text>
+<text x="52" y="200" class="lbl">环境变量里读</text>
+<text x="52" y="236" class="lbl t-ok">从不落盘</text>
+<text x="52" y="270" class="lbl t-ok">从不进容器</text>
+
+<rect x="400" y="56" width="330" height="250" rx="8" class="box"/>
+<text x="422" y="96" class="hd">远程调用口令</text>
+<text x="422" y="130" class="sm mono">sha256(种子 + 编号)</text>
+<text x="422" y="168" class="lbl">写成一个 0600 文件</text>
+<text x="422" y="200" class="lbl">读一次就删掉</text>
+<text x="422" y="236" class="lbl t-ok">删在换根之前</text>
+<text x="422" y="270" class="lbl t-warn">台架的种子是公开常量</text>
+
+<path d="M195 306 V330" class="edge-gap"/>
+<path d="M565 306 V330" class="edge-gap"/>
+<text x="195" y="358" class="hd t-gap" text-anchor="middle">✕</text>
+<text x="565" y="358" class="hd t-gap" text-anchor="middle">✕</text>
+<path d="M20 380 H740" class="wall"/>
+
+<rect x="30" y="412" width="700" height="200" rx="8" class="box-ok"/>
+<text x="54" y="452" class="hd">沙箱里一条命令实际看到的环境</text>
+<text x="54" y="486" class="lbl mono">PATH=/usr/local/sbin:…:/bin</text>
+<text x="54" y="518" class="lbl mono">HOME=/workspace</text>
+<text x="54" y="550" class="lbl mono">DEMO_SESSION_VAR=…</text>
+<text x="54" y="584" class="sm">再加 shell 自己塞的 PWD 和 SHLVL。就这些。</text>
+
+<text x="380" y="658" class="hd t-gap" text-anchor="middle">两把钥匙一把都没到这里</text>
+<text x="380" y="694" class="sm" text-anchor="middle">没有 docker -e，也不用 os.Environ()，是一份白名单</text>
+</svg>
+<figcaption><b>两把钥匙从不见面。</b>但要说清一点：口令的<b>值</b>确实进不了沙箱，可<b>常驻程序的端点在沙箱里够得着</b>——所以口令是纵深，不是边界。</figcaption>
+</figure>
+
+<h3>运行时进程读的环境变量</h3>
+
+<div class="scroll">
+<table>
+<thead><tr><th>名字</th><th>缺省值</th><th>不设会怎样</th><th>进沙箱吗</th></tr></thead>
+<tbody>
+<tr><td><code>CRS_API_KEY</code></td><td>无</td><td class="nowrap"><b>直接退出</b></td><td class="nowrap"><b>不进</b></td></tr>
+<tr><td><code>CRS_BASE_URL</code></td><td>一个写死的私网 http 地址</td><td>用缺省</td><td>不进</td></tr>
+<tr><td><code>AGENT_MODEL</code></td><td><code>gpt-5.6-sol</code></td><td>用缺省</td><td>不进</td></tr>
+<tr><td><code>AGENT_EFFORT</code></td><td><code>high</code></td><td>用缺省（<b>值不校验</b>）</td><td>不进</td></tr>
+<tr><td><code>WEB_PORT</code></td><td>8787</td><td>用缺省</td><td>不进</td></tr>
+<tr><td><code>FLEET_SPEC</code></td><td><code>demo/fleet.json</code></td><td>用缺省</td><td>不进</td></tr>
+<tr><td><code>FLEET_TOKEN_SEED</code></td><td>台架常量</td><td>用缺省（<b>一改全部口令都变</b>）</td><td>不进</td></tr>
+<tr><td><code>SKILLS_GUEST_ROOT</code></td><td><code>/skills</code></td><td>用缺省</td><td>只是运行时的<b>认知</b></td></tr>
+<tr><td><code>AGENTENV_TRANSPORT</code></td><td><code>tcp://127.0.0.1:9090</code></td><td>用缺省</td><td>不进</td></tr>
+<tr><td><code>AGENTENV_TOKEN</code></td><td>无</td><td>连不上</td><td>不进</td></tr>
+<tr><td><code>N</code></td><td>50</td><td>用缺省</td><td>不进</td></tr>
+</tbody>
+</table>
+</div>
+
+<p class="small">最后三个只有命令行工具读，<b>网页版不读</b>——它从配置推导每个 agent 的地址和口令。另外 <code>N</code> 是一个<b>没有前缀的单个大写字母</b>，shell 里如果因为别的原因设了 <code>N</code>，测试的并发数会被悄悄改掉。</p>
+
+<h3>常驻程序的参数（13 个，没有配置文件，不读环境变量）</h3>
+
+<div class="scroll">
+<table>
+<thead><tr><th>参数</th><th>缺省</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>-isolate</code></td><td>false</td><td>开隔离模式。开了就<b>强制</b>把解析根和寻址前缀改写成 <code>/</code></td></tr>
+<tr><td><code>-session-dir</code></td><td>空</td><td>会话目录。<b>隔离模式下必填，否则退出</b></td></tr>
+<tr><td><code>-auth-token-file</code></td><td>空</td><td>口令文件。<b>隔离模式下必填，否则退出</b></td></tr>
+<tr><td><code>-session-env-file</code></td><td>空</td><td>会话变量投影文件。<b>注意：这个文件不检查权限</b></td></tr>
+<tr><td><code>-skills-dir</code></td><td>空</td><td>技能来源（<b>换根前</b>的容器内路径）。空则沙箱里没有 <code>/skills</code></td></tr>
+<tr><td><code>-tenant-uid</code> / <code>-tenant-gid</code></td><td>65534</td><td class="nowrap"><b>配 0 会关掉降权，只警告</b></td></tr>
+<tr><td><code>-scratch</code></td><td><code>/run/agent-scratch</code></td><td>永不捕获的暂存区</td></tr>
+<tr><td><code>-root</code> / <code>-addr</code></td><td><code>/workspace</code></td><td>解析根 / 对外路径前缀。隔离模式下被覆盖</td></tr>
+<tr><td><code>-listen</code></td><td><code>tcp://127.0.0.1:9090</code></td><td>只支持 <code>tcp://</code> 和 <code>unix://</code></td></tr>
+<tr><td><code>-max-read</code></td><td>64 MiB</td><td>单次读取上限，<b>超了拒绝，绝不静默截断</b></td></tr>
+<tr><td><code>-allow-missing-openat2</code></td><td>false</td><td class="nowrap">把「内核不支持就退出」降级成警告</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>两把钥匙的规矩，各自守住了多少</h3>
+
+<div class="callout warn">
+<span class="h">诚实的说法：这两把钥匙是同一个偏差，不是一个干净一个脏</span>
+<p><b>模型密钥：</b>不落盘这一半<b>完全守住了</b>——全仓库搜下来没有任何写入路径，凭证存储是内存实现。</p>
+<p>但项目自己写下的规则是：<b>「凭证必须按会话下发，绝不能待在进程环境里。」</b>模型密钥就待在运行时的进程环境里。远程调用口令那边被明确标注为「已知偏差」，模型密钥这边其实是<b>同一个偏差</b>，只是没被这么标。</p>
+<p>还有一点：密钥每次调模型都会经过一次<b>没有加密的 http</b>，发到一个写死在源码里的私网地址。</p>
+</div>
+
+<h3>新加一个工具或者 CLI，能指望什么</h3>
+
+<ul>
+<li><b>沙箱里面：</b>只有 <code>PATH</code> 和 <code>HOME</code> 是保证的，加上会话投影里的东西。别的都别指望。</li>
+<li><b>沙箱外面：</b><code>AGENTENV_TRANSPORT</code> 和 <code>AGENTENV_TOKEN</code> 是命令行工具那一对；模型密钥只有两个入口需要。</li>
+<li><b>工具清单格式里没有环境变量字段</b>，所以一个文件定义的工具<b>结构上没法</b>往沙箱里注入环境变量。</li>
+</ul>
+
+<h2 id="rig">十四、哪些是台架，哪些是产品</h2>
+
+<p>这一节存在的理由很实际：<b>读者会把演示的形状当成架构</b>。上面那个「用户命名空间」的假声明就是这么来的。</p>
+
+<div class="scroll">
+<table>
+<thead><tr><th>东西</th><th>性质</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>proto/agentenv.proto</code></td><td class="nowrap"><b>产品</b></td><td>两侧唯一共享的契约</td></tr>
+<tr><td><code>daemon/*.go</code></td><td class="nowrap"><b>产品</b></td><td>边界本身。<b>刻意只支持 Linux</b>，非 Linux 版本直接退出</td></tr>
+<tr><td><code>vsock-env.ts</code> <code>dialer.ts</code></td><td class="nowrap"><b>产品</b></td><td>接口的 gRPC 实现 + 传输层接缝</td></tr>
+<tr><td><code>tools.ts</code> <code>manifest-tools.ts</code></td><td class="nowrap"><b>产品</b></td><td>三个内置工具 + 清单转工具</td></tr>
+<tr><td><code>path-policy.ts</code></td><td class="nowrap"><b>产品</b></td><td>工具层这道关（<b>明确不是边界</b>）</td></tr>
+<tr><td><code>control-plane-env.ts</code></td><td class="nowrap"><b>产品</b></td><td>说沙箱路径的宿主机只读环境</td></tr>
+<tr><td><code>web.ts</code> <code>ui.html</code> <code>fleet.html</code> <code>agent.ts</code> <code>console.ts</code> <code>fleet.ts</code></td><td class="nowrap">演示界面</td><td>形状是产品级的（零新依赖、每响应一次的 CSP、每 agent 一个浏览器源），但<b>不是产品</b></td></tr>
+<tr><td><code>demo/fleet.json</code> <code>demo/kits/</code></td><td class="nowrap"><span class="tag t-rig">台架</span></td><td>三个 agent、6 个工具清单、3 个技能。<b>顶替控制面本该渲染出来的东西</b></td></tr>
+<tr><td><code>conformance.ts</code> <code>policy-check.ts</code> <code>manifest-check.ts</code> <code>fleet-isolation.ts</code> <code>mux.ts</code> <code>latency.ts</code></td><td class="nowrap"><span class="tag t-rig">台架</span></td><td>四套检查 + 隔离矩阵 + 复用测试 + 延迟测量</td></tr>
+<tr><td><code>Makefile</code> <code>Dockerfile.daemon</code></td><td class="nowrap"><span class="tag t-rig">台架</span></td><td>镜像里烤了两个诱饵文件和一个<b>故意提交进仓库的常量口令</b></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="callout rig">
+<span class="h">这些具体的数字全是台架的，不是架构</span>
+<p>常驻程序端口 9101–9103、网页端口 8788–8790、每个容器都是 <code>/sessions/one</code>（<b>同一个路径，不同的字节</b>——这正是隔离矩阵要测的东西）、示例投影变量、烤进镜像的常量口令、<code>--cap-add SYS_ADMIN</code> 和关掉的 seccomp。</p>
+<p>还有一个：<code>make daemon-up-flat</code> 是一个受支持的<b>不隔离、不认证</b>的配置。任何一句「每个调用都要认证」都必须带上这个限定词。</p>
+</div>
+
+<div class="callout note">
+<span class="h">跑之前先知道</span>
+<p><code>make all</code> 最后一步会把整个 fleet <b>起来又删掉</b>。跑完 <code>make all</code> 再去开浏览器会看到空的，需要重新 <code>make fleet-up</code>。</p>
+</div>
+
+<h2 id="notbuilt">十五、设计了但还没建的</h2>
+
+<p>下面每一项在 <code>docs/</code> 里都有完整设计（有些还带实测预算），<b>代码里一行没有</b>。放在最后，是因为每一项只有在它周围的东西已经在读者脑子里之后才有意义。</p>
+
+<div class="scroll">
+<table>
+<thead><tr><th>没有的东西</th><th>今天用什么顶着</th></tr></thead>
+<tbody>
+<tr><td><b>控制面</b>（身份、注册表、配置、密钥库、出口策略、审计）</td><td>一个静态 JSON 文件，开机读一次。<b>「怎么给新租户开一个 agent」的答案是：改文件，重启进程</b></td></tr>
+<tr><td><b>持久化存储</b>（Postgres 存对话、内容寻址存字节、30 天保留）</td><td>内存里的数组</td></tr>
+<tr><td><b>生命周期分层</b>（热/温/冷、闲置回收、休眠唤醒）</td><td>没有。会话跟进程同生共死</td></tr>
+<tr><td><b>会话恢复</b>和污染追踪</td><td>没有</td></tr>
+<tr><td><b>Firecracker</b> 微虚拟机 + 隔离器 + 调度</td><td>Docker 容器</td></tr>
+<tr><td><b>虚拟机专用通道</b>（能去掉沙箱内监听端口的结构性修法）</td><td>本机 TCP。这是那个已知问题一直开着的原因</td></tr>
+<tr><td><b>网络策略和资源配额</b></td><td>完全没有</td></tr>
+<tr><td><b>按租户的模型凭证</b></td><td>全进程一把密钥，<b>无法按租户归因、限流或吊销</b></td></tr>
+<tr><td><b>按 agent 的环境投影</b></td><td>配置结构里<b>没有能放它的字段</b>，三个容器拿到的投影完全一样</td></tr>
+<tr><td><b>技能的 <code>allowed-tools</code></b>（有授权含义的元信息字段）</td><td>解析出来<b>就丢掉了</b></td></tr>
+<tr><td><b>租户自定义代码</b>（沙箱内 MCP 服务）</td><td>没有，需要先有暴露端口的能力</td></tr>
+<tr><td><b>依赖图 lint</b>（挡住不该引入的上游包）</td><td>靠约定和注释</td></tr>
+<tr><td><b>压缩上下文的调用方</b>、<b>用量累加</b></td><td>上游都实现好了，没人调</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="callout warn">
+<span class="h">两个从没跑过的预设关卡</span>
+<p>项目提前写下了五个关卡的验收标准。<b>关卡 1</b>（把工具集真正移植过来的工作量，不超过 3 人周）和<b>关卡 2</b>（Node 的权限模式能不能和 gRPC、TLS、真实依赖树共存）<b>一个都没跑过</b>——仓库里搜不到那个权限参数。</p>
+<p><b>关卡 3</b>（复用成本）跑了，但它测的形状<b>已经跟产品对不上</b>：那个测试建的槽位不带工具清单、不带技能、不带控制面环境，所以 N 份清单解析和 N 次 schema 编译<b>正好是它看不见的</b>。</p>
+</div>
+
+<div class="foot">
+<p>这份文档描述的是<b>今天跑得起来的代码</b>。所有「实测」结论来自 2026-07-31 在运行中的三个沙箱上的真实测量；所有行为描述都对着代码逐行核过，并经过一轮对抗式复核：<b>347 条主张里 301 条确认、44 条被改正、2 条被推翻</b>，复核过程另外补出 77 条原稿漏掉的事实。上游运行时的版本是 <code>@earendil-works/pi-agent-core</code> 与 <code>pi-ai</code> 0.80.10；内核测量在 7.0.11 上做的，而代码要求的内核底线是 <b>5.12</b>（递归只读需要它）。</p>
+<p>想看边界验证的细节、实测数字、以及那些「看起来对其实错」的结论，去 <a href="agent-anatomy.html">结构与能力总览</a>。</p>
+<p>其他：<code>docs/architecture.md</code>（产品架构）· <code>docs/decisions.md</code>（决策与理由）· <code>docs/falsified.md</code>（<b>被执行验证推翻的机制</b>，很值得读）· <code>docs/specs/</code>（子系统规格）· <code>skeleton/README.md</code>（台架怎么跑）。</p>
+</div>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var links = [].slice.call(document.querySelectorAll('nav a'));
+  var map = {};
+  links.forEach(function(a){
+    var el = document.getElementById(a.getAttribute('href').slice(1));
+    if (el) map[a.getAttribute('href').slice(1)] = a;
+  });
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      var a = map[e.target.id];
+      if (!a) return;
+      if (e.isIntersecting) {
+        links.forEach(function(x){ x.style.color=''; x.style.borderLeftColor='transparent'; x.style.fontWeight=''; });
+        a.style.color='var(--fg)';
+        a.style.borderLeftColor='var(--accent)';
+        a.style.fontWeight='600';
+      }
+    });
+  }, {rootMargin:'-10% 0px -80% 0px'});
+  Object.keys(map).forEach(function(id){ obs.observe(document.getElementById(id)); });
+})();
+</script>
+</body>
+</html>
