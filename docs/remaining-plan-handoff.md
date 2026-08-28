@@ -1,0 +1,794 @@
+# Remaining plan handoff: final-v12 mainline to Internal Alpha and production
+
+- **Snapshot:** 2026-08-29
+- **Branch:** `docs/remaining-plan-handoff`
+- **Base commit:** `9d6d69cb0d6b9e8264666e418011ebfea52f345d`
+- **Scope:** the remaining work implied by the accepted product contract, the single-node Web Internal Alpha
+  milestone, the current decision ledger through #54 (including its historical/superseded entries and latest
+  accepted replacements), and the production principles.
+- **Verdict:** `[V]` the markerless Registry-local developer preview is available for trusted private testing;
+  `[V]` no release checkpoint has passed; `[U]` the final-v12 product path, Docker functional preview,
+  Firecracker Internal Alpha, and production promotion remain incomplete.
+
+This document is an execution handoff, not a new architecture decision. It deliberately separates current
+code evidence from accepted target semantics and from research-only proposals.
+
+## 1. Evidence and authority rules
+
+Evidence markers have their repository meanings:
+
+- `[V]` is verified by current source, an executable result, or a cited measured record.
+- `[R]` is a tempting but refuted claim or mechanism; the corrected boundary is stated.
+- `[A]` is an assumption or material choice that needs Boss confirmation.
+- `[U]` is unverified and blocks the associated completion claim.
+
+When sources disagree, use this precedence:
+
+1. [core-principles.md](core-principles.md) is the normative product boundary.
+2. The latest explicit `ACCEPTED` entry in [decisions.md](decisions.md) owns the current mechanism.
+3. The milestone and buildable specs own delivery gates.
+4. Current checked-in source plus reproducible commands own implementation evidence.
+5. Review records and older stage counts describe only the bytes they reviewed.
+6. Files under `docs/research/` are inputs only. A file marked `RESEARCH-ONLY`, `DO NOT IMPLEMENT`, or
+   pending whole-SHA confirmation is not implementation authority, even when it contains a recommendation or
+   an accepted research receipt.
+
+`[R]` Do not add migrations, aliases, dual readers/writers, fallback paths, or repair logic for historical
+Registry, binding, mutation, or codec shapes. The accepted final-v12 path is fresh-only, and Boss has not
+requested backward compatibility.
+
+## 2. Executive state of the plan
+
+The milestone has eight delivery slices. Their honest current state is:
+
+| Milestone slice | Current state | What remains |
+|---|---|---|
+| 1. Milestone and decisions | `[V] COMPLETE` at its reviewed boundary | Keep decision/status documents synchronized as later choices close. |
+| 2. Identity and control plane | `[V] historical checkpoint only / ZERO final-v12 credit`; `[U]` recomposition open | Global publication, real identity/OIDC, product policy, audit closure, complete Session birth, and product routes. |
+| 3. Durable state | `[V] historical checkpoint only / ZERO final-v12 credit`; `[U]` recomposition open | Recompose Workspace/Transcript/fleet authority through final-v12 and rerun crash/durability schedules. |
+| 4. Single-node authority completion | `[V] IN PROGRESS / NOT PASS` | Exact remaining graph, publisher/reopen, Action/Turn/fleet authority, crash/race gates, and integrated review. |
+| 5. Lifecycle and resources | `[V] NOT STARTED` | Lazy activation, eviction, reconcile/drain, admission, and finite limits. |
+| 6. Firecracker and O10 | `[V] NOT STARTED` | Linux/KVM sandbox-host, jailer, real vsock boundary, density and failure evidence. |
+| 7. Product and operations | `[V] NOT STARTED` | Complete Web journey, health/readiness, audit/metrics, supervisor, backup/restore and runbooks. |
+| 8. End-to-end qualification | `[V] NOT STARTED` | Adversarial journey and the measured Alpha load profile. |
+
+Source: [Internal Alpha §5](milestones/internal-alpha.md#5-required-delivery-slices).
+
+There is no meaningful single percentage to report. Local schema and codec tests are real progress, but they
+do not compose additively into a publisher, an authenticated product journey, full-Turn authority, a
+Firecracker isolation proof, or production scale.
+
+### 2.1 Delivery horizons
+
+| Horizon | Status at this snapshot | Honest allowed use |
+|---|---|---|
+| Registry-local Web developer harness | `[V] AVAILABLE`, 15/15 gate | Trusted developer inspection with synthetic identity and disposable/private state. |
+| Docker functional preview | `[U] NOT PASS` | Not yet claimable; it needs the engine-neutral identity, product, durability, resource, operations and adversarial gates. |
+| Firecracker Internal Alpha | `[U] NOT PASS` | Not yet claimable; it additionally needs a dedicated Linux/KVM host, Firecracker+jailer and the real O10 path. |
+| Production platform | `[U] NOT PASS` | Requires Postgres, production object CAS/GC, brokered effects/egress, cross-host recovery and measured scale after Alpha. |
+
+The first delivery target should be the Docker functional preview. The next target is Firecracker Internal
+Alpha. Production distribution and scale must not be pulled into the critical path unless they are required
+to preserve a product invariant.
+
+## 3. What is implemented now
+
+### 3.1 Current usable evidence
+
+| Surface | Current evidence | Boundary that remains |
+|---|---|---|
+| Docker validation skeleton | `[V]` the repository records real gRPC `ExecutionEnv`, Linux namespace containment, hardened tenant execution, generation-bound routes and multi-Session controls. | `[R]` Docker/shared-kernel evidence is not a Firecracker or production tenant-isolation claim. |
+| Markerless Registry/Admin mainline | `[V]` `registry-admin-policy-v12-mainline` passes 159/159 at this snapshot. It covers local Agent, grant/policy, asset, configuration, conversation and Session metadata operations plus existing-only local reopen. | `[U]` no global manifest, marker, unique initializer, exact-complete control-plane reopen, product identity, final actor-audit graph, Runtime or Stage 04 credit. |
+| Older Registry aggregate | `[V]` `platform-registry` passes 93/93 on the current bytes. | `[R]` this is a local regression aggregate, not proof of final publication or product composition. Some older status prose still calls it red; see §4. |
+| Registry Web developer preview | `[V]` `registry-web-preview` passes 15/15 and exercises real HTTP/SQLite Agent create/list, sample data creation and Session list/open. It supports exact loopback or an operator-supplied Tailscale CGNAT bind. | `[U]` fixed synthetic identity, boot bearer and non-atomic fixture creation; no OIDC/cookie, message, model, Turn, Transcript or Workspace route. It earns zero product, Stage 04 or O12 credit. |
+| Final-v12 bounded local fragments | `[V]` accepted local gates exist for Session execution/context, proof ledger, ordinary Admin purpose, service namespace/seed, configuration C/v2, Agent assets/codecs, Web provenance and identity schema/crypto. | `[R]` summing their passing counts does not prove the global graph, exact-one publication, operational writers/reopen or a product transaction. |
+| Stage 02/03/04 mechanisms | `[V]` historical runs proved valuable identity, route/Turn, Workspace, backup, fleet-crash and Docker schedules for their exact older bytes. | `[R]` Decisions #43–#54 replaced affected interfaces. Those results are mechanism evidence with zero final-target composition credit until rerun through final-v12. |
+
+The developer harness can be started with:
+
+```sh
+cd skeleton
+make web
+
+# Private Tailnet inspection; exact-binds the address returned by the local CLI.
+WEB_BIND_IP="$(tailscale ip -4)" make web
+```
+
+`[R]` The server's CGNAT range check does not prove that a supplied address belongs to the current host. The
+operator and the Tailscale interface remain part of this developer-only trust boundary.
+
+### 3.2 Current red or non-qualifying evidence
+
+- `[V]` the most recently recorded current-tree `turn-authority` run passed 2/64; 62 fixtures failed closed
+  during setup with `ENOENT` / `INSECURE_STATE_PATH`. The historical 64/64 result is not a current green gate.
+- `[U]` no concrete `initializeControlPlaneV12` installs the complete graph, seeds, global manifest and both
+  completion markers in one fresh transaction.
+- `[U]` no real product authentication, OIDC login/callback, product cookie, identity SQL minting path or
+  deployment secret adapter exists.
+- `[U]` no product message/model/Turn/Transcript/Workspace Web route exists.
+- `[U]` no final Action/entry/navigation/private-pi physical chain or final-v12 full-Turn Runtime composition
+  exists.
+- `[U]` walking-skeleton Gate 1 (real `bash`/`read`/`write` port effort, pass at no more than three
+  engineer-weeks) and Gate 2 (`node --permission` with gRPC, TLS and the real dependency tree, or an accepted
+  fallback) remain untouched. These can invalidate effort or architecture assumptions and must be retired
+  before committing substantially more implementation to those seams.
+- `[V]` walking-skeleton Gate 3 passed at a recorded 244–294 KB marginal RSS range per complete short Session
+  against the 5 MB gate. `[R]` The older 0.98 MB figure was a pre-skeleton measurement without transport,
+  tools or Session store and must not be reported as Gate 3. Gate 4's original batching premise was reframed
+  by Decision #19's measured RPC latency;
+  real AF_VSOCK/large-output evidence remains in WP-09/WP-10. Gate 5's gVisor-versus-Firecracker engine choice
+  was superseded by accepted Decision #15, while real Firecracker performance/security evidence remains
+  WP-09. These are dispositions, not claims that the original Gate 4/5 experiments ran unchanged.
+- `[U]` Decision #46 has no formal current-byte SHIP verdict because its pinpoint review ended before a final
+  verdict. Mandatory current-byte Fable reviews also remain pending for the named #47–#54/PSE/proof slices
+  where the records explicitly call their existing reviews supplementary.
+- `[U]` no Firecracker sandbox-host, production AF_VSOCK topology, production object store, Postgres control
+  plane, effect/egress broker, cross-host recovery or target-scale evidence exists.
+
+### 3.3 Source map for the next owner
+
+| Area | Start here | Boundary |
+|---|---|---|
+| Publication foundation | [`control-plane-publication-bootstrap.ts`](../skeleton/runtime/src/platform/control-plane-publication-bootstrap.ts), [`control-plane-publication-kernel.ts`](../skeleton/runtime/src/platform/control-plane-publication-kernel.ts), [`control-plane-publication-catalog-v12.ts`](../skeleton/runtime/src/platform/control-plane-publication-catalog-v12.ts) | Secure bootstrap and markerless fragments; not the final initializer. |
+| Registry/Admin local mainline | [`registry-admin-policy-v12.ts`](../skeleton/runtime/src/platform/registry-admin-policy-v12.ts), [`registry-admin-policy-v12-local-kernel.ts`](../skeleton/runtime/src/platform/registry-admin-policy-v12-local-kernel.ts), and adjacent `registry-admin-policy-v12-*` modules | Current 159-test local mainline; global publication and product composition remain open. |
+| Asset/configuration operations | [`registry-agent-assets-v12-operations.ts`](../skeleton/runtime/src/platform/registry-agent-assets-v12-operations.ts), [`registry-agent-configuration-v12-operations.ts`](../skeleton/runtime/src/platform/registry-agent-configuration-v12-operations.ts) | Markerless writers and local reopen evidence only. |
+| Identity local contract | [`registry-identity-ingress-v12-schema.ts`](../skeleton/runtime/src/platform/registry-identity-ingress-v12-schema.ts), [`identity-ingress-crypto-v2.ts`](../skeleton/runtime/src/platform/identity-ingress-crypto-v2.ts) | Schema and pure crypto; no OIDC or SQL minting vertical. |
+| Developer Web | [`registry-admin-policy-v12-dev-preview.ts`](../skeleton/runtime/src/platform/registry-admin-policy-v12-dev-preview.ts), [`registry-web-server.ts`](../skeleton/runtime/src/registry-web-server.ts), [`registry-web.html`](../skeleton/runtime/src/registry-web.html) | Synthetic Registry-only harness, not the product Web. |
+| Historical Runtime/Fleet/Workspace mechanisms | [`fleet-server.ts`](../skeleton/runtime/src/fleet-server.ts), [`fenced-session-storage.ts`](../skeleton/runtime/src/fenced-session-storage.ts), [`workspace-durability-service.ts`](../skeleton/runtime/src/workspace-durability-service.ts) | Reuse only mechanisms that survive final-v12 recomposition; old completion counts do not transfer. |
+| Guest and RPC boundary | [`daemon/`](../skeleton/daemon/), [`agentenv.proto`](../skeleton/proto/agentenv.proto), [`Makefile`](../skeleton/Makefile) | Docker validation implementation; Firecracker sandbox-host/O10 remains absent. |
+
+## 4. Known documentation drift and repair ledger
+
+The next implementation owner must repair these status conflicts before using broad search results as a
+backlog. This work changes evidence wording, not architecture:
+
+1. `[V] RESOLVED ON THIS BRANCH:` [README.md](../README.md) now records the current 93/93
+   `platform-registry` local regression with zero final/product credit. `[U]` The Stage 04 record still
+   contains the older aggregate-red claim and must be synchronized without rewriting its historical record.
+2. `[V][R]` older sections of [route-turn-authority.md](specs/route-turn-authority.md),
+   [falsified.md](falsified.md), and the Stage 04 record say every Decision #53 Tool/Skill/configuration SQL
+   writer and reopen path is unimplemented. The latest accepted decision and current source prove markerless
+   local writers plus existing-only local reopen. Keep the unimplemented list limited to fixed final readers,
+   actor-audit reverse closure, global publication, initializer, product UI and Runtime composition.
+3. `[R]` [resume-taint-attribution.md](specs/resume-taint-attribution.md) overstates that capture allowlisting
+   means the sandbox can never persist credentials. Any tenant-visible capability can be copied into a
+   Workspace or Transcript. Correct the claim to: excluded paths are not captured automatically; Internal
+   Alpha must expose no tenant credential, and any later projection needs brokered, short-lived policy.
+4. `[V]` older milestone and review counts remain historical records. Do not delete them; label their exact
+   byte boundary and zero final-v12 credit.
+
+The latest current-state sources for items 1–2 are the corrected [README §Status](../README.md#status) and
+[Decisions #53–#54](decisions.md#53-agent-asset-parent-and-toolskill-v2-codecs-have-one-exact-local-contract--accepted).
+
+## 5. Dependency-ordered mainline
+
+The shortest honest dependency chain is:
+
+```text
+G0  repair evidence drift, retire walking-skeleton Gates 1–2, and close material choices
+  -> G1  freeze the remaining exact final-v12 physical authority graph
+  -> G2  build the one global publisher + exact-complete reopen
+  -> G3  build real identity ingress and OIDC
+  -> G4  compose authorization, audit and complete Agent/Session administration
+  -> G5  build interaction event -> Action -> attempt -> entry/navigation authority
+  -> G6  compose the single-node local O12 rig + full-Turn Runtime/Workspace fencing
+  -> G7  finish lifecycle, fleet recovery and resource admission
+  -> G7.5 close Stage 04 on the integrated current bytes
+  -> G8  expose the complete Web product journey and pass Docker functional preview
+  -> G9  build Firecracker+jailer, close O10, and pass Internal Alpha
+  -> G10 production promotion: effects/egress, object CAS, Postgres, cross-host and scale
+```
+
+G0–G8 are the usable single-node mainline. G9 is the Internal Alpha security promotion. G10 is production
+promotion and must not be reported as a prerequisite for a truthful Docker functional preview.
+
+## 6. Work packages and completion definitions
+
+### WP-00 — Truth maintenance and material decisions
+
+**State:** `[U] OPEN`
+**Prerequisites:** none.
+
+Deliverables:
+
+- Repair the remaining status drifts in §4 and preserve the corrected README boundary.
+- Run walking-skeleton Gate 1 and Gate 2 before deeper implementation depends on their assumptions. If either
+  gate fails, stop and revise the accepted architecture rather than normalizing the failure into schedule.
+- Close the explicit current-byte review debt for Decision #46 and every bounded slice whose milestone record
+  still requires a Fable review; do not promote a supplementary review to the mandatory verdict.
+- Convert every material final physical choice needed by WP-01 into an explicit accepted decision. Do not
+  implement from a research packet.
+- Freeze the remaining Action/event/entry/navigation interfaces, mutation typed-purpose graph, two Action
+  seal shapes, binding v4, physical lease carrier, and exact global object/conflict-domain inventory. For the
+  preview, freeze M2 to zero-DML rather than selecting a production effect parent early.
+- Before enabling each later product action, separately accept its complete authorization matrix: scope,
+  grant, assertion/fact/audit ownership, successful durable graph, denial graph, codec and retry semantics.
+  This stop applies to asset publication, Agent update/archive, configuration rollback, message, upload,
+  download, status, resume, abort, restore and navigation. Message delivery additionally needs its exact
+  request codec/domain and one-use opaque server delivery handle.
+- Keep M2 (the external-effect mutation arm) structurally zero-DML throughout the Docker preview and Internal
+  Alpha; do not select or implement its effect parent before WP-10.
+- Select the concrete OIDC issuer/client/callback/group mapping and sealed root-secret source before WP-02.
+- Before resource/controller work, obtain Boss-confirmed finite counts for durable Sessions, per-Agent and
+  fleet HOT sandboxes, active Turns, model calls and Runtime slots, plus the Docker preview profile, Linux/KVM
+  host shape and Internal Alpha load cap. These are milestone inputs, not values to infer from the production
+  100,000/5,000 targets.
+- Close O10 before WP-09 by selecting either daemon boot dial-out with no tenant-addressable listener, or a
+  proved tenant denial of `AF_VSOCK` through the real Firecracker path.
+- Present O8's no-virtio-fs escalation policy for Boss decision now; until it closes, keep the accepted
+  no-virtio-fs rule and do not invent a host-side path fallback.
+- Keep O4 expiry UX, O5 workload distributions and O7 DAX/virtio-pmem explicit as later gates; they do not
+  need to block WP-01 unless their physical inputs become necessary.
+- Before WP-10 code, separately accept credential-projection, egress DNS/policy and failure topology. Any
+  tenant-visible projected byte remains copyable into Workspace or Transcript and cannot be described as
+  non-persistable.
+
+Done when:
+
+- Every choice used by production code appears in `decisions.md` as `ACCEPTED` with reasoning.
+- Gate 1 records the measured three-tool port effort against the three-engineer-week limit; Gate 2 proves the
+  real Node dependency tree, permissions, gRPC and TLS coexist or records a Boss-accepted fallback.
+- Every remaining `[A]` or `[U]` that affects the next code slice is either closed or named as a hard stop.
+- No source, SQL, package or root is changed from a `DO NOT IMPLEMENT` research artifact alone.
+
+Primary authority: [Decisions §Open](decisions.md#open), Decisions #41–#47, and
+[route-turn-authority.md](specs/route-turn-authority.md).
+
+### WP-01 — Exact final-v12 physical authority graph
+
+**State:** `[U] PARTIAL LOCAL FRAGMENTS ONLY`
+**Prerequisites:** WP-00 physical choices.
+
+Deliverables:
+
+- Final DDL, exact column order, collation, FK timing, triggers, indexes and canonical codecs for all remaining
+  service/config/assertion/event/Action/entry/navigation/binding/mutation/route/recovery objects.
+- Unified TURN/ADMIN mutation roots with exact source `C`, optional complete route tuple, deployment epoch,
+  model-profile attribution, database-time lease and shared bidirectional sequence allocation.
+- Parent-first exactly-one ADMIN purpose authority, typed parents, reverse totality and finalizers.
+- Action-scoped first-plan seal and per-(Session, Action, owner mutation) attempt seal; positive contiguous
+  plans only, no bare allocator advance, late entry or same-attempt reallocation.
+- Exact interaction-event, ownerless Action, physical attempt, entry and navigation Request/Binding/Result
+  graph.
+- Every primary and UNIQUE conflict domain in the global no-replace, immutable and retained closure.
+- One canonical global object/seed/marker manifest suitable for the publisher.
+
+Done when:
+
+- Exact dual-driver DDL, manifest and codec gates pass with zero skip/todo.
+- Negative controls cover `REPLACE`, all UPSERT spellings, recursive triggers off, TEMP/attached/schema
+  shadowing, wrong Session/owner/actor, partial nullable tuples, late parents, malformed UTF-8 and raw-byte
+  noncanonical values.
+- All writer, fixed reader and reopen interfaces are specified before publisher composition.
+- A current-byte adversarial review has no P0/P1/P2 finding.
+
+### WP-02 — One global publisher, markers, initializer and reopen
+
+**State:** `[U] FOUNDATION EXISTS; COMPLETE PUBLISHER ABSENT`
+**Prerequisites:** WP-01 exact global manifest plus the selected sealed root-secret source and deployment
+organization/application/group inputs.
+
+Deliverables:
+
+- One `initializeControlPlaneV12` owns path creation/hardening, WAL/FULL configuration, the complete Registry
+  and authority graph, all exact seeds, the global manifest, Registry completion marker and final authority
+  marker in one fresh transaction.
+- Implement the concrete sealed root-secret adapter/private one-use capture and the initializer-only
+  installation seed writer/verifier before the transaction consumes either input.
+- Its exact seeds include one database-owned installation plus distinct configured admission and
+  first-administrator GROUP identities/action bytes, captured before policy consumers and exact-compared on
+  completed reopen.
+- The initializer captures the service principal and secret-dependent inputs before `BEGIN` through their
+  private capabilities.
+- Every Web, Runtime, Admin, backup and controller opener is existing-only and exact-schema-only; no ordinary
+  opener creates, extends, repairs or remarks authority.
+- Exact unknown-`COMMIT` classification permits only exact eligible empty or exact complete. Partial, mixed,
+  historical or drifted databases fail closed with zero repair.
+- The final-marker capability is one-shot. After its successful use, every newly prepared statement is
+  proven read-only and no raw connection, UDF, extension hook, write alias or retained capability can issue
+  another write.
+- Product disposition for parent-directory ownership, `O_CREAT` to `fchmod` contention,
+  `CONTENDED_WAL_PREFLIGHT`, and non-retryable `INSECURE_STATE_PATH`.
+
+Done when:
+
+- Fault injection covers every DDL group, seed, marker, and before/after COMMIT boundary.
+- Two-process same-input and different-input initializer races have one exact winner and typed losers.
+- SIGKILL covers path creation, WAL handoff, marker and response-loss windows.
+- A database published with one supported SQLite driver reopens zero-write through every operational role and
+  the other supported driver.
+- SQL tracing proves zero write statement after the final authority marker. Reflection/capability attacks and
+  prepare-after-marker attempts fail closed.
+- Rollback, close, logger and cleanup faults remain subordinate evidence: they never replace the original
+  pre-COMMIT failure, a known committed result or an unknown-COMMIT classification.
+- Missing, partial, schema-drifted, wrong-seed, wrong-marker, non-WAL, TEMP-shadowed and attached-shadowed
+  databases are rejected without mutation.
+
+### WP-03 — Real identity ingress and OIDC
+
+**State:** `[U] LOCAL SCHEMA/CRYPTO ONLY`
+**Prerequisites:** WP-02, concrete deployment inputs from WP-00.
+
+Deliverables:
+
+- Actor and product-auth-session operational SQL writers/readers plus identity lookup/revalidation.
+- Exactly one deployment-configured organization/application and one random database-owned installation;
+  completed reopen exact-compares organization/application and adopts only that retained installation.
+- OIDC Authorization Code flow with PKCE S256 and a single-use login transaction.
+- Exact validation of state, nonce, issuer, audience, issued/expiry time, provider subject and installation.
+- Provider claim lifetime has a non-configurable positive maximum of 900,000 ms, remains anchored to provider
+  issue time, and cannot be extended by re-verifying an old claim.
+- Two distinct configured OIDC GROUPs own admission and first-administrator bootstrap. The first administrator
+  must match both groups; the administrator group is never an admission bypass. The exact retained bootstrap
+  action set is `ADMIN_AGENT_LIST | ADMIN_AGENT_READ | AGENT_CREATE | CONVERSATION_MANAGE |
+  ORG_ADMIN_GRANT_MANAGE | AGENT_ADMIN_GRANT_MANAGE`; the initializer captures it before policy consumers
+  and completed reopen exact-compares every byte. A service principal cannot bootstrap it.
+- Fresh strict product session after callback; secure/HTTP-only/same-site cookie policy, exact Origin and
+  session-bound CSRF.
+- Logout, local session revocation, Actor revocation, provider expiry and current identity snapshot semantics.
+- PERSON lookup stores the accepted keyed-HMAC identity rather than a raw provider subject. GROUP/ROLE subject
+  spelling remains retained BINARY text under its accepted schema; browser credentials remain opaque/digested.
+
+Done when:
+
+- Real HTTP tests cover fixation, replay, expired state, concurrent callback, wrong issuer/audience/org/
+  installation, wrong cookie, Origin/CSRF, local/provider revocation and unknown COMMIT.
+- Boundary tests reject a claim over 900,000 ms, old-claim re-verification, same admission/admin group, admin-
+  only membership and a byte-drifted bootstrap seed/reopen.
+- Wrong composition-private capability fails before selector checks, id/HMAC generation and SQL with zero DML.
+- Completed reopen exact-compares deployment identity and adopts only the database-owned installation id.
+
+### WP-04 — Product authorization, audit and complete Agent/Session administration
+
+**State:** `[U] LOCAL ADMIN OPERATIONS EXIST; PRODUCT COMPOSITION ABSENT`
+**Prerequisites:** WP-02 and WP-03.
+
+Deliverables:
+
+- Final policy/grant/conversation allowlist DDL, writers, readers and revision CAS.
+- Every interaction rechecks both current conversation-to-Agent allowance and current ACTOR/GROUP/ROLE
+  entitlement in one database snapshot/transaction.
+- Administrator actions remain separately scoped; conversation entitlement never grants configuration or
+  policy administration, and there is no generic `ADMIN` action.
+- Every authorized write atomically owns its assertion, durable fact and reverse actor-audit row.
+- Mutation and steering consume assertions through the accepted deployment-global one-use assertion-
+  consumption XOR; this does not claim that the consumer operation or a remote effect is exactly-once.
+- Complete the accepted Agent create, grants, configuration publication, conversation policy and binding-last
+  Session birth. Asset publication waits for its separately accepted action matrix.
+- Product Agent/Session create/list/open routes use database facts rather than the dev fixture. Archive and
+  every other later action wait for the WP-00 matrix stop.
+
+Done when:
+
+- Cross-org/installation/conversation/Agent, grant-revoke, revision-CAS, double-consumption, steering-reuse and
+  unknown-COMMIT matrices pass.
+- A denial creates no Agent/Session/Transcript/model/sandbox/Workspace/effect and reveals no protected state.
+- Every action-specific audit relation is exact in both directions.
+- A bare Session row cannot be created or treated as a usable Session.
+
+### WP-05 — Transcript Action, entry, navigation and private pi seam
+
+**State:** `[U] SEMANTICS ACCEPTED; FINAL PHYSICAL/PRODUCER PATH ABSENT`
+**Prerequisites:** WP-01 through WP-04.
+
+Deliverables:
+
+- A private installed-pi fork/facade with a one-shot exact-message origin frame; no public mutator bypass.
+- Four separate authority layers: interaction event, ownerless semantic Action, physical mutation attempt, and
+  proof/PSE publication.
+- Exact first-plan and per-attempt seals, source ordering, action attribution and sequence allocation.
+- Steering and ingress arms that cannot replay or cross actors.
+- Navigation persists the Request first, commits authority before changing live Session state or notifying,
+  and poisons an unsafe cached Slot on ambiguous failure.
+- The navigation clone has no model, tool, execution, network or filesystem capability. One short authority
+  transaction commits its entries, proof, Result, PSE and terminal Admin state; only then may live state swap
+  and emit an event.
+- `202 Accepted` only after the complete Action, entries, seals, allocator and assertion consumption commit.
+- M2 remains zero-DML until WP-10 supplies an accepted effect parent and broker.
+
+Done when:
+
+- Negative controls cover source replay, cross-actor steering, late flush, raw append/setter bypass, partial
+  plan, sequence gap, digest-only substitution and navigation crash/response loss.
+- Navigation fault injection covers every graph write and unknown COMMIT. Unknown outcome first performs exact
+  reopen/classification and permits only the proven commit-then-swap result or a poisoned Slot; a live event
+  never precedes durable commit.
+- Fixed readers and reopen decode retained raw bytes with fatal UTF-8 and canonical-codec checks.
+- Startup, periodic and busy-path abort reconciliation leave no unowned pending Action or entry residue.
+
+### WP-06 — Single-node local O12 rig and full-Turn Runtime authority
+
+**State:** `[U] HISTORICAL LOCAL MECHANISMS; FINAL-v12 COMPOSITION ABSENT`
+**Prerequisites:** WP-01 through WP-05.
+
+Deliverables:
+
+- Full Turn begin/renew/stage/finish/abort/reconcile with exact source `C`, deployment epoch and complete
+  route/generation/sandbox tuple.
+- Compose final-v12 binding v4, Fleet route ownership, Session/Workspace parents, proof ledger and exact
+  existing-only openers before the Turn path uses them; the atomic candidate/pointer publication below runs
+  only on that substrate.
+- A rotate command/claim may durably close new admission, but it cannot change an existing RUNNING Turn/Admin.
+  Drain/prepare returns `SESSION_BUSY`; the old Turn either finishes and preserves its commit, or durable abort
+  wins before old-first replacement proceeds.
+- One database-time lease spanning the entire Turn; the Internal Alpha policy is fixed at 60 seconds with
+  Runtime renewal attempts every 15 seconds, while the physical carrier must be the accepted one.
+- Atomic Transcript head and Workspace candidate/pointer publication under the same fenced winner.
+- Stale authority permanently poisons the Slot/Harness; it cannot rebind or reuse a channel.
+- Bounded durable abort commits before cancellation reaches a provider or Harness, with timed poison/cleanup
+  for an uncooperative provider or daemon.
+- Reprove real parallel tool completion, durable source ordering and exact Action attribution through the
+  final graph; if this cannot be proved, structurally reject parallel execution in the preview.
+- Real Runtime `SessionStorage`; Transcript never uses the sandbox `ExecutionEnv` as storage.
+- Exact cwd/env operational actions and fenced checkpoint/restore.
+
+Done when:
+
+- `turn-authority` is green on current final-v12 bytes; the historical 64/64 count is not reused.
+- Two processes racing one Session have exactly one winner; two Sessions of one Agent are a positive
+  concurrency control.
+- Real HTTP/SSE tests cover slow body, mid-model, mid-tool, finish-versus-abort, operator abort, provider that
+  never settles, SIGTERM/SIGKILL, restart, endpoint ABA and the unsafe second-route-check TOCTOU negative.
+- Two-phase rotate tests cover command/claim persistence, closed admission, `SESSION_BUSY`, finish-preserves-
+  commit and abort-before-replacement at every crash boundary.
+- Stale authority can never publish a current Transcript, Workspace pointer or route and cannot newly
+  authorize an effect. The preview proves M2 remains zero-DML; real `DISPATCHABLE` outbox behavior and its
+  route-replacement semantics are deferred to WP-10.
+- `[U]` Passing this single-node rig does not close production O12; that decision remains open through WP-10.
+
+### WP-07 — Lifecycle, Fleet, Workspace and engine-neutral resource control
+
+**State:** `[U] HISTORICAL STAGE 03/04 MECHANISMS; FINAL-v12 RECOMPOSITION OPEN`
+**Prerequisites:** WP-06 and Boss-confirmed finite preview/Alpha limits.
+
+Deliverables:
+
+- Model-only Session creation and Turns allocate no sandbox.
+- The first sandbox-bound tool creates the exact one-member `SESSION_LAZY` child and atomically attaches its
+  activated route to the owning Turn.
+- Idle capture-before-evict, Workspace expiry, archive, restore, FAILED reconciliation and operator recovery.
+- Exact `RECOVERY_REQUIRED` ownership transfer and expiry/deployment-fenced recovery takeover.
+- On the WP-06 binding-v4/route/Workspace substrate, complete durable explicit fleet rotation, UP/DOWN scope
+  claims, endpoint generation uniqueness and conditional cleanup.
+- Replace the historical restore interface with an attributed restore-operation-first schema-v12 path,
+  deployment-epoch fencing, binding-v4 repair, retained claim/rotate takeover and exact reopen. Recompose the
+  Stage 03 bundle, cwd/env and backup schedules through the final parent/writer/opener graph.
+- Advance a controlled authority clock through the accepted 30-day Workspace expiry boundary; keep the full
+  Transcript, clear and later reclaim only the eligible Workspace object, and restore an explicit clean
+  filesystem rather than presenting an empty healthy Session.
+- Enforce finite CPU, memory, PID, Workspace byte/file, output, command and Turn duration limits.
+- Independently enforce the accepted per-Agent/fleet HOT Sandbox, active-Turn, model-call and Runtime-slot
+  caps, with a typed refusal for the first over-limit request.
+
+Done when:
+
+- Every lazy birth/restore/create/allocation/start/Health boundary has crash and retry evidence.
+- Claim-versus-lazy, archive-versus-claim, capture-versus-replace, GC-versus-capture and late-cleanup-versus-new
+  endpoint races implement the milestone truth tables.
+- A committed Workspace and Transcript survive Runtime and compute hard loss; pending/orphaned state is not
+  adopted.
+- Explicit rotate/controller/API/CLI and the complete controller SIGKILL/response-loss/ABA matrix pass.
+- All engine-neutral resource/admission gates pass through Docker, including typed over-limit controls and
+  independent HOT, active-Turn, model-call and Runtime limits.
+
+### WP-07.5 — Integrated Stage 04 closure
+
+**State:** `[U] IN PROGRESS / NOT PASS`
+**Prerequisites:** WP-01 through WP-07.
+
+Deliverables:
+
+- Rerun every affected owner aggregate on the one integrated final-v12 graph, including current Registry,
+  Turn, Web authority, Workspace durability, Fleet crash and controller recovery gates.
+- Complete every mandatory current-byte slice review and the final integrated Fable review; supplementary
+  Opus/internal reviews do not substitute for the mandated reviewer.
+- Update the Stage 04 record from historical counts to the exact current commands, commits and outcomes.
+
+Done when:
+
+- All current owner aggregates pass with zero skip/todo and no fixture-only bypass.
+- The final integrated Fable verdict is exact `P0:0 P1:0 P2:0 P3:0` and the Stage 04 review status is `PASS`.
+- Production O12, Firecracker and release-checkpoint credit remain explicitly open.
+
+### WP-08 — Complete Web/product operations and Docker functional preview
+
+**State:** `[U] REGISTRY-ONLY DEV HARNESS AVAILABLE; PRODUCT JOURNEY ABSENT`
+**Prerequisites:** WP-03 through WP-07.5, accepted per-action matrices, accepted O4 expiry UX, and a declared
+Docker preview deployment/load profile.
+
+Deliverables:
+
+- Only after each WP-00 action matrix is accepted, add the corresponding Product Web flow for authentication,
+  Agent/config management, Session create/open/archive/resume, upload/download, message/model/Turn,
+  Transcript/Workspace inspection, abort, restore and recovery/status.
+- Real model provider and sandbox-bound tool path; model-only positive control proves no sandbox allocation.
+- Explicit Workspace-expired, FAILED and recovering UX, including the accepted O4 warning/pinning policy,
+  instead of an empty healthy Session.
+- Structured audit/status views with actor, Agent, Session, Action/Turn, config `C`, route/generation and
+  outcome/refusal reason.
+- One private-ingress Docker deployment path with no hand-edited actor, route or database fixture; fail-closed
+  health/readiness, supervisor/reap, metrics/logs/audit, graceful drain, upgrade and incident runbooks.
+- Coordinated backup takes a maintenance lease that pauses publication and GC, snapshots SQLite first, copies
+  immutable bundle bytes into the same versioned set, verifies every current and `READY` referenced digest,
+  restores into a clean deployment, and keeps GC grace longer than the maximum measured backup duration.
+
+Done when:
+
+- Every engine-neutral item in Internal Alpha §§6.1–6.6 passes through Docker, including finite resources,
+  operations, backup/restore and drain.
+- The final adversarial product journey passes, including unauthorized zero-side-effect, peer Session,
+  stale-generation, provider-ignores-abort and quota-exhaustion controls.
+- UI/status identifies the checkpoint as `FUNCTIONAL_PREVIEW` and the measured engine as Docker; it makes no
+  tenant-isolation or production claim.
+
+### WP-09 — Firecracker/O10 physical promotion and Internal Alpha
+
+**State:** `[U] NOT STARTED`
+**Prerequisites:** WP-08, accepted O10, an accepted O7 disposition or explicit no-DAX Alpha carve-out, and a
+declared Linux/KVM host shape and Alpha load profile.
+
+Deliverables:
+
+- Accept a new Firecracker physical authority schema that records jailer/microVM/vsock authority, feed it
+  back through the WP-01/WP-02 manifest/publication closure, and fresh-publish a fully reprovisioned database.
+  The `DOCKER_PREVIEW` receipt is never reused, no dormant Firecracker literal is added to the Docker schema,
+  and there is no online rotation, migration or fallback.
+- Dedicated Linux/KVM sandbox-host using pinned Firecracker+jailer, guest kernel 6.18, production rootfs,
+  cgroups, seccomp/device policy, virtio-blk and no virtio-fs.
+- Apply the accepted host posture: host kernel patched past 2026-06-19, nested VMX/SVM disabled, PCI transport
+  disabled, immediate-use jailer directories with strict permissions and SELinux/AppArmor, plus the accepted
+  `KVM_CREATE_VM` slowdown mitigation. A non-bare-metal host shape requires its own explicit risk decision.
+- The accepted O10 implementation: either guest daemon boot dial-out with no tenant-addressable listener, or
+  the separately accepted and measured AF_VSOCK denial. This document does not select between them.
+- Generation/instance-unique jail/UDS/vsock authority, conditional cleanup and trusted host-owned engine
+  attestation.
+
+Done when:
+
+- The applicable E1–E5 gates in [sandbox-engine.md](specs/sandbox-engine.md) pass on the declared Linux/KVM
+  host and production image at the Boss-confirmed finite Alpha cap. Use the dependency order
+  E1 → E3 → E2 → E5 → E4; E6 may run independently for macOS developer parity. Full E3/E5 qualification at
+  5,000 HOT routes/sandboxes remains a WP-10 production gate.
+- Positive, negative, peer, stale, restart and deliberately aliased controls prove both pass and fail paths.
+- A Firecracker-configured deployment refuses startup when trusted host measurement cannot prove the engine;
+  it never falls back to Docker.
+- Every Internal Alpha §6 gate, engine-neutral limit, operation and recovery journey is rerun through the
+  fresh Firecracker publication and the mandatory integrated adversarial review has no P0/P1/P2.
+
+### WP-10 — Production effects, durable store, Postgres and scale
+
+**State:** `[U] POST-ALPHA PRODUCTION PROMOTION`
+**Prerequisites:** WP-09 plus measured workload inputs from O5.
+
+This package should remain split into separately reviewable production streams:
+
+1. **Credential/egress/effect broker.** After its separate Boss decision, implement policy-selected egress,
+   the accepted short-lived least-privilege projection, intent/outbox, provider idempotency, append-only result
+   audit, and honest `UNKNOWN` for dispatched calls whose outcome cannot be established. No master credential
+   enters a guest; any projected tenant-visible byte is assumed copyable into Workspace or Transcript.
+2. **Production object CAS and physical GC.** Postgres ownership graph, production object adapter, selected
+   restore shape, bytes-before-manifest, live-byte accounting, mixed-pack repack, atomic index switch, old-pack
+   grace and crash recovery under concurrent ingest.
+3. **Production/off-host backup and restore.** Extend the WP-07 schema-v12 attributed restore semantics to
+   production object/Postgres adapters, off-host backup and an external trust anchor; do not reintroduce the
+   historical restore API.
+4. **Postgres O12 and cross-host recovery.** Typed semantic parity with SQLite, row-lock/CAS and DB-time lease,
+   two independent Runtime/controllers, host-owned endpoint allocation, failover and every publication/abort
+   crash point against actual Transcript, Workspace and effect stores.
+5. **Measured scale.** 100,000 durable Sessions, 5,000 HOT sandboxes, separately limited Runtime/model
+   concurrency, the measured O5 lifecycle/workspace distributions, GC cadence, host drain and sufficient
+   CPU/memory/storage/network headroom, including the full E3/E5 5,000-HOT density/route qualification that
+   the finite Alpha cap does not claim.
+
+Done when:
+
+- Provider, CAS, Postgres and cross-host failure matrices pass without claiming generic exactly-once remote
+  effects.
+- Synchronous effects commit attribution/intent before the call, revalidate the current lease immediately
+  before invocation, and start no new call after abort/expiry. Deferred effects remain `PENDING` until the
+  owning Turn commit atomically makes them `DISPATCHABLE`; that committed outbox remains dispatchable across
+  route replacement and uses its stable idempotency key rather than the old Turn lease.
+- For both effect modes, late or unknown outcomes append audit evidence but can never change current Session
+  authority; no implementation claims generic exactly-once remote effects.
+- A 100,000-manifest mixed live/dead pack test with concurrent ingest can mark, sweep, repack and recover from
+  interruption without deleting a live blob or leaving a dangling manifest.
+- Clock skew, connection loss, timeout, failover, response loss, controller death, host death and stale handle
+  tests return typed/auditable outcomes.
+- Capacity thresholds derive from measured distributions, not from the fixed 5,000-HOT inventory alone.
+
+## 7. Decisions and inputs that must not be guessed
+
+The following are explicit stop points for the future implementation owner:
+
+| Choice/input | Needed by | Current disposition |
+|---|---|---|
+| Remaining final-v12 physical graph and literal postimages | WP-01 | `[A]/[U]` several research packets are preparation only; promote a reviewed choice into `decisions.md` before code. |
+| Navigation stale-base disposition and remaining physical source graph | WP-01/WP-05 | `[U]` logical O13 is closed, physical implementation is not. |
+| Per-action authorization matrices | WP-04/WP-08 | `[U]` asset publication, Agent update/archive, config rollback, message, upload/download/status/resume/abort/restore/navigation each need accepted scope, grant, assertion/fact/audit, success graph, codec and retry semantics before their route/writer exists. |
+| Message request codec/domain and one-use delivery handle | WP-05/WP-08 | `[U]` required before any browser message-delivery endpoint. |
+| OIDC issuer/client/callback/group mapping and sealed secret source | WP-02/WP-03 | `[U]` the publisher needs the concrete secret adapter/private capture and initializer-only installation seed path before OIDC operational composition. |
+| O10 AF_VSOCK topology | WP-09 | `[U]` choose no in-guest listener/dial-out or prove tenant AF_VSOCK denial on real Firecracker. |
+| Finite preview/Alpha limits and host/load profile | WP-07/WP-08/WP-09 | `[A]` Boss must confirm durable Session, HOT, active-Turn, model-call and Runtime-slot caps, Docker load profile, Linux/KVM host shape and Alpha load cap; do not infer them from production targets. |
+| Firecracker successor physical schema/publication | WP-09 | `[U]` accept exact jailer/microVM/vsock authority, manifest and fresh-publication contract before Firecracker code; never reuse `DOCKER_PREVIEW`. |
+| Effect parent, credential projection, egress DNS/policy and failure topology | WP-10 only | `[U]` until separately accepted; M2 remains zero-DML through Internal Alpha and projected bytes are assumed copyable. |
+| O4 expiry warning/pinning UX | WP-08 | `[U]` must close for the product functional preview. |
+| O5 lifecycle/Workspace rates and distributions | WP-10 | `[U]` must be measured; inventory counts do not supply rates. |
+| O7 shared DAX/virtio-pmem dependency layer | WP-09/WP-10 memory plan | `[U]` close it before Alpha, or accept an explicit no-DAX Alpha carve-out and measured lower cap; only genuinely public bytes could ever be eligible. |
+| O8 escalation if no-virtio-fs breaks under pressure | Future durability | `[U]` there is no safe host-side path resolver available as a fallback. |
+
+### 7.1 Explicitly disabled or deferred scope
+
+For the Docker functional preview and Internal Alpha, the following MUST be absent or return a typed refusal,
+not sit behind a warning or undocumented flag:
+
+- tenant general-purpose egress, tenant-visible platform/provider credentials and privileged external effects;
+- tenant-authored Runtime modules/extensions/TypeScript and host-side stdio MCP;
+- Agent-to-Agent invocation, Slack/Teams/other connectors and cross-Session writable directories.
+
+The trusted Runtime may call the configured model provider, but its credential remains outside every guest.
+
+`[U]` Postgres, HA/control-plane failover, cross-host authority/live migration, 100,000-Session/5,000-HOT
+qualification, WARM snapshots, global packing/production GC, semantic memory/search, brokered effects and
+production Runtime-shard sizing are deliberately post-Alpha work in WP-10. Broader CLI, PAT/service-account,
+Connections/token, audit-export and connector administration also need a later accepted product contract;
+they are not silently implied by the Web Internal Alpha.
+
+## 8. Refuted shortcuts and non-negotiable boundaries
+
+Before changing any mechanism, reread [falsified.md](falsified.md). The highest-risk shortcuts are:
+
+- `[R]` prompt text, Agent-writable config, environment variables, paths, model output, structural TypeScript
+  types or ambient module state are not authority or provenance.
+- `[R]` path policy, `openat2`, bearer tokens, Host/Origin checks and a fresh IP network namespace are useful
+  controls, but none substitutes for the required isolation boundary or proves AF_VSOCK isolation.
+- `[R]` a stable port or token is not generation authority. Never unlink-before-bind and never let stale
+  cleanup delete a current endpoint.
+- `[R]` a second route check is still a TOCTOU. The entire Turn must publish through one fenced authority CAS.
+- `[R]` cancellation is not durable abort, and a client wall clock cannot expire a database lease.
+- `[R]` mutation ownership is not Action authorship. Role strings, pi phase, AsyncLocalStorage and a digest
+  alone do not prove exact message origin.
+- `[R]` an allowlist that excludes a credential path does not prevent tenant code from copying a visible
+  credential elsewhere. Do not expose credentials in Internal Alpha.
+- `[R]` SQLite UPDATE/DELETE triggers alone do not close `REPLACE`/UPSERT conflict semantics. Every conflict
+  domain needs exact no-replace, immutable, retained and global-manifest coverage.
+- `[R]` at-most-one pre-marker row does not prove an exact-one initializer seed, and a green local codec/schema
+  gate does not prove global publication or product composition.
+- `[R]` Docker, SQLite, a local byte store and one host do not prove Firecracker, Postgres, production CAS,
+  cross-host recovery or scale.
+
+## 9. Recommended delivery streams
+
+These are sequence keys, not literal repository PR numbers. Keep each actual PR at one authority boundary and
+land its negative controls with the implementation:
+
+| Stream | Scope | Must not include |
+|---|---|---|
+| S00 | Evidence drift repairs and accepted decisions for the first exact physical slice. | No implementation from pending research. |
+| S01 | Walking-skeleton Gates 1–2 with their measured evidence. | No architecture-invalidating failure hidden as schedule. |
+| S02a…S02n | WP-01 RED oracles plus one exact physical graph slice each, until the global manifest is frozen. | No publisher or product route before exact inventory closure. |
+| S03 | WP-02 secret adapter/private capture, initializer-only installation seed, global publisher, markers, exact reopen and crash/race matrix. | No ordinary opener repair or implicit creation. |
+| S04 | WP-03 Actor/AuthSession identity SQL, lookup/revalidation and OIDC vertical with real HTTP gates. | No synthetic fallback or dual auth path. |
+| S05 | WP-04 product authorization/audit and complete Agent/Session administration. | No conversation-entitlement-as-admin shortcut. |
+| S06 | WP-05 private pi, Action/entry/navigation authority. | No effect DML before the post-Alpha effect-parent decision. |
+| S07 | WP-06 single-node full-Turn/local-O12 rig and current aggregate restoration. | No historical 64/64 or production-O12 completion claim. |
+| S08 | WP-07 lifecycle/Fleet/Workspace/schema-v12 restore/resource recomposition. | No inherited Stage 03 completion label. |
+| S08.5 | WP-07.5 current owner aggregates and exact integrated Stage 04 review. | No functional-preview label while Stage 04 is `NOT PASS`. |
+| S09 | WP-08 complete Web/operations journey and Docker functional-preview qualification. | No Internal Alpha or production label. |
+| S10a | Accept the Firecracker successor schema and repeat WP-01/WP-02 fresh publication. | No reuse of the `DOCKER_PREVIEW` receipt. |
+| S10b | WP-09 Firecracker/O10 engine path and Internal Alpha qualification. | No Docker fallback when Firecracker proof fails. |
+| P1…Pn | WP-10 effect, CAS, restore, Postgres/cross-host and scale as separate production streams. | No scale threshold guessed without O5 data. |
+
+If parallel owners are used, partition by authority owner rather than by arbitrary files. One owner must still
+integrate the global manifest and publisher because split ownership cannot prove one exact publication graph.
+
+## 10. Verification playbook
+
+### 10.1 Current snapshot smoke evidence
+
+Run from `skeleton/runtime`:
+
+```sh
+npm run typecheck
+npm run registry-admin-policy-v12-mainline
+npm run platform-registry
+npm run registry-web-preview
+```
+
+Expected at this snapshot:
+
+```text
+typecheck                                  PASS
+registry-admin-policy-v12-mainline        159/159 PASS
+platform-registry                         93/93 PASS
+registry-web-preview                      15/15 PASS
+```
+
+`turn-authority` is intentionally not listed as green. Run it when working on WP-06, retain the failure
+output as a baseline, and do not close the package until the current final-v12 aggregate passes.
+
+### 10.2 Slice completion protocol
+
+For each implementation PR:
+
+1. Add the smallest positive and negative executable evidence for the exact authority boundary.
+2. Run its named gate, `npm run typecheck`, adjacent regression gates and the relevant full aggregate.
+3. Run dual-driver SQLite gates where the contract claims driver-independent schema or reopen semantics.
+4. Inject failure before and after every durable boundary introduced by the PR.
+5. Review logical closure, malformed/cross-scope inputs, crash/retry, unknown COMMIT, replacement/UPSERT,
+   stale handles and zero-side-effect denial.
+6. Obtain the required current-byte external review for milestone slices and resolve all P0/P1/P2 findings.
+7. Update README, decisions, spec, review record and milestone status in the same PR when the evidence boundary
+   changes.
+
+## 11. Completion-claim checklist
+
+Do not claim a checkpoint until every statement in its row is true:
+
+| Claim | Required proof |
+|---|---|
+| Registry-local developer preview | Current 15/15 preview gate; synthetic/disposable/private boundary remains explicit. |
+| Docker functional preview | WP-00–WP-07, WP-07.5 Stage 04 PASS, and WP-08 complete; Internal Alpha §§6.1–6.6 engine-neutral gates and final adversarial journey pass through Docker; status reports Docker. |
+| Internal Alpha | Docker preview plus the accepted/fresh-published Firecracker successor schema and WP-09; every §6 gate reruns on the declared Linux/KVM Firecracker+jailer path; O10 and finite resource/operations gates pass. |
+| Production | Internal Alpha plus all five WP-10 streams and measured deployment SLOs. Any capability excluded by a future narrower accepted production stage must be structurally absent, removed from API/UI/claims, and cannot weaken Postgres, production-CAS, cross-host or scale gates. |
+
+The final product journey must prove:
+
+```text
+authenticate current authorized actor
+  -> create/select Agent and publish configuration
+  -> create Session without compute
+  -> complete a model-only Turn without compute
+  -> upload a file
+  -> lazily allocate exactly one sandbox on the first sandbox-bound tool
+  -> publish committed Transcript + Workspace atomically
+  -> kill Runtime and sandbox compute
+  -> restart, re-authorize and recover identical committed state
+
+while unauthorized, peer, stale-generation, abort-resistant-provider and over-quota controls all fail closed
+without cross-tenant state, model, sandbox or effect side effects.
+```
+
+## 12. Adversarial handoff review
+
+The five most likely ways this handoff could misdirect implementation were attacked as follows:
+
+1. **Local/historical test-count inflation.** Corrected by separating bounded 93/93, 159/159 and 15/15 local
+   gates from checkpoint credit, keeping the current `turn-authority` red boundary, and marking historical
+   Stage 02/03 results as zero final-v12 credit.
+2. **An impossible dependency order.** The first draft put Docker-required resources/operations after Docker
+   preview and put Workspace parents after their full-Turn consumer. Corrected by moving authority substrate
+   into WP-06, resources/restore into WP-07, operations into WP-08, and making Stage 04 PASS explicit.
+3. **Implementing an undecided design.** Corrected by the authority ladder and hard stops for research-only
+   physical packets, every later action matrix, message codec/handle, OIDC inputs, finite caps, O4/O7/O8,
+   Firecracker successor schema and post-Alpha credential/effect topology.
+4. **Crossing delivery horizons.** Corrected by keeping M2 zero-DML through Alpha, sizing Firecracker gates to
+   the accepted finite Alpha cap, retaining full 5,000-HOT evidence for production, and requiring a fresh
+   Firecracker physical publication rather than reusing `DOCKER_PREVIEW`.
+5. **Weakening failure/security semantics.** Corrected by one-shot final-marker closure, cleanup-error
+   precedence, exact navigation unknown-COMMIT handling, two-phase old-first replacement, committed-outbox
+   survival, O10 measurement and fail-closed credential/effect rules.
+
+## 13. Primary source index
+
+- Product invariants and present production gaps: [core-principles.md](core-principles.md).
+- Accepted mechanisms and open decisions: [decisions.md](decisions.md), especially Decisions #31, #37–#54
+  and [§Open](decisions.md#open).
+- Rejected mechanisms and corrected boundaries: [falsified.md](falsified.md).
+- Delivery checkpoints, slices and complete Definition of Done:
+  [milestones/internal-alpha.md](milestones/internal-alpha.md).
+- Final route/Turn/Action/publication gates:
+  [specs/route-turn-authority.md](specs/route-turn-authority.md).
+- Sandbox-host, Firecracker and E1–E6:
+  [specs/sandbox-engine.md](specs/sandbox-engine.md).
+- RPC transport and production lease/route obligations:
+  [specs/rpc-executionenv.md](specs/rpc-executionenv.md).
+- Lifecycle, lazy activation, eviction and capacity inputs:
+  [specs/lifecycle.md](specs/lifecycle.md).
+- Workspace CAS, physical GC and schema-v12 restore:
+  [specs/durable-store.md](specs/durable-store.md).
+- Resume, authorization, taint and attribution:
+  [specs/resume-taint-attribution.md](specs/resume-taint-attribution.md).
+- Stage 04 evidence boundary:
+  [reviews/internal-alpha/stage-04-runtime-authority.md](reviews/internal-alpha/stage-04-runtime-authority.md).
+- Architecture-changing walking-skeleton measurements:
+  [skeleton-plan.md](skeleton-plan.md).
