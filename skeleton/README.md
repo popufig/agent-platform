@@ -38,8 +38,10 @@ make agent          # the whole stack: a live model driving pi's harness into th
                     #   needs CRS_API_KEY in your environment; nothing is stored here
 make fleet-provision # explicit rig-only Agent/Session creation; idempotent and owner-only
 make fleet-up       # consume provisioned facts; N sandboxes, one each, from demo/fleet.json
-make web            # browser shell/status at http://127.0.0.1:8787; prompt admission is disabled
-                    #   until a trusted server-side Web identity/authorizeTurn adapter is composed
+make web            # fresh Registry/Admin v12 developer preview; prints a tokenized loopback URL
+WEB_BIND_IP=$(tailscale ip -4) make web
+                    #   ask tailscale for its IPv4, then exact-bind that supplied address
+make registry-web-preview # preview bootstrap + real HTTP security/API tests
 
 make gateb          # E1: Gate B in a real Linux kernel. Needs NO privilege.
 make vsock          # is the guest's own vsock listener reachable from inside? (O10)
@@ -84,24 +86,39 @@ Git, artifact-store or control-plane channel, never through a shared writable di
 hydrates the current allowed configuration and Workspace; Runtime restores conversation context separately
 from the control-plane Transcript, which is never mounted into the sandbox.
 
-The product Web entry point also requires a complete trusted deployment model profile; missing or invalid
-values fail startup. The credential remains separate from the non-secret profile identity recorded on Turns:
+`make web` now starts a deliberately narrow **MARKERLESS LOCAL DEV PREVIEW** over the implemented
+Registry/Admin v12 local kernel. It creates a fresh disposable database and a synthetic identity on every
+run, prints a boot-scoped control-token URL, and can exercise the real Agent → grant → Tool/Skill →
+configuration → Web conversation → Session metadata chain. It needs neither a model credential nor a
+running Fleet. The default listener is the exact loopback address. To test from another Tailnet machine:
 
 ```bash
-export CRS_API_KEY=...
-export AGENT_MODEL_PROFILE_ID=internal-alpha-primary
-export CRS_BASE_URL=https://model-relay.example/openai/v1
-export AGENT_MODEL=your-model-id
-export AGENT_EFFORT=high   # low | medium | high
+WEB_BIND_IP="$(tailscale ip -4)" make web
 ```
 
-Model configuration is not user authorization. The checked-in `src/web.ts` deliberately supplies no
-trusted Web identity or `authorizeTurn` composition, so `make web` can expose the shell and status surfaces
-but every prompt returns HTTP 503 before mutation or model admission. Checked-in authority tests inject a
-synthetic trusted callback to exercise the accepted boundary; that callback is not a real identity-provider
-integration or an interactive product path.
+`WEB_BIND_IP` accepts only an exact IPv4 literal in loopback or CGNAT `100.64.0.0/10`; wildcard, hostname,
+ordinary LAN, and public binds fail closed. This range check does not prove that an address belongs to
+Tailscale, which is why the command above obtains it from the local `tailscale` CLI and the operating system
+must also confirm that it is assigned locally. Tailnet ACLs remain the ingress boundary, and the boot token
+remains required by every API route. The preview uses HTTP only on that private path; it is not a public TLS
+or production-login surface. The process automatically closes its listener when the synthetic identity
+expires within 15 minutes; restart `make web` for another clean run.
 
-The shell is a tab strip over N iframes. Every pane is created at load and **none is ever destroyed**;
+“创建完整样例链”是一个开发夹具，不是一个原子事务：它依次执行 14 次 durable v12 commit。若页面报告
+`SCENARIO_PARTIAL_FAILURE` 或 `COMMIT_OUTCOME_UNKNOWN`，部分事实可能已存在，禁止盲目重试；请检查启动时
+打印并保留的数据库，或重新启动一个全新的预览。任何 mutation 的网络中断或超时也可能发生在 durable
+commit 之后，同样应先读取现有事实或重开干净预览。`REGISTRY_WEB_PREVIEW_STATE_ROOT` 可显式指定这些运行目录
+的父目录。默认由操作系统选择一个新端口，避免复用浏览器中可能残留状态的旧 origin；如 Tailnet ACL
+限定端口，可用 `WEB_PORT=8787` 显式固定。正常关闭，以及已创建数据库之后发生的启动失败，都会在
+错误或启动日志中报告并保留权限收紧的数据库供检查；预览不会迁移、修复或覆盖它。
+
+This preview does **not** implement prompt/message/resume/tree, model calls, Fleet route/Turn authority,
+Transcript, Workspace, OIDC/cookies, either final publication marker, migration, or repair. A created
+Session is Registry metadata only. The page keeps these functions visibly unavailable instead of routing
+them through the historical v6/v11 path. The database path printed at startup is retained evidence for that
+one disposable process, not a persistent or production control plane.
+
+The historical Fleet shell remains pre-#45 mechanism evidence: it is a tab strip over N iframes. Every pane is created at load and **none is ever destroyed**;
 switching toggles a class, so a hidden Session pane keeps its document, its `EventSource` and its scroll position
 and goes on streaming into a pane that is already rendered when you come back. Because the shell cannot
 read a pane (different origin, no CORS header — the isolation doing its job), the "working" indicator on
@@ -154,7 +171,8 @@ runtime/                 TypeScript: the host side
   src/policy-check.ts      119 assertions, incl. a real AgentHarness turn that gets blocked
   src/console.ts           the sandbox with a human where the model would be
   src/agent.ts             the sandbox with a real model where the model should be
-  src/web.ts               Fleet Web executable entry: env/model loading + signal ownership
+  src/web.ts               markerless Registry/Admin v12 developer-preview entry + signal ownership
+  src/registry-web-*       exact-IP/token/Origin HTTP adapter and no-dependency preview UI
   src/fleet-server.ts + ui.html testable N-slot node:http + SSE server, zero new dependencies
   src/fleet.html           the shell page: tabs over N iframes, one ORIGIN per Session slot
   src/fleet.ts             placement/provision input + immutable binding + slot lifecycle

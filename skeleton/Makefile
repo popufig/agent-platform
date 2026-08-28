@@ -1,4 +1,4 @@
-.PHONY: proto gateb vsock mux latency console agent web manifest auth-required tenant-required control-auth platform-registry sqlite-publication-foundation turn-authority web-authority web-authority-local web-authority-daemon workspace-durability workspace-durability-local workspace-durability-docker isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck fleet-provision fleet-up fleet-down fleet-status fleet-lifecycle fleet-route-rotation fleet-isolation fleet-isolation-alias fleet-gate all
+.PHONY: proto gateb vsock mux latency console agent web registry-web-preview manifest auth-required tenant-required control-auth platform-registry sqlite-publication-foundation turn-authority web-authority web-authority-local web-authority-daemon workspace-durability workspace-durability-local workspace-durability-docker isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck fleet-provision fleet-up fleet-down fleet-status fleet-lifecycle fleet-route-rotation fleet-isolation fleet-isolation-alias fleet-gate all
 
 # The rig's RPC token. Matches Dockerfile.daemon, and is a constant for the same reason:
 # `make` has to be deterministic and the rig has no threat model. Production mints one per
@@ -220,19 +220,17 @@ console:
 agent:
 	cd runtime && AGENTENV_TOKEN=$(RIG_TOKEN) npx tsx src/agent.ts
 
-# The Fleet browser shell and product-shaped Runtime entry. Tool/Skill authority comes from the
-# immutable completed product binding; /skills is its verified read-only sandbox
-# projection, and N Session slots run side by side in N sandboxes off ONE Runtime
-# process. Needs the deployment model-profile variables documented in README.
-# The checked-in entry intentionally composes no trusted Web identity/authorizeTurn
-# adapter, so prompt admission returns 503 fail-closed; the synthetic callback exists
-# only in checked-in authority tests. This target is not yet an interactive product demo.
-# `make fleet-up` first.
-#
-# No AGENTENV_TOKEN here: the owner-only rig authority hands Web a different random
-# activation capability for every Session generation.
+# The current Registry/Admin v12 markerless developer preview. Each run creates one
+# fresh disposable 142-object database with synthetic identity, then exposes only the
+# implemented Agent/grant/asset/config/conversation/Session metadata APIs. It is not the
+# final-v12 publisher, login path, Turn authority or model Runtime. Default is loopback;
+# use WEB_BIND_IP=$(tailscale ip -4) to obtain and exact-bind the local Tailscale
+# address. The server admits the CGNAT literal; it does not prove interface ownership.
 web:
-	cd runtime && npx tsx src/web.ts
+	cd runtime && npm run --silent web
+
+registry-web-preview:
+	cd runtime && npm run --silent registry-web-preview
 
 # The file-based tool and skill loaders. Part 2 is why this needs a live daemon: the
 # interpolation is checked by sending metacharacters through the guest's real

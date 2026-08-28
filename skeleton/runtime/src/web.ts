@@ -1,118 +1,124 @@
 /**
- * Fleet Web executable entry point.
+ * Markerless Registry/Admin v12 developer-preview Web entry point.
  *
- * HTTP/SSE, authority ownership and shutdown mechanics live in fleet-server.ts so
- * tests can run the exact production server without importing process signal handlers.
+ * This process deliberately does not compose the historical Fleet v6/v11 Web
+ * path. It opens a fresh synthetic v12 preview database, exposes only the
+ * Registry/Admin capabilities that exist today, and leaves Turn/model/runtime
+ * execution unavailable until the final-v12 authority composition exists.
  */
-import {
-  ALLOW_EPHEMERAL_FLEET_STATE_ENV,
-  fleetWorkspaceObjectStoreRoot,
-  inspectFleetDockerWorkspaceBinding,
-  loadFleet,
-  resolveFleetStateStoragePolicy,
-} from "./fleet.ts";
-import { loadDeploymentModelProfile } from "./deployment-model-profile.ts";
-import { DockerWorkspaceController } from "./docker-workspace-controller.ts";
-import { LocalWorkspaceBundleStore } from "./workspace-bundle-store.ts";
-import { LocalWorkspaceDurabilityService } from "./workspace-durability-service.ts";
-import {
-  DOCKER_COMMAND_TIMEOUT_MS,
-  PREVIEW_WORKSPACE_LIMITS,
-  WORKSPACE_CANDIDATE_CLAIM_TTL_MS,
-} from "./workspace-preview-policy.ts";
-import {
-  createFleetServer,
-  createRelayFleetModels,
-  DEFAULT_WEB_PORT,
-} from "./fleet-server.ts";
-import { assertCurrentWebDockerRouteBinding } from "./web-docker-route-binding.ts";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-function webPort(): number {
-  const raw = process.env.WEB_PORT;
+import {
+  startRegistryAdminPolicyV12DevPreview,
+} from "./platform/registry-admin-policy-v12-dev-preview.ts";
+import {
+  parseRegistryWebBindIp,
+  startRegistryWebServer,
+} from "./registry-web-server.ts";
+
+// An OS-selected port avoids reusing a browser origin that may retain state from
+// an unrelated local application. Operators with a port-specific Tailnet ACL
+// can opt into one explicit port with WEB_PORT.
+const DEFAULT_WEB_PORT = 0;
+
+function webPort(raw: string | undefined): number {
   if (raw === undefined) return DEFAULT_WEB_PORT;
+  if (!/^(0|[1-9][0-9]{0,4})$/.test(raw)) {
+    throw new Error(`WEB_PORT must be an integer from 0 through 65535; got ${JSON.stringify(raw)}`);
+  }
   const value = Number(raw);
-  if (!Number.isInteger(value) || value < 1 || value > 65_535) {
-    throw new Error(`WEB_PORT must be an integer from 1 through 65535; got ${JSON.stringify(raw)}`);
+  if (value > 65_535) {
+    throw new Error(`WEB_PORT must be an integer from 0 through 65535; got ${JSON.stringify(raw)}`);
   }
   return value;
 }
 
+function defaultPreviewStateRoot(): string {
+  const uid = typeof process.getuid === "function" ? String(process.getuid()) : "unknown";
+  return join(tmpdir(), `agent-platform-registry-web-preview-${uid}`);
+}
+
 async function main(): Promise<void> {
-  const statePolicy = resolveFleetStateStoragePolicy();
-  if (statePolicy.mode === "ephemeral-preview") {
-    console.error(
-      `web: ${ALLOW_EPHEMERAL_FLEET_STATE_ENV}=1; state is disposable and this run is not durability evidence`,
+  const bindIp = parseRegistryWebBindIp(process.env.WEB_BIND_IP);
+  const port = webPort(process.env.WEB_PORT);
+  const stateRoot = process.env.REGISTRY_WEB_PREVIEW_STATE_ROOT ?? defaultPreviewStateRoot();
+  const preview = await startRegistryAdminPolicyV12DevPreview({ stateRoot });
+
+  let web: Awaited<ReturnType<typeof startRegistryWebServer>>;
+  try {
+    web = await startRegistryWebServer({
+      runtime: preview.runtime,
+      requestContext: preview.request,
+      serviceContext: preview.service,
+      previewRoleSubjectIssuer: preview.context.issuer,
+      previewRoleSubjectId: preview.context.roleSubjectId,
+      identityExpiresAtMs: preview.expiresAtMs,
+      bindIp,
+      port,
+      log: (line) => console.log(`  ${line}`),
+    });
+  } catch (cause) {
+    try {
+      await preview.shutdown();
+    } catch (cleanupCause) {
+      throw new AggregateError(
+        [cause, cleanupCause],
+        `Registry Web startup and cleanup failed; disposable state remains at ${preview.databasePath}`,
+      );
+    }
+    throw new AggregateError(
+      [cause],
+      `Registry Web startup failed; disposable state remains at ${preview.databasePath}`,
     );
   }
-  if (!process.env.CRS_API_KEY) {
-    throw new Error("CRS_API_KEY is required; credentials are never loaded from a repository file");
+
+  console.log("\n  MARKERLESS LOCAL DEV PREVIEW — not final-v12 product readiness");
+  console.log("  backend: Registry/Admin v12 (fresh disposable database)");
+  console.log(`  state:   ${preview.databasePath}`);
+  console.log(`  expires: ${new Date(Number(preview.expiresAtMs)).toISOString()}`);
+  console.log(`  open:    ${web.origin}/#token=${web.controlToken}`);
+  if (bindIp !== "127.0.0.1") {
+    console.log("  ingress: exact operator-supplied CGNAT IPv4 bind (use tailscale ip -4)");
+    console.log("           address ownership is not proved here; Tailnet ACLs remain required");
   }
-  const modelProfile = loadDeploymentModelProfile();
-  const fleet = await loadFleet();
-  const workspaceStore = await LocalWorkspaceBundleStore.open(
-    fleetWorkspaceObjectStoreRoot(fleet),
-    PREVIEW_WORKSPACE_LIMITS.maxBundleBytes,
-  );
-  const server = await createFleetServer({
-    fleet,
-    shellPort: webPort(),
-    ...createRelayFleetModels(modelProfile),
-    createWorkspacePublisher: async ({ authority, spec, route, health }) => {
-      const binding = inspectFleetDockerWorkspaceBinding(fleet, spec, route);
-      assertCurrentWebDockerRouteBinding(authority, spec, route, health, binding);
-      const controller = await DockerWorkspaceController.open(binding, {
-        commandTimeoutMs: DOCKER_COMMAND_TIMEOUT_MS,
-      });
-      const durability = new LocalWorkspaceDurabilityService(
-        authority,
-        workspaceStore,
-        PREVIEW_WORKSPACE_LIMITS,
-        binding.baseImageDigest,
-      );
-      return {
-        async captureAndFinishTurn(lease, onCommitted) {
-          const captured = await durability.captureAndFinishTurn({
-            lease,
-            workspaceRoot: controller.workspaceRoot,
-            quiescence: controller,
-            claimTtlMs: WORKSPACE_CANDIDATE_CLAIM_TTL_MS,
-            onCommitted: (publication) => onCommitted({
-              manifestId: publication.candidate.manifestId,
-              committedAtMs: publication.committedAtMs,
-            }),
-          });
-          return {
-            authority: "COMMITTED",
-            manifestId: captured.candidate.manifestId,
-            committedAtMs: captured.committedAtMs,
-            sandbox: captured.sandboxRelease.status === "RELEASED"
-              ? { disposition: "REUSABLE" }
-              : {
-                  disposition: "POISON",
-                  reason: "WORKSPACE_RELEASE_FAILED",
-                  detail: captured.sandboxRelease.error.message,
-                },
-          };
-        },
-      };
-    },
-    log: (line) => console.log(`  ${line}`),
-  });
+  console.log("  limits:  no prompt/model/Turn/Transcript/Workspace execution\n");
 
   let shutdown: Promise<void> | undefined;
-  const onSignal = (signal: NodeJS.Signals): void => {
-    if (shutdown) return;
-    console.log(`\n  ${signal}: shutting down`);
-    shutdown = server.close("RUNTIME_SHUTDOWN").catch((error) => {
+  let expiryTimer: NodeJS.Timeout | undefined;
+  const beginShutdown = (reason: NodeJS.Signals | "IDENTITY_EXPIRED"): Promise<void> => {
+    if (shutdown !== undefined) return shutdown;
+    if (expiryTimer !== undefined) clearTimeout(expiryTimer);
+    console.log(`\n  ${reason}: shutting down`);
+    shutdown = (async () => {
+      const errors: unknown[] = [];
+      try {
+        await web.close();
+      } catch (error) {
+        errors.push(error);
+      }
+      try {
+        await preview.shutdown();
+      } catch (error) {
+        errors.push(error);
+      }
+      if (errors.length !== 0) {
+        throw new AggregateError(errors, "Registry Web preview shutdown failed");
+      }
+    })();
+    void shutdown.catch((error) => {
       console.error("web shutdown failed:", error);
-      // close() has already attempted durable abort, stopped listeners and started
-      // transport cleanup under its global deadline. A model transport that ignores
-      // AbortSignal could otherwise keep this SIGTERM-targeted process alive forever.
-      process.exit(1);
+      process.exitCode = 1;
     });
+    return shutdown;
   };
-  process.once("SIGINT", () => onSignal("SIGINT"));
-  process.once("SIGTERM", () => onSignal("SIGTERM"));
+  const expiresInMs = Number(preview.expiresAtMs - BigInt(Date.now()));
+  expiryTimer = setTimeout(
+    () => void beginShutdown("IDENTITY_EXPIRED"),
+    Math.max(1, expiresInMs),
+  );
+  process.once("SIGINT", () => void beginShutdown("SIGINT"));
+  process.once("SIGTERM", () => void beginShutdown("SIGTERM"));
 }
 
 main().catch((error) => {

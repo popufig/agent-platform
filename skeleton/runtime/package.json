@@ -54,6 +54,8 @@
     "policy": "tsx src/policy-check.ts",
     "console": "tsx src/console.ts",
     "agent": "tsx src/agent.ts",
+    "web": "tsx src/web.ts",
+    "registry-web-preview": "node --import tsx --test src/platform/registry-admin-policy-v12-dev-preview.test.ts src/registry-web-server.test.ts",
     "mux": "tsx src/mux.ts",
     "latency": "tsx src/latency.ts"
   },
