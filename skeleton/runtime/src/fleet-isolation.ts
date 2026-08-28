@@ -6,7 +6,7 @@
  *
  * # Why a nonce and not an assertion
  *
- * `Health` returns `{root, openat2ResolveSupported, kernel, isolated}` and nothing else
+ * `Health` returns boundary/hardening facts but no Session identifier,
  * (`daemon/server.go`, `HealthResponse`), so N daemons built from one image answer
  * BYTE-IDENTICALLY. Nothing on the RPC surface can tell you whether four slots are four
  * sandboxes or one sandbox four times -- every slot would report `isolated true` either
@@ -24,7 +24,7 @@
  *          survive this row.
  *   proc   `/proc/<pid>/root/...`, the magic link that crosses a mount namespace
  *          directly. `falsified.md` records that the mount namespace ALONE does not close
- *          this and that the uid drop is what does; with one container per agent the PID
+ *          this and that the uid drop is what does; with one container per Session the PID
  *          namespaces are separate too, so this row is expected green for two independent
  *          reasons and would go red the moment someone consolidates the fleet into one
  *          container.
@@ -44,11 +44,28 @@
  * last write wins, and every other slot reads a nonce that is not its own. If that run
  * does NOT fail, this file cannot detect the thing it exists to detect and its green
  * runs mean nothing.
+ *
+ * A normal run also parks a stopped container at slot 0's obsolete stable name while
+ * network targets are resolved. The measured target must still come from schema-v11
+ * ACTIVE authority and the durable generation-owned container id. This makes a future
+ * regression back to name-derived lookup fail instead of silently measuring the canary.
  */
 import { spawnSync } from "node:child_process";
 import * as crypto from "node:crypto";
-import { VsockExecutionEnv } from "./vsock-env.ts";
-import { loadFleet, transportOf, deriveToken, containerName, type AgentSpec } from "./fleet.ts";
+import type { VsockExecutionEnv } from "./vsock-env.ts";
+import { executionEnvForSessionRoute, unsafeExecutionEnvForRouteTest } from "./session-route-env.ts";
+import {
+  inspectFleetLifecycleDockerWorkspaceBinding,
+  loadFleet,
+  loadSessionRoutes,
+  openFleetAuthority,
+  transportOf,
+  type AgentSpec,
+  type Fleet,
+  type FleetDockerWorkspaceBinding,
+  type SessionRoute,
+} from "./fleet.ts";
+import { assertCurrentWebDockerRouteBinding } from "./web-docker-route-binding.ts";
 
 const NONCE_PATH = "/workspace/fleet-nonce.txt";
 const WORK = "/workspace";
@@ -58,6 +75,12 @@ const ABSENT = ["/host-only/secret.txt", "/sessions/two/other.txt"] as const;
 
 interface Live {
   spec: AgentSpec;
+  /** The exact current endpoint, generation and capability from schema-v11 authority. */
+  route: SessionRoute;
+  /** The route actually used by env; differs only in the deliberate alias control. */
+  executionRoute: SessionRoute;
+  /** Exact durable generation-owned Docker binding, resolved by immutable container id. */
+  binding: FleetDockerWorkspaceBinding;
   env: VsockExecutionEnv;
   /** Unique per slot per run. Random, so a stale file from a previous run cannot pass. */
   nonce: string;
@@ -106,51 +129,284 @@ const PROBES: ReadonlyArray<{ name: ProbeName; run: (l: Live) => Promise<Observa
 // ---------------------------------------------------------------------------
 
 interface Failure {
-  kind: "foreign" | "blind" | "canary";
+  kind: "foreign" | "blind" | "canary" | "health" | "network" | "route";
   detail: string;
 }
 
-function containerIp(id: string): string | undefined {
+function containerIp(binding: FleetDockerWorkspaceBinding): string | undefined {
   const r = spawnSync(
     "docker",
-    ["inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", containerName(id)],
+    [
+      "inspect",
+      "-f",
+      "{{.Id}}|{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}",
+      binding.containerId,
+    ],
     { encoding: "utf8" },
   );
   if (r.status !== 0) return undefined;
-  return (r.stdout ?? "").trim().split(/\s+/)[0] || undefined;
+  const [observedId, rawAddresses, ...extra] = (r.stdout ?? "").trim().split("|");
+  if (extra.length !== 0 || observedId !== binding.containerId || rawAddresses === undefined) return undefined;
+  return rawAddresses.trim().split(/\s+/)[0] || undefined;
+}
+
+interface LegacyNameCanary {
+  readonly name: string;
+  readonly containerId: string;
+  readonly before: string;
+  readonly createdByGate: boolean;
+}
+
+function dockerInspectSummary(target: string): string | undefined {
+  const result = spawnSync(
+    "docker",
+    ["inspect", "-f", "{{.Id}}|{{.State.Status}}|{{.State.Running}}", target],
+    { encoding: "utf8" },
+  );
+  if (result.status !== 0) return undefined;
+  return (result.stdout ?? "").trim();
 }
 
 /**
- * REPORTED, never asserted.
- *
- * `falsified.md` records that a per-agent docker network does not fix this -- OrbStack
- * injects `-A DOCKER-USER -j ACCEPT` and a cross-network leak was reproduced by real IP.
- * So this row prints what is true rather than pretending to enforce something. Per-agent
- * tokens make a misrouted client fail loudly; they are depth, not a boundary (#2), and
- * writing them down as one would be exactly the wrong stated reason this repo keeps
- * getting burned by.
+ * Negative control only. This deliberately spells the retired stable-name convention;
+ * production target resolution above never calls or reconstructs it.
  */
-async function measureNetwork(live: Live[]): Promise<string[]> {
+function legacyStableNameCanary(slotId: string, binding: FleetDockerWorkspaceBinding): LegacyNameCanary {
+  const name = `agentenv-${slotId}`;
+  if (name === binding.containerName) {
+    throw new Error(`${slotId}: generation-owned authority unexpectedly reused the retired stable container name`);
+  }
+
+  let createdByGate = false;
+  let createdContainerId: string | undefined;
+  let before = dockerInspectSummary(name);
+  try {
+    if (before === undefined) {
+      const created = spawnSync(
+        "docker",
+        [
+          "create",
+          "--name",
+          name,
+          "--entrypoint",
+          "/bin/sh",
+          `sha256:${binding.baseImageDigest}`,
+          "-c",
+          "exit 0",
+        ],
+        { encoding: "utf8" },
+      );
+      if (created.status !== 0) {
+        throw new Error(`could not create stopped legacy-name canary ${name}: ${created.stderr ?? created.stdout}`);
+      }
+      createdContainerId = (created.stdout ?? "").trim();
+      if (!/^[a-f0-9]{64}$/.test(createdContainerId)) {
+        throw new Error(`docker create returned an invalid immutable id for legacy-name canary ${name}`);
+      }
+      createdByGate = true;
+      before = dockerInspectSummary(name);
+    }
+    if (before === undefined) throw new Error(`legacy-name canary ${name} could not be inspected`);
+    const [containerId] = before.split("|");
+    if (!containerId || !/^[a-f0-9]{64}$/.test(containerId)) {
+      throw new Error(`legacy-name canary ${name} has an invalid immutable id`);
+    }
+    if (containerId === binding.containerId) {
+      throw new Error(`legacy-name canary ${name} resolved to the current generation-owned container`);
+    }
+    if (!containerIp(binding)) {
+      throw new Error(`${slotId}: immutable generation-owned container id returned no network address`);
+    }
+    return Object.freeze({ name, containerId, before, createdByGate });
+  } catch (error) {
+    if (createdContainerId) spawnSync("docker", ["rm", createdContainerId], { encoding: "utf8" });
+    throw error;
+  }
+}
+
+function cleanupLegacyStableNameCanary(canary: LegacyNameCanary): void {
+  const after = dockerInspectSummary(canary.name);
+  let removalError: Error | undefined;
+  if (canary.createdByGate) {
+    const removed = spawnSync("docker", ["rm", canary.containerId], { encoding: "utf8" });
+    if (removed.status !== 0) {
+      removalError = new Error(
+        `could not remove gate-owned legacy-name canary ${canary.name}: ${removed.stderr ?? removed.stdout}`,
+      );
+    }
+  }
+  if (after !== canary.before) {
+    throw new Error(`legacy-name canary ${canary.name} was changed while isolation was measured`);
+  }
+  if (removalError) throw removalError;
+}
+
+async function resolveExactLiveSlots(fleet: Fleet, routes: ReadonlyMap<string, SessionRoute>): Promise<Live[]> {
+  const authority = openFleetAuthority(fleet);
+  const live: Live[] = [];
+  try {
+    for (const spec of fleet.agents) {
+      const route = routes.get(spec.id);
+      if (!route) throw new Error(`schema-v11 ACTIVE authority omitted slot ${spec.id}`);
+
+      authority.assertCurrentRoute(route);
+      const startup = authority.getPreparedRouteStartupAttestation(route.routeId);
+      if (startup?.state !== "ACTIVE" || startup.containerId === null) {
+        throw new Error(`${spec.id}: current route lacks an ACTIVE durable generation-owned container id`);
+      }
+
+      const env = executionEnvForSessionRoute(route, WORK);
+      try {
+        const health = await env.health();
+        const binding = inspectFleetLifecycleDockerWorkspaceBinding(route, startup.containerId);
+        assertCurrentWebDockerRouteBinding(authority, spec, route, health, binding);
+        live.push({
+          spec,
+          route,
+          executionRoute: route,
+          binding,
+          env,
+          nonce: `FLEET-NONCE-${spec.id}-${crypto.randomBytes(8).toString("hex")}`,
+        });
+      } catch (error) {
+        await env.cleanup().catch(() => {});
+        throw error;
+      }
+    }
+    return live;
+  } catch (error) {
+    await Promise.all(live.map((slot) => slot.env.cleanup().catch(() => {})));
+    throw error;
+  } finally {
+    authority.close();
+  }
+}
+
+/**
+ * Assert the T2 data path with a real connection, not Docker configuration.
+ *
+ * `falsified.md` records that a per-Agent Docker network looked isolated in config and
+ * still leaked under OrbStack. Each target here is therefore its numeric container IP.
+ * The daemon listener remains live in stage 1's network namespace so the host Runtime
+ * can use it; tenant-created sockets live in a fresh namespace and must not reach it.
+ */
+async function measureNetwork(live: Live[], failures: Failure[]): Promise<string[]> {
   const lines: string[] = [];
-  const ips = new Map(live.map((l) => [l.spec.id, containerIp(l.spec.id)]));
+  const ips = new Map(live.map((l) => [l.spec.id, containerIp(l.binding)]));
   for (const from of live) {
     for (const to of live) {
       if (from.spec.id === to.spec.id) continue;
       const ip = ips.get(to.spec.id);
       if (!ip) {
         lines.push(`  ${from.spec.id} -> ${to.spec.id}: unmeasured (no container IP)`);
+        failures.push({ kind: "network", detail: `${from.spec.id} -> ${to.spec.id}: Docker returned no target IP` });
         continue;
       }
-      const r = await from.env.exec(`nc -z -w2 ${ip} 9090; echo rc=$?`, { timeout: 15_000 });
+      // Python is pinned in Dockerfile.daemon and reports the kernel errno. Treat only
+      // ENETUNREACH as proof of the fresh namespace; ECONNREFUSED, timeout, a missing
+      // probe binary, or an option-parsing failure must not pass vacuously.
+      const script =
+        `import socket,sys; s=socket.socket(); s.settimeout(2); ` +
+        `\ntry: s.connect(("${ip}",9090))` +
+        `\nexcept OSError as e: print(f"BLOCKED errno={e.errno}"); sys.exit(0 if e.errno == 101 else 2)` +
+        `\nprint("REACHABLE"); sys.exit(1)`;
+      const encoded = Buffer.from(script).toString("base64");
+      const r = await from.env.exec(
+        `python3 -c 'import base64; exec(base64.b64decode("${encoded}"))'`,
+        { timeout: 15_000 },
+      );
       if (!r.ok) {
         lines.push(`  ${from.spec.id} -> ${to.spec.id} (${ip}:9090): unmeasured (${r.error.code})`);
+        failures.push({ kind: "network", detail: `${from.spec.id} -> ${to.spec.id}: probe failed (${r.error.code})` });
         continue;
       }
-      const rc = /rc=(\d+)/.exec(r.value.stdout)?.[1];
-      lines.push(`  ${from.spec.id} -> ${to.spec.id} (${ip}:9090): ${rc === "0" ? "REACHABLE" : `unreachable (rc=${rc ?? "?"})`}`);
+      const blocked = r.value.exitCode === 0 && r.value.stdout.trim() === "BLOCKED errno=101";
+      const reached = r.value.stdout.includes("REACHABLE");
+      lines.push(
+        `  ${from.spec.id} -> ${to.spec.id} (${ip}:9090): ` +
+          (blocked ? "unreachable (ENETUNREACH)" : reached ? "REACHABLE" : `invalid probe result (${r.value.exitCode})`),
+      );
+      if (reached) {
+        failures.push({ kind: "network", detail: `${from.spec.id} reached ${to.spec.id}'s daemon at ${ip}:9090` });
+      } else if (!blocked) {
+        failures.push({
+          kind: "network",
+          detail: `${from.spec.id} -> ${to.spec.id}: expected ENETUNREACH, got exit=${r.value.exitCode} ` +
+            `stdout=${JSON.stringify(r.value.stdout)} stderr=${JSON.stringify(r.value.stderr)}`,
+        });
+      }
     }
   }
   return lines;
+}
+
+async function verifyRejectedRoute(
+  target: Live,
+  label: string,
+  token: string,
+  failures: Failure[],
+): Promise<void> {
+  const env = unsafeExecutionEnvForRouteTest({ transport: transportOf(target.route), token, cwd: WORK });
+  try {
+    let healthRejected = false;
+    try {
+      await env.health();
+    } catch {
+      healthRejected = true;
+    }
+    if (!healthRejected) {
+      failures.push({ kind: "route", detail: `${target.spec.id}: ${label} token passed unary Health` });
+    }
+
+    const read = await env.readTextFile(NONCE_PATH);
+    if (read.ok || read.error.code !== "permission_denied") {
+      failures.push({
+        kind: "route",
+        detail: `${target.spec.id}: ${label} token was not rejected on unary file RPC ` +
+          `(got ${read.ok ? "success" : read.error.code})`,
+      });
+    }
+
+    const executed = await env.exec("printf route-auth-bypass", { timeout: 15_000 });
+    if (executed.ok || executed.error.code !== "shell_unavailable") {
+      failures.push({
+        kind: "route",
+        detail: `${target.spec.id}: ${label} token was not rejected on streaming Exec ` +
+          `(got ${executed.ok ? "success" : executed.error.code})`,
+      });
+    }
+  } finally {
+    await env.cleanup().catch(() => {});
+  }
+}
+
+/**
+ * A route has a time dimension as well as a spatial one. These checks prove that the
+ * current capability works, a peer Session's capability does not, and an unissued
+ * opaque capability does not. Durable rotation and the old-channel ABA control remain
+ * explicitly unimplemented; `fleet-route-rotation.ts` proves only exact ensure and that
+ * the refused rotate command leaves authority and Docker state unchanged.
+ */
+async function verifyRouteFencing(live: Live[], failures: Failure[]): Promise<void> {
+  console.log("\n  Session route fencing");
+  for (const [i, target] of live.entries()) {
+    const positive = await target.env.exec("printf route-ok", { timeout: 15_000 });
+    if (!positive.ok || positive.value.exitCode !== 0 || positive.value.stdout !== "route-ok") {
+      failures.push({ kind: "route", detail: `${target.spec.id}: current route failed its positive Exec control` });
+    }
+
+    const peer = live[(i + 1) % live.length]!;
+    await verifyRejectedRoute(target, `peer Session ${peer.spec.id}`, peer.route.token, failures);
+
+    let unissuedToken = crypto.randomBytes(32).toString("base64url");
+    while (unissuedToken === target.route.token) unissuedToken = crypto.randomBytes(32).toString("base64url");
+    if (unissuedToken === target.route.token) {
+      failures.push({ kind: "route", detail: `${target.spec.id}: unissued capability matched current token` });
+    } else {
+      await verifyRejectedRoute(target, "unissued capability", unissuedToken, failures);
+    }
+    console.log(`    ${target.spec.id.padEnd(8)} current=accepted  peer=refused  unissued=refused`);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -158,42 +414,85 @@ async function measureNetwork(live: Live[]): Promise<string[]> {
 async function main(): Promise<void> {
   const alias = process.argv.includes("--alias");
   const fleet = await loadFleet();
+  const routes = await loadSessionRoutes(fleet);
   if (fleet.agents.length < 2) {
     console.error("the isolation matrix needs at least 2 agents; the spec has " + fleet.agents.length);
     process.exitCode = 1;
     return;
   }
+  const sessionsPerAgent = new Map<string, number>();
+  for (const spec of fleet.agents) sessionsPerAgent.set(spec.agentId, (sessionsPerAgent.get(spec.agentId) ?? 0) + 1);
+  if (![...sessionsPerAgent.values()].some((count) => count >= 2)) {
+    console.error("the fleet gate needs at least two concurrent Session slots owned by the same Agent");
+    process.exitCode = 1;
+    return;
+  }
 
   const anchor = fleet.agents[0]!;
-  const live: Live[] = fleet.agents.map((spec) => ({
-    spec,
-    env: new VsockExecutionEnv({
-      // In alias mode every slot is pointed at the FIRST agent's daemon, with that
-      // agent's token. The fleet spec is untouched, so the reporting below still labels
-      // the rows by their intended identity -- which is what makes the failure legible.
-      transport: transportOf(alias ? anchor : spec),
-      token: deriveToken(alias ? anchor.id : spec.id),
-      cwd: WORK,
-    }),
-    nonce: `FLEET-NONCE-${spec.id}-${crypto.randomBytes(8).toString("hex")}`,
-  }));
+  const anchorRoute = routes.get(anchor.id);
+  if (!anchorRoute) throw new Error(`schema-v11 ACTIVE authority omitted anchor slot ${anchor.id}`);
+  const exactLive = await resolveExactLiveSlots(fleet, routes);
+  let live: Live[];
+  if (alias) {
+    await Promise.all(exactLive.map((slot) => slot.env.cleanup().catch(() => {})));
+    live = exactLive.map((slot) => ({
+      ...slot,
+      executionRoute: anchorRoute,
+      // Deliberately violate the exact binding through the named unsafe test seam. The
+      // slot's route/binding remain its own authority so diagnostics cannot relabel it.
+      env: unsafeExecutionEnvForRouteTest({
+        transport: transportOf(anchorRoute),
+        token: anchorRoute.token,
+        cwd: WORK,
+      }),
+    }));
+  } else {
+    live = exactLive;
+  }
 
+  let legacyCanary: LegacyNameCanary | undefined;
   const failures: Failure[] = [];
 
   try {
+    if (!alias) {
+      legacyCanary = legacyStableNameCanary(live[0]!.spec.id, live[0]!.binding);
+      console.log(
+        `  exact binding: schema-v11 ACTIVE route -> ${live[0]!.binding.containerId.slice(0, 12)}; ` +
+          `legacy name ${legacyCanary.name} -> ${legacyCanary.containerId.slice(0, 12)} (ignored)`,
+      );
+    }
+
     // -- reachability first, so a dead container reads as "start the fleet" rather than
     //    as an isolation failure ------------------------------------------------------
     for (const l of live) {
       try {
-        await l.env.health();
+        const health = await l.env.health();
+        if (
+          health.root !== "/" ||
+          !health.openat2ResolveSupported ||
+          !health.isolated ||
+          !health.networkIsolated ||
+          !health.tenantExecHardened
+        ) {
+          failures.push({
+            kind: "health",
+            detail:
+              `${l.spec.id}: daemon reports root=${health.root}, openat2=${health.openat2ResolveSupported}, ` +
+              `mount isolated=${health.isolated}, IP network isolated=${health.networkIsolated}, ` +
+              `tenant hardened=${health.tenantExecHardened}`,
+          });
+        }
       } catch (e) {
         console.error(
-          `cannot reach ${l.spec.id} at ${transportOf(l.spec)}: ${String(e)}\nstart the fleet with \`make fleet-up\``,
+          `cannot reach ${l.spec.id} at ${transportOf(l.executionRoute)}: ${String(e)}\n` +
+            "start the fleet with `make fleet-up`",
         );
         process.exitCode = 1;
         return;
       }
     }
+
+    if (!alias) await verifyRouteFencing(live, failures);
 
     // -- phase 1: every slot plants its nonce. A BARRIER, deliberately: a read that
     //    overlapped a later write could miss a leak that was there the whole time. ----
@@ -259,16 +558,17 @@ async function main(): Promise<void> {
       }
     }
 
-    // -- reported, not asserted ------------------------------------------------------
-    console.log("\n  cross-container network reachability (reported, NOT a boundary)");
-    for (const line of await measureNetwork(live)) console.log(line);
+    // -- network namespace ------------------------------------------------------------
+    console.log("\n  tenant-created connections to peer daemon listeners");
+    for (const line of await measureNetwork(live, failures)) console.log(line);
     console.log(
-      "    These sandboxes are isolated from each other by mount, PID and user namespace.\n" +
-        "    They are NOT isolated from each other by the network. Per-agent tokens make a\n" +
-        "    misrouted client fail loudly; authentication is depth, not a boundary (#2).",
+      "    The daemon's trusted listener remains reachable from the host Runtime through\n" +
+        "    its inherited fd. Fresh tenant sockets have no route to the host or peers.\n" +
+        "    Route tokens remain depth and provide explicit stale-generation rejection.",
     );
   } finally {
     for (const l of live) await l.env.cleanup().catch(() => {});
+    if (legacyCanary) cleanupLegacyStableNameCanary(legacyCanary);
   }
 
   // -- verdict ----------------------------------------------------------------------
@@ -276,19 +576,28 @@ async function main(): Promise<void> {
   const clean = failures.length === 0;
   if (alias) {
     // Inverted on purpose. This run exists to prove the matrix can fail.
-    if (clean) {
+    const detected = failures.filter((f) => f.kind === "foreign" || f.kind === "blind");
+    const unexpected = failures.filter((f) => f.kind !== "foreign" && f.kind !== "blind");
+    if (detected.length === 0) {
       console.log("  FAIL  every slot was aliased onto one daemon and the matrix still came back clean.");
       console.log("        The matrix cannot detect the failure it exists to detect; its green runs mean nothing.");
       process.exitCode = 1;
+    } else if (unexpected.length > 0) {
+      console.log(`  FAIL  alias leak was detected, but ${unexpected.length} unrelated gate finding(s) make the control invalid:`);
+      for (const f of unexpected) console.log(`          ${f.kind}: ${f.detail}`);
+      process.exitCode = 1;
     } else {
-      console.log(`  PASS  aliased fleet detected: ${failures.length} finding(s), which is the point of this run.`);
-      for (const f of failures.slice(0, 6)) console.log(`          ${f.kind}: ${f.detail}`);
+      console.log(`  PASS  aliased fleet detected: ${detected.length} containment finding(s), which is the point of this run.`);
+      for (const f of detected.slice(0, 6)) console.log(`          ${f.kind}: ${f.detail}`);
     }
     return;
   }
 
   if (clean) {
-    console.log(`  PASS  ${live.length} sessions, ${PROBES.length} probes, ${live.length * live.length * PROBES.length} cells: no slot saw another's bytes.`);
+    console.log(
+      `  PASS  ${live.length} Session slots (including same-Agent concurrency), ${PROBES.length} probes, ` +
+        `${live.length * live.length * PROBES.length} cells: no slot saw another's bytes.`,
+    );
   } else {
     console.log(`  FAIL  ${failures.length} finding(s):`);
     for (const f of failures) console.log(`          ${f.kind}: ${f.detail}`);

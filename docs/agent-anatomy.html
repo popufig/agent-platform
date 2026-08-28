@@ -212,15 +212,25 @@ hr{border:none;border-top:1px solid var(--line);margin:40px 0}
 <p class="lede">这份文档回答三个问题：这个项目由哪些部分组成；对一个 agent 来说，它的每一项能力是<b>怎么给它的</b>、<b>存在哪里</b>、<b>被什么拦住</b>；以及哪些地方现在还是敞开的。</p>
 <p class="small">生成于 2026-07-31。文中带 <span class="tag t-ok">实测</span> 的结论是在当时正在运行的三个沙箱上真跑出来的。</p>
 
+<div class="callout warn">
+<span class="h">容量目标已由 decision #28 更新</span>
+<p>当前目标是 100 个注册 Agent、每个 Agent 1,000 个 Session（共约 100,000 个 Session）；每个 Agent 最多允许 50 个 Session 同时占用沙箱，因此平台峰值是 50 × 100 = 5,000 个 HOT 沙箱，分布在多个 Runtime 进程和 sandbox host 上。纯模型对话可以没有沙箱，它的 Runtime 并发是另一条尚未实测的容量轴。本文保留的 2,000 实例成本估算是旧容量模型的历史证据，不能用于当前预算；内存风险已按 5,000 个并发沙箱重新列出，但仍未实测。</p>
+</div>
+
+<div class="callout warn">
+<span class="h">实现快照说明：本页的 T1/T2 是历史反例，不是当前 rig 状态</span>
+<p>本页保留 2026-07-31 的三沙箱逐层审计，目的是让已经推翻过的机制不会被重新提出。2026-08-03 的 decision #29 已在 walking skeleton 中加入每 Session 的 IP network namespace、继承式管理 listener、Web control token、generation-bound SessionRoute、tenant privilege hardening 与四 Session 负控；旧 T1/T2 的 TCP/IP 路径已被阻断。<b>不要把下文“现在”理解成当前提交。</b>生产 AF_VSOCK、完整 turn lease/CAS、brokered egress、资源配额和 Firecracker 仍未完成；当前结论以 <a href="system-overview.html">system overview</a> 和 <code>decisions.md</code> #29 为准。</p>
+</div>
+
 <div class="callout danger">
-<span class="h">先说最重要的一条</span>
+<span class="h">历史快照里最重要的一条（已由 #29 针对性修复）</span>
 <p>挂载隔离本身是好的——沙箱里的代码确实看不见宿主机的文件，也看不见别的 agent 的文件。<b>但是沙箱能连上你自己跑在宿主机上的那个网页操作台，然后通过它读写所有 agent。</b>我以租户身份在 agent one 的沙箱里实测：读到了完整的 agent 名册、读到了 agent two 的技能目录、还通过 agent three 那条 root 权限的文件通道读到了它的进程环境变量。</p>
 <p>详见 <a href="#threat">第九章 T1</a>。这不是围墙塌了，是你在墙上开了一扇没上锁的后门。</p>
 </div>
 
 <h2 id="what">一、这是个什么东西</h2>
 
-<p>一句话：<b>一台自己部署的多租户 agent 平台，目标是同时跑大约 2000 个 agent 实例。</b></p>
+<p>一句话：<b>一台自己部署的多租户 agent 平台，目标是管理约 100 个 Agent、100,000 个 Session，并在峰值同时运行 5,000 个 HOT Session 沙箱。</b></p>
 
 <p>它的基本形状是把「谁在思考」和「谁在动手」拆成两个进程：</p>
 <ul>
@@ -229,10 +239,10 @@ hr{border:none;border-top:1px solid var(--line);margin:40px 0}
 <li>两边唯一共享的东西是一份接口定义文件 <code>proto/agentenv.proto</code>。除此之外它们不共享任何代码。</li>
 </ul>
 
-<p>这样拆的理由不是「解耦好看」，而是一条硬约束：<b>2000 个会话如果每个都要配一个完整的 agent 运行时，成本撑不住。</b>运行时放外面才能一个进程同时带很多会话。项目里把这条写成了不可谈判的第 5 条：「复用是运行时放外面的<i>理由</i>，不是顺带的优化。如果每多一个会话的边际成本不小，那这个架构就是错的。」这条已经量过：每多一个会话大约多花 <b>217–342 KB</b> 内存，而闸门定在 5 MB，还有 17–23 倍余量。</p>
+<p>这样拆的理由不是「解耦好看」，而是一条硬约束：<b>仅 5,000 个同时占用沙箱的会话，如果每个都要配一个完整的 agent 运行时，成本就撑不住。</b>运行时放外面才能一个进程同时带很多会话；此外还要另行容纳无沙箱的纯模型会话。项目里把这条写成了不可谈判的第 5 条：「复用是运行时放外面的<i>理由</i>，不是顺带的优化。如果每多一个会话的边际成本不小，那这个架构就是错的。」这条已经量过：每多一个会话大约多花 <b>217–342 KB</b> 内存，而闸门定在 5 MB，还有 17–23 倍余量。</p>
 
 <div class="callout warn">
-<span class="h">现在跑着的是「台架」，不是产品形态</span>
+<span class="h">现在跑着的是「验证原型」，不是产品形态</span>
 <p>今天能跑起来的东西是：<b>N 个 Docker 容器</b>（在 Mac 上通过 OrbStack），每个容器里一个 Go 常驻程序，一个 Node 进程同时驱动它们全部，每个 agent 在浏览器里有自己的一页。</p>
 <p>而设计里的产品形态是：<b>每个会话一台 Firecracker 微虚拟机</b>、一个控制面负责发密钥和配置、通信走虚拟机专用通道而不是 TCP、文件持久化走内容寻址存储。<b>这些一行都没写。</b>文档里凡是标 <span class="tag t-design">设计中</span> 的都属于这一类。</p>
 </div>
@@ -244,7 +254,7 @@ hr{border:none;border-top:1px solid var(--line);margin:40px 0}
 <div class="scroll">
 <table>
 <tr><th style="width:130px">标记</th><th>含义</th></tr>
-<tr><td><span class="tag t-ok">已建成</span></td><td>代码写了，而且在这个台架上真跑过、量过。</td></tr>
+<tr><td><span class="tag t-ok">已建成</span></td><td>代码写了，而且在这个验证原型中真跑过、量过。</td></tr>
 <tr><td><span class="tag t-design">设计中</span></td><td><code>docs/</code> 里写清楚了，代码<b>一行没有</b>。</td></tr>
 <tr><td><span class="tag t-gap">缺口</span></td><td>要么根本不存在，要么存在但<b>挡不住人</b>——项目自己也承认它不算边界。</td></tr>
 </table>
@@ -569,7 +579,7 @@ hr{border:none;border-top:1px solid var(--line);margin:40px 0}
 </div></div>
 <div class="caprow"><div class="k">保存</div><div class="v">
 <b>只有 <code>/workspace</code> 是会被保留的可写目录。</b><br>
-<b>[实测]</b> 在这个台架上它其实是容器的可写层，所以它能扛住运行时重启，但扛不住 <code>docker rm -f</code>。<br>
+<b>[实测]</b> 在这个验证原型中它其实是容器的可写层，所以它能扛住运行时重启，但扛不住 <code>docker rm -f</code>。<br>
 <code>/tmp</code>、<code>/run/agent-scratch</code> 和根目录都是内存盘，一律不保留。<br>
 <span class="tag t-design">设计中</span> 真正的快照/恢复机制在 <code>docs/specs/durable-store.md</code> 里写好了，<b>零行代码</b>。
 </div></div>
@@ -678,7 +688,7 @@ hr{border:none;border-top:1px solid var(--line);margin:40px 0}
 <tr><td><code>sleep 5</code> 设 1 秒超时</td><td>返回 <b>成功、退出码 137、没有错误</b></td><td>超时被当成普通结果返回，工具层把 137 渲染成「SIGKILL / 内存不足」。<b>模型被告知它是被内存打死的，其实是超时。</b>协议里明明定义了一个「终止原因」字段，全部运行时代码里<b>从来没人读过它</b>。</td></tr>
 </table>
 </div>
-<p><b>还有：8 个僵尸进程</b>——在一个用了大约 50 分钟的沙箱上实测出来的，全是没人回收的孙进程。设计文档两处都写了「回收僵尸进程」是 1 号进程的职责，<b>代码里搜不到任何相关调用</b>。这是产品缺陷，不是台架特有的问题。</p>
+<p><b>还有：8 个僵尸进程</b>——在一个用了大约 50 分钟的沙箱上实测出来的，全是没人回收的孙进程。设计文档两处都写了「回收僵尸进程」是 1 号进程的职责，<b>代码里搜不到任何相关调用</b>。这是产品缺陷，不是验证原型特有的问题。</p>
 <p><b>没有标准输入。</b>协议里根本没这个字段，所以 <code>cat</code> 之类的命令直接读到文件末尾。修法在上游清单里排着，没做。</p>
 </div>
 
@@ -901,7 +911,7 @@ hr{border:none;border-top:1px solid var(--line);margin:40px 0}
 <ol>
 <li>只查权限位，<b>不查文件属主</b>——而注释和决策文档都写的是「0600 且属于 root」。一个属于租户的 0600 文件能通过检查。</li>
 <li>删除失败只是<b>警告</b>。具体怎么变成假的：如果把口令当成<b>单个文件</b>挂进去，那个挂载点是「使用中」的，删除会失败，口令就<b>留在宿主机上</b>。现在的修法是挂<b>目录</b>，并且把「文件消失」当成启动成功的信号。</li>
-<li><b>台架的种子是仓库里的公开常量</b>（两个地方写着），所以每个口令都能被公开推导出来。<b>[实测]</b> 我用公开种子推出了全部三个口令并成功认证。产品形态怎么发口令是 <span class="tag t-design">设计中</span>，没建。</li>
+<li><b>验证原型的种子是仓库里的公开常量</b>（两个地方写着），所以每个口令都能被公开推导出来。<b>[实测]</b> 我用公开种子推出了全部三个口令并成功认证。产品形态怎么发口令是 <span class="tag t-design">设计中</span>，没建。</li>
 </ol>
 </div>
 
@@ -961,7 +971,7 @@ hr{border:none;border-top:1px solid var(--line);margin:40px 0}
 <div class="caprow"><div class="k">保存</div><div class="v">每个 agent 一个 2 MiB 的回放缓冲区；工具输出在进缓冲区之前先截到 64 KiB——因为线路上限是 128 MiB，一条 <code>cat 大文件</code> 就能让每个 agent 常驻 128 MiB。</div></div>
 <div class="caprow"><div class="k">隔离</div><div class="v">
 <b>「列目录」和「读文件」两个接口，直接把 URL 参数里的路径原样送进那条 root 权限的远程调用，中间没有任何检查。</b><br>
-来源检查<b>只对 POST 生效</b>，而且<b>在请求没带来源头时直接放行</b>——这是刻意的，为了方便用命令行脚本调试台架。<br>
+来源检查<b>只对 POST 生效</b>，而且<b>在请求没带来源头时直接放行</b>——这是刻意的，为了方便用命令行脚本调试验证原型。<br>
 工具层的路径策略是挂在对话循环上的钩子，<b>这些 HTTP 路由完全不经过它</b>。
 </div></div>
 <div class="caprow ev"><div class="k">证据</div><div class="v">见下一章 T1，我自己复现过。</div></div>
@@ -1082,7 +1092,7 @@ hr{border:none;border-top:1px solid var(--line);margin:40px 0}
 <div class="callout danger">
 <span class="h">[R] 代码里有句话是错的，四个地方都写着</span>
 <p>「每个 agent 有自己的挂载、进程和<b>用户</b>视野」——<b>用户视野那半是假的</b>。<b>[实测]</b> 三个容器共享同一个用户视野，映射是 0→0 全量，也就是说<b>根本没有独立的用户视野</b>。挂载和进程视野确实是独立的。</p>
-<p>后果：<b>容器里的 root 就是虚拟机里的 root</b>，而且这些容器还开着 <code>--cap-add SYS_ADMIN</code> 和关掉的系统调用过滤。这是台架的妥协（下面第十章会说为什么），但这句话必须改掉。</p>
+<p>后果：<b>容器里的 root 就是虚拟机里的 root</b>，而且这些容器还开着 <code>--cap-add SYS_ADMIN</code> 和关掉的系统调用过滤。这是验证原型的妥协（下面第十章会说为什么），但这句话必须改掉。</p>
 </div>
 
 <h3>怎么证明它们真的分开：用测量，不用断言</h3>
@@ -1249,12 +1259,12 @@ hr{border:none;border-top:1px solid var(--line);margin:40px 0}
 <p>其中 <code>/skills</code> 那个有一次探测（每个 agent 一次，只是打诊断不致命）；<b><code>/workspace</code> 那个完全没有探测。</b><span class="tag t-gap">缺口</span> 而且那次探测只查「存不存在、是不是目录」，<b>从不校验内容或哈希</b>。</p>
 </div>
 
-<h2 id="rig">十、现在（台架） vs 设计（产品）</h2>
+<h2 id="rig">十、现在（验证原型） vs 设计（产品）</h2>
 
 <div class="scroll">
 <table>
-<tr><th>方面</th><th><span class="tag t-ok">台架：已建成、量过</span></th><th><span class="tag t-design">产品：已设计、没建</span></th></tr>
-<tr><td>沙箱引擎</td><td>OrbStack 上的 Docker 容器，开着 <code>SYS_ADMIN</code> 和关掉的系统调用过滤。<b>这两个都是台架的妥协，不是设计要求</b>——Docker 默认的过滤器连带着特权也不让换根。</td><td>每个会话一台 Firecracker 微虚拟机。<b>顺带一提：设计里的开发环境引擎也不是 Docker</b>，是 <code>apple/container</code> 加一个 Swift 中转。</td></tr>
+<tr><th>方面</th><th><span class="tag t-ok">验证原型：已建成、量过</span></th><th><span class="tag t-design">产品：已设计、没建</span></th></tr>
+<tr><td>沙箱引擎</td><td>OrbStack 上的 Docker 容器，开着 <code>SYS_ADMIN</code> 和关掉的系统调用过滤。<b>这两个都是验证原型的妥协，不是设计要求</b>——Docker 默认的过滤器连带着特权也不让换根。</td><td>每个会话一台 Firecracker 微虚拟机。<b>顺带一提：设计里的开发环境引擎也不是 Docker</b>，是 <code>apple/container</code> 加一个 Swift 中转。</td></tr>
 <tr><td>视野隔离</td><td><b>只换了挂载视野</b>，没有独立的进程、网络、IPC、主机名视野。</td><td>微虚拟机自带全套；在里面常驻程序就是自己内核上的 1 号进程，<b>根本不需要换视野</b>。</td></tr>
 <tr><td>通信</td><td>TCP，只走本机回环。</td><td>虚拟机专用通道。<b>解析代码在，一调用就抛异常；那个握手函数整个仓库里搜不到，只有两条注释提到它。</b></td></tr>
 <tr><td>口令</td><td>公开常量做种子，<b>故意公开的</b>。</td><td>控制面每个会话现发一个，分别交给运行时和沙箱，<b>不落盘、不进环境变量</b>。</td></tr>
@@ -1283,8 +1293,8 @@ hr{border:none;border-top:1px solid var(--line);margin:40px 0}
 <tr><td>僵尸进程</td><td><b>8 个</b>（用了约 50 分钟之后）</td><td>见 T7。</td></tr>
 <tr><td>沙箱里看到的资源</td><td><b>16 核、16 GB</b></td><td>整台虚拟机的量，见 T3。</td></tr>
 <tr><td>各种上限</td><td>单条消息 128 MiB · 单次读 64 MiB · 命令输出分块 32 KiB · 页面回放 64 KiB</td><td><b>读写不对称</b>：读超限会被<b>拒绝</b>（不是截断），而<b>写完全没有服务端上限</b>，命令输出<b>两边都没有上限</b>——客户端把每一块都往一个不设上限的数组里塞。</td></tr>
-<tr><td>2000 实例成本估算</td><td>约 $3.6k / 月 vs 约 $47k / 月</td><td><b>推理花费完全没算进去</b>——成本字段现在全是 0。</td></tr>
-<tr><td><b>没量过、而且更大的</b></td><td>2000 × 512 MiB = <b>1 TiB 客户机内存</b></td><td>被点名为主导成本，对应的实验<b>没做</b>。另外：长会话的上下文增长没量过；每个 agent 2 MiB 的回放缓冲区在 2000 规模下是 <b>4 GiB</b>；<b>N 份工具结构编译对现有的内存闸门是不可见的</b>，因为那个压测建的会话根本不加载工具和技能。</td></tr>
+<tr><td>旧 2,000 实例成本估算</td><td>约 $3.6k / 月 vs 约 $47k / 月</td><td><b>已由 decision #28 替代，必须按 5,000 个并发沙箱重新报价。</b>原估算也完全没计入推理花费。</td></tr>
+<tr><td><b>当前规模没量过、而且更大的</b></td><td>5,000 × 512 MiB ≈ <b>2.44 TiB 客户机内存</b></td><td>被点名为主导成本，对应的实验<b>没做</b>。另外：长会话的上下文增长没量过；如果每个活跃 Session 保留 2 MiB 回放缓冲区，5,000 个就是约 <b>9.77 GiB</b>；<b>N 份工具结构编译对现有的内存闸门是不可见的</b>，因为那个压测建的会话根本不加载工具和技能。</td></tr>
 </table>
 </div>
 
@@ -1420,9 +1430,9 @@ hr{border:none;border-top:1px solid var(--line);margin:40px 0}
 </div>
 
 <div class="card">
-<h4 style="margin-top:0">R-34 · 台架<b>高估</b>了产品会话能看到的东西</h4>
-<p>因为只换了挂载视野，台架会话看到的 <code>/proc</code> 其实是<b>容器的</b>，所以 <code>/proc/1</code> 是容器的初始进程，<b>不是会话的</b>。</p>
-<p><b>所以不能拿台架当证据去说「一个会话一台微虚拟机就意味着 /proc 属于这个会话」。</b><b>[实测]</b> 以 root 看 <code>/proc</code> 有 671 项，租户只看到 9 项。真正撑住台架的是降权那一条。</p>
+<h4 style="margin-top:0">R-34 · 验证原型<b>高估</b>了产品会话能看到的东西</h4>
+<p>因为只换了挂载视野，验证原型中的会话看到的 <code>/proc</code> 其实是<b>容器的</b>，所以 <code>/proc/1</code> 是容器的初始进程，<b>不是会话的</b>。</p>
+<p><b>所以不能拿验证原型当证据去说「一个会话一台微虚拟机就意味着 /proc 属于这个会话」。</b><b>[实测]</b> 以 root 看 <code>/proc</code> 有 671 项，租户只看到 9 项。真正撑住验证原型的是降权那一条。</p>
 </div>
 
 <div class="card">
@@ -1454,8 +1464,8 @@ hr{border:none;border-top:1px solid var(--line);margin:40px 0}
 </ol>
 
 <div class="foot">
-<p>本文档由对代码的逐行核查生成，所有 <b>[实测]</b> 结论是 2026-07-31 在运行中的三个沙箱（<code>agentenv-one/two/three</code>）上真跑出来的。第九章 T1 由我本人复现。</p>
-<p>相关文档：<code>docs/architecture.md</code>（产品架构）· <code>docs/decisions.md</code>（决策与理由）· <code>docs/falsified.md</code>（被推翻的结论）· <code>docs/specs/</code>（各子系统规格）· <code>skeleton/README.md</code>（台架怎么跑）。</p>
+<p>本文档由对代码的逐行核查生成，所有 <b>[实测]</b> 结论是 2026-07-31 在当时运行的三个沙箱（<code>agentenv-one/two/three</code>）上真跑出来的。第九章 T1 由我本人复现；它们作为历史反例保留，当前实现状态见 <code>system-overview.html</code> 与 decision #29。</p>
+<p>相关文档：<code>docs/architecture.md</code>（产品架构）· <code>docs/decisions.md</code>（决策与理由）· <code>docs/falsified.md</code>（被推翻的结论）· <code>docs/specs/</code>（各子系统规格）· <code>skeleton/README.md</code>（验证原型怎么跑）。</p>
 </div>
 
 </main>

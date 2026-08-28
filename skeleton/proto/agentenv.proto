@@ -185,4 +185,13 @@ message HealthResponse {
   // it. This is THE boundary (non-negotiable #2); everything else is depth. A
   // production daemon reporting false is misconfigured, not merely less hardened.
   bool isolated = 4;
+  // True when tenant-created IP sockets live in a fresh Session network namespace.
+  // The trusted TCP listener is bound by stage 1 and inherited as an fd; tenant code
+  // cannot address the host control plane, peer Sessions, or that TCP listener. This
+  // field makes no claim about AF_VSOCK, whose production topology remains O10.
+  bool network_isolated = 5;
+  // True only when tenant Exec is forced through no_new_privs, empty capability sets,
+  // an empty capability bounding set, and a non-root uid/gid. In isolated mode the
+  // daemon refuses to boot rather than report false.
+  bool tenant_exec_hardened = 6;
 }

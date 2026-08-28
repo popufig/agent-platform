@@ -3,1209 +3,1140 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>agent-platform 系统总览</title>
+<meta name="description" content="agent-platform 的核心原则导览：Agent、Session 与 sandbox 的关系，控制面权威、执行位置、持久状态、安全边界和当前实现状态。">
+<title>agent-platform：10 分钟核心原则导览</title>
 <style>
-:root{
-  --bg:#fbfaf8; --fg:#22201d; --muted:#6b6560; --line:#e3ded7; --card:#fff;
-  --code-bg:#f2efea; --accent:#8a5a2b;
-  --ok:#2f7d4f; --ok-bg:#e8f4ec; --design:#2f5f9e; --design-bg:#e7eef8;
-  --gap:#a8452c; --gap-bg:#fbeae5; --warn:#8a6a12; --warn-bg:#f8f1dd;
-  --purple:#6b4a9e; --purple-bg:#efe9f8;
+:root {
+  color-scheme: light dark;
+  --bg: #f6f4ef;
+  --surface: #fffdf9;
+  --surface-2: #f0ede6;
+  --text: #26231f;
+  --muted: #6f685f;
+  --line: #ddd7cc;
+  --accent: #a64b2a;
+  --accent-soft: #f6e5dc;
+  --blue: #315f8f;
+  --blue-soft: #e6eef7;
+  --green: #277348;
+  --green-soft: #e2f1e8;
+  --amber: #8a6514;
+  --amber-soft: #f7efd7;
+  --red: #a33e35;
+  --red-soft: #f8e5e2;
+  --purple: #6c4c94;
+  --purple-soft: #eee8f6;
+  --shadow: 0 18px 48px rgb(48 40 30 / 8%);
 }
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#17161a; --fg:#e6e2dc; --muted:#9b948c; --line:#33302f; --card:#1f1e22;
-    --code-bg:#26242a; --accent:#d9a066;
-    --ok:#7fc79b; --ok-bg:#1d2c23; --design:#8db2e3; --design-bg:#1b2430;
-    --gap:#e8907a; --gap-bg:#31201c; --warn:#d9bd6e; --warn-bg:#2c2618;
-    --purple:#b79ae0; --purple-bg:#262031;
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151515;
+    --surface: #1d1d1c;
+    --surface-2: #252421;
+    --text: #ece8e0;
+    --muted: #aaa299;
+    --line: #393733;
+    --accent: #e08b68;
+    --accent-soft: #35241e;
+    --blue: #8eb7e0;
+    --blue-soft: #1d2935;
+    --green: #82c99e;
+    --green-soft: #1c2d23;
+    --amber: #d9bc67;
+    --amber-soft: #302918;
+    --red: #e79589;
+    --red-soft: #34211f;
+    --purple: #bea2df;
+    --purple-soft: #2b2435;
+    --shadow: none;
   }
 }
-:root[data-theme=dark]{
-  --bg:#17161a; --fg:#e6e2dc; --muted:#9b948c; --line:#33302f; --card:#1f1e22;
-  --code-bg:#26242a; --accent:#d9a066;
-  --ok:#7fc79b; --ok-bg:#1d2c23; --design:#8db2e3; --design-bg:#1b2430;
-  --gap:#e8907a; --gap-bg:#31201c; --warn:#d9bd6e; --warn-bg:#2c2618;
-  --purple:#b79ae0; --purple-bg:#262031;
-}
-:root[data-theme=light]{
-  --bg:#fbfaf8; --fg:#22201d; --muted:#6b6560; --line:#e3ded7; --card:#fff;
-  --code-bg:#f2efea; --accent:#8a5a2b;
-  --ok:#2f7d4f; --ok-bg:#e8f4ec; --design:#2f5f9e; --design-bg:#e7eef8;
-  --gap:#a8452c; --gap-bg:#fbeae5; --warn:#8a6a12; --warn-bg:#f8f1dd;
-  --purple:#6b4a9e; --purple-bg:#efe9f8;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;background:var(--bg);color:var(--fg);
-  font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  -webkit-font-smoothing:antialiased;
-}
-code,.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:.87em}
-code{background:var(--code-bg);padding:.1em .38em;border-radius:4px;word-break:break-word}
-pre{background:var(--code-bg);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.6;font-size:13px;border:1px solid var(--line)}
-pre code{background:none;padding:0}
-a{color:var(--accent)}
 
-.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:44px;max-width:1280px;margin:0 auto;padding:0 26px}
-nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:34px 0 60px;font-size:13.5px;line-height:1.5}
-nav .navtitle{font-weight:700;font-size:15px;margin-bottom:4px}
-nav .navsub{color:var(--muted);font-size:12px;margin-bottom:18px}
-nav a{display:block;color:var(--muted);text-decoration:none;padding:4px 10px;border-left:2px solid transparent;border-radius:0 4px 4px 0}
-nav a:hover{color:var(--fg);background:var(--code-bg)}
-nav .navgroup{margin-top:14px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);opacity:.75;padding:0 10px 3px}
-main{padding:34px 0 120px;min-width:0}
-@media(max-width:900px){
-  .wrap{grid-template-columns:1fr;gap:0}
-  nav{position:static;max-height:none;padding:20px 0 0;border-bottom:1px solid var(--line);margin-bottom:20px}
-  nav a{display:inline-block;border-left:none}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.72 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-h1{font-size:31px;line-height:1.3;margin:0 0 6px;letter-spacing:-.01em}
-h2{font-size:23px;margin:56px 0 14px;padding-top:18px;border-top:1px solid var(--line);letter-spacing:-.01em}
-h2:first-of-type{border-top:none;padding-top:0}
-h3{font-size:18px;margin:34px 0 10px}
-h4{font-size:15px;margin:22px 0 8px;color:var(--muted)}
-p,li{max-width:75ch}
-ul,ol{padding-left:22px}
-li{margin:5px 0}
-.lede{font-size:17px;color:var(--muted);max-width:70ch}
-
-table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}
-.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}
-.scroll table{margin:0}
-th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;line-height:1.6}
-th{background:var(--code-bg);font-weight:600;white-space:nowrap}
-td p:first-child{margin-top:0} td p:last-child{margin-bottom:0}
-
-.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:4px;letter-spacing:.02em;white-space:nowrap;vertical-align:.08em}
-.t-rig{background:var(--purple-bg);color:var(--purple)}
-.t-ok{background:var(--ok-bg);color:var(--ok)}
-.t-gap{background:var(--gap-bg);color:var(--gap)}
-.t-warn{background:var(--warn-bg);color:var(--warn)}
-
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:18px 0}
-.card>h3,.card>h4{margin-top:0}
-.callout{border-left:4px solid var(--accent);background:var(--card);border-radius:0 8px 8px 0;padding:14px 18px;margin:18px 0}
-.callout.danger{border-left-color:var(--gap);background:var(--gap-bg)}
-.callout.note{border-left-color:var(--design)}
-.callout.warn{border-left-color:var(--warn);background:var(--warn-bg)}
-.callout.rig{border-left-color:var(--purple);background:var(--purple-bg)}
-.callout p:first-child{margin-top:0} .callout p:last-child{margin-bottom:0}
-.callout .h{font-weight:700;display:block;margin-bottom:5px}
-
-.why{border:1px solid var(--line);border-left:4px solid var(--design);background:var(--design-bg);border-radius:0 8px 8px 0;padding:13px 18px;margin:18px 0;font-size:14.5px}
-.why .h{font-weight:700;display:block;margin-bottom:4px;font-size:13px;letter-spacing:.04em;color:var(--design)}
-.why p:first-of-type{margin-top:0} .why p:last-child{margin-bottom:0}
-
-.steps{counter-reset:s;margin:20px 0;padding:0;list-style:none}
-.steps li{counter-increment:s;position:relative;padding:0 0 0 40px;margin:0 0 14px;max-width:75ch}
-.steps li::before{
-  content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;
-  background:var(--code-bg);border:1px solid var(--line);color:var(--muted);
-  font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+.skip {
+  position: fixed;
+  left: 14px;
+  top: 10px;
+  z-index: 20;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  transform: translateY(-160%);
+}
+.skip:focus { transform: translateY(0); }
+code, .mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: .88em;
+}
+code {
+  padding: .08em .34em;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
 }
 
-/* ---- 图 ---- */
-figure{margin:26px 0;padding:0}
-figure svg{display:block;width:100%;height:auto;max-width:min(620px,100%)}
-figcaption{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.65;max-width:75ch}
-figcaption b{color:var(--fg)}
-.fig-t{font-size:13px;font-weight:700;letter-spacing:.02em;margin:0 0 6px;color:var(--muted)}
-svg text{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
-svg .mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
-/* Font sizes are viewBox units, not px. At the 620px desktop cap a 760-wide
-   viewBox scales by 0.816; on a 375px phone it scales by ~0.43. The media query
-   is what keeps the small tier above 9px there -- checked at 375px, not inferred. */
-svg .hd{font-size:24px;font-weight:700;fill:var(--fg)}
-svg .lbl{font-size:20px;fill:var(--fg)}
-svg .sm{font-size:17px;fill:var(--muted)}
-@media(max-width:560px){
-  svg .hd{font-size:32px} svg .lbl{font-size:27px} svg .sm{font-size:23px}
+.layout {
+  width: min(1260px, 100%);
+  margin: 0 auto;
+  padding: 0 26px;
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr);
+  gap: 54px;
 }
-svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
-svg .boxq{fill:var(--code-bg);stroke:var(--line);stroke-width:1.5}
-svg .box-ok{fill:var(--ok-bg);stroke:var(--ok);stroke-width:1.5}
-svg .box-gap{fill:var(--gap-bg);stroke:var(--gap);stroke-width:1.5}
-svg .box-warn{fill:var(--warn-bg);stroke:var(--warn);stroke-width:1.5}
-svg .ghost{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 5}
-svg .edge{stroke:var(--muted);stroke-width:1.5;fill:none}
-svg .edge-ok{stroke:var(--ok);stroke-width:2;fill:none}
-svg .edge-gap{stroke:var(--gap);stroke-width:2.5;fill:none}
-svg .edge-warn{stroke:var(--warn);stroke-width:2;fill:none}
-/* THE WALL. --accent means "trust boundary" and nothing else, in every figure.
-   A plain box border must never be drawn in this colour: two identities inside
-   one namespace reach different things, so a border is not protection. */
-svg .wall{stroke:var(--accent);stroke-width:2.5;fill:none}
-svg .t-ok{fill:var(--ok)} svg .t-gap{fill:var(--gap)}
-svg .t-warn{fill:var(--warn)} svg .t-design{fill:var(--design)}
-svg .t-fg{fill:var(--fg)} svg .t-acc{fill:var(--accent)}
-hr{border:none;border-top:1px solid var(--line);margin:40px 0}
-.foot{color:var(--muted);font-size:13px;margin-top:60px;padding-top:20px;border-top:1px solid var(--line)}
-.small{font-size:13px;color:var(--muted)}
-.nowrap{white-space:nowrap}
+
+nav {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100vh;
+  overflow: auto;
+  padding: 34px 0 52px;
+  font-size: 13px;
+}
+nav .brand { font-size: 15px; font-weight: 750; color: var(--text); }
+nav .sub { margin: 2px 0 22px; color: var(--muted); }
+nav .group {
+  margin: 18px 0 5px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+nav a {
+  display: block;
+  padding: 5px 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 6px 6px 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+nav a:hover, nav a:focus-visible {
+  color: var(--text);
+  background: var(--surface-2);
+  border-left-color: var(--accent);
+}
+
+main { min-width: 0; padding: 34px 0 110px; }
+h1, h2, h3 { line-height: 1.28; letter-spacing: -.018em; }
+h1 { margin: 0; max-width: 16ch; font-size: clamp(34px, 5vw, 58px); }
+h2 {
+  margin: 68px 0 18px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  font-size: clamp(24px, 3vw, 31px);
+}
+h3 { margin: 32px 0 10px; font-size: 19px; }
+p, li { max-width: 78ch; }
+ul, ol { padding-left: 22px; }
+li { margin: 6px 0; }
+
+.eyebrow {
+  margin-bottom: 12px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.lede { max-width: 68ch; color: var(--muted); font-size: 18px; }
+.hero {
+  padding: clamp(24px, 5vw, 48px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 95% 0, var(--accent-soft), transparent 38%),
+    var(--surface);
+  box-shadow: var(--shadow);
+}
+.hero .lede { margin-bottom: 0; }
+.memory-line {
+  margin: 28px 0 0;
+  padding: 18px 20px;
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: var(--accent-soft);
+  font-size: clamp(18px, 2.3vw, 23px);
+  font-weight: 750;
+}
+
+.legend, .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.legend-block { margin-top: 18px; }
+.legend-block + .legend-block { margin-top: 10px; }
+.legend-block .legend { margin-top: 6px; }
+.legend-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+.chip, .state, .evidence {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 25px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  vertical-align: .08em;
+}
+.state.built { color: var(--green); background: var(--green-soft); }
+.state.design { color: var(--blue); background: var(--blue-soft); }
+.state.gap { color: var(--red); background: var(--red-soft); }
+.state.rig { color: var(--purple); background: var(--purple-soft); }
+.evidence.v { color: var(--green); background: var(--green-soft); }
+.evidence.r { color: var(--red); background: var(--red-soft); }
+.evidence.u, .evidence.a { color: var(--amber); background: var(--amber-soft); }
+
+.grid { display: grid; gap: 16px; }
+.grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+}
+.card h3 { margin-top: 0; }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.number {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 12px;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.callout {
+  margin: 22px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--blue);
+  border-radius: 0 10px 10px 0;
+  background: var(--blue-soft);
+}
+.callout strong:first-child { display: block; margin-bottom: 4px; }
+.callout.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+.callout.danger { border-left-color: var(--red); background: var(--red-soft); }
+.callout.good { border-left-color: var(--green); background: var(--green-soft); }
+.callout p:first-child { margin-top: 0; }
+.callout p:last-child { margin-bottom: 0; }
+
+.architecture {
+  display: grid;
+  gap: 34px;
+  margin: 26px 0;
+}
+.arch-box {
+  position: relative;
+  padding: 19px 20px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+}
+.arch-box::after {
+  content: "↓";
+  position: absolute;
+  left: 50%;
+  bottom: -28px;
+  z-index: 2;
+  color: var(--muted);
+  font-size: 18px;
+  transform: translateX(-50%);
+}
+.arch-box:last-child::after { content: none; }
+.arch-box.boundary {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
+.arch-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-weight: 800;
+}
+.arch-box p { margin: 5px 0 0; color: var(--muted); }
+.arch-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.arch-mini {
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 22px 0;
+}
+.compare > section {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+}
+.compare h3 { margin-top: 0; }
+
+.flow { margin: 22px 0; padding: 0; list-style: none; counter-reset: step; }
+.flow li {
+  position: relative;
+  min-height: 64px;
+  margin: 0;
+  padding: 0 0 22px 52px;
+  counter-increment: step;
+}
+.flow li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--surface);
+  font-weight: 800;
+}
+.flow li::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 38px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--line);
+}
+.flow li:last-child::after { display: none; }
+.flow strong { display: block; }
+.flow p { margin: 3px 0 0; color: var(--muted); }
+
+.scroll { margin: 18px 0; overflow-x: auto; }
+.scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+caption {
+  padding: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+}
+th, td {
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+th { background: var(--surface-2); white-space: nowrap; }
+td { background: var(--surface); }
+
+.wall-test {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 14px;
+  align-items: center;
+  margin: 24px 0;
+}
+.wall-test .side {
+  min-height: 146px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.wall-test .wall {
+  align-self: stretch;
+  display: grid;
+  width: 34px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  writing-mode: vertical-rl;
+}
+
+details {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+summary {
+  padding: 13px 16px;
+  cursor: pointer;
+  font-weight: 700;
+}
+details > div { padding: 0 16px 15px; }
+
+.reading-path {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.reading-path a {
+  display: block;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  text-decoration: none;
+}
+.reading-path a:hover { border-color: var(--accent); }
+.reading-path b { display: block; color: var(--text); }
+.reading-path span { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
+.foot {
+  margin-top: 64px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 920px) {
+  .layout { grid-template-columns: 1fr; gap: 0; }
+  nav {
+    position: static;
+    max-height: none;
+    padding: 20px 0 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  nav .group { display: none; }
+  nav .sub { margin-bottom: 8px; }
+  nav a { display: inline-block; padding: 5px 8px; border-left: 0; }
+  main { padding-top: 22px; }
+}
+
+@media (max-width: 680px) {
+  body { font-size: 15px; }
+  .layout { padding: 0 15px; }
+  .hero { border-radius: 14px; }
+  .grid.two, .grid.three, .compare, .arch-split, .reading-path { grid-template-columns: 1fr; }
+  .wall-test { grid-template-columns: 1fr; }
+  .wall-test .wall {
+    width: auto;
+    min-height: 34px;
+    writing-mode: horizontal-tb;
+  }
+  h2 { margin-top: 52px; }
+}
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #fff; --surface: #fff; --surface-2: #f4f4f4; --text: #111;
+    --muted: #555; --line: #bbb; --accent: #8b3e22; --accent-soft: #f6e5dc;
+    --blue: #24547f; --blue-soft: #edf4fa; --green: #23663f; --green-soft: #eaf4ed;
+    --amber: #75530d; --amber-soft: #f8f0d9; --red: #8e352f; --red-soft: #f8e7e4;
+    --purple: #5c3f83; --purple-soft: #f0ebf6;
+  }
+  body { background: #fff; color: #111; }
+  .layout { display: block; width: 100%; }
+  nav { display: none; }
+  .hero, .card, .arch-box, .compare > section, td { background: #fff; box-shadow: none; }
+  a { color: #111; }
+  details > div { display: block; }
+}
 </style>
 </head>
 <body>
-<div class="wrap">
+<a class="skip" href="#content">跳到正文</a>
+<div class="layout">
 
-<nav>
-  <div class="navtitle">agent-platform</div>
-  <div class="navsub">系统总览</div>
+<nav aria-label="本页目录">
+  <div class="brand">agent-platform</div>
+  <div class="sub">10 分钟原则导览</div>
 
-  <div class="navgroup">从哪开始</div>
-  <a href="#what">一、它在做什么</a>
-  <a href="#why">二、五条不许破的规矩</a>
-  <a href="#map">三、全貌：三个进程</a>
+  <div class="group">先建立模型</div>
+  <a href="#short">30 秒版本</a>
+  <a href="#two-worlds">目标与验证原型</a>
+  <a href="#layers">谁决定、谁思考、谁执行</a>
 
-  <div class="navgroup">底座</div>
-  <a href="#session">四、「会话」是什么</a>
-  <a href="#sandbox">五、沙箱怎么搭，里面有什么</a>
-  <a href="#wire">六、那根线：14 个调用</a>
+  <div class="group">再看它怎么跑</div>
+  <a href="#request">一次请求</a>
+  <a href="#state">状态与寿命</a>
+  <a href="#capabilities">Tools 与 Skills</a>
 
-  <div class="navgroup">能力怎么进来</div>
-  <a href="#boot">七、第一句话之前</a>
-  <a href="#skills">八、Skills 怎么加载</a>
-  <a href="#tools">九、Tools 怎么定义和执行</a>
-  <a href="#cli">十、沙箱里能跑什么命令</a>
-
-  <div class="navgroup">跑起来</div>
-  <a href="#model">十一、模型怎么被调用</a>
-  <a href="#trace">十二、一次工具调用全程</a>
-
-  <div class="navgroup">清单</div>
-  <a href="#env">十三、变量、口令、密钥</a>
-  <a href="#rig">十四、哪些是台架</a>
-  <a href="#notbuilt">十五、设计了还没建的</a>
+  <div class="group">最后判断是否可信</div>
+  <a href="#security">权威与安全边界</a>
+  <a href="#status">当前、目标与未知</a>
+  <a href="#read-next">事实从哪里来</a>
 </nav>
 
-<main>
-
-<h1>agent-platform 系统总览</h1>
-<p class="lede">这份文档回答一个问题：<b>这个系统是怎么转起来的。</b>主线是今天真的跑得起来的代码，设计理念穿插在每一节里回答「为什么这么做」。想看边界验证、实测数字和反直觉结论，去另一份 <a href="agent-anatomy.html">结构与能力总览</a>。</p>
-
-<h2 id="what">一、它在做什么</h2>
-
-<p>一个自建的多租户 agent 平台，目标规模大约 <b>2000 个 agent 实例</b>。每个租户的 agent 在自己的沙箱里干活：读写文件、跑命令、调工具、用技能。平台负责的是<b>把它们彼此隔开</b>，以及<b>把能力送进去</b>。</p>
-
-<p>整套东西的形状，是被两件事逼出来的——一个是算术，一个是安全规则。</p>
-
-<h3>算术：为什么运行时在沙箱外面</h3>
-
-<p>驱动 agent 的那套运行时（<code>@earendil-works/pi-agent-core</code>）跑起来要占 <b>244.3 MB</b> 常驻内存。但它<b>每多带一个会话，只多花几百 KB</b>。</p>
-
-<p>实测过：50 个会话时每个多花 235 KB，100 个时 217 KB，200 个时 342 KB；另一组五次运行是 244–294 KB。项目给自己定的红线是「每会话不超过 5 MB」，现在还有 17 到 23 倍的余量。</p>
-
-<p>算一下：<b>一个进程装 50 个会话</b>是 244.3 + 50×0.235 ≈ 256 MB，摊到每个会话约 <b>5.1 MB</b>；<b>一个沙箱配一个运行时</b>，每个会话是 <b>244.3 MB</b>。差了将近五十倍。</p>
-
-<p>反过来说也成立——<b>如果不复用，把运行时放在沙箱外面反而比放在里面更糟</b>，因为你既付了进程的钱，又多付了一根网络线的钱。</p>
-
-<p class="small">读决策文档时会碰到一个「0.98 MB 每会话 / 41 倍」的数字，那是<b>骨架还没搭之前的估算</b>，仓库里已经被上面这些实测值取代了——当时没有传输层、没有工具、没有会话存储。</p>
-
-<div class="why">
-<span class="h">为什么这条是理念而不是优化</span>
-<p>项目把「复用是理由，不是优化」写成了不许破的第五条。它有一个专门的测试（<code>mux.ts</code>）：真起 N 个完整的 agent，每个都跑完一个真回合，然后测每会话的边际内存。<b>这个数字一旦不成立，整个架构就该推翻重来</b>——不是「调一下参数」。</p>
-</div>
-
-<h3>规则：什么才算一堵墙</h3>
-
-<p>模型手里有一个叫 <code>bash</code> 的工具，参数是一整条 shell 命令字符串。这条字符串<b>没法检查</b>——你可以拦下 <code>read {path: "/etc/passwd"}</code>，但拦不住 <code>bash {command: "cat /etc/passwd"}</code>，也拦不住 <code>cat $(echo L2V0Yw== | base64 -d)/passwd</code>。</p>
-
-<p>于是项目定了一条判据：<b>一个控制只有满足下面两条之一，才算边界。</b></p>
-
-<ol>
-<li>「那些字节根本不在这个挂载视野里」——文件不存在，读不到。</li>
-<li>「内核保证路径解析跑不出去」——用 <code>openat2</code> 的 <code>RESOLVE_IN_ROOT</code>，越界由内核拒。</li>
-</ol>
-
-<p>如果一个方案的理由是「有一条路径规则会拦住它」，<b>那它就是错的</b>。这条判据在这个仓库里被反复用来否决看起来很合理的设计。</p>
-
-<h2 id="why">二、五条不许破的规矩</h2>
-
-<p>这五条写在 <code>CLAUDE.md</code> 里。每一条都对应一个具体的失败，以及代码里一个具体的落点。</p>
-
-<div class="card">
-<h4 style="margin-top:0">① 沙箱外面的东西，绝不从沙箱里面读取权威</h4>
-<p>配置、凭证、允许清单都是<b>控制面的状态</b>；沙箱拿到的只是一份渲染好的只读投影。</p>
-<p><b>落点是一个类型，不是一句约定。</b>技能是通过 <code>ControlPlaneEnv</code> 加载的——一个只读的、宿主机支撑的环境对象，它的 <code>exec</code> 无条件返回「这里没有 shell」，所有写入方法无条件返回「不支持」。想从沙箱读技能，<b>类型上就写不出来</b>。</p>
-<p>工具定义同理：<code>toolsDir</code> 用 <code>node:fs</code> 在运行时进程里读，<b>从来不挂进容器</b>。代码里的理由写得很直白——从沙箱读工具定义，等于让「能写这个目录的租户自己定义自己的工具」，这是第一条规矩反过来念。</p>
-</div>
-
-<div class="card">
-<h4 style="margin-top:0">② <code>bash</code> 绕过一切路径检查</h4>
-<p>这条是上一节那个判据的正式版。它的落点在常驻程序处理执行请求的地方，代码注释写着：<b>「它不检查命令字符串里的路径。它做不到。」</b></p>
-<p>工具层那道路径策略也<b>故意不看</b> <code>command</code> 这个参数——把它列进去会暗示一种代码根本没有的保护。</p>
-</div>
-
-<div class="card">
-<h4 style="margin-top:0">③ 隔离边界是 agent 的事，会话可见性是应用的事</h4>
-<p>平台负责「A 的字节不在 B 的视野里」；「这个用户能不能看到那次对话」是上层交互应用的事。<b>两者绝不互相实现。</b></p>
-<p class="small">这一条今天<b>在代码里没有落点</b>——没有检索服务、没有可见性判断、没有按 agent 分域的查询条件。它是一条边界纪律，不是一个已建成的模块。</p>
-</div>
-
-<div class="card">
-<h4 style="margin-top:0">④ 归属信息必须先于持久化存在</h4>
-<p>每个 agent 配置<b>必须</b>带 <code>actorId</code>，并且在会话对象构造的那一刻就写进元数据。少写一个是<b>编译错误</b>。</p>
-<p>理由是：这种字段<b>补不回来</b>。项目引用了一个真实教训——另一个系统里的 <code>sessions.user_id</code> 因为上线时没带，永远是空值。</p>
-<p class="small">今天存储还是内存里的数组，所以这一条是「现在做，因为现在做是免费的」。</p>
-</div>
-
-<div class="card">
-<h4 style="margin-top:0">⑤ 复用是运行时放在外面的理由，不是优化</h4>
-<p>见上一节的算术。有专门的测试守着这个数字。</p>
-</div>
-
-<h2 id="map">三、全貌：三个进程，一根线</h2>
-
-<figure>
-<p class="fig-t">图 1 · 一个运行时进程，N 个沙箱</p>
-<svg viewBox="0 0 760 700" role="img" aria-label="系统全貌：上方是模型中继，中间是 Node 运行时进程，下方隔着沙箱边界的是三个沙箱">
-<title>系统全貌</title>
-<desc>模型中继在最上方，Node 运行时进程在中间并持有模型密钥、对话记录、工具定义与技能清单，一条代表沙箱边界的线之下是三个各自独立的沙箱，运行时用三条独立的线路分别连到它们。</desc>
-<defs>
-<marker id="f1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
-<marker id="f1-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 z" fill="var(--ok)"/></marker>
-</defs>
-
-<text x="30" y="34" class="sm">沙箱外面（宿主机）</text>
-
-<rect x="230" y="56" width="300" height="130" rx="8" class="boxq"/>
-<text x="380" y="96" class="hd" text-anchor="middle">模型中继</text>
-<text x="380" y="130" class="sm mono" text-anchor="middle">CRS_BASE_URL</text>
-<text x="380" y="162" class="sm" text-anchor="middle">纯 http，地址写死在源码里</text>
-
-<path d="M380 186 V232" class="edge" marker-end="url(#f1-a)" marker-start="url(#f1-a)"/>
-<text x="400" y="216" class="sm">每回合一次，流式返回</text>
-
-<rect x="30" y="236" width="700" height="210" rx="8" class="box"/>
-<text x="54" y="278" class="hd">Node 运行时 · 一个进程</text>
-<text x="54" y="310" class="sm mono">skeleton/runtime/src/web.ts</text>
-<text x="54" y="348" class="lbl">模型密钥 · 对话记录 · 工具定义 · 技能清单</text>
-<text x="54" y="380" class="lbl">路径策略 · N+1 个网页端口（都只绑本机）</text>
-<text x="54" y="414" class="sm">N 个会话共用这一个进程，这就是整套架构的理由</text>
-
-<path d="M140 446 V536" class="edge-ok" marker-end="url(#f1-ok)"/>
-<path d="M380 446 V536" class="edge-ok" marker-end="url(#f1-ok)"/>
-<path d="M620 446 V536" class="edge-ok" marker-end="url(#f1-ok)"/>
-
-<text x="260" y="474" class="lbl t-acc" text-anchor="middle">沙箱边界</text>
-<path d="M20 486 H740" class="wall"/>
-
-<rect x="30" y="536" width="220" height="140" rx="8" class="box-ok"/>
-<rect x="270" y="536" width="220" height="140" rx="8" class="box-ok"/>
-<rect x="510" y="536" width="220" height="140" rx="8" class="box-ok"/>
-<text x="140" y="578" class="lbl" text-anchor="middle">沙箱一</text>
-<text x="380" y="578" class="lbl" text-anchor="middle">沙箱二</text>
-<text x="620" y="578" class="lbl" text-anchor="middle">沙箱三</text>
-<text x="140" y="612" class="sm mono" text-anchor="middle">agentenvd</text>
-<text x="380" y="612" class="sm mono" text-anchor="middle">agentenvd</text>
-<text x="620" y="612" class="sm mono" text-anchor="middle">agentenvd</text>
-<text x="140" y="646" class="sm" text-anchor="middle">= 一个会话</text>
-<text x="380" y="646" class="sm" text-anchor="middle">= 一个会话</text>
-<text x="620" y="646" class="sm" text-anchor="middle">= 一个会话</text>
-</svg>
-<figcaption><b>一个 Node 进程，N 个 Go 常驻程序。</b>模型密钥和对话记录只在墙外面。三条绿线是三条独立的线路（本机 TCP，各自的端口，各自的口令）——<b>连哪个端口，就是在用哪个沙箱</b>，线路上没有任何「会话编号」字段。</figcaption>
-</figure>
-
-<h3>三个进程各自是什么</h3>
-
-<div class="scroll">
-<table>
-<thead><tr><th>进程</th><th>在哪</th><th>负责什么</th><th>关键文件</th></tr></thead>
-<tbody>
-<tr>
-<td><b>Node 运行时</b></td>
-<td>沙箱外面，宿主机</td>
-<td>驱动 agent 循环、调模型、持有模型密钥和对话记录、加载工具定义和技能清单、装路径策略、开网页端口</td>
-<td><code>runtime/src/web.ts</code></td>
-</tr>
-<tr>
-<td><b>Go 常驻程序</b></td>
-<td>沙箱里面（<b>它自己就是沙箱</b>）</td>
-<td>搭会话根目录、把自己换根进去、对外提供 14 个远程调用（文件操作 + 执行命令 + 健康检查）</td>
-<td><code>daemon/*.go</code></td>
-</tr>
-<tr>
-<td><b>模型中继</b></td>
-<td>外部服务</td>
-<td>OpenAI Responses 协议的中转，运行时通过它调模型</td>
-<td>不在本仓库</td>
-</tr>
-</tbody>
-</table>
-</div>
-
-<p>两侧唯一共享的东西是接口定义文件 <code>proto/agentenv.proto</code>：<b>14 个远程调用</b>，其中 12 个文件操作、1 个执行命令（流式）、1 个健康检查。</p>
-
-<div class="callout note">
-<span class="h">「运行时在外面」在代码上意味着什么</span>
-<p>意味着 agent 的<b>每一次文件读写和每一条命令</b>都要过一根线。上游那套运行时把文件系统和 shell 抽象成一个接口（<code>ExecutionEnv</code>），本仓库把这个接口<b>用 gRPC 重新实现了一遍</b>（<code>vsock-env.ts</code>），另一头是 Go 常驻程序。</p>
-<p>同一个接口还有第二个实现 <code>ControlPlaneEnv</code>：它用宿主机的 <code>node:fs</code> 读文件，但对外说的是<b>沙箱里的路径</b>。技能就是这么加载的——读的是宿主机的字节，交出来的路径已经是 <code>/skills/...</code>。</p>
-</div>
-
-<h2 id="session">四、「会话」是什么</h2>
-
-<p>这个词在这个仓库里<b>指两个完全不相干的东西</b>，而且两者的命运不一样。不先分开，后面每一节都会读歪。</p>
-
-<figure>
-<p class="fig-t">图 2 · 「会话」这个词的两个意思</p>
-<svg viewBox="0 0 760 700" role="img" aria-label="会话的两个含义：一是沙箱侧的一个常驻进程，二是运行时侧的一份内存中的对话记录">
-<title>会话的两个含义</title>
-<desc>上方面板说明会话等于一个常驻进程，工作目录里的文件能活下来但挂载视野随进程消失；下方面板说明会话也指运行时进程内存里的一份对话记录，进程重启就没了；两者之间用虚线标注互不相干。</desc>
-
-<rect x="30" y="56" width="700" height="254" rx="8" class="box-ok"/>
-<text x="54" y="98" class="hd">① 会话 = 一个常驻进程</text>
-<text x="54" y="132" class="sm mono">agentenvd -isolate -session-dir /sessions/one</text>
-<text x="54" y="170" class="lbl">进程一开机就把自己换根进这个会话，换不回来</text>
-<text x="54" y="202" class="lbl">线路上没有会话编号：连哪个端口 = 用哪个沙箱</text>
-<text x="54" y="238" class="lbl t-ok">活得下来：工作目录里的文件</text>
-<text x="54" y="272" class="lbl t-gap">活不下来：进程一停，整个挂载视野被内核回收</text>
-
-<path d="M380 310 V366" class="ghost"/>
-<text x="400" y="344" class="sm">两者之间没有任何关联</text>
-
-<rect x="30" y="366" width="700" height="220" rx="8" class="box"/>
-<text x="54" y="408" class="hd">② 会话 = 一份对话记录</text>
-<text x="54" y="442" class="sm mono">new Session(new InMemorySessionStorage(...))</text>
-<text x="54" y="480" class="lbl">活在运行时进程的内存里，就是一个普通数组</text>
-<text x="54" y="512" class="lbl">不落盘，也不进沙箱</text>
-<text x="54" y="546" class="lbl t-gap">运行时进程一重启，全没了</text>
-
-<text x="380" y="632" class="hd" text-anchor="middle">文件还在，对话没了</text>
-<text x="380" y="668" class="sm" text-anchor="middle">这是今天的真实行为，不是设计意图</text>
-</svg>
-<figcaption><b>两个「会话」互不相干。</b>沙箱那一侧的会话是一个 Linux 进程；运行时那一侧的会话是一份内存里的消息数组。<b>没有任何东西把它们对起来</b>——工作目录能熬过运行时重启，对话记录不能。</figcaption>
-</figure>
-
-<h3>会话一：一个常驻进程</h3>
-
-<p><b>一个常驻程序 = 一个会话，永久绑定。</b>这不是约定，是结构决定的：</p>
-
-<ul>
-<li><code>-session-dir</code> 这个参数<b>只在两个地方被读到</b>，而且<b>从来没到过 gRPC 服务器</b>——服务器是在换根之后才构造的，构造它的那些值里不含任何会话身份。</li>
-<li>接口定义文件里 14 个调用，<b>没有一个消息带会话编号</b>。</li>
-<li>常驻程序里<b>没有 <code>setns</code></b>，也不可能有——从 Go 里调 <code>unshare(CLONE_NEWNS)</code> <b>只会挪动当前这一个操作系统线程</b>，之后 fork 出来的进程落在哪个视野全看运气。实测过：6 个 fork 出来的 shell 里有 <b>4 个看不到新视野</b>。</li>
-</ul>
-
-<div class="why">
-<span class="h">为什么这条决定了「N 个 agent = N 个容器」</span>
-<p>因为一个进程换根之后就回不去了，<b>它这辈子只能服务这一个会话</b>。想要 N 个隔离的会话，就得有 N 个进程。这不是资源浪费——常驻程序本身只占约 5.8 MiB 常驻内存，N 个容器共用同一个 80.8 MB 镜像。</p>
-<p>顺带一个很好的性质：<b>线路就是身份</b>。不需要在协议里加会话字段，也就不存在「传错会话编号」这个 bug 类别。</p>
-</div>
-
-<h3>会话二：一份对话记录</h3>
-
-<p>上游那套运行时把「对话记录存哪」做成了一个纯抽象接口（<code>SessionStorage</code>）。本仓库传进去的实现是 <code>InMemorySessionStorage</code>——<b>运行时进程内存里的一个数组</b>。</p>
-
-<p>这个设计是对的：<b>对话记录结构上不可能进沙箱</b>，因为它和沙箱环境是 agent 配置里两个独立的字段，运行时从来不从其中一个推导另一个。</p>
-
-<div class="callout warn">
-<span class="h">这里有一个类型陷阱，还没堵上</span>
-<p>沙箱环境这个接口<b>继承自文件系统接口</b>。所以把沙箱环境当成对话存储传进去，<b>能编译通过</b>，而且会是一次彻底的跨会话泄漏。记录在案的修法是加一个品牌类型或者一条 lint 规则，<b>两个都还没做</b>。</p>
-</div>
-
-<h3>什么活得下来，什么活不下来</h3>
-
-<div class="scroll">
-<table>
-<thead><tr><th>东西</th><th>存在哪</th><th>会话结束后</th></tr></thead>
-<tbody>
-<tr><td>工作目录 <code>/workspace</code> 里的文件</td><td>宿主机上的一个目录，绑进沙箱</td><td class="nowrap">活着（但见下面的提醒）</td></tr>
-<tr><td><code>/tmp</code> 和临时暂存区</td><td>内存里的临时文件系统</td><td>没了</td></tr>
-<tr><td>沙箱根目录本身</td><td>内存里的临时文件系统</td><td>没了</td></tr>
-<tr><td>对话记录</td><td>运行时进程的内存</td><td>随运行时进程一起没</td></tr>
-<tr><td>口令和会话变量文件</td><td>——</td><td>开机时就被删了，见第五节</td></tr>
-</tbody>
-</table>
-</div>
-
-<div class="callout danger">
-<span class="h">台架里工作目录其实也不安全</span>
-<p>演示台架的 <code>docker run</code> <b>没有给会话目录挂宿主机卷</b>，那些字节就在容器自己的可写层里。所以 <code>make fleet-down</code> 把容器删掉的同时，<b>所有会话的文件也没了</b>。</p>
-<p>而代码注释里把工作目录描述成「唯一会被捕获、能熬过休眠的挂载」。<b>注释描述的是设计，不是今天的行为</b>——这是整个代码树里对新读者最有误导性的一处。</p>
-</div>
-
-<p>会话<b>没有恢复</b>：没有任何代码读取上一个会话的状态、重放对话或者重新接上一个会话根目录。持久化存储、休眠/唤醒、内容寻址、30 天保留——这些在 <code>docs/specs/</code> 里写得很完整，<b>代码一行没有</b>。</p>
-
-<p>会话也<b>没有任何上限</b>：没有生命周期限制、没有闲置回收、没有资源天花板。临时文件系统没设大小上限（实测每个 7.9G，等于宿主机内存的一半），容器没设内存和进程数限制。</p>
-
-<h2 id="sandbox">五、沙箱怎么搭起来，里面有什么</h2>
-
-<h3>开机：顺序本身是承重的</h3>
-
-<figure>
-<p class="fig-t">图 3 · 常驻程序开机的六步</p>
-<svg viewBox="0 0 760 930" role="img" aria-label="常驻程序开机的六个步骤，第五步换根之后宿主机就够不着了">
-<title>常驻程序开机顺序</title>
-<desc>六个步骤自上而下：先在旧根里打开端口，再重新执行自己进入新的挂载视野，然后读走并删除口令与会话变量两个文件，接着搭建新根，第五步换根并卸掉旧根，一条边界线之后第六步才挂载 proc、tmp 和设备节点。</desc>
-<defs>
-<marker id="f3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
-</defs>
-
-<text x="30" y="34" class="sm">顺序画反，结论就反了</text>
-
-<rect x="30" y="52" width="700" height="92" rx="8" class="box"/>
-<text x="54" y="90" class="lbl">① 还在旧的根里，先把监听端口打开</text>
-<text x="54" y="124" class="sm">打开的文件句柄能活过换根，路径不能</text>
-<path d="M380 144 V172" class="edge" marker-end="url(#f3-a)"/>
-
-<rect x="30" y="176" width="700" height="92" rx="8" class="box"/>
-<text x="54" y="214" class="lbl">② 重新执行自己，带上「新挂载视野」标志</text>
-<text x="54" y="248" class="sm">端口作为 3 号句柄交给新进程</text>
-<path d="M380 268 V296" class="edge" marker-end="url(#f3-a)"/>
-
-<rect x="30" y="300" width="700" height="126" rx="8" class="box-ok"/>
-<text x="54" y="338" class="lbl">③ 读走口令和会话变量两个文件，读完立刻删</text>
-<text x="54" y="372" class="sm">口令文件权限必须是 0600，否则拒绝开机</text>
-<text x="54" y="406" class="sm">这一步必须在换根之前，之后这两个路径就不存在了</text>
-<path d="M380 426 V454" class="edge" marker-end="url(#f3-a)"/>
-
-<rect x="30" y="458" width="700" height="126" rx="8" class="box"/>
-<text x="54" y="496" class="lbl">④ 搭新根：一层内存文件系统当作新的 /</text>
-<text x="54" y="530" class="sm">系统目录只读绑进来 · 工作目录可写 · 技能目录只读</text>
-<text x="54" y="564" class="sm">只读是递归的，用的是 mount_setattr</text>
-<path d="M380 584 V612" class="edge" marker-end="url(#f3-a)"/>
-
-<rect x="30" y="616" width="700" height="92" rx="8" class="box"/>
-<text x="54" y="654" class="lbl">⑤ 换根，然后把旧根整个卸掉</text>
-<text x="54" y="688" class="sm">卸掉之前，旧根是一扇通往整台宿主机的活窗口</text>
-<path d="M380 708 V734" class="edge" marker-end="url(#f3-a)"/>
-
-<text x="260" y="762" class="lbl t-acc" text-anchor="middle">墙在这里生效</text>
-<path d="M20 774 H740" class="wall"/>
-
-<rect x="30" y="806" width="700" height="92" rx="8" class="box"/>
-<text x="54" y="844" class="lbl">⑥ 换根之后，才挂 /proc、/tmp 和四个设备节点</text>
-<text x="54" y="878" class="sm">/proc 最后挂，否则旧视野的 /proc 会漏出宿主机</text>
-</svg>
-<figcaption><b>三处顺序是承重的。</b>端口在换根<b>之前</b>打开，因为句柄能活过换根而路径不能。口令在换根<b>之前</b>读掉并删掉——这正是它在沙箱里翻不到的原因。<code>/proc</code> 在换根<b>之后</b>才挂，否则旧视野残留的 <code>/proc</code> 会把宿主机递出去。</figcaption>
-</figure>
-
-<h3>搭出来的沙箱长什么样</h3>
-
-<div class="scroll">
-<table>
-<thead><tr><th>路径</th><th>是什么</th><th>租户 shell</th><th>远程调用（root）</th></tr></thead>
-<tbody>
-<tr><td><code>/</code></td><td>一层内存文件系统，root 所有，权限 0755</td><td>只读</td><td class="nowrap">可写</td></tr>
-<tr><td><code>/bin /sbin /usr /lib /etc</code></td><td>从容器根文件系统绑进来</td><td>只读</td><td class="nowrap">只读（真的）</td></tr>
-<tr><td><code>/workspace</code></td><td>会话目录，绑进来，顶层改归租户</td><td class="nowrap">可写</td><td class="nowrap">可写</td></tr>
-<tr><td><code>/skills</code></td><td>技能目录，递归只读</td><td>只读</td><td class="nowrap">只读（真的）</td></tr>
-<tr><td><code>/tmp</code></td><td>内存文件系统，1777</td><td class="nowrap">可写</td><td class="nowrap">可写</td></tr>
-<tr><td><code>/run/agent-scratch</code></td><td>内存文件系统，1777，永不捕获</td><td class="nowrap">可写</td><td class="nowrap">可写</td></tr>
-<tr><td><code>/proc</code></td><td>挂了 <code>hidepid=2</code></td><td>只看得到自己的进程</td><td>同左</td></tr>
-<tr><td><code>/dev</code></td><td>只造了四个字符设备</td><td>只读</td><td class="nowrap">可写</td></tr>
-</tbody>
-</table>
-</div>
-
-<div class="callout warn">
-<span class="h">「可写的地方只有三处」这句话要加限定词</span>
-<p>对<b>租户 shell</b>（65534 身份）来说，可写的确实只有工作目录、<code>/tmp</code> 和暂存区。</p>
-<p>但 14 个远程调用里有 13 个<b>以 root 身份、以 <code>/</code> 为解析根</b>运行。实测过：通过远程调用往 <code>/dev/</code>、<code>/run/</code> 甚至 <code>/</code> 本身写文件<b>都成功了</b>。区别在于机制不同——<code>/</code> 和 <code>/run</code> 是 root 所有的 0755 内存文件系统，<b>对租户是权限不足，不是只读挂载</b>；而 <code>/etc /usr /bin /skills</code> 是真正的只读挂载，<b>连 root 也写不进去</b>。</p>
-<p>顺带一个后果：因为根是 root 所有的 0755，<b>root 通道往那里丢下的任何文件，65534 都能执行</b>。</p>
-</div>
-
-<p>不存在的东西也值得说：<b>没有 <code>/sys</code></b>（所以读 CPU 拓扑、cgroup 限制、块设备的工具什么也看不到），没有 <code>/var</code>、<code>/root</code>、<code>/home</code>、<code>/opt</code>。<code>/lib64</code> 写在只读绑定清单里但 Alpine 没有这个目录，于是<b>被静默跳过</b>——清单里缺的条目不报错，只是不挂。</p>
-
-<h3>诚实的围墙账本</h3>
-
-<p>文件系统层面的隔离是<b>真的，而且是测出来的</b>：一个 N×N 的矩阵，每格用三种方式探（租户 <code>cat</code>、root 权限的远程调用、穿 <code>/proc/&lt;pid&gt;/root</code>），带一个正对照（一个沙箱看不到自己的标记就算失败）和一个负对照（把所有槽位指向同一个常驻程序，<b>必须</b>报出问题）。</p>
-
-<p>但下面这些<b>不是</b>：</p>
-
-<div class="callout danger">
-<span class="h">仓库自己打印在屏幕上的那句话是错的</span>
-<p>四个地方（<code>fleet.ts</code>、<code>fleet-isolation.ts</code>、<code>fleet.html</code>、<code>demo/fleet.json</code>）都写着沙箱之间「由挂载、PID 和<b>用户</b>命名空间隔离」。</p>
-<p>实测：沙箱里 <code>/proc/self/uid_map</code> 是 <code>0 0 4294967295</code>——<b>根本没有用户命名空间</b>，是全量恒等映射。常驻程序里唯一的命名空间标志是 <code>CLONE_NEWNS</code>（挂载）。PID 命名空间来自 Docker，不是平台给的。</p>
-<p><b>照抄这句话会声称一种代码里没有的隔离。</b></p>
-</div>
-
-<ul>
-<li><b>网络：完全没有隔离。</b>没有网络命名空间，没有出口过滤。实测从沙箱里能解析 DNS、能访问公网、能任意对外连接、能监听端口，<b>也能连上常驻程序自己的 gRPC 端口</b>。</li>
-<li><b>资源：没有任何配额。</b>内存文件系统用内核默认（宿主机内存的一半），容器没设内存和进程数上限。<b>租户把 <code>/tmp</code> 填满，填的是宿主机的内存。</b></li>
-<li><b>降权是一个开关，不是一条不变量。</b>见下一节。</li>
-</ul>
-
-<h2 id="wire">六、那根线：14 个调用、两种身份、一个口令</h2>
-
-<h3>14 个调用</h3>
-
-<p>12 个文件操作（读文本、按行读、读二进制、写、追加、文件信息、列目录、规范化路径、建目录、删除、建临时目录、建临时文件）+ 1 个执行命令（服务端流式）+ 1 个健康检查。</p>
-
-<p>两条约定值得记住：</p>
-
-<ul>
-<li><b>没有任何消息带会话编号。</b>线路就是身份。</li>
-<li><b>操作方法永不抛异常。</b>上游接口要求每一次失败都变成一个<b>值</b>，挂在一次成功的 gRPC 响应上。常驻程序有一整个文件专门把系统错误码映射成上游那套错误类型。</li>
-</ul>
-
-<h3>两种身份</h3>
-
-<div class="callout">
-<span class="h">13 个以 root 跑，只有「执行命令」降到 65534</span>
-<p>文件操作和健康检查都是 root，解析根是 <code>/</code>。只有执行命令这一个会给子进程设身份。</p>
-<p>为什么降权是<b>边界</b>而不是加固：实测过，光有一个独立的挂载视野<b>关不上</b> <code>/proc/&lt;pid&gt;/root</code>——在沙箱里拿到 root，<code>cat /proc/1/root/&lt;宿主机路径&gt;</code> 能<b>穿过命名空间</b>把宿主机的诱饵文件读出来。代码注释里点名了这正是某个满分漏洞的原理。</p>
-</div>
-
-<div class="callout danger">
-<span class="h">但降权可以被一个参数关掉，而且只是警告</span>
-<p><code>-tenant-uid 0</code> 会让身份解析返回空，执行命令那一步就<b>整个跳过设身份</b>，常驻程序照常开机，只打印一行「警告：租户代码将以 root 运行」。</p>
-<p>这个常驻程序里<b>其他每一个会让隔离失效的条件都是直接退出</b>——内核探测失败、缺会话目录、缺口令文件，全是致命错误。<b>唯独这一个是警告。</b></p>
-</div>
-
-<h3>一个口令</h3>
-
-<p>口令作为 gRPC 元数据头 <code>x-agentenv-token</code> 挂在<b>每一次</b>调用上，普通调用和流式调用两个拦截器都装了，<b>没有任何方法豁免</b>（健康检查也要带），比较用的是常数时间比较。</p>
-
-<p>口令怎么来的：</p>
-
-<ol>
-<li>运行时算出 <code>sha256(种子 + agent 编号)</code>——<b>推导出来的，不存盘</b>。</li>
-<li>写进一个 0700 目录下的 0600 文件，把<b>目录</b>（不是文件）绑进容器。绑单个文件会让删除失败。</li>
-<li>常驻程序开机时读一次，<b>立刻删掉</b>，而且是在换根之前。</li>
-<li>运行时轮询宿主机上那个文件是否消失，<b>文件消失就是「常驻程序起来了并且认证过了」的带内证明</b>。</li>
-</ol>
-
-<p>口令<b>从不进入常驻程序的环境变量或命令行</b>——因为 <code>/proc/&lt;pid&gt;/cmdline</code> 是全局可读的，而 <code>/proc/&lt;pid&gt;/environ</code> 不是。这个差别是实测出来的，早期版本用命令行参数传会话变量，被租户代码从 <code>/proc/1/cmdline</code> 里读出来过。</p>
-
-<div class="callout danger">
-<span class="h">三个必须一起说的限定词</span>
-<p><b>一、口令为空时，这道门全开。</b>认证检查的第一行是「如果没配口令就直接放行」。这不是假设——<code>make daemon-up-flat</code> 就是这么一个受支持的目标：不带隔离参数、不带口令文件，而且用 <code>-p 9090:9090</code> 绑在 <b>0.0.0.0</b> 上（其他地方都是绑本机）。</p>
-<p><b>二、降权可以被参数关掉</b>（见上）。</p>
-<p><b>三、这个端点从沙箱里够得着，而且是设计如此。</b>实测：沙箱里连本机 9090 端口，连得上。口令是<b>纵深</b>，不是边界——结构性的修法（常驻程序不监听，开机时主动往外拨）需要一种还没实现的传输方式。</p>
-</div>
-
-<h3>路径解析</h3>
-
-<p>用 <code>openat2</code> 加 <code>RESOLVE_IN_ROOT | RESOLVE_NO_MAGICLINKS</code>。<b>内核不支持就拒绝开机</b>，不降级——因为降级之后就变成用户态逐段走路径，而那是有名的可绕过做法。</p>
-
-<div class="why">
-<span class="h">为什么不用看起来更严的那个标志</span>
-<p><code>RESOLVE_BENEATH</code> 是最初的选择，但它对<b>任何绝对软链接</b>都无条件返回错误。这会直接搞坏 <code>node_modules/.bin</code>、pnpm 的存储链接和 Python 虚拟环境——<b>边界正确但产品不可用</b>。现在只在不该出现绝对软链接的只读挂载上用它。</p>
-<p>还有一个连带结论：<code>RESOLVE_IN_ROOT</code> 会把绝对软链接<b>相对解析根重新解释</b>，所以解析根必须<b>就是</b>命名空间的根。这就是为什么隔离模式下解析根被强制改写成 <code>/</code>。</p>
-</div>
-
-<h2 id="boot">七、第一句话之前发生了什么</h2>
-
-<p>运行时启动时，为配置里的<b>每个 agent</b> 建一个「槽位」。这一整套<b>全在宿主机上完成，一个模型都还没调</b>：</p>
-
-<ol class="steps">
-<li><b>拨号。</b>建一个沙箱环境对象，连到这个 agent 的常驻程序端口，工作目录设为 <code>/workspace</code>，口令由 agent 编号推导。</li>
-<li><b>健康检查。</b>连不上就直接抛错，<b>在能服务任何提示词之前</b>。</li>
-<li><b>三个内置工具。</b><code>bash</code>、<code>read</code>、<code>write</code>，都绑定到<b>这一个</b>沙箱环境上。上游那套运行时<b>自己一个工具都不带</b>。</li>
-<li><b>加载工具清单。</b>用 <code>node:fs</code> 从宿主机的工具目录读 JSON 文件，逐个校验。</li>
-<li><b>加载技能。</b>用 <code>ControlPlaneEnv</code> 从宿主机的技能目录读，<b>零次沙箱调用</b>。</li>
-<li><b>探一次技能挂载。</b>往这个 agent 自己的常驻程序发一次「<code>/skills</code> 存在吗」。不存在就记一条诊断信息继续跑——因为运行时不管常驻程序有没有拿到技能参数都会加载技能，<b>这条诊断是「忘了配参数」和「模型被自信地告知一个不存在的路径」之间唯一的拦阻</b>。</li>
-<li><b>建会话对象</b>，元数据里带上 <code>actorId</code> 和 agent 编号（第四条规矩）。</li>
-<li><b>构造 agent 外壳</b>：模型、沙箱环境、会话、工具集、技能、系统提示词（<b>回调形式</b>，所以每回合重算）。</li>
-<li><b>装路径策略</b>，允许的根目录是工作目录和技能目录。</li>
-</ol>
-
-<div class="why">
-<span class="h">为什么允许的根目录只能是这两个，不能更细</span>
-<p>有人试过一个能省 N 个容器的设计：<b>一个沙箱，每个 agent 一个子目录</b>，路径策略的根设成 <code>/workspace/agent-a</code>。这个写法能编译、能通过策略安装、<b>然后泄漏</b>——<code>read {path: "../agent-b/x"}</code> 被拦，但 <code>bash {command: "cat ../agent-b/x"}</code> <b>放行</b>。</p>
-<p>这就是第二条规矩说的那件事。所以根目录被钉死在 <code>/workspace</code>。</p>
-</div>
-
-<h2 id="skills">八、Skills 怎么加载</h2>
-
-<h3>一个技能长什么样</h3>
-
-<p>一个目录，里面有一个 <code>SKILL.md</code>，头部是 YAML 元信息（<code>name</code>、<code>description</code>），正文是自由格式的 markdown，旁边可以放 <code>scripts/</code> 之类的文件。</p>
-
-<div class="scroll">
-<table>
-<thead><tr><th>规则</th><th>不满足会怎样</th></tr></thead>
-<tbody>
-<tr><td><code>description</code> 必填</td><td class="nowrap"><b>技能被丢弃</b>，出一条诊断信息</td></tr>
-<tr><td>元信息能被解析</td><td class="nowrap"><b>技能被丢弃</b></td></tr>
-<tr><td><code>name</code> 缺省取父目录名</td><td>——</td></tr>
-<tr><td><code>name</code> 只能是小写字母数字和连字符，最长 64</td><td>只是警告，技能<b>照样加载并送到模型面前</b></td></tr>
-<tr><td><code>name</code> 和父目录名不一致</td><td>只是警告</td></tr>
-<tr><td><code>description</code> 超过 1024 字</td><td>只是警告，<b>不截断也不拒绝</b></td></tr>
-</tbody>
-</table>
-</div>
-
-<p><b>整个加载器只有两种硬拒绝</b>：没有描述，和元信息解析不了。其余全是警告。</p>
-
-<p>几个容易踩的地方：</p>
-<ul>
-<li>加载器<b>也接受技能根目录下的裸 <code>.md</code> 文件</b>当技能。这种技能的名字缺省取<b>父目录</b>名，也就是技能目录本身的名字——很难看懂的失败。</li>
-<li>发现过程<b>是递归的</b>：任何没有 <code>SKILL.md</code> 的子目录会继续往下找。同时它<b>遵守 <code>.gitignore</code></b>——一条忽略规则可以让技能悄悄消失，而且没有诊断。</li>
-<li>一旦在某个目录找到 <code>SKILL.md</code> 就<b>停止下探</b>，所以 <code>scripts/</code>、<code>references/</code> 是这个技能的附属资源，不会被当成嵌套技能。</li>
-<li><b>技能名不去重。</b>两个 <code>SKILL.md</code> 都叫 <code>csv-summary</code>，两个都会加载、都会出现在模型面前。（工具清单那边是<b>会</b>查重名的，别以为对称。）</li>
-</ul>
-
-<h3>一个字段，两条独立的路</h3>
-
-<figure>
-<p class="fig-t">图 4 · Skills：一个配置字段，两条独立的路</p>
-<svg viewBox="0 0 760 700" role="img" aria-label="技能目录这一个配置字段同时驱动两条路：宿主机侧的读取和沙箱侧的只读挂载">
-<title>技能的两条路</title>
-<desc>配置里的技能目录字段向下分成两条路：左边是运行时在宿主机上直接读取并只把名字描述和路径放进系统提示词，右边是把同一个目录以只读方式挂进沙箱让脚本能真正执行。</desc>
-<defs>
-<marker id="f4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
-</defs>
-
-<rect x="215" y="52" width="330" height="86" rx="8" class="boxq"/>
-<text x="380" y="92" class="hd" text-anchor="middle">配置里的一个字段</text>
-<text x="380" y="124" class="sm mono" text-anchor="middle">skillsDir</text>
-
-<path d="M380 138 V166 H160 V204" class="edge" marker-end="url(#f4-a)"/>
-<path d="M380 138 V166 H600 V204" class="edge" marker-end="url(#f4-a)"/>
-
-<rect x="30" y="208" width="330" height="282" rx="8" class="box"/>
-<text x="52" y="248" class="hd">路 A · 宿主机读</text>
-<text x="52" y="282" class="sm mono">ControlPlaneEnv</text>
-<text x="52" y="320" class="lbl">读的是宿主机上的字节</text>
-<text x="52" y="352" class="lbl">零次沙箱调用</text>
-<text x="52" y="390" class="lbl">只把名字、一句话描述</text>
-<text x="52" y="422" class="lbl">和路径放进系统提示词</text>
-<text x="52" y="460" class="sm t-warn">正文不进提示词</text>
-
-<rect x="400" y="208" width="330" height="282" rx="8" class="box-ok"/>
-<text x="422" y="248" class="hd">路 B · 挂进沙箱</text>
-<text x="422" y="282" class="sm mono">-v …:/skills-src:ro</text>
-<text x="422" y="320" class="lbl">常驻程序把它绑到</text>
-<text x="422" y="352" class="lbl">/skills 并递归设成只读</text>
-<text x="422" y="390" class="lbl">脚本能在沙箱里真跑</text>
-<text x="422" y="422" class="lbl">改不动，连 root 也改不动</text>
-<text x="422" y="460" class="sm t-ok">mount_setattr 递归生效</text>
-
-<text x="380" y="538" class="lbl" text-anchor="middle">两条路都从同一个字段来，所以配不歪</text>
-<text x="380" y="574" class="sm" text-anchor="middle">但两次进程启动之间仍可能不一致，所以每个槽位都探一次</text>
-
-<text x="380" y="628" class="hd" text-anchor="middle">模型想看正文，得自己去读那个文件</text>
-<text x="380" y="664" class="sm" text-anchor="middle">read 工具能到 /skills，只因为运行时把它加进了允许根目录</text>
-</svg>
-<figcaption><b>一个字段，两次独立的引入。</b>路 A 让模型<b>知道</b>有这个技能，路 B 让技能的脚本<b>真的能跑</b>。两条都需要——一个只在提示词里出现的技能，它的脚本在沙箱里根本不存在。</figcaption>
-</figure>
-
-<p><b>路 B 其实有两跳</b>，容易漏掉一跳：宿主机目录 → 容器里的 <code>/skills-src</code>（Docker 挂的）→ 沙箱里的 <code>/skills</code>（常驻程序绑的）。所以 <code>-skills-dir</code> 这个参数指的是<b>换根之前</b>容器里的路径，换根之后那个路径就不存在了——常驻程序的错误信息里专门写了这一点。</p>
-
-<h3>模型到底看到什么</h3>
-
-<p>系统提示词里的技能块只有三样：<b>名字、一句话描述、沙箱里的位置</b>，外加一句「任务对得上的时候，去把这个技能文件整个读一遍」。<b>正文一个字都不在提示词里。</b></p>
-
-<div class="why">
-<span class="h">为什么这么省</span>
-<p>这是渐进披露：N 个技能的正文全塞进提示词，每回合都要付一次这个 token 钱，而模型九成用不上。让模型自己去读，代价是<b>它需要时的一次工具调用</b>。</p>
-<p>顺带说：技能加载<b>零次沙箱调用</b>——如果从沙箱里读，N 个技能要花大约 6+6N 次远程调用。</p>
-</div>
-
-<p>还有一个反直觉的点：<b>外壳自己不会注入技能</b>。把技能格式化进提示词的那个函数是上游导出的，但上游的 agent 循环<b>从来不调它</b>——是 <code>web.ts</code> 里那一行显式调的。<b>把那一行删掉，技能照样挂在沙箱里，模型什么也不知道。</b></p>
-
-<p>相应地，命令行版的 REPL（<code>agent.ts</code>）<b>根本不加载技能</b>，它的路径策略也只允许工作目录。<b>技能是网页版独有的功能</b>，不是平台的通用能力。</p>
-
-<h3>技能怎么被执行</h3>
-
-<p>两条路，最后落到同一个地方：</p>
-
-<ol>
-<li><b>通过工具清单</b>：一个 JSON 文件声明 <code>python3 /skills/csv-summary/scripts/summarize.py {{path}}</code>。</li>
-<li><b>模型直接敲 <code>bash</code></b>：技能正文里就写着完整命令。</li>
-</ol>
-
-<p>两条都变成一次执行命令的远程调用，以 65534 身份在沙箱里跑 <code>/bin/sh -c</code>。</p>
-
-<h3>技能改不动，靠的是内核不是策略</h3>
-
-<div class="callout warn">
-<span class="h">路径策略拦不住往技能目录写</span>
-<p>路径策略<b>完全不看工具名</b>，也不区分读写。<code>/skills</code> 在允许的根目录里，所以 <code>write {path: "/skills/..."}</code> <b>通过策略</b>。</p>
-<p>拦住它的是<b>内核</b>，返回「只读文件系统」。这正是第二条规矩要的形状：保护来自「这个挂载是只读的」，不来自「有条规则会拦住它」。</p>
-</div>
-
-<p>只读用的是 <code>mount_setattr</code> 加递归标志。看起来更自然的那种写法（重挂并带上递归和只读标志）<b>不会递归，而且失败时一声不吭</b>——这个 bug 在这个台架里真实存在过：容器的 <code>/etc/resolv.conf</code> 之类是 Docker 绑进来的，往「只读的基础镜像」里写，写到了 Docker 宿主机上。</p>
-
-<p>有<b>两套独立的只读机制</b>，管的是不同的事：Docker 那个 <code>:ro</code> 挡的是<b>容器</b>写宿主机上的仓库；常驻程序那个只读挡的是<b>会话里的任何人</b>（包括 root）写这个挂载。两个都要。</p>
-
-<h2 id="tools">九、Tools 怎么定义和执行</h2>
-
-<h3>一个工具是一个 JSON 文件，永远不是一个模块</h3>
-
-<p>五个必填的顶层字段：</p>
-
-<div class="scroll">
-<table>
-<thead><tr><th>字段</th><th>要求</th></tr></thead>
-<tbody>
-<tr><td><code>name</code></td><td>小写字母开头，只能小写字母数字下划线，最长 64</td></tr>
-<tr><td><code>label</code></td><td>非空字符串。<b>永远不会发给模型</b>，只给操作台看</td></tr>
-<tr><td><code>description</code></td><td>非空字符串，发给模型</td></tr>
-<tr><td><code>parameters</code></td><td>一个 JSON Schema 对象，<b>只能是扁平的标量</b></td></tr>
-<tr><td><code>run</code></td><td><code>exec</code> / <code>read</code> / <code>write</code> <b>三选一，只能一个</b></td></tr>
-</tbody>
-</table>
-</div>
-
-<p class="small">注意：<b>「恰好五个字段」并没有被强制</b>。多写一个 <code>"version": 2</code> 会静默通过并被带上。</p>
-
-<h4>校验拦掉什么</h4>
-
-<ul>
-<li><b>八个字段名按名字直接拒</b>：<code>module</code>、<code>import</code>、<code>require</code>、<code>entry</code>、<code>js</code>、<code>ts</code>、<code>code</code>、<code>handler</code>。错误信息会告诉作者：把代码放进技能目录，然后用 <code>exec</code> 指过去。</li>
-<li><b>参数只能是标量</b>（字符串、数字、整数、布尔）。理由很实际：非标量没法安全地插进一条命令字符串。</li>
-<li><b><code>$ref</code> 和 <code>$defs</code> 整个拒</b>，做法是把 schema 序列化成文本整体扫一遍，扫在逐字段检查<b>之前</b>。</li>
-<li><b>必填项用 <code>Object.hasOwn</code> 检查</b>，不是 <code>in</code>——所以 <code>constructor</code>、<code>toString</code> 这类原型链上的名字会被拒。</li>
-<li><b>每一个 <code>{{占位符}}</code> 必须是必填参数。</b>这条最不显眼但最要命，见下面。</li>
-<li><b>和内置工具重名（不分大小写）就丢弃</b>，出诊断信息，不覆盖内置。</li>
-</ul>
-
-<div class="why">
-<span class="h">为什么占位符必须是必填的</span>
-<p>因为上游的参数校验<b>会凭空造值</b>：一个字符串参数拿到 <code>null</code>，会变成 <code>""</code>；一个整数参数拿到 <code>null</code>，会变成 <code>0</code>。</p>
-<p>于是 <code>wc -lwc {{path}}</code> 在模型没给 <code>path</code> 时会变成 <code>wc -lwc ''</code>——一条语义完全不同、而且不报错的命令。<b>强制必填是唯一能在加载时挡住这个的地方。</b></p>
-</div>
-
-<h3>模型看到的是什么</h3>
-
-<p><code>{type: "function", name, description, parameters, strict: false}</code>。<code>parameters</code> 是<b>加载时解析出来的那个对象本身</b>，一个字节都没改地发上线路——因为上游的校验器缓存是按对象<b>身份</b>索引的，复制一份会让缓存失效。</p>
-
-<div class="callout warn">
-<span class="h">模型看到的是「启用列表」，不是工具表</span>
-<p>外壳内部有两份东西：工具表，和<b>启用中的工具名列表</b>。发给模型的是后者。</p>
-<p>后果是：更新工具时<b>必须把名字列表作为第二个参数一起传</b>。只传工具表的话，工具注册上了、模型永远看不到——而且不报错。这个 bug 真的发生过：操作台上「加一个工具清单、按重新加载、模型就有了」这个招牌功能<b>静默地什么也没做</b>。</p>
-</div>
-
-<h3>怎么变成一条命令</h3>
-
-<p>拿到模型的参数之后：填占位符 → <b>每一段用 POSIX 单引号包起来</b>（里面的单引号改写成 <code>'\''</code>，遇到 NUL 字节直接抛错）→ <b>拼成一整条字符串</b>。</p>
-
-<p>为什么不用「构造参数数组，永远别拼 shell 字符串」这条标准建议？因为<b>线路上做不到</b>——执行请求里 <code>command</code> 就是一个字符串字段，常驻程序对它跑 <code>/bin/sh -c</code>。<b>没有参数数组这种东西。</b></p>
-
-<p>所以引号这件事是<b>测出来的，不是断言的</b>：20 个恶意元字符串（<code>'; touch /tmp/pwned; echo '</code>、<code>$(id)</code>、反引号、换行、通配符、Unicode……）通过工具清单送进沙箱里<b>真正的 shell</b>，要求原样返回，再加一次「有没有在沙箱里造出文件」的诱饵检查。</p>
-
-<h3>三种绑定，两种身份</h3>
-
-<div class="scroll">
-<table>
-<thead><tr><th>绑定</th><th>走哪个调用</th><th>什么身份</th><th>说明</th></tr></thead>
-<tbody>
-<tr><td><code>exec</code></td><td>执行命令（流式）</td><td class="nowrap"><b>降到 65534</b></td><td>工作目录来自绑定，超时以秒计，0 表示不限</td></tr>
-<tr><td><code>read</code></td><td>读文本 / 按行读</td><td class="nowrap"><b>root</b></td><td><code>maxLines</code> 限的是<b>线路</b>不是读取，见下</td></tr>
-<tr><td><code>write</code></td><td>写文件</td><td class="nowrap"><b>root</b></td><td>写完的文件会改归租户</td></tr>
-</tbody>
-</table>
-</div>
-
-<div class="callout danger">
-<span class="h">「工具清单里的东西都不特权」是错的</span>
-<p><code>read</code> 和 <code>write</code> 绑定<b>以 root 身份</b>在会话里执行。所以一个工具清单<b>可以</b>拿到一次特权文件操作；它做不到的是<b>跑一条特权命令</b>——而且连这一条都取决于降权参数没被关掉。</p>
-</div>
-
-<p class="small"><b><code>maxLines</code> 的真相：</b>按行读会先把<b>整个文件</b>读进内存，切成行，然后才切片。它限的是线路和对话记录的大小，<b>不是一个「读到第 N 行就停」的预算</b>。连带后果：一个 100 MiB 的文件配 <code>maxLines: 20</code>，会先被 64 MiB 的单次读取上限<b>拒掉</b>，行数预算根本没机会生效。</p>
-
-<h3>结果怎么回到模型</h3>
-
-<p>标准输出去掉尾部空白，如果有标准错误就加一行 <code>stderr:</code> 再接上，两个都空就是 <code>(no output)</code>，退出码非零就在末尾加 <code>[exit N]</code>。</p>
-
-<ul>
-<li><b>非零退出不算工具失败</b>，不抛异常——抛了就会把模型要的输出藏起来。</li>
-<li>退出码是 <b>128+信号</b>，所以被杀掉是 <b>137</b> 不是 0。（上游库那边这个位置返回 0，是个已知的坑，本仓库修掉了。）</li>
-<li><b>模型这条路上没有任何截断。</b>操作台网页那边 64 KiB 的上限只作用在推给浏览器的事件帧上。上游还带了一个输出截断器，<b>本仓库一次都没调用过</b>。</li>
-</ul>
-
-<h3>三个没有清单的工具</h3>
-
-<p><code>bash</code>、<code>read</code>、<code>write</code>，用 TypeScript 直接写的。<b>上游那套运行时自己一个工具都不带</b>，这三个是本仓库提供的。</p>
-
-<p class="small">一个小反讽：内置工具的名字<b>就叫 <code>bash</code></b>，而沙箱里<b>没有 bash</b>——是 BusyBox 的 ash。</p>
-
-<h3>工具清单表达不了的东西，和逃生口</h3>
-
-<p>表达不了：进程内的函数体、非标量参数、schema 引用、按次设环境变量、一个工具里发多次调用、分支逻辑、重试、输出后处理。</p>
-
-<p><b>逃生口是一个两段式的固定套路</b>，而且是端到端验证过的：把可执行代码放进一个<b>技能目录</b>（只读挂进沙箱），然后用一个 <code>exec</code> 绑定指过去。演示里的 <code>summarize_csv</code> 就是这个——绑定是 <code>python3 /skills/csv-summary/scripts/summarize.py {{path}}</code>。</p>
-
-<h3>路径策略：它是什么，不是什么</h3>
-
-<p>唯一能在工具真正执行<b>之前</b>把它拦下来的东西，拦下来时给的理由字符串<b>会原样交给模型</b>。</p>
-
-<p>它<b>按参数名字</b>判断哪个参数是路径（<code>path</code>、<code>dir</code>、<code>file</code>、<code>cwd</code>、<code>*_path</code>……）。这意味着：</p>
-
-<ul>
-<li><code>command</code> <b>故意不在名单里</b>（第二条规矩）。</li>
-<li>叫 <code>env</code> 或 <code>environment</code> 的参数容器<b>整个跳过</b>——因为环境变量的<b>键</b>就叫 <code>PATH</code>，完美匹配路径的命名习惯。</li>
-<li>它是<b>词法的，看不见软链接</b>。<code>/workspace/link -&gt; /etc</code> 能通过它，而且因为解析根是 <code>/</code>，读取随后就成功了。<b>「每个工具路径都在工作目录下」并不意味着「没有工作目录外的内容进过上下文」。</b></li>
-<li>相对路径是<b>先拼到工作目录上再判</b>，不是直接拒。</li>
-</ul>
-
-<h2 id="cli">十、沙箱里能跑什么命令</h2>
-
-<p>模型敲一条 shell 命令，落到的是 <code>/bin/sh -c "<i>那条字符串</i>"</code>，身份 65534，在换根之后的挂载视野里。</p>
-
-<p>能用什么，<b>不取决于容器镜像整体</b>，只取决于哪些目录被绑进了会话根。下面这些是在运行中的沙箱里<b>实测</b>的：</p>
-
-<div class="scroll">
-<table>
-<thead><tr><th>类别</th><th>实际情况</th></tr></thead>
-<tbody>
-<tr><td>基础镜像</td><td><code>alpine:3.21</code>，额外只装了三个包：coreutils、python3、git</td></tr>
-<tr><td>shell</td><td>BusyBox ash 1.37.0，304 个内置命令。<b>没有 bash</b></td></tr>
-<tr><td>常用命令</td><td>GNU coreutils 9.5 覆盖了 BusyBox 的同名命令（<code>ls</code> 是真的 ELF 文件）</td></tr>
-<tr><td>解释器</td><td>python3 3.12.13、git 2.47.3。<b>没有 pip，没有任何第三方 Python 包</b></td></tr>
-<tr><td>有</td><td>wget、tar、awk、sed、grep、apk</td></tr>
-<tr><td><b>没有</b></td><td><b>node、npm、bash、perl、make、cc/gcc、curl、jq</b></td></tr>
-<tr><td>装包</td><td><code>apk</code> 在 PATH 里但<b>装不了东西</b>——包数据库在只读挂载下，报的是权限错误不是找不到</td></tr>
-<tr><td>时区</td><td>没有时区数据库，时钟是 UTC</td></tr>
-<tr><td>TLS</td><td>能用，基础镜像带了根证书（所以实测的 HTTPS 请求成功了）</td></tr>
-<tr><td>setuid</td><td>会话根里<b>一个 setuid 程序都没有</b></td></tr>
-</tbody>
-</table>
-</div>
-
-<h3>一条命令启动时的环境</h3>
-
-<p>环境<b>不是继承来的，是构造出来的</b>：一个五个名字的白名单（<code>PATH</code>、<code>LANG</code>、<code>LC_ALL</code>、<code>TERM</code>、<code>TZ</code>），强制加上 <code>HOME=/workspace</code>，再把控制面的会话投影盖上去（<b>投影优先</b>），最后把 PATH 和 HOME 的兜底值重新应用一遍，防止一个空的投影值把 shell 搞坏。</p>
-
-<p><b>实测一条命令实际看到的环境，一共五个变量：</b></p>
-
-<pre><code>DEMO_SESSION_VAR=projected-by-the-control-plane   ← 台架的示例投影
-HOME=/workspace                                   ← 强制
-PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-PWD=/workspace                                    ← shell 自己加的
-SHLVL=1                                           ← shell 自己加的</code></pre>
-
-<p><code>TMPDIR</code>、<code>USER</code>、<code>LOGNAME</code>、<code>SHELL</code>、<code>TERM</code>、<code>LANG</code> <b>全是空的</b>。白名单里那四个语言/终端变量之所以看着像摆设，是因为<b>镜像里根本没设它们</b>——白名单只放行「存在且非空」的。</p>
-
-<div class="why">
-<span class="h">为什么必须是白名单</span>
-<p>早期直接用 <code>os.Environ()</code>，结果<b>每个租户 shell 都能看到常驻程序自己的内部变量</b>，包括两阶段启动用的交接变量。</p>
-<p>而且这些变量<b>清不掉</b>：<code>/proc/&lt;pid&gt;/environ</code> 是内核在 <code>execve</code> 那一刻拍下的快照，在进程里删环境变量只改自己的副本。有人写过一个清理函数，<b>写完就删了</b>，因为它做不到它声称的事。</p>
-</div>
-
-<p class="small"><b>一个还开着的口子：</b>执行请求本身带一个环境变量覆盖字段，常驻程序会把它<b>合并在白名单之上</b>。今天没有任何调用方填它，工具清单格式里也没有对应的字段——但「没人填」是一个约定，不是一个控制。</p>
-
-<h3>PATH 上有一个值得注意的东西</h3>
-
-<p><code>/usr/local/bin</code> 里<b>只有一个文件：常驻程序自己</b>，权限是 <code>rwxr-xr-x</code>。实测以 65534 身份跑 <code>/usr/local/bin/agentenvd -h</code>，把参数说明打印出来了。</p>
-
-<h2 id="model">十一、模型怎么被调用</h2>
-
-<p>agent 循环<b>不是这个仓库写的</b>，是上游的 <code>@earendil-works/pi-agent-core</code>（版本 0.80.10，所有行号都是对这个版本说的）。本仓库通过一个类 <code>AgentHarness</code> 驱动它，<b>生产代码里只有两个构造点</b>：命令行 REPL 和网页版。</p>
-
-<h3>一个回合怎么走</h3>
-
-<ol class="steps">
-<li><b>提示词到达。</b>忙的时候直接返回 409；否则立刻回 202，然后<b>不等待地</b>启动这一回合——所以这一回合的寿命比那个 HTTP 请求长。</li>
-<li><b>拍一张回合快照</b>：系统提示词、工具列表、模型、思考档位、消息历史。</li>
-<li><b>调模型。</b>OpenAI Responses 协议，<code>stream: true</code>、<code>store: false</code>，走那个中继地址。</li>
-<li><b>token 流回来</b>，转成浏览器事件流，网页上逐字显示。<b>命令行 REPL 不是流式的</b>，它等整回合结束再打印。</li>
-<li><b>模型要调工具</b> → 参数强制转换和校验 → 路径策略这一关 → 真正执行。<b>同一条消息里的多个工具调用是并行执行的。</b></li>
-<li><b>结果塞回同一份上下文</b>，回到第 3 步。<b>每一轮都重建回合快照</b>，这就是「重新加载」为什么能在轮次边界生效。</li>
-<li><b>结束条件：一条不带任何工具调用的回复。</b></li>
-</ol>
-
-<h3>系统提示词是怎么拼的</h3>
-
-<p>三块，用空行连起来，<b>每回合重算</b>（因为用的是回调形式）：</p>
-
-<ol>
-<li>一段写死的基础提示词；</li>
-<li>这个 agent 在配置文件里的 <code>prompt</code> 字段；</li>
-<li>技能块（名字 + 描述 + 位置）。</li>
-</ol>
-
-<p><b>三块全部来自宿主机侧，没有任何东西从沙箱里来。</b>值得注意的是：外壳<b>确实把沙箱环境递给了</b>这个回调，是 <code>web.ts</code> 主动<b>不接</b>那个参数。第一条规矩在这里是一个「选择不用」，不是一个「拿不到」。</p>
-
-<h3>模型和思考档位怎么配</h3>
-
-<div class="scroll">
-<table>
-<thead><tr><th>项</th><th>全局默认</th><th>能不能按 agent 配</th></tr></thead>
-<tbody>
-<tr><td>模型</td><td><code>AGENT_MODEL</code>，缺省 <code>gpt-5.6-sol</code></td><td class="nowrap"><b>能</b>（配置里的 <code>model</code>），但演示里没人配</td></tr>
-<tr><td>思考档位</td><td><code>AGENT_EFFORT</code>，缺省 high</td><td class="nowrap"><b>能</b>（配置里的 <code>effort</code>），演示里 agent 三配了 low</td></tr>
-<tr><td>中继地址</td><td><code>CRS_BASE_URL</code></td><td class="nowrap"><b>不能</b>，全进程共用一个中继</td></tr>
-</tbody>
-</table>
-</div>
-
-<div class="callout warn">
-<span class="h">思考档位的环境变量没有校验</span>
-<p>配置文件里的 <code>effort</code> 会被校验（只收 low/medium/high）。但环境变量那条路是一个<b>没检查的强制类型转换</b>：<code>AGENT_EFFORT=banana</code> 不会报错，会一路走到线路上变成 <code>reasoning: {effort: "none"}</code>——<b>静默地把推理整个关掉</b>。</p>
-</div>
-
-<h3>没有的东西（都是有意或者只是没做，但都要知道）</h3>
-
-<ul>
-<li><b>没有重试。</b>上游把 OpenAI SDK 的重试次数写死成 0，本仓库没有覆盖它。</li>
-<li><b>没有请求超时。</b>唯一的超时是 OpenAI SDK 自带的 10 分钟默认值。</li>
-<li><b>没有轮次上限，没有 token 预算。</b>循环里那个可选的「回合后是否停止」钩子从来没被配上。</li>
-<li><b>没有成本统计。</b>成本每回合都在算，但模型的价格字面量<b>全是 0</b>，所以结果恒等于 0。</li>
-<li><b>没有用量累加。</b>上游把输入、输出、推理 token、缓存命中全都采到了，事件帧上也<b>确实带了全套</b>——只是<b>没有任何地方累加它们</b>，所以不存在按会话或按租户的用量总数。</li>
-<li><b>压缩上下文的功能上游实现完整，本仓库一次都没调用。</b></li>
-<li><b>「边想边打断」不存在。</b>相关队列在循环里接好了，但没有任何接口能往里塞消息；正在忙的时候提交提示词返回 409。</li>
-</ul>
-
-<div class="callout note">
-<span class="h">输出预算会随着会话变长而缩水，症状很反直觉</span>
-<p>每次请求的输出上限是动态算的：<code>min(128000, 400000 − 估算的上下文 − 4096)</code>。会话越长，这个数越小。</p>
-<p>而一条因为长度被截断的回复，会<b>让它那一整批工具调用全部失败，一个都不执行</b>。所以症状不是「话说了一半」，而是<b>「工具调用莫名其妙全被拒」</b>。</p>
-</div>
-
-<h3>关于「什么离开了这个进程」</h3>
-
-<p><b>会话编号每次请求都会发出去。</b>它作为提示词缓存的键放在请求体里，同时作为两个 HTTP 头发出去。<b><code>actorId</code> 不会发出去。</b>所以「租户的任何信息都不会到达中继」这句话是<b>不准确</b>的。</p>
-
-<h2 id="trace">十二、一次工具调用，从头到尾</h2>
-
-<figure>
-<p class="fig-t">图 5 · 一次工具调用的完整路径</p>
-<svg viewBox="0 0 760 1094" role="img" aria-label="一次工具调用从模型发出到结果回到上下文的七个步骤，中间跨过沙箱边界">
-<title>一次工具调用的完整路径</title>
-<desc>七个步骤自上而下：模型发出调用、参数强制转换与校验、路径策略、拼成一条命令字符串，跨过沙箱边界后是常驻程序执行、收回输出与退出码、拼成文字塞回上下文。</desc>
-<defs>
-<marker id="f5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
-</defs>
-
-<rect x="30" y="52" width="700" height="112" rx="8" class="box"/>
-<text x="54" y="94" class="lbl">① 模型发出一次调用：工具名 + 参数</text>
-<text x="54" y="130" class="sm">同一条回复里的多个调用会并行执行</text>
-<path d="M380 164 V188" class="edge" marker-end="url(#f5-a)"/>
-
-<rect x="30" y="192" width="700" height="112" rx="8" class="box"/>
-<text x="54" y="234" class="lbl">② 按清单里的 schema 强制转换 + 校验</text>
-<text x="54" y="270" class="sm t-warn">null 会被造成 "" 或 0，所以占位符必须是必填</text>
-<path d="M380 304 V328" class="edge" marker-end="url(#f5-a)"/>
-
-<rect x="30" y="332" width="700" height="112" rx="8" class="box-warn"/>
-<text x="54" y="374" class="lbl">③ 路径策略：唯一能拦下来的地方</text>
-<text x="54" y="410" class="sm">只看名字像路径的参数，command 故意不看</text>
-<path d="M380 444 V468" class="edge" marker-end="url(#f5-a)"/>
-
-<rect x="30" y="472" width="700" height="112" rx="8" class="box"/>
-<text x="54" y="514" class="lbl">④ 填占位符，每段单引号包好，拼成一条字符串</text>
-<text x="54" y="550" class="sm">线路上没有参数数组</text>
-<path d="M380 584 V612" class="edge" marker-end="url(#f5-a)"/>
-
-<text x="260" y="640" class="lbl t-acc" text-anchor="middle">沙箱边界</text>
-<path d="M20 652 H740" class="wall"/>
-
-<rect x="30" y="684" width="700" height="146" rx="8" class="box-ok"/>
-<text x="54" y="726" class="lbl">⑤ 常驻程序在沙箱里执行</text>
-<text x="54" y="762" class="sm mono">/bin/sh -c "&lt;那条字符串&gt;"</text>
-<text x="54" y="796" class="sm">身份 65534 · 环境只有 PATH 和 HOME 加投影</text>
-<path d="M380 830 V854" class="edge" marker-end="url(#f5-a)"/>
-
-<rect x="30" y="858" width="700" height="112" rx="8" class="box-ok"/>
-<text x="54" y="900" class="lbl">⑥ 收回标准输出、标准错误、退出码</text>
-<text x="54" y="936" class="sm">退出码是 128+信号，所以被杀是 137 不是 0</text>
-<path d="M380 970 V994" class="edge" marker-end="url(#f5-a)"/>
-
-<rect x="30" y="998" width="700" height="76" rx="8" class="box"/>
-<text x="54" y="1044" class="lbl">⑦ 拼成一段文字，塞回模型的上下文</text>
-</svg>
-<figcaption><b>只有第三步能拦下来</b>，而它拦不住 <code>bash</code>。第七步值得记住：<b>非零退出不算失败</b>，只在末尾加 <code>[exit N]</code>；一个抛异常的工具<b>也不会中断循环</b>，异常会被包成一条出错的工具结果喂回去，模型接着下一轮。</figcaption>
-</figure>
-
-<h2 id="env">十三、变量、口令、密钥全清单</h2>
-
-<figure>
-<p class="fig-t">图 6 · 两把钥匙，从不见面</p>
-<svg viewBox="0 0 760 740" role="img" aria-label="模型密钥与远程调用口令两者都不会进入沙箱，沙箱里一条命令只看到五个环境变量">
-<title>两把钥匙与沙箱里的环境</title>
-<desc>左边是模型密钥，只从运行时进程的环境变量读，从不落盘从不进容器；右边是远程调用口令，写成一个权限受限的文件被读一次就删。两者都在沙箱边界处被挡住，沙箱里一条命令实际只看到五个环境变量。</desc>
-<rect x="30" y="56" width="330" height="250" rx="8" class="box"/>
-<text x="52" y="96" class="hd">模型密钥</text>
-<text x="52" y="130" class="sm mono">CRS_API_KEY</text>
-<text x="52" y="168" class="lbl">只从运行时进程的</text>
-<text x="52" y="200" class="lbl">环境变量里读</text>
-<text x="52" y="236" class="lbl t-ok">从不落盘</text>
-<text x="52" y="270" class="lbl t-ok">从不进容器</text>
-
-<rect x="400" y="56" width="330" height="250" rx="8" class="box"/>
-<text x="422" y="96" class="hd">远程调用口令</text>
-<text x="422" y="130" class="sm mono">sha256(种子 + 编号)</text>
-<text x="422" y="168" class="lbl">写成一个 0600 文件</text>
-<text x="422" y="200" class="lbl">读一次就删掉</text>
-<text x="422" y="236" class="lbl t-ok">删在换根之前</text>
-<text x="422" y="270" class="lbl t-warn">台架的种子是公开常量</text>
-
-<path d="M195 306 V330" class="edge-gap"/>
-<path d="M565 306 V330" class="edge-gap"/>
-<text x="195" y="358" class="hd t-gap" text-anchor="middle">✕</text>
-<text x="565" y="358" class="hd t-gap" text-anchor="middle">✕</text>
-<path d="M20 380 H740" class="wall"/>
-
-<rect x="30" y="412" width="700" height="200" rx="8" class="box-ok"/>
-<text x="54" y="452" class="hd">沙箱里一条命令实际看到的环境</text>
-<text x="54" y="486" class="lbl mono">PATH=/usr/local/sbin:…:/bin</text>
-<text x="54" y="518" class="lbl mono">HOME=/workspace</text>
-<text x="54" y="550" class="lbl mono">DEMO_SESSION_VAR=…</text>
-<text x="54" y="584" class="sm">再加 shell 自己塞的 PWD 和 SHLVL。就这些。</text>
-
-<text x="380" y="658" class="hd t-gap" text-anchor="middle">两把钥匙一把都没到这里</text>
-<text x="380" y="694" class="sm" text-anchor="middle">没有 docker -e，也不用 os.Environ()，是一份白名单</text>
-</svg>
-<figcaption><b>两把钥匙从不见面。</b>但要说清一点：口令的<b>值</b>确实进不了沙箱，可<b>常驻程序的端点在沙箱里够得着</b>——所以口令是纵深，不是边界。</figcaption>
-</figure>
-
-<h3>运行时进程读的环境变量</h3>
-
-<div class="scroll">
-<table>
-<thead><tr><th>名字</th><th>缺省值</th><th>不设会怎样</th><th>进沙箱吗</th></tr></thead>
-<tbody>
-<tr><td><code>CRS_API_KEY</code></td><td>无</td><td class="nowrap"><b>直接退出</b></td><td class="nowrap"><b>不进</b></td></tr>
-<tr><td><code>CRS_BASE_URL</code></td><td>一个写死的私网 http 地址</td><td>用缺省</td><td>不进</td></tr>
-<tr><td><code>AGENT_MODEL</code></td><td><code>gpt-5.6-sol</code></td><td>用缺省</td><td>不进</td></tr>
-<tr><td><code>AGENT_EFFORT</code></td><td><code>high</code></td><td>用缺省（<b>值不校验</b>）</td><td>不进</td></tr>
-<tr><td><code>WEB_PORT</code></td><td>8787</td><td>用缺省</td><td>不进</td></tr>
-<tr><td><code>FLEET_SPEC</code></td><td><code>demo/fleet.json</code></td><td>用缺省</td><td>不进</td></tr>
-<tr><td><code>FLEET_TOKEN_SEED</code></td><td>台架常量</td><td>用缺省（<b>一改全部口令都变</b>）</td><td>不进</td></tr>
-<tr><td><code>SKILLS_GUEST_ROOT</code></td><td><code>/skills</code></td><td>用缺省</td><td>只是运行时的<b>认知</b></td></tr>
-<tr><td><code>AGENTENV_TRANSPORT</code></td><td><code>tcp://127.0.0.1:9090</code></td><td>用缺省</td><td>不进</td></tr>
-<tr><td><code>AGENTENV_TOKEN</code></td><td>无</td><td>连不上</td><td>不进</td></tr>
-<tr><td><code>N</code></td><td>50</td><td>用缺省</td><td>不进</td></tr>
-</tbody>
-</table>
-</div>
-
-<p class="small">最后三个只有命令行工具读，<b>网页版不读</b>——它从配置推导每个 agent 的地址和口令。另外 <code>N</code> 是一个<b>没有前缀的单个大写字母</b>，shell 里如果因为别的原因设了 <code>N</code>，测试的并发数会被悄悄改掉。</p>
-
-<h3>常驻程序的参数（13 个，没有配置文件，不读环境变量）</h3>
-
-<div class="scroll">
-<table>
-<thead><tr><th>参数</th><th>缺省</th><th>作用</th></tr></thead>
-<tbody>
-<tr><td><code>-isolate</code></td><td>false</td><td>开隔离模式。开了就<b>强制</b>把解析根和寻址前缀改写成 <code>/</code></td></tr>
-<tr><td><code>-session-dir</code></td><td>空</td><td>会话目录。<b>隔离模式下必填，否则退出</b></td></tr>
-<tr><td><code>-auth-token-file</code></td><td>空</td><td>口令文件。<b>隔离模式下必填，否则退出</b></td></tr>
-<tr><td><code>-session-env-file</code></td><td>空</td><td>会话变量投影文件。<b>注意：这个文件不检查权限</b></td></tr>
-<tr><td><code>-skills-dir</code></td><td>空</td><td>技能来源（<b>换根前</b>的容器内路径）。空则沙箱里没有 <code>/skills</code></td></tr>
-<tr><td><code>-tenant-uid</code> / <code>-tenant-gid</code></td><td>65534</td><td class="nowrap"><b>配 0 会关掉降权，只警告</b></td></tr>
-<tr><td><code>-scratch</code></td><td><code>/run/agent-scratch</code></td><td>永不捕获的暂存区</td></tr>
-<tr><td><code>-root</code> / <code>-addr</code></td><td><code>/workspace</code></td><td>解析根 / 对外路径前缀。隔离模式下被覆盖</td></tr>
-<tr><td><code>-listen</code></td><td><code>tcp://127.0.0.1:9090</code></td><td>只支持 <code>tcp://</code> 和 <code>unix://</code></td></tr>
-<tr><td><code>-max-read</code></td><td>64 MiB</td><td>单次读取上限，<b>超了拒绝，绝不静默截断</b></td></tr>
-<tr><td><code>-allow-missing-openat2</code></td><td>false</td><td class="nowrap">把「内核不支持就退出」降级成警告</td></tr>
-</tbody>
-</table>
-</div>
-
-<h3>两把钥匙的规矩，各自守住了多少</h3>
-
-<div class="callout warn">
-<span class="h">诚实的说法：这两把钥匙是同一个偏差，不是一个干净一个脏</span>
-<p><b>模型密钥：</b>不落盘这一半<b>完全守住了</b>——全仓库搜下来没有任何写入路径，凭证存储是内存实现。</p>
-<p>但项目自己写下的规则是：<b>「凭证必须按会话下发，绝不能待在进程环境里。」</b>模型密钥就待在运行时的进程环境里。远程调用口令那边被明确标注为「已知偏差」，模型密钥这边其实是<b>同一个偏差</b>，只是没被这么标。</p>
-<p>还有一点：密钥每次调模型都会经过一次<b>没有加密的 http</b>，发到一个写死在源码里的私网地址。</p>
-</div>
-
-<h3>新加一个工具或者 CLI，能指望什么</h3>
-
-<ul>
-<li><b>沙箱里面：</b>只有 <code>PATH</code> 和 <code>HOME</code> 是保证的，加上会话投影里的东西。别的都别指望。</li>
-<li><b>沙箱外面：</b><code>AGENTENV_TRANSPORT</code> 和 <code>AGENTENV_TOKEN</code> 是命令行工具那一对；模型密钥只有两个入口需要。</li>
-<li><b>工具清单格式里没有环境变量字段</b>，所以一个文件定义的工具<b>结构上没法</b>往沙箱里注入环境变量。</li>
-</ul>
-
-<h2 id="rig">十四、哪些是台架，哪些是产品</h2>
-
-<p>这一节存在的理由很实际：<b>读者会把演示的形状当成架构</b>。上面那个「用户命名空间」的假声明就是这么来的。</p>
-
-<div class="scroll">
-<table>
-<thead><tr><th>东西</th><th>性质</th><th>说明</th></tr></thead>
-<tbody>
-<tr><td><code>proto/agentenv.proto</code></td><td class="nowrap"><b>产品</b></td><td>两侧唯一共享的契约</td></tr>
-<tr><td><code>daemon/*.go</code></td><td class="nowrap"><b>产品</b></td><td>边界本身。<b>刻意只支持 Linux</b>，非 Linux 版本直接退出</td></tr>
-<tr><td><code>vsock-env.ts</code> <code>dialer.ts</code></td><td class="nowrap"><b>产品</b></td><td>接口的 gRPC 实现 + 传输层接缝</td></tr>
-<tr><td><code>tools.ts</code> <code>manifest-tools.ts</code></td><td class="nowrap"><b>产品</b></td><td>三个内置工具 + 清单转工具</td></tr>
-<tr><td><code>path-policy.ts</code></td><td class="nowrap"><b>产品</b></td><td>工具层这道关（<b>明确不是边界</b>）</td></tr>
-<tr><td><code>control-plane-env.ts</code></td><td class="nowrap"><b>产品</b></td><td>说沙箱路径的宿主机只读环境</td></tr>
-<tr><td><code>web.ts</code> <code>ui.html</code> <code>fleet.html</code> <code>agent.ts</code> <code>console.ts</code> <code>fleet.ts</code></td><td class="nowrap">演示界面</td><td>形状是产品级的（零新依赖、每响应一次的 CSP、每 agent 一个浏览器源），但<b>不是产品</b></td></tr>
-<tr><td><code>demo/fleet.json</code> <code>demo/kits/</code></td><td class="nowrap"><span class="tag t-rig">台架</span></td><td>三个 agent、6 个工具清单、3 个技能。<b>顶替控制面本该渲染出来的东西</b></td></tr>
-<tr><td><code>conformance.ts</code> <code>policy-check.ts</code> <code>manifest-check.ts</code> <code>fleet-isolation.ts</code> <code>mux.ts</code> <code>latency.ts</code></td><td class="nowrap"><span class="tag t-rig">台架</span></td><td>四套检查 + 隔离矩阵 + 复用测试 + 延迟测量</td></tr>
-<tr><td><code>Makefile</code> <code>Dockerfile.daemon</code></td><td class="nowrap"><span class="tag t-rig">台架</span></td><td>镜像里烤了两个诱饵文件和一个<b>故意提交进仓库的常量口令</b></td></tr>
-</tbody>
-</table>
-</div>
-
-<div class="callout rig">
-<span class="h">这些具体的数字全是台架的，不是架构</span>
-<p>常驻程序端口 9101–9103、网页端口 8788–8790、每个容器都是 <code>/sessions/one</code>（<b>同一个路径，不同的字节</b>——这正是隔离矩阵要测的东西）、示例投影变量、烤进镜像的常量口令、<code>--cap-add SYS_ADMIN</code> 和关掉的 seccomp。</p>
-<p>还有一个：<code>make daemon-up-flat</code> 是一个受支持的<b>不隔离、不认证</b>的配置。任何一句「每个调用都要认证」都必须带上这个限定词。</p>
-</div>
-
-<div class="callout note">
-<span class="h">跑之前先知道</span>
-<p><code>make all</code> 最后一步会把整个 fleet <b>起来又删掉</b>。跑完 <code>make all</code> 再去开浏览器会看到空的，需要重新 <code>make fleet-up</code>。</p>
-</div>
-
-<h2 id="notbuilt">十五、设计了但还没建的</h2>
-
-<p>下面每一项在 <code>docs/</code> 里都有完整设计（有些还带实测预算），<b>代码里一行没有</b>。放在最后，是因为每一项只有在它周围的东西已经在读者脑子里之后才有意义。</p>
-
-<div class="scroll">
-<table>
-<thead><tr><th>没有的东西</th><th>今天用什么顶着</th></tr></thead>
-<tbody>
-<tr><td><b>控制面</b>（身份、注册表、配置、密钥库、出口策略、审计）</td><td>一个静态 JSON 文件，开机读一次。<b>「怎么给新租户开一个 agent」的答案是：改文件，重启进程</b></td></tr>
-<tr><td><b>持久化存储</b>（Postgres 存对话、内容寻址存字节、30 天保留）</td><td>内存里的数组</td></tr>
-<tr><td><b>生命周期分层</b>（热/温/冷、闲置回收、休眠唤醒）</td><td>没有。会话跟进程同生共死</td></tr>
-<tr><td><b>会话恢复</b>和污染追踪</td><td>没有</td></tr>
-<tr><td><b>Firecracker</b> 微虚拟机 + 隔离器 + 调度</td><td>Docker 容器</td></tr>
-<tr><td><b>虚拟机专用通道</b>（能去掉沙箱内监听端口的结构性修法）</td><td>本机 TCP。这是那个已知问题一直开着的原因</td></tr>
-<tr><td><b>网络策略和资源配额</b></td><td>完全没有</td></tr>
-<tr><td><b>按租户的模型凭证</b></td><td>全进程一把密钥，<b>无法按租户归因、限流或吊销</b></td></tr>
-<tr><td><b>按 agent 的环境投影</b></td><td>配置结构里<b>没有能放它的字段</b>，三个容器拿到的投影完全一样</td></tr>
-<tr><td><b>技能的 <code>allowed-tools</code></b>（有授权含义的元信息字段）</td><td>解析出来<b>就丢掉了</b></td></tr>
-<tr><td><b>租户自定义代码</b>（沙箱内 MCP 服务）</td><td>没有，需要先有暴露端口的能力</td></tr>
-<tr><td><b>依赖图 lint</b>（挡住不该引入的上游包）</td><td>靠约定和注释</td></tr>
-<tr><td><b>压缩上下文的调用方</b>、<b>用量累加</b></td><td>上游都实现好了，没人调</td></tr>
-</tbody>
-</table>
-</div>
-
-<div class="callout warn">
-<span class="h">两个从没跑过的预设关卡</span>
-<p>项目提前写下了五个关卡的验收标准。<b>关卡 1</b>（把工具集真正移植过来的工作量，不超过 3 人周）和<b>关卡 2</b>（Node 的权限模式能不能和 gRPC、TLS、真实依赖树共存）<b>一个都没跑过</b>——仓库里搜不到那个权限参数。</p>
-<p><b>关卡 3</b>（复用成本）跑了，但它测的形状<b>已经跟产品对不上</b>：那个测试建的槽位不带工具清单、不带技能、不带控制面环境，所以 N 份清单解析和 N 次 schema 编译<b>正好是它看不见的</b>。</p>
-</div>
-
-<div class="foot">
-<p>这份文档描述的是<b>今天跑得起来的代码</b>。所有「实测」结论来自 2026-07-31 在运行中的三个沙箱上的真实测量；所有行为描述都对着代码逐行核过，并经过一轮对抗式复核：<b>347 条主张里 301 条确认、44 条被改正、2 条被推翻</b>，复核过程另外补出 77 条原稿漏掉的事实。上游运行时的版本是 <code>@earendil-works/pi-agent-core</code> 与 <code>pi-ai</code> 0.80.10；内核测量在 7.0.11 上做的，而代码要求的内核底线是 <b>5.12</b>（递归只读需要它）。</p>
-<p>想看边界验证的细节、实测数字、以及那些「看起来对其实错」的结论，去 <a href="agent-anatomy.html">结构与能力总览</a>。</p>
-<p>其他：<code>docs/architecture.md</code>（产品架构）· <code>docs/decisions.md</code>（决策与理由）· <code>docs/falsified.md</code>（<b>被执行验证推翻的机制</b>，很值得读）· <code>docs/specs/</code>（子系统规格）· <code>skeleton/README.md</code>（台架怎么跑）。</p>
-</div>
-
+<main id="content">
+  <header class="hero">
+    <div class="eyebrow">给第一次打开仓库的人</div>
+    <h1>一个长期存在的 Agent，如何用临时计算运行？</h1>
+    <p class="lede">目标是服务大约 100 个注册 Agent，每个 Agent 按 1,000 个 Session 规划，共约 100,000 个可恢复 Session；每个 Agent 最多允许 50 个 Session 同时占用沙箱，因此平台峰值是 5,000 个 HOT 沙箱，并分布在多个 Runtime 进程和 sandbox host 上。Session 只有在需要执行租户代码或工具时才获得沙箱；纯模型对话的 Runtime 并发是另一条尚未实测的容量轴。模型服务是 Runtime 的外部依赖，不是这 100 个 Agent 各自常驻的一套推理进程。</p>
+    <div class="memory-line">一句话记住：<b>身份长期、计算临时；控制面掌权、沙箱执行；对话与文件分开持久化。</b></div>
+    <div class="legend-block">
+      <div class="legend-label">证据状态：这句话有多确定</div>
+      <div class="legend" aria-label="证据状态图例">
+        <span class="evidence v">[V] 已由源码或实测验证</span>
+        <span class="evidence r">[R] 旧结论被推翻</span>
+        <span class="evidence a">[A] 仍需确认的假设</span>
+        <span class="evidence u">[U] 未验证且阻塞决定</span>
+      </div>
+    </div>
+    <div class="legend-block">
+      <div class="legend-label">实现状态：系统今天做到哪里</div>
+      <div class="legend" aria-label="实现状态图例">
+        <span class="state built">已实现</span>
+        <span class="state design">已接受的目标</span>
+        <span class="state gap">已知缺口</span>
+        <span class="state rig">仅验证原型</span>
+      </div>
+    </div>
+  </header>
+
+  <section id="short">
+    <h2>一、30 秒版本</h2>
+    <div class="grid two">
+      <article class="card">
+        <span class="number">1</span>
+        <h3>产品不是“沙箱服务”</h3>
+        <p>这是一个可自托管、多租户的 Agent 运行平台。Agent 是长期身份，Session 是可继续的工作单，sandbox instance 只是需要执行租户代码或工具的 HOT Session 临时使用的计算；用户觉得 Agent 一直在线，不代表 VM 一直运行。</p>
+      </article>
+      <article class="card">
+        <span class="number">2</span>
+        <h3>Session 隔离可变状态</h3>
+        <p>同一 Agent 的多个 Session 可以并发，但各有自己的进程、cwd、环境、依赖和可写 Workspace。跨 Session 分享成果必须显式、版本化、授权并留下审计记录。</p>
+      </article>
+      <article class="card">
+        <span class="number">3</span>
+        <h3>权威只从控制面向下流</h3>
+        <p>身份、配置、权限、凭证来源、出口策略、Transcript 归属与审计都由控制面决定。沙箱文件、环境变量、模型输出和租户 manifest 都不能反过来扩大权限。</p>
+      </article>
+      <article class="card">
+        <span class="number">4</span>
+        <h3>信任决定代码放在哪里</h3>
+        <p><span class="evidence v">[V]</span> 共享 Node Runtime 在沙箱外组织上下文、调用模型并编排工具；租户工具、脚本和任意命令只能在 Session 沙箱内执行。真正的 multiplexing 是 Runtime 放在外面的前提。</p>
+      </article>
+      <article class="card">
+        <span class="number">5</span>
+        <h3>Agent 才是平台安全边界</h3>
+        <p>平台保证操作不跨 <code>org_id + agent_id</code>；Web、Slack、Teams 等交互应用还必须分别校验“这个外部会话能否路由给该 Agent”和“当前用户能否在这里调用它”。加入频道、频道成员身份、看得到消息或 <code>@mention</code> 都不自动获得调用权。Session 隔离不是 Agent 内部的第二道保密边界。</p>
+      </article>
+      <article class="card">
+        <span class="number">6</span>
+        <h3>持久状态与计算分开</h3>
+        <p>Transcript 留在控制面，Workspace 按 Session 写入 CAS；VM snapshot 只是可删除的 warm cache。实例销毁后，Agent 和 Session 仍然存在。</p>
+      </article>
+    </div>
+
+    <div class="callout warn">
+      <strong>三个最容易读错的地方</strong>
+      <p><b>约 100 个注册 Agent × 每个 1,000 个 Session = 约 100,000 个 Session</b>；每个 Agent 最多允许 50 个 Session 同时占用沙箱，所以平台峰值是 <b>50 × 100 = 5,000 个 HOT sandbox</b>，而不是让全部 100,000 个 Session 常驻 VM。<b>一个需要执行租户代码或工具的 Session，一个临时 sandbox</b>是目标产品语义；纯模型对话可以没有 sandbox，其 Runtime 并发上限另行测量。当前验证原型也按“一个活跃 Session slot 一个容器”运行，并特意放入同一 Agent 的两个并发 Session。不同 Session 的独立 Workspace 用来防止并发污染，<b>不等于同一 Agent 内存在新的权限边界</b>。</p>
+    </div>
+  </section>
+
+  <section id="two-worlds">
+    <h2>二、先把“目标产品”和“当前验证原型”分开</h2>
+    <p>判断一句话是否可信，先问它在说当前实现、已接受目标，还是仍未关闭的 gate。下面把三者分开。</p>
+
+    <div class="callout danger">
+      <strong>当前验证原型不是可上线的多租户安全系统</strong>
+      <p><span class="evidence v">[V]</span> <span class="evidence r">[R]</span> 2026-07-31 的旧原型曾复现 T1/T2：tenant 能访问宿主操作台与 peer daemon。后续 pre-#45 验证快照针对这些反例加入每 Session 的新 IP network namespace（只启用 loopback）、继承式管理 listener、boot-scoped Web control token 和 generation-bound RPC route；其四 Session gate 中，12 条跨 Session IP 路径都得到内核 <code>ENETUNREACH</code>，旧代通道和 peer/stale token 均被拒绝。<b>这只是历史 TCP/IP 机制证据，不等于 final-#45 产品链或多租户系统已经成立：</b>独立实验已证明 guest-local <code>CID_ANY</code> AF_VSOCK listener 可被 uid 65534 连接，但它与最终 Firecracker topology、fresh IP namespace 的组合仍未实测；历史 Stage 03 快照实现过单节点 generation-owned Workspace bundle 与备份恢复预览，但生产 durable object store/CAS、可部署控制面、brokered egress 与资源配额仍未完成。旧反例保留在 <a href="agent-anatomy.html#threat">结构与能力总览 · 历史 T1/T2</a>。</p>
+    </div>
+
+    <div class="compare">
+      <section>
+        <div class="chips"><span class="state rig">验证原型（walking skeleton）</span><span class="state built">核心接缝已跑通</span></div>
+        <h3>仓库今天真的在跑什么</h3>
+        <ul>
+          <li><span class="evidence r">[R]</span> pre-#45 owner-only SQLite 验证快照曾保存稳定 Agent / Session 身份、Web 策略、不可变配置与 Tool / Skill 版本，以及本地 route / Turn / Transcript authority；这些只保留为历史单节点机制证据，final-#45 parent/writer/reader/opener 图未实现。</li>
+          <li><span class="evidence r">[R]</span> <code>fleet.json</code> 只提供本地 Docker 验证环境的 placement 与显式发布输入。pre-#45 验证 adapter 的 <code>fleet-provision</code> 捕获源文件后，以 binding v2 固定 config version / digest 与 resolved bundle digest；Runtime 启动不再重读这些源目录。该机制只证明当时字节，fresh v12 拒绝这套 binding/config-revision 接口，对最终配置、binding、route 或产品可用性提供零信用。</li>
+          <li>一个 Node 进程承载 N 个 harness。</li>
+          <li>N 个占用沙箱的 HOT Session slot 对应 N 个 Docker 容器；四 slot demo 中，<code>data-a</code> 与 <code>data-b</code> 是同一 Agent 的两个并发 Session。</li>
+          <li>每个 Session child 进入独立 mount 与 IP network namespace；tenant Exec 使用非 root uid/gid、<code>no_new_privs</code>、空 capability set，并受 <code>nosuid</code> mount 约束。</li>
+          <li>Runtime 与 daemon 目前使用 TCP/UDS；<code>vsock://</code> 尚未实现。</li>
+          <li><span class="evidence r">[R]</span> pre-#45 Fleet Web 快照曾把 Transcript 写入本地 SQLite fenced storage；历史 Stage 03 用 generation-owned restore bundle 覆盖过单节点 Workspace 捕获、恢复、过期、GC、备份与计算替换。这些是历史机制证据；final-#45 组合、生产对象存储/CAS 与 Firecracker 生命周期仍未实现。</li>
+        </ul>
+      </section>
+
+      <section>
+        <div class="chips"><span class="state design">目标产品</span></div>
+        <h3>要建成的系统</h3>
+        <ul>
+          <li>控制面管理身份、Agent 注册表、配置、credential sources、出口策略、审计与 Transcript。</li>
+          <li>共享 Runtime pool 复用 Node/pi Agent Runtime 的基础内存与连接。</li>
+          <li>长期运行的 sandbox-host 使用 Firecracker + jailer，为需要执行工具的活跃 Session 按需创建 microVM；不是一 Session 一 Kubernetes Pod。</li>
+          <li>工作文件写入按 Session 隔离的内容寻址存储，当前保留 30 天。</li>
+          <li>计算与 Workspace 生命周期分为 HOT / WARM / COLD：离开 HOT 前先完成 CAS 持久化，再销毁 VM；WARM 可留本机 snapshot，COLD 不留 live VM，只保留仍在保留期内的 CAS Workspace。Transcript 独立留在控制面，不是 sandbox 恢复层级的一部分。</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="evidence u">[U]</span> 目标不是所有细节都已定案</strong>
+      <p>最终 RPC 的连接方向与 guest listener 形态、credential projection、生产 Postgres route authority、真实 Workspace CAS、真实 effect broker、microVM 密度、vsock 行为和首次工具延迟仍是生产 gate。pre-#45 本地 Docker 验证快照曾具有 SQLite route / Turn authority、随机 capability、fenced Transcript 与 stale-Harness poison；它只证明当时字节的单机事务机制，对 final-#45 产品组合和 Stage 04 提供零信用，也不证明跨 host、Firecracker、对象存储或外部 provider 语义。Firecracker + jailer 是当前已接受的目标实现，不是产品本身；替换它必须保留相同的隔离、兼容性、生命周期与证据 gate，并记录新的 decision。</p>
+    </div>
+  </section>
+
+  <section id="layers">
+    <h2>三、谁决定、谁思考、谁执行、谁保存</h2>
+    <p>先别记服务名。只要能说清权威流向和代码放置，整个仓库就不会迷路：交互应用决定 Session 的产品可见性，并在每条消息上校验外部会话与 actor 的调用资格；控制面掌握平台事实；共享 Runtime 思考和编排；Session sandbox 执行租户代码；两个 durable store 分别保存对话与文件。</p>
+
+    <div class="architecture">
+      <div class="arch-box">
+        <div class="arch-title">1 · 控制面 <span class="state rig">pre-#45 单节点接缝为历史证据；final-#45 未建</span></div>
+        <p>拥有身份、Agent 注册表、版本化配置、平台权限、工具/能力/出口 allowlist、credential sources、Transcript 归属和审计；这里不包含由交互应用拥有的渠道/actor 访问名单。它从不执行租户代码，也不从沙箱文件、环境变量、模型输出或租户 manifest 读取“什么是允许的”。每次恢复旧 Session 时，交互应用重新认证当前 actor 并重跑外部会话与 actor 两道 gate；平台只接受已经授权的 assertion、记录 resume/actor 归因，绝不复用创建者的权限。<span class="evidence r">[R]</span> pre-#45 SQLite 验证快照曾包含稳定 Agent / Session identity、不可变配置和 Tool / Skill assets、Web policy API、resolved-bundle handoff，以及 route / Turn / Transcript / Workspace 事务接缝；Decision #45 替换了相关父接口，最终 DDL、writer/reader/opener 与可用产品链均未实现。真实 Web identity provider、用户产品流、生产 durable object store/CAS、跨 host 与生产规模也仍未实现。</p>
+      </div>
+
+      <div class="arch-box">
+        <div class="arch-title">2 · 共享 agent runtime <span class="state built">通用 RPC/harness 接缝在；final-#45 组合未建</span></div>
+        <p>TypeScript + <code>@earendil-works/pi-agent-core</code>。负责调用外部模型服务、运行 agent loop、注册受信任的工具 adapter 和维护每个 Session 的 harness；一个进程可以复用多个 Session。<span class="evidence r">[R]</span> pre-#45 Fleet Web 快照曾使用受 TURN / ADMIN lease 约束的 SQLite SessionStorage；这是历史机制证据，不是当前可用的 final-#45 Session/Web 链。产品目标仍是控制面 Postgres Transcript。</p>
+        <div class="arch-split">
+          <div class="arch-mini"><b>它持有</b><br><span class="state rig">验证原型</span> 模型密钥、本地 fenced Transcript 句柄、per-generation RPC route capability<br><span class="state design">产品约束</span> 只持有完成当轮所需的受信任句柄与最小权限能力；具体 credential 交付方式仍是 <span class="evidence u">[U]</span></div>
+          <div class="arch-mini"><b>它不做</b><br>不直接读 Session Workspace，不在宿主机执行租户命令，不加载 tenant module / extension / stdio MCP</div>
+        </div>
+      </div>
+
+      <div class="arch-box boundary">
+        <div class="arch-title">唯一执行线 · ExecutionEnv RPC <span class="state built">已建</span></div>
+        <p><code>proto/agentenv.proto</code> 是两边唯一共享的契约。13 个文件/执行方法加 1 个健康检查，把 pi 的环境接口映射到 Go daemon。</p>
+      </div>
+
+      <div class="arch-box">
+        <div class="arch-title">3 · 每会话 sandbox <span class="state built">Docker 验证原型</span><span class="state design">Firecracker 产品</span></div>
+        <p>Go daemon 在这里解析路径、启动 shell、返回输出。每个同时占用沙箱的 HOT Session 拥有自己的进程空间、daemon、cwd、环境、临时依赖和可写 <code>/workspace</code>；纯模型或非活跃 Session 可以没有沙箱。共享的 Agent skill bytes 只读，其他 Session 的可变执行状态不在这里。</p>
+        <div class="arch-split">
+          <div class="arch-mini"><b>结构边界</b><br><span class="state rig">已验证</span> per-Session mount + IP network namespace、<code>pivot_root</code>、非 root + <code>no_new_privs</code> + 空 capabilities；<span class="state design">产品</span> 无 host directory sharing / virtio-fs</div>
+          <div class="arch-mini"><b>产品调度</b><br>sandbox-host 驱动 Firecracker；不是一 Session 一 K8s Pod</div>
+        </div>
+      </div>
+
+      <div class="arch-box">
+        <div class="arch-title">4 · Durable state <span class="state rig">单节点预览已建；Postgres/CAS 是产品目标</span></div>
+        <p>持久状态必须离开临时实例，沙箱不能直接寻址 Transcript 或 durable store。<span class="state design">产品目标</span> Runtime/控制面把 Transcript 写入 Postgres；生命周期服务经过 durability barrier 后，把 <code>/workspace</code> 的 Session delta 提交到 CAS。<span class="state rig">当前单节点预览</span> 使用 owner-only SQLite 保存 Transcript，并以 generation-owned 本地 immutable restore bundle 保存 Workspace；这不是生产 Postgres 或 CAS。</p>
+        <div class="arch-split">
+          <div class="arch-mini"><b>Transcript</b><br>按 Session 记录，只能在 Agent 安全作用域内搜索</div>
+          <div class="arch-mini"><b>Workspace CAS</b><br>按 Session 隔离，新实例从它恢复文件</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scroll" tabindex="0" role="region" aria-label="关键职责分工表，可横向滚动">
+      <table>
+        <caption>关键职责分工</caption>
+        <thead><tr><th>问题</th><th>答案</th><th>为什么</th></tr></thead>
+        <tbody>
+          <tr><td>谁决定 Agent 能用什么？</td><td>控制面</td><td>权限不能由能被租户代码改写的状态决定。</td></tr>
+          <tr><td>谁决定用户、频道或 thread 对应哪个 Session？</td><td>交互应用</td><td>不要把 Slack、Teams 或 Web 的访问与路由模型硬编码进平台授权层。</td></tr>
+          <tr><td>谁决定一条渠道消息能否调用 Agent？</td><td>交互应用</td><td>Agent 的外部会话 allowlist 与该会话内的 actor / group / role allowlist 必须同时通过；频道成员身份本身不够。</td></tr>
+          <tr><td>谁调用模型？</td><td>共享 runtime</td><td>这样才能复用昂贵的基础内存与连接。</td></tr>
+          <tr><td>谁真正执行租户代码？</td><td>Session sandbox 里的 Go daemon</td><td>信任决定执行位置；Runtime 和控制面不执行它。</td></tr>
+          <tr><td>谁保存对话？</td><td>控制面 Transcript store</td><td>Sandbox 不能直接寻址或写入这套存储；模型与工具输出仍作为非可信内容记录。</td></tr>
+          <tr><td>谁保存工作文件？</td><td>按 Session 隔离的 durable file store</td><td>实例可以销毁，状态不能随实例消失。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="request">
+    <h2>四、一次请求到底怎么走</h2>
+    <p>假设用户说：“读取 <code>/workspace/sales.csv</code>，算出总销售额。”</p>
+
+    <ol class="flow">
+      <li>
+        <strong>交互应用先授权，再选择 Agent 和 Session；平台随后建立归因</strong>
+        <p><span class="state design">产品</span> 每次消息或 resume 都必须重新通过两道应用层检查：该 Agent 在当前具体 external conversation（channel / chat / thread / DM）的 allowlist 中；当前认证 actor 又在该 Agent、该外部会话的 user / group / role allowlist 中。provider workspace 只是命名空间或安装上下文，安装到 workspace 本身绝不能替代具体会话授权。会话与 actor 身份必须来自渠道验证过的事件 metadata，权限来自服务端应用策略；查不到或无法验证时默认拒绝。</p>
+      <p>只有两者都通过，应用才把消息路由进平台；拒绝事件可以留在应用审计里，但不能创建或继续平台 Session、进入 Agent Transcript、调用模型或触发 Agent 副作用。平台从服务端认证声明取得 <code>org_id</code>、<code>agent_id</code> 和 actor 身份；<code>session_id</code>、<code>turn_id</code>、序列与 trace context 必须先于第一条持久化记录或外部副作用存在。Decision #52 当前是 <b>ACCEPTED / LOCAL CAPABILITY + PURE CODEC SLICES IMPLEMENTED / CURRENT-BYTE FABLE PENDING</b>：Choice A 的即时 composition-private provenance gate 通过 26/26；Choice B/C 的 OIDC、installation/conversation 与 identity-policy schema/writer/route/UI 仍未实现。<span class="state rig">历史 pre-#45 验证快照</span> 曾覆盖 verified identity / interaction boundary、双 allowlist policy API 和逐次 Web admission / action-entitlement assertion 的正负测试；当时的测试 composition 会在 <code>202</code> 前写入 purpose、actor、trace 与 ingress。这些不是 final-#45 assertion-consumption/event/Action 实现。默认 Fleet Web executable 尚未接入真实 provider，因此缺少受信任的 TURN 授权 callback 时会在 mutation 与模型之前 fail closed；slot 的静态 <code>actorId</code> 不是逐消息认证。</p>
+      </li>
+      <li>
+        <strong>runtime 找到这个 session 的 harness</strong>
+        <p><span class="evidence v">[V]</span> <span class="evidence r">[R]</span> pre-#45 验证 adapter 按 binding v2 的 config version / digest 解析不可变控制面记录，并核对 resolved bundle digest；模型、由该记录产生的系统提示词、每 Session 新绑定的工具、Skill 摘要、fenced SessionStorage、当轮上下文和 <code>ExecutionEnv</code> 在这条历史链路汇合。多个 Session 可在同一个 Node 进程中共存；同一 Agent 的 Session 共享只读 resolved Skill projection，但 Tool closure 与可写 Workspace 各自独立。这些是当时字节的机制证据；Decision #45 的 binding-v4 / 完整 <code>C</code> / 最终 writer-reader-opener 组合尚未实现，因此不能创建可用的最终 Session/Fleet/Web 路径，也没有 Stage 04 信用。</p>
+      </li>
+      <li>
+        <strong>runtime 把消息与工具说明发给模型</strong>
+        <p>模型只看到工具的 schema，以及技能的名字、描述和沙箱路径；技能正文按需读取，不会全部塞进每一轮提示词。</p>
+      </li>
+      <li>
+        <strong>模型要求调用 <code>read</code> 或 <code>bash</code></strong>
+        <p>所有工具先做 schema 校验；带普通路径参数的 file tools 再做词法路径检查。<code>bash.command</code> 刻意不做路径检查，因为任意 shell 字符串无法可靠解析。这里能提供清楚的拒绝理由，但它不是安全边界。</p>
+      </li>
+      <li>
+        <strong>第一次需要执行时，准备这个 Session 的 sandbox</strong>
+        <p><span class="state design">产品</span> sandbox-host 按需创建或恢复 Firecracker microVM；Runtime 根据控制面发布的当前允许配置构造 harness，只向 guest materialize 已批准的只读 skill bytes 与最小必要材料，并恢复这个 Session 的 CAS Workspace。Session 创建本身不要求先启动 VM。<span class="state rig">验证原型</span> Docker 容器预先启动。</p>
+      </li>
+      <li>
+        <strong>调用通过已选连接落到这个 Session 的 daemon</strong>
+        <p><span class="evidence v">[V]</span> <span class="evidence r">[R]</span> pre-#45 验证 adapter 的 wire 不携带调用者提供的 session id；正常 fleet 验证路径只能通过 branded <code>SessionRoute</code> factory 建立连接，只有显式标注为 unsafe 的测试 seam 能拼装错误连接。历史 completed binding 固定 config version / digest 与 resolved bundle digest；route authority 再在同一 writer transaction 中、替换旧 batch <b>之前</b>确认该 config 仍是当前版本。它把 <code>slot / org / agent / session / legacy config revision / per-Session generation / route id / sandbox instance / transport / random activation token</code> 绑定在一起；Decision #45 的最终 route 必须改为完整 <code>C</code>，该组合尚未实现。2026-08-06 的历史 <code>turn-authority</code> 64/64 gate 曾覆盖 stale-config、unsafe check/write、跨进程排序、Transcript/Workspace 同时提交后的恢复、hard-loss 与恢复负控；route-current predicate 的直接负控只证明 predicate 本身，真实 HTTP/SSE admission、slow-body、mid-model/tool、operator-abort、旧 Harness 与进程信号由独立的 <code>web-authority-local</code> 10/10 和 <code>web-authority-daemon</code> 4/4 gate 覆盖。<span class="evidence u">[U]</span> 2026-08-10 当前工作树重跑仍枚举 64 项，但只有 2 项通过，另外 62 项在进入 authority 断言前被 Registry opener 以 <code>ENOENT / INSECURE_STATE_PATH</code> 拒绝；旧 64/64 不能作为当前 Stage 04 绿灯。旧计算即使返回，也不能发布。<span class="evidence v">[V]</span> predecessor markerless mutation/child slice 的 157/157 聚合 gate 与 Fable 5/high review 只证明当时的局部形状和 SQLite connection invariant。<span class="evidence r">[R]</span> Decisions #43–#44 已推翻该 slice 的 <code>turn_id</code> physical primary key、<code>DRAINING</code> mutation phase 与 <code>mutations_phase_monotonic</code>；Decision #45 又替换了其 service/config/assertion/event/recovery parent interface，以及受影响的 binding/route/rotate 目标。因此旧 157/157 对最终 mutation root/link 和 route/rotate composition 都提供零证据。<span class="evidence u">[U]</span> final-#45 DDL、fresh-v12 publisher 与生产 Registry 切换、durable explicit fleet rotation 应用链路、生产 Postgres / cross-host authority、generation-unique UDS / Firecracker 路由与最终 Stage 04 integrated 复审仍未完成。</p>
+      </li>
+      <li>
+        <strong>daemon 在沙箱内读文件或执行命令</strong>
+        <p>shell 子进程在 per-Session mount 与 IP network namespace 中运行；只有 loopback 被启用，没有对宿主或 peer 的接口/路由。tenant helper 在执行命令前设置 <code>no_new_privs</code>，清空 supplementary groups 与所有 capability 集，再切到非 root uid/gid；可写层递归 <code>nosuid,nodev</code>。root 文件 RPC 使用 <code>openat2(RESOLVE_IN_ROOT | RESOLVE_NO_MAGICLINKS)</code> 在 pivot 后的 Session root 中解析；它是文件通道的纵深与正确性控制，不能替代 namespace。</p>
+      </li>
+      <li>
+        <strong>结果回到模型，模型继续下一轮</strong>
+        <p>stdout、stderr 和退出码成为 tool result；模型可以继续调用工具，直到返回一条不含工具调用的答案。</p>
+      </li>
+      <li>
+        <strong>状态分别落盘，再按需回收实例</strong>
+        <p><span class="state design">产品未建</span> Transcript 进 Postgres；<code>/workspace</code> 增量进 CAS。离开 HOT 时先完成这道 durability barrier，可选保存本机 snapshot，然后销毁 VM；COLD 不留 live VM，只保留仍在保留期内的 CAS Workspace。Transcript 由控制面独立保留。<span class="state rig">验证原型</span> Fleet Transcript 已持久化到本地 SQLite；Stage 03 的本地 immutable restore bundle 已实现 Workspace durability barrier 与计算替换恢复，但不是生产 CAS。</p>
+      </li>
+    </ol>
+
+    <div class="callout good">
+      <strong>这条主线解释了“运行时为什么在外面”</strong>
+      <p>Runtime 保留思考、编排和当轮上下文；<b>Agent 发起的 Workspace 文件操作与租户命令</b>都穿过 <code>ExecutionEnv</code>。用户消息、Transcript 与控制面配置走各自的受信任通道。这样，一个 Node Runtime 进程能复用很多 Session，而每个需要执行的 Session 仍有自己的 Linux 环境。若真实负载下无法保持低边际成本，这个 placement 决定必须重新打开。</p>
+    </div>
+  </section>
+
+  <section id="state">
+    <h2>五、状态与寿命：不要再把它们都叫“沙箱”</h2>
+
+    <div class="grid three">
+      <article class="card">
+        <h3>Agent</h3>
+        <p>长期存在的平台安全主体：拥有身份、版本化配置、能力、policy 和 credential scope。它不是进程或 VM。</p>
+      </article>
+      <article class="card">
+        <h3>Session</h3>
+        <p>归属于一个 Agent、可以继续的“工作单”：有自己的 attribution、Transcript 和 Workspace；可以由多个已认证 actor 参与。</p>
+      </article>
+      <article class="card">
+        <h3>Sandbox instance</h3>
+        <p>某个同时占用沙箱的 HOT Session 当前使用的临时计算环境。它可以被销毁和重建，不是 Agent 或 Session 本身，也从来不是事实来源。</p>
+      </article>
+    </div>
+
+    <p><span class="state design">下表是产品语义</span> 当前验证原型已有本地 SQLite Transcript、事务 fencing 和 generation-owned Workspace restore bundle，但还不是产品 Postgres 或生产 CAS。</p>
+
+    <div class="scroll" tabindex="0" role="region" aria-label="五类状态的作用域与寿命表，可横向滚动">
+      <table>
+        <caption>产品中五类状态的作用域、寿命与事实来源</caption>
+        <thead><tr><th>东西</th><th>范围</th><th>产品中的寿命</th><th>事实来源</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><b>Agent identity + configuration</b><br><small>身份、tools、skills、prompt、policy</small></td>
+            <td>每个 Agent</td>
+            <td>长期、版本化、管理员发布</td>
+            <td>控制面；Session 不能创作自己的 authority</td>
+          </tr>
+          <tr>
+            <td><b>Session</b><br><small>归属、attribution、工作连续性</small></td>
+            <td>每个 Agent + Session</td>
+            <td>可恢复；可以比 sandbox 和 Workspace 活得更久</td>
+            <td>控制面 Session registry 与 attribution state</td>
+          </tr>
+          <tr>
+            <td><b>Sandbox instance</b><br><small>microVM、进程、临时挂载</small></td>
+            <td>每个需要计算的活跃 Session</td>
+            <td>临时；达到 idle policy 且通过 durability barrier 后回收</td>
+            <td><b>永远不是</b>；随时可以重建</td>
+          </tr>
+          <tr>
+            <td><b>Workspace files</b><br><small><code>/workspace</code></small></td>
+            <td>每个 Session</td>
+            <td>当前 30 天，CAS 持久化</td>
+            <td>CAS 中的 per-Session delta</td>
+          </tr>
+          <tr>
+            <td><b>Transcript</b><br><small>消息、工具结果、归属、审计</small></td>
+            <td>每个 Session；只能在 Agent 边界内搜索</td>
+            <td>按审计策略；可以比文件保留期更长</td>
+            <td>控制面数据库；从不放进 sandbox filesystem</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid three">
+      <article class="card">
+        <h3>并发怎么理解</h3>
+        <p><span class="state design">产品语义</span> 一个 Agent 可以同时有多个 Session；同一 resolved Session 的 turn 串行，不同 Session 可以并发，一轮内显式授权的并行工具调用仍属于同一 Session。每个 Transcript Action 都记录精确 author / origin：用户输入由实际 actor author，Runtime output 由 Agent author，并另存 producer、contributors 与来源证据。当前 Web 验证原型在忙时只会返回 409。</p>
+      </article>
+      <article class="card">
+        <h3>Session 之间怎么分享成果</h3>
+        <p>它们共享不可变 Agent 配置和 Agent 范围的只读可搜索历史，<b>不共享可写 Workspace</b>。文件或 artifact 只能通过 Git、artifact store 或控制面服务显式发布；必须版本化、授权、可审计。</p>
+      </article>
+      <article class="card">
+        <h3>这是不是保密边界</h3>
+        <p>不是。Session 隔离防止 <code>cd</code>、checkout、安装依赖、文件写入和进程互相污染；平台的机密性和授权边界仍是 Agent。一个 Agent 的 credential scope 必须对所有被交互应用授权触达它的人都安全，否则拆成不同 Agent。</p>
+      </article>
+    </div>
+
+    <div class="callout good">
+      <strong>恢复分成两条独立路径</strong>
+      <p>Sandbox 从当前允许的基础镜像、当前配置和 CAS Workspace 创建；Runtime 从控制面的 Transcript 恢复对话上下文。Sandbox Profile 里镜像引用的 registry 域名和可选端口，只是受信部署组件拉取 OCI 镜像时连接的镜像仓库地址；它不是 Agent Registry 数据库地址、控制面监听地址、guest RPC 端口或租户出口。当前 v1 只接受显式 DNS registry，不接受裸 IP。Workspace 过期后，Session 和 Transcript 仍可存在，恢复时得到干净文件系统。旧 VM 不被当作可信来源。</p>
+    </div>
+
+    <details>
+      <summary>为什么要 hot / warm / cold？</summary>
+      <div>
+        <p><span class="state design">已接受的生命周期语义</span> HOT / WARM / COLD 描述的是 Session 的计算与 Workspace 生命周期，不是 Agent 身份或 Transcript 状态。第一次工具调用才按需准备计算；离开 HOT 前先提交 CAS，WARM snapshot 只是本机可丢缓存，COLD 没有 live VM，只保留仍在保留期内的 CAS Workspace。Transcript 按控制面审计策略独立存在。<span class="evidence u">[U]</span> 真实密度、首次工具延迟和恢复故障处理仍需生产实验。详见 <a href="specs/lifecycle.md">lifecycle spec</a>。</p>
+      </div>
+    </details>
+  </section>
+
+  <section id="capabilities">
+    <h2>六、Tools 与 Skills 怎么进入系统</h2>
+    <p>这里也只有一条原则：<b>控制面保存并验证定义，Runtime 只运行受信任 adapter，任何租户可控代码只在 sandbox 里执行。</b>不要让租户代码变成 shared Runtime 里的 TypeScript module、extension 或 stdio MCP server。</p>
+
+    <div class="grid two">
+      <article class="card">
+        <h3>Tools：声明“能做什么”</h3>
+        <p><span class="evidence v">[V]</span> <span class="evidence r">[R]</span> pre-#45 验证机制把 Tool 表示为不可变、Agent-owned 的 JSON manifest version，而不是模块；它声明名称、描述、参数 schema，以及一次 <code>exec</code>、<code>read</code> 或 <code>write</code> 绑定。该表示只证明当时字节。</p>
+        <p>在该历史机制中，<code>fleet-provision</code> 只在显式发布时读取 operator source；控制面验证并存储记录，由 legacy Agent configuration 固定 version ID。Runtime 从当时的 exact resolved bundle 取记录，把 schema 发给模型，并为每个 Session 新建绑定到其 <code>ExecutionEnv</code> 的 Tool 对象；真正执行进入 sandbox。Sandbox、tenant 文件或发布后的 source edit 都不能成为授权依据。Decision #52 Choice D 的 pure configuration-v2 codec 已通过 19/19，覆盖 canonical JSON、u32be framing、ordered refs、digest/token/stored-parse 与三组独立 golden；它不实现 Registry writer、completed reopen 或 publication。Decision #53 已实现 exact Agent-asset 三表十一 guard 本地 schema 与 Tool-v2 pure codec：versioned scalar-only shape、canonical JSON、strict <code>{{name}}</code>、aggregate byte preflight、private provenance、raw stored re-emission 以及 T1–T5 framed bytes；schema 与 codec 命名 gate 分别通过 294/294 和 73/73，独立 verdict 均为 P0/P1/P2/P3 zero，mandatory current-byte Fable 仍 pending。Decision #45 的完整 <code>C</code>、binding/member 与最终 writer/reader/opener 组合尚未实现，故这些事实提供零 final-target 或 Stage 04 信用。</p>
+      </article>
+
+      <article class="card">
+        <h3>Skills：同时走两条路</h3>
+        <p><span class="evidence v">[V]</span> <span class="evidence r">[R]</span> pre-#45 验证机制曾在发布时把完整多文件 Skill 严格捕获为不可变版本；<code>SKILL.md</code> metadata、instruction body 与文件 digest 都来自当时的控制面记录，Runtime 不从 guest 或派生缓存反向解析 authority。</p>
+        <p>在该历史机制中，Host 由同一个 resolved bundle 生成 owner-only、exact-mode 的只读 Skill projection；每次加载检查 missing / extra path、bytes、owner、mode、symlink 与特殊文件，Docker 再只读挂到 sandbox 的 <code>/skills</code>，并通过 guest marker 做正向核对。缓存损坏时 fail closed，缓存本身不是事实来源。Decision #52 当时只接受未来 asset parent 的依赖方向；Decision #53 现已单独接受 exact 三表十一 guard schema 与 Skill-v2 pure codec，包括 raw stored path bytes、closed scalar frontmatter、untrimmed body、path/mode/U+FEFF 规则、disjoint private provenance，以及 S1–S7 framed bytes。schema 与 codec 命名 gate 分别通过 294/294 和 73/73，独立 verdict 均为 P0/P1/P2/P3 zero；mandatory current-byte Fable 仍 pending，SQL reader/writer、loader、Runtime、global publication 与 UI 仍为 <span class="evidence u">[U]</span>。Decision #45 的最终配置/binding/member 组合未实现，因此这些机制只保留历史信用。</p>
+        <p>pre-#45 <code>allowed-tools</code> 曾作为不可变 approval metadata 解析和固定：缺省表示不预授权任何 Tool，显式空列表无效，也不能引用当时 Agent configuration 中不存在的 Tool。Alpha 仍无 approval broker；这段历史字段证据既不会凭空授予执行能力或外部副作用，也不构成 final-#45 产品实现。</p>
+      </article>
+    </div>
+
+    <div class="wall-test">
+      <div class="side">
+        <b>沙箱外：控制与说明</b>
+        <p>从 exact config / resolved bundle 读取已验证的 Tool manifest、Skill metadata 与 instruction body，构造系统提示词和每 Session Tool adapter；不读取 guest 或 source path 作为 authority。</p>
+      </div>
+      <div class="wall">RPC / 挂载边界</div>
+      <div class="side">
+        <b>沙箱内：代码与字节</b>
+        <p>shell、技能脚本和其他租户可控程序都在这里运行。<code>/skills</code> 递归只读，<code>/workspace</code> 可写。</p>
+      </div>
+    </div>
+
+    <details>
+      <summary>为什么 manifest 不能指向一个 <code>.ts</code> 模块？</summary>
+      <div>
+        <p>当前验证原型的 shared Runtime 直接持有模型密钥、本地 authority / Transcript 句柄和 daemon 的 root RPC route capability；产品 Runtime 仍是受信任平台组件。若 manifest 能让租户把任意模块加载进这个进程，sandbox 边界就被直接绕过。因此 manifest 只能描述数据和远程绑定。Phase 1 的复杂逻辑可由只读 skill 脚本在 sandbox 内执行；Phase 2 的自定义 tool 可以在 sandbox 内作为 MCP server 或 subprocess 运行，再经 RPC 暴露给 Runtime，但 shared Runtime 仍不加载 tenant module，也不启动 tenant stdio MCP。</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>派生只读 Skill 缓存会不会变成第二个 authority？</summary>
+      <div>
+        <p>不会。Runtime 的 Skill 名称、描述、正文与 <code>allowed-tools</code> 都直接来自不可变控制面记录；派生缓存只负责让同一批脚本字节在 guest 中可读。缓存每次按 resolved bundle 重建或完整校验，任何多余、缺失、符号链接、mode 或 byte 漂移都会拒绝启动。历史 <code>ControlPlaneEnv</code> 只保留给 standalone manifest gate，不再是 product Web 的加载路径。</p>
+      </div>
+    </details>
+
+    <div class="callout warn">
+      <strong><span class="evidence u">[U]</span> Credential projection 仍未关闭</strong>
+      <p>已经确定的是：authority 与 credential source 留在控制面，模型访问、特权外部动作和受策略控制的出口必须由受信任平台组件 broker，tenant 不取得 master credential。尚未确定的是精确投影机制。任何真正进入 tenant 进程的 capability bytes 都必须视为可读、可复制到 <code>/workspace</code>、也可打印进 Transcript；capture allowlist 不能消除这条泄漏路径。</p>
+    </div>
+  </section>
+
+  <section id="security">
+    <h2>七、安全边界：什么是真墙，什么只是护栏</h2>
+
+    <div class="compare">
+      <section>
+        <div class="chips"><span class="state design">承重原则</span></div>
+        <h3>真正决定“能不能越界”</h3>
+        <ul>
+          <li><span class="state built">原型已验证</span> <b>文件字节不可达：</b>每个 Session 的 tenant shell 位于自己的 mount namespace；host canary 与其他 Session Workspace 不在可取得的视野中。四 Session × 三种探针的 48 个单元全绿，故意 alias 的负控抓到 18 个预期异常。</li>
+          <li><span class="state built">原型已验证</span> <b>当前 IP 路径不可达：</b>每个 Session child 位于只启用 loopback 的新 network namespace；对宿主 listener 的负控被阻断，12 条 peer daemon 探针均返回 <code>ENETUNREACH</code>，同 Session loopback 正控成功。此结论不覆盖 AF_VSOCK。</li>
+          <li><span class="state built">原型已验证</span> <b>tenant 执行降权：</b>非 root uid/gid、<code>no_new_privs</code>、所有 capability 集为零、可写 mount <code>nosuid</code>；isolated daemon 遇到 root tenant 配置会拒绝启动。</li>
+          <li><span class="state built">原型已验证</span> <b>privileged 文件通道受限：</b>root RPC 在 pivot 后的 Session root 使用 <code>openat2(RESOLVE_IN_ROOT | RESOLVE_NO_MAGICLINKS)</code>；它保证这条通道的正确性，但不代替 namespace。</li>
+          <li><span class="state design">产品目标</span> <b>microVM 内仍降权：</b>tenant 无 guest root、<code>CAP_SYS_ADMIN</code>、module loading、raw device，也没有 host directory / virtio-fs。</li>
+          <li><span class="state rig">本地切片已验证</span> <b>控制面持有平台权威：</b>身份、配置、Tool / Skill assets 与 Transcript 归属不从 sandbox 反向读取；credential projection / egress 尚未建，渠道/actor 访问名单仍由交互应用掌握。</li>
+          <li><span class="state rig">本地切片已验证</span> <b>Agent 级作用域：</b>Registry 与 Web policy API 从受信任 scope 强制限定 <code>org_id + agent_id</code>；真实 provider composition 与生产跨 host enforcement 尚未建。</li>
+        </ul>
+      </section>
+
+      <section>
+        <div class="chips"><span class="state gap">不能当作边界</span></div>
+        <h3>有用，但挡不住恶意 agent</h3>
+        <ul>
+          <li><b>路径字符串规则：</b><code>bash</code> 可以把路径藏在任意命令里。</li>
+          <li><b>prompt injection 检测：</b>适合遥测，不适合授权。</li>
+          <li><b><code>openat2</code> 与 path policy：</b>保护 privileged 文件通道和生命周期正确性，不能约束任意 shell。</li>
+          <li><b>每 Session RPC token：</b>能让错连失败，但端点可达时只是认证与纵深。</li>
+          <li><b>Origin、loopback、UI 转义与 CSP：</b>保护浏览器交互或提供纵深，不构成 tenant 身份或 Session 网络边界；当前所有数据/变更路由还需要 boot-scoped control token。</li>
+          <li><b>“镜像里没有客户端”：</b>缺一个工具不是结构性控制。</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="callout">
+      <strong>用一条命令判断设计是否站得住</strong>
+      <p>如果 <code>read("/host-only/secret")</code> 被路径规则拦住，但 <code>bash("cat /host-only/secret")</code> 能成功，那么你只有护栏，没有墙。当前文件隔离测试要求两条路都失败，第二条必须由 mount namespace + hardened non-root tenant context（<code>no_new_privs</code>、空 capabilities、<code>nosuid</code>）让 shell 无法取得目标字节。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="evidence r">[R]</span> pre-#45 本地 authority、HTTP/SSE 与 fencing 是历史机制证据；final-#45 产品链不可用</strong>
+      <p>pre-#45 本地 Docker 验证快照曾用 owner-only SQLite 取代 JSON route authority：generation 按 Session 单调递增，route / activation / mutation credential 随机生成，旧 batch 先失权、新 batch 后原子激活；TURN / ADMIN 互斥，Transcript 先 pending，最终与 exact <code>READY</code> generation-owned Workspace candidate / synthetic outbox metadata 一次发布。历史 Completed config precondition 还会在替换旧 batch 前拒绝 stale binding。<span class="evidence v">[V]</span> 2026-08-06 的历史快照是 product registry 57/57、<code>turn-authority</code> 64/64、Web local 10/10、Web daemon 4/4、Workspace local 62/62、Workspace Docker 11/11；专用 fleet crash matrix 覆盖四个 SIGKILL 窗口，完整 <code>fleet-gate</code> 也通过。这些历史 gate 覆盖真实子进程争抢、unsafe check/write 必须制造 stale commit 的负控、跨进程 writer-barrier 排序、Transcript/Workspace 同时提交后的替换恢复、HTTP/SSE admission、模型/工具中途换代、进程关闭、Workspace 捕获/恢复/过期/GC/备份、计算替换和已列明的本地 controller crash 窗口。<span class="evidence u">[U]</span> 2026-08-10 当前工作树的 <code>turn-authority</code> 重跑为 2/64；62 项在进入行为断言前被 existing-only Registry opener 以 <code>ENOENT / INSECURE_STATE_PATH</code> 拒绝，因此 2026-08-06 的 64/64 只能作为历史证据，不能作为当前绿灯。纠正后的 v11 ordering、组合 schema-v12、scope-claim recovery、predecessor mutation-link 与 SQLite connection-invariant 切片曾通过 Fable 5/high exact review，历史六切片结构聚合为 157/157。<span class="evidence r">[R]</span> Decisions #43–#44 已推翻 predecessor mutation-link 的 physical primary key、phase 与 phase trigger；Decision #45 又替换了剩余的 service/config/assertion/event/recovery parent interface 与受影响的 binding/route/rotate 目标。旧计数对最终 mutation root/link 或 route/rotate composition 提供零证据。<span class="evidence u">[U]</span> final-#45 DDL、fresh-v12 publisher 与生产 Registry 切换、durable explicit fleet rotation 应用/controller 链路、purpose-specific lifecycle APIs、生产 Workspace object store/CAS、effect broker/幂等、Postgres 跨 host authority、Firecracker route allocation 与生产恢复/规模 gate 尚未关闭；最终 integrated Fable 复审也未进行，因此 Stage 04 与生产 O12 都不能关闭，guest listener 还是 daemon dial-out 也仍由 O10 决定。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="state design">产品未建</span> 跨 session 搜索还需要“出口闸门”</strong>
+      <p>检索结果是其他人写入模型上下文的非可信文本。搜索工具必须顺序执行；返回后由 <code>afterToolCall → setActiveTools(safe subset)</code> 在下一 round 撤销高风险出口工具。<code>beforeToolCall</code> 可给出友好拒绝，但不承担最终边界。</p>
+    </div>
+
+    <h3>平台边界与应用边界不是一回事</h3>
+    <p><span class="state design">产品责任划分</span> 历史 T1/T2 说明平台不能把 loopback、Origin 或 token 当成 Agent 边界。当前 TCP/IP 验证原型已关闭那两条具体路径，但产品的 AF_VSOCK、控制面授权、brokered egress、资源隔离与跨 host 路由仍未闭合。</p>
+    <div class="callout warn">
+      <strong>Slack 例子：Agent 加入频道，不等于频道全员都能调用</strong>
+      <p>假设 Agent 被加入 <code>#finance</code>：第一道 allowlist 决定这个 Agent 是否接受来自 <code>#finance</code> 的事件；第二道 allowlist 决定 Alice、某个 Slack user group 或某个角色能否在该频道调用它。Bob 即使是频道成员、能看见 Agent、也能 <code>@mention</code>，只要第二道检查不通过，连接器就必须在 Session、Transcript 和模型之前截住消息，不能让 Agent 产生响应或副作用。连接器是否记录拒绝审计、返回固定提示，属于应用 UX。</p>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="平台与交互应用责任划分表，可横向滚动">
+      <table>
+        <caption>平台隔离与交互应用访问控制的责任划分</caption>
+        <thead><tr><th>问题</th><th>谁负责</th><th>边界</th></tr></thead>
+        <tbody>
+          <tr><td>A Agent 能否看到 B Agent 的数据？</td><td>平台</td><td><span class="state design">目标不变量</span> <b>org_id + agent_id</b>，不可跨越</td></tr>
+          <tr><td>当前验证原型的已知 T1/T2 路径还能否跨 Agent？</td><td>当前 TCP/IP 验证原型</td><td><span class="state built">已阻断并有负控</span> tenant socket 无宿主/peer 路由；Web 数据与变更路由需 boot-scoped token；这不是 AF_VSOCK 或完整产品边界的证明</td></tr>
+          <tr><td>Agent 能否接收某个 channel / chat / thread / DM 的消息？</td><td>Slack / Teams / Web 等交互应用</td><td>按 Agent 配置的外部会话 allowlist；安装或加入频道不等于允许路由</td></tr>
+          <tr><td>该外部会话里的某个人能否调用或继续 Session？</td><td>交互应用</td><td>按 Agent + 外部会话配置的 user / group / role allowlist；每条消息和 resume 都重新校验</td></tr>
+          <tr><td>用户、频道、thread 如何映射到 Session？</td><td>交互应用</td><td>产品选择，不进入平台授权规则</td></tr>
+          <tr><td>Search 能查到什么？</td><td>平台</td><td>服务端 claim 给出 Agent 边界；调用参数只能缩小，不能扩大</td></tr>
+          <tr><td>Agent 可以持有什么 credential scope？</td><td>部署者 + 控制面</td><td>必须对所有被应用 allowlist 授权触达该 Agent 的人都安全，否则拆 Agent</td></tr>
+          <tr><td>谁做了这次操作？</td><td>平台记录，应用提供认证身份</td><td>完整 IDs、actor 与 trace 必须先于第一条记录或外部副作用存在；归因到 action</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="status">
+    <h2>八、当前、目标与未知：已经做到哪</h2>
+
+    <div class="callout warn">
+      <strong>先记住这一句，再看明细</strong>
+      <p>验证原型已经证明 shared Node Runtime ↔ isolated file/exec environment 的核心接缝、同一 Agent 多 Session 并发、文件与当前 IP 网络 namespace 隔离、tenant 执行降权、pre-#45 不可变 Agent config / Tool / Skill bundle、代际路由拒绝、单节点 durable Workspace/backup、列明 schedule 下的本地 TURN / ADMIN fencing 与短 Session 多路复用成本。这些是历史机制/调度证据；Decisions #45 与 #52–#54 已接受 final Session/Fleet/Web authority、首个产品切片语义、exact Agent-asset schema/codec contract，以及 exact local identity-ingress schema/crypto contract，但完整链路没有实现、不可体验，并提供零 Stage 04 信用。<b>生产 full-turn lease/drain 与 generation CAS 尚未完成：</b>覆盖完整 Turn 的 lease renewal / drain，以及对持久化与外部副作用统一生效的 generation CAS 仍是开放 gate；可部署控制面、真实 Web identity provider、完整用户产品流、生产 Workspace object store/CAS、Firecracker fleet、credential projection、生产 AF_VSOCK topology、brokered egress 与资源边界也仍未完成。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong>第一个可用阶段已经有独立合同，但尚未完成</strong>
+      <p>Decision #31 将第一阶段定义为单节点、Web-only 的内部 Alpha。<b>历史 Stage 03 收口</b>在 Docker/SQLite functional-preview 边界实现了 per-Session durable Workspace bundle、生命周期发布和单节点备份恢复；当时记录的 38/38 authority、49/49 local durability、7/7 Docker durability 与 exact Fable 5/high 复审只关闭 Stage 03，不是当前测试总数，更不是 release checkpoint。<b>Stage 04 的 2026-08-06 历史 owner-run 记录</b>是 57/57 product registry、64/64 authority、10/10 Web local、4/4 Web daemon、62/62 local durability、11/11 Docker durability，以及 fleet crash matrix 与完整 <code>fleet-gate</code>；但 2026-08-10 当前树复跑 <code>turn-authority</code> 只有 2/64，通过前有 62 项因 <code>ENOENT</code> / <code>INSECURE_STATE_PATH</code> setup failure 未进入 authority 断言，所以历史 64/64 不能作为当前 Stage 04 credit。仍属当前局部证据的是 secure publication foundation 199/199、fresh-v12 markerless root 43/43、Session-execution seam 72/72、canonical Session-context codec 26/26，以及 Session proof-ledger 37/37；pre-Decision-#45 Registry-v7 core 46/46 已成为历史结果，对 #45 最终 Registry 目标提供零信用。publication foundation 仍是 initializer-only、markerless 的基础层，只覆盖安全路径、eligible-empty 分类以及 WAL/FULL configured connection 交接；它不安装 schema、seed 或 marker，也不是 <code>initializeControlPlaneV12</code>。proof-ledger 是两张只追加的证明账本和六个本地保护 trigger，共 8 个无 marker 对象；它只定义了将来用来记录“某个 Session 选择了哪个 Transcript 头和 Workspace manifest”的表结构，还不会完成一次真实发布。PSE/codec 的 <code>SHIP — P0:0 P1:0 P2:0 P3:0</code> 与 proof-ledger 的 <code>SHIP_PROOF_LEDGER_LOCAL — P0:0 P1:0 P2:0 P3:0</code> 均为 Opus 补充证据，不能满足 mandatory Fable 5/high slice review；对应 Fable 复审仍待进行。真实 parent、proof-birth、current-owner、Transcript visibility、Workspace candidate <code>READY</code>、global manifest、marker、trusted writer/reader、initializer 及完整 codec writer/reader/reopen 组合都未完成。因此 Fleet/Web/Session 没有可用的 final-#45 链路，Stage 04 明确保持 <code>NOT PASS</code>。生产 Registry 切换、durable explicit rotation、purpose-specific lifecycle APIs、mandatory Fable slice reviews 和最终 integrated Fable review 也仍未完成。整体里程碑仍是 <code>IN_PROGRESS</code>：真实 Web provider、产品管理流程、生产 daemon-RPC cancellation / process reap、资源限制、生产恢复链和其他适用 slice 尚未闭合；Internal Alpha 还必须接入 Firecracker+jailer 并通过真实 Linux/KVM 上的 O10 gate。两个 release checkpoint 都未通过。详见 <a href="milestones/internal-alpha.md">internal Alpha milestone</a> 和 <a href="reviews/internal-alpha/stage-04-runtime-authority.md">Stage 04 review record</a>。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="evidence r">[R]</span> Decision #45 已冻结语义目标，但没有实现信用</strong>
+      <p>最终目标现在要求：每库一个密封 service principal、mutation 与 steering 共用的 assertion-consumption authority、四元 provider event identity 与随机持久化 navigation Request ID、完整配置键 <code>C</code>、canonical binding bytes + 可重建 member projection、source/target <code>C</code> 分离、M2 在 effect authority 前零 DML 拒绝、精确 route attach，以及 recovery-first FAILED admission；不提供兼容层。确认前的 Claude Fable 5/high pinpoint 对 proposed packet 返回 <code>SHIP_TO_BOSS_CONFIRMATION</code>（session <code>b17bc4aa-410b-418e-bf89-d5945d1e5721</code>，P0/P1/P2=0，P3=2 个非阻塞文本落笔要求）。随后 actual current-documentation Fable 5/high review 使用 session <code>7fc814f5-48f8-4b2c-98a0-54a5aa071987</code>：full-review result <code>e66b8b89-028a-4837-a747-25f92a627fac</code> 返回 <code>SHIP — P0:0 P1:0 P2:0 P3:5</code>；五项非阻塞 evidence/wording P3 在不改变已接受语义的前提下修正后，pinpoint result <code>6cf252b2-0883-44e8-9ab2-ec00d91b529c</code> 返回 <code>P0:0 P1:0 P2:0 P3:0 — SHIP</code>。这是文档语义证据，不是 final DDL、writer、reopen、initializer、产品可用性或 Stage 04 信用。pre-#45 Registry-v7 46/46、deployment-binding-v3 18/18 及其 canonical/golden bytes、predecessor mutation-link 41/41/157/157 和受影响的 route/rotate 结果都只保留为历史记录，对最终目标提供零实现信用。一次性双驱动 17-case recovery/FK probe 未入库且不是 final DDL，因此明确不是 <code>[V]</code> gate。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="evidence r">[R]</span> Decision #46 已接受；current-byte Fable pinpoint 因额度终止而阻塞</strong>
+      <p><b>ACCEPTED / NOT IMPLEMENTED / CURRENT-BYTE FABLE PINPOINT BLOCKED。</b>六项统一 mutation-root 语义是：TURN-only deployment-sealed model digest；不可变 source <code>C</code>、完整可选 route projection 与独立 admission deployment epoch；精确 TURN first-ingress provider tuple/raw digest/<code>INGRESS + ACCEPTED</code> event arm；TURN/ADMIN 共用且双向耦合的 <code>next_sequence</code>；统一 database-time lease/deployment fence（仅两个指定 recovery topology 可 takeover）；以及 parent-first、exactly-one ADMIN purpose relation 与既定 lazy/FAILED 顺序。Decision #36 的四字段 <code>scope_claim_*</code> link 对 claim-owned root 仍是必需边界，不被 purpose XOR 替代；fresh v12 不提供 migration、alias、dual read/write 或 fallback。current-byte Fable 5/high 使用 session <code>332e5ff7-5950-4349-9f05-61bc93e5404f</code>；full-review result <code>5fc69789-1945-4c26-80e9-df6b37bf519f</code> 返回 <code>HOLD — P0:0 P1:0 P2:1 P3:1</code>。两项纯文档 finding——旧两字段 mutation-link SQL excerpt 缺少 <code>[R]</code> 标记，以及 identity-freeze 句子漏写 TURN route-attachment carveout——均已机械修正。同 session pinpoint 已读完修正后的 bytes，并称两处修复及全文交叉引用核查完成，但 API/Fable 额度在正式 P0–P3/SHIP verdict 前终止；error result <code>427b02db-c1fb-4710-865a-054fb4ac459c</code> 不能记作 SHIP。最终 DDL、guard inventory、codec、writer/reader/reopen、initializer 和 executable gates 尚不存在；所有旧测试对 #46 final target 都是零信用，Stage 04/O12 保持 <code>NOT PASS</code>。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="evidence r">[R]</span> Decision #47 已接受；current-byte Fable 尚待复审</strong>
+      <p><b>ACCEPTED / NOT IMPLEMENTED / CURRENT-BYTE FABLE PENDING。</b>五项 mutation-root 物理方向是：现有 <code>platform_authority_state(singleton = 1)</code> row 持有精确密封的 <code>model_profile_digest</code>，TURN 直接 FK、ADMIN 为 null；七个封闭 ordinary ADMIN purpose 共用一张窄 retained parent，而 navigation、recovery 与 claim-owned 路径保留 typed parents；Action 使用 Action-scoped first-plan totality seal 加 per-(Session, Action, owner mutation) attempt totality seal，只允许 positive complete plan，禁止裸 sequence 推进、same-attempt retry 重分配，以及在 first-plan seal 或对应 attempt seal 后补写其 entry；合格的 cross-owner navigation retry 仍按既定条件创建自己的 entries、attempt seal 与 range；TURN/ADMIN root 统一采用 <code>route_id</code>、<code>generation</code>、<code>sandbox_instance_id</code>、<code>route_deployment_epoch</code> 物理名，不保留 <code>expected_*</code> alias；non-test Internal Alpha composition 固定 60,000 ms mutation lease 与 15,000 ms Runtime renewal-attempt cadence，调用方不能选择，physical timing carrier 与 production-scale timing 都仍为 <span class="evidence u">[U]</span>。fresh v12 不提供 migration、alias、dual read/write 或 fallback；每个新增 primary/UNIQUE conflict domain 都必须进入 Decision #45 的全局 immutable、retained、no-replace closure 与 exact global manifest。该决定只冻结物理方向，不是 exact final manifest、column/DDL/trigger/index bytes、codec、writer/reader/reopen、initializer 或实现。所有旧测试对 #47 都是零信用，mandatory current-byte Fable 仍 pending，Decision #46 pinpoint blocked 与 broader integrated Fable gate 均未改变，Stage 04/O12 继续 <code>NOT PASS</code>。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="evidence v">[V]</span> Decision #48 ordinary Admin purpose 精确本地五对象切片已实现 58/58；current-byte Fable 尚待复审</strong>
+      <p><b>ACCEPTED / LOCAL FIVE-OBJECT SLICE IMPLEMENTED (58/58) / CURRENT-BYTE FABLE PENDING。</b><code>platform_ordinary_admin_mutation_purposes</code> 是一张 <code>STRICT, WITHOUT ROWID</code> 的十九列表，列序从 <code>org_id, agent_id, session_id, admin_operation_id, purpose</code> 经 admission/PSE snapshot、source C、route tuple，到 <code>target_config_version, target_configuration_digest, target_resolved_bundle_digest</code>；唯一 identity/conflict domain 是 <code>(org_id, agent_id, session_id, admin_operation_id)</code> 主键，没有第二个 UNIQUE、secondary index、default、generated column 或 rowid。route 四元组与 target C 都由显式 all-null/all-present 矩阵约束，不借用 SQLite <code>MATCH SIMPLE</code> 充当 totality；target C 仅 <code>CONFIG_RELOAD</code>/<code>ROUTE_REPLACE</code> 可完整出现，本切片不强制这两个 purpose 必须带 target C。Session、source C、present route+C、present target C 与 present previous reconciliation 都是 immediate parent；唯一 deferred edge 是指向预铸 future mutation root 的精确 same-Session FK。本地 manifest 恰好五个对象：表、<code>birth_exact</code>、<code>no_replace</code>、<code>immutable</code>、<code>retained</code>。birth 必须看到 exact post-CAS PSE owner/snapshot/admission/route、current singleton deployment epoch，并按全局 <code>mutations.turn_id</code> 证明 M 尚不存在，顺序是 <code>PSE owner CAS → purpose row → M → COMMIT</code>。<span class="evidence v">[V]</span> 命名 gate 在 Node <code>DatabaseSync</code> 与 <code>better-sqlite3</code> 上通过 58/58；publication foundation 178/178、typecheck 与 diff checks 也通过。该证据只覆盖 markerless 本地五对象片段；它不代表 root bounded-<code>UNION ALL</code> XOR/reverse totality、typed parents、finalizer、global manifest、marker、trusted writer/reader/reopen、initializer 或产品 composition 已完成。旧 whole-slice internal review 只适用于 predecessor bytes；后续 database-list hardening 的 changed bytes 已独立复核为 P0/P1 zero，但不重标旧 verdict。mandatory current-byte Fable 仍 pending，Stage 04/O12 仍为 <code>NOT PASS</code>。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="evidence v">[V]</span> Decision #49 service-principal namespace 精确本地四对象切片已实现 46/46；current-byte Fable 尚待复审</strong>
+      <p><b>ACCEPTED / LOCAL FOUR-OBJECT SLICE IMPLEMENTED (46/46) / CURRENT-BYTE FABLE PENDING。</b><code>platform_service_principals</code> 是只含 <code>service_principal_id TEXT COLLATE BINARY PRIMARY KEY</code> 的 <code>STRICT, WITHOUT ROWID</code> 表，该主键是唯一 identity/conflict domain，没有 org/status/role/credential/display/epoch、第二个 UNIQUE/index、default、generated column 或 rowid。精确 markerless 对象顺序是表、<code>platform_service_principals_no_replace</code>、<code>platform_service_principals_immutable</code>、<code>platform_service_principals_retained</code>。<code>no_replace</code> 在已有任意一行或全局 publication catalog 已有精确 <code>registry:7</code> 时拒绝每个 INSERT，因而同时关闭不同 key 的第二行、REPLACE/UPSERT/<code>OR IGNORE</code> 以及 marker-first/late-seed repair；另两个 guard 拒绝每个 UPDATE 和 DELETE。<span class="evidence v">[V]</span> 命名 gate 在 Node <code>DatabaseSync</code> 与 <code>better-sqlite3</code> 上通过 46/46，覆盖 exact manifest/DDL、rollback、byte/NUL 与 malformed-UTF-8 边界、marker states、same/different-key、multi-row、NULL、recursive ON/OFF 历史攻击和 schema/TEMP/attached/database-list-shadow tamper；kernel-owner 110/110、publication foundation 178/178、fresh-root 43/43、ordinary-purpose 58/58、typecheck 与 diff checks 也通过。旧 whole-slice internal adversarial verdict <code>SHIP_DECISION_49_LOCAL — P0:0 P1:0 P2:0 P3:0</code> 只适用于 predecessor bytes；后续 database-list hardening 的 changed bytes 已独立复核为 P0/P1 zero，但不重标旧 verdict。mandatory Fable 复审仍 pending。这只证明 at-most-one/pre-marker 本地历史，不证明 exact-one seed。SQLite TEXT affinity 与 byte/NUL check 不是 well-formed UTF-8 证据；trusted seed/writer、consumer FK、byte-preserving fatal reopen、initializer、marker write 和 global manifest 都不在本片内。因此 Decision #45 的完整 namespace 尚未实现，Stage 04/O12 保持 <code>NOT PASS</code>。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="evidence v">[V]</span> Decision #50 initializer-owned service-seed 本地零 schema 对象 seam 已实现 24/24；current-byte Fable 尚待复审</strong>
+      <p><b>ACCEPTED / LOCAL ZERO-SCHEMA-OBJECT SEAM IMPLEMENTED (24/24) / CURRENT-BYTE FABLE PENDING。</b>future <code>initializeControlPlaneV12</code> 必须在外层 <code>BEGIN</code> 前把 JavaScript primitive string 捕获为 module-private <code>WeakMap</code> 持有精确 UTF-8 bytes 的 immutable reusable opaque object identity；boxed/coerced value、proxy/object、lone surrogate、0 或超过 1,024 bytes、NUL 都拒绝。该 seam 不 trim、normalize、case-fold 或要求 prefix，空白、换行、U+FEFF 与 NFC/NFD byte distinction 原样保留。未来 caller-owned transaction 内的 fresh writer 只运行一个固定 parameterized plain INSERT 到 <code>main.platform_service_principals(service_principal_id)</code>，成功后立即在同一 transaction 运行相同 exact assertion；INSERT SQL failure 保持 raw 且不查询。每次 assertion 只做一次 unconditional raw-BLOB <code>queryAll</code>，要求 cardinality=1，使用 fatal UTF-8 + <code>ignoreBOM: true</code>，再做 re-encode、domain 与 expected-byte exact comparison；token 之后仍可复用。语义错误仅 <code>INVALID_INPUT</code>、<code>CORRUPT_STORED_SEED</code>、<code>SEED_MISMATCH</code>；SQL/driver error 保持 raw。token 只证明同一 module runtime 的 capture provenance，不认证服务或调用者；authority 仍属于未来 initializer 的 trusted capture factory。该 seam 拥有零 schema object，也不拥有 transaction、COMPLETE/unknown-COMMIT classifier、initializer、consumer、marker、global manifest、Registry 或产品 composition。<span class="evidence v">[V]</span> 命名 <code>service-principal-seed-v1</code> gate 通过 24/24；kernel owner 110/110、publication foundation 178/178、namespace 46/46、ordinary purpose 58/58、fresh-v12 root 43/43、typecheck 与 diff checks 均通过。independent adversarial review 返回 <code>SHIP_DECISION_50_LOCAL — P0:0 P1:0 P2:0 P3:0</code>；它只是补充证据，mandatory current-byte Fable 仍 pending。该 gate 不证明 future capture-before-<code>BEGIN</code> initializer integration 或任何 global/product composition，Stage 04/O12 保持 <code>NOT PASS</code>。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="evidence v">[V]</span> Decision #51 configuration-C 精确本地十对象替换切片已实现 55/55；current-byte Fable 待复审</strong>
+      <p><b>ACCEPTED / LOCAL TEN-OBJECT SLICE IMPLEMENTED (55/55) / CURRENT-BYTE FABLE PENDING。</b>精确对象序是 child <code>platform_agent_config_asset_refs</code> 表、parent <code>platform_agent_config_versions</code> 表、child 的 <code>no_replace</code>/<code>immutable</code>/<code>retained</code>，再到 parent 的 <code>no_replace</code>/<code>immutable</code>/<code>retained</code>/<code>creator_scope</code>/<code>references_complete</code>。两表均为 <code>STRICT, WITHOUT ROWID</code>；parent 冻结十三列 C/count/creator shape，child 冻结七列 ref shape。精确 PK/UNIQUE conflict domains、immediate child-side five-tuple asset/Agent FK interfaces、deferred future-parent/assertion FKs、ACTIVE + <code>next_config_version</code> + 已存在 exact <code>CONFIG_PUBLISH</code> assertion scope、按 kind 的 count/zero-based contiguous ordinal seal、late-child 以及所有 conflict/update/delete guards 均已冻结。SQLite FK equality 使用 parent key collations，因此 byte-exact asset identity 仍以未来 BINARY five-column parent UNIQUE/global manifest 为条件；本地 unowned BINARY fixtures 对 asset parent 实现、retention 与 manifest 提供零信用。consumer order 指 <b>row birth</b>，不是 DDL object creation；本切片不决定 kernel phase。它替换且不可与旧 76-object Registry core 共装，不提供 compatibility。legacy resolved-config v1 codec/goldens 不得复用；Decision #52 的 19/19 pure-codec gate 已实现 v2 codec/goldens，trusted writer/read 与 completed control-plane reopen 仍待完成。<span class="evidence v">[V]</span> 命名双驱动 gate 通过 55/55；typecheck、diff checks、publication foundation 178/178 与 fresh-root 43/43 均为绿色。它覆盖 exact object/SQL/physical/FK、creator/completeness、conflict/history 和 tamper 边界。independent current-byte internal verdict 精确为 <code>SHIP_DECISION_51_LOCAL — P0:0 P1:0 P2:0 P3:0</code>；它是 supplementary，mandatory current-byte Fable 仍 pending。本地 gate 不证明 semantic resolved digest、current pointer/audit、remaining service consumers/Registry、global manifest、marker、initializer、产品 composition、Stage 04 或 O12。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="evidence v">[V]</span> Decision #52 Choice A capability 与 Choice D pure codec 本地切片已实现；current-byte Fable 待复审</strong>
+      <p><b>ACCEPTED / LOCAL CAPABILITY + PURE CODEC SLICES IMPLEMENTED / CURRENT-BYTE FABLE PENDING。</b>Choice A 的即时 composition-private provenance replacement 通过 26/26；两组独立、closure-private 的 issuer/acceptor pair 删除 public Boundary constructor、module-global provenance 与兼容 alias，错误 pair 在 selector、id、HMAC、SQL 前返回 <code>UNAUTHENTICATED</code>，零 SQL、零 DML。它只保留当前 identity claims 与 reusable <code>(application_id, conversation_id)</code> payload，不包含未来 installation-aware payload。Choice D 的 pure configuration-v2 codec 通过 19/19，覆盖 canonical JSON、u32be framing、ordered Tool/Skill refs、两组 v2 digest domain、private token provenance、byte-exact stored parse、错误分类与三组 goldens；它不含 SQL。独立 current-byte internal verdict 是 <code>SHIP_DECISION_52_CAPABILITY_LOCAL — P0:0 P1:0 P2:0 P3:0</code> 与 <code>SHIP_DECISION_52_CODEC_LOCAL — P0:0 P1:0 P2:0 P3:0</code>；<code>platform-registry</code> 93/93、publication foundation 185/185、configuration-C 55/55、typecheck 与 diff checks 均通过。Choice B/C 的 identity-policy/OIDC schema/writers、installation-aware payload、产品 routes/UI，以及 global manifest、marker、initializer、completed control-plane reopen、Stage 04/O12 均为零信用。#52 接受时 #53 asset 与 #54 identity-ingress 都只是 <span class="evidence u">[U]</span> preparation；#53 与 #54 现已分别接受并实现其严格限定的 local schema/codec/crypto slices；mandatory current-byte Fable 仍 pending。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="evidence v">[V]</span> Decision #53 Agent-asset exact local schema 与 Tool/Skill-v2 pure codec slices 已实现；current-byte Fable 待复审</strong>
+      <p><b>ACCEPTED / LOCAL FOURTEEN-OBJECT SCHEMA + PURE CODEC SLICES IMPLEMENTED / CURRENT-BYTE FABLE PENDING。</b>精确本地 schema 是三张 <code>STRICT, WITHOUT ROWID</code> 表后接十一项 <code>no_replace</code>/<code>immutable</code>/<code>retained</code>/creator/completeness guard，不含 application-owned index。Tool/Skill child 先出生，parent 最后以 direct stored bytes 密封一行 canonical Tool JSON 或 dense zero-based Skill files；parent 固定 Decision-#51 BINARY 五列 interface、全部 conflict domains、per-Agent/kind content-idempotency key，以及 actor/assertion/executor attribution 和 exact <code>ASSET_PUBLISH</code> scope。一个 shared pure module 持有单一 typed error/path contract 与两套 disjoint private provenance；Tool 固定 scalar-only canonical JSON、strict <code>{{name}}</code>、aggregate preflight 和 T1–T5，Skill 固定 raw path bytes、closed frontmatter、untrimmed body、无冗余 size 和 S1–S7。<span class="evidence v">[V]</span> schema 与 codec 命名 gate 分别通过 294/294 和 73/73；独立 current-byte internal verdict 精确为 <code>SHIP_DECISION_53_SCHEMA_LOCAL — P0:0 P1:0 P2:0 P3:0</code> 与 <code>SHIP_DECISION_53_CODEC_LOCAL — P0:0 P1:0 P2:0 P3:0</code>。configuration-v2 19/19、<code>platform-registry</code> 93/93、publication foundation 185/185、typecheck 与 diff checks 均通过。两项 verdict 都是 supplementary，mandatory current-byte Fable 仍 pending。fixed SQL reader/writer、idempotency transaction、actor-audit reverse edge、authorization、id/time、global manifest、marker、initializer、completed reopen、configuration/Runtime/Admin API/UI、Stage 04 与 O12 全部仍是 <span class="evidence u">[U]</span>、未实现、零信用；旧 preparation packet 仅保留为 <span class="evidence r">[R]</span>，fresh v12 没有 migration/alias/dual-read/fallback。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong><span class="evidence v">[V]</span> Decision #54 identity-ingress exact local schema 与 pure crypto slices 已实现；current-byte Fable 待复审</strong>
+      <p><b>ACCEPTED / LOCAL FOUR-TABLE/EIGHTEEN-OBJECT IDENTITY SCHEMA + PURE CRYPTO SLICES IMPLEMENTED / CURRENT-BYTE FABLE PENDING。</b>markerless carrier 是四张 <code>STRICT, WITHOUT ROWID</code> 表后接十四个 history/scope/completeness guards，持有 installation verifier、HMAC-v2 provider-subject lookup、revoke-only Actor、child-first GROUP/ROLE snapshot，以及 parent-last product-session token/CSRF digests，不存 raw provider subject、browser secret、root/derived key 或 text digest alias。pure module 持有 one-use 32-byte root capture、四个 HKDF/HMAC domains、六路 private capability split、canonical <code>was2_</code>/<code>csrf2_</code>、bounded-before-encode checks、constant-time comparison、owned scratch clearing 与两组 independent vectors。<span class="evidence v">[V]</span> schema、crypto、owner/replacement 与 publication-foundation gates 分别通过 32/32、27/27、21/21 与 199/199；fresh-root 43/43、service namespace 46/46、seed 24/24、configuration-C 55/55、configuration-v2 19/19、assets 294/294 + 73/73、Web capability 26/26、<code>platform-registry</code> 93/93、typecheck 与 diff checks 全绿，zero skip/todo。exact integrated verdict 为 <code>SHIP_DECISION_54_CODE_AND_TEST_BYTES — P0:0 P1:0 P2:0 P3:0</code>；它是 supplementary，mandatory current-byte Fable 仍 pending。<span class="evidence u">[U]</span> SQL reader/writer、installation/Actor/session minting、OIDC/provider/login/callback/routes/cookie、secret adapter、initializer/reopen/global manifest、policy/grants/allowlists、Agent/config/asset Admin UI、CLI/Connections/tokens、Runtime、Stage 04 与 O12 仍未实现、零信用；旧 preparation packet 仅为 <span class="evidence r">[R]</span>，fresh v12 无 compatibility path。</p>
+    </div>
+
+    <div class="callout warn">
+      <strong>Publication foundation 的并发证据边界</strong>
+      <p><span class="evidence v">[V]</span> classify→journal assignment 不是原子操作，只在所有写者遵守唯一 initializer / existing-only opener 协议时成立；foreign same-uid writer 在窗口内写库不属于本 slice 证据，生产前仍须关闭 global publisher/opener。极端 umask gate 已证明：contender 在独占创建者完成 <code>O_CREAT</code>→fd-only <code>fchmod</code> 前精确 fail closed，winner 完成 harden，后续完整 retry 成功。<span class="evidence u">[U]</span> 暂无 production caller，因此 mode-0700 parent creation 的 ownership，以及该结果与 <code>CONTENDED_WAL_PREFLIGHT</code> 的自动 retry/disposition 仍未确定；不能把 <code>INSECURE_STATE_PATH</code> 一概映射为 retryable。</p>
+    </div>
+
+    <div class="scroll" tabindex="0" role="region" aria-label="当前实现状态与缺口表，可横向滚动">
+      <table>
+        <caption>验证原型的实现状态与缺口</caption>
+        <thead><tr><th>能力</th><th>今天的状态</th><th>正确理解</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>pi <code>ExecutionEnv</code> over RPC</td>
+            <td><span class="state built">已实现并有 conformance</span></td>
+            <td>TypeScript ↔ Go 的核心接缝已经跑通。</td>
+          </tr>
+          <tr>
+            <td>直接文件 namespace containment</td>
+            <td><span class="state built">已实测</span></td>
+            <td><span class="evidence v">[V]</span> 四个 Session slot（含同一 Agent 的两个并发 Session）× 三种探针 = 48 个单元全绿；对角线正控成立，故意 alias 的负控产生 18 个预期异常。</td>
+          </tr>
+          <tr>
+            <td>runtime 多路复用</td>
+            <td><span class="state built">已实测</span></td>
+            <td><span class="evidence v">[V]</span> 短 Session 的边际成本满足 5 MB/Session gate。<span class="evidence u">[U]</span> Runtime 池必须至少承载与 5,000 个 HOT sandbox 绑定的 slot，还要另行容纳无 sandbox 的纯模型 Session；总 slot 上限、跨进程分片、长 Transcript 与完整 manifest/skill 负载仍未完成规模验证，不能把 5,000 个 slot 塞进单个 Node 进程。</td>
+          </tr>
+          <tr>
+            <td>shared runtime 硬化</td>
+            <td><span class="state gap">关键 gate 未跑</span></td>
+            <td><code>node --permission</code> 与真实 gRPC/TLS 依赖树的兼容性、resolved import graph lint、工具集移植工作量仍未完成验证。</td>
+          </tr>
+          <tr>
+            <td>文件型 tools / skills</td>
+            <td><span class="state built">Decision #53 local schema/codec slices 已实现；Fable 待复审</span></td>
+            <td><span class="evidence v">[V]</span> <span class="evidence r">[R]</span> pre-#45 显式 provisioning 曾发布 immutable Tool / Skill versions 与 Agent config；binding v2 固定当时的 config / bundle digests，Runtime 从旧 Registry records 绑定 Tool 并 materialize 只读 Skill projection。这些历史机制只对当时字节成立。Decision #53 现已实现 final-v12 的 exact 三表十一 guard 本地 schema、fresh Tool/Skill-v2 framed digests、single shared error module 与 disjoint provenance；schema/codec gates 通过 294/294 与 73/73，exact independent verdicts 分别为 <code>SHIP_DECISION_53_SCHEMA_LOCAL — P0:0 P1:0 P2:0 P3:0</code> 和 <code>SHIP_DECISION_53_CODEC_LOCAL — P0:0 P1:0 P2:0 P3:0</code>，mandatory current-byte Fable 仍 pending。<span class="evidence u">[U]</span> SQL reader/writer、audit/global publication、initializer、configuration binding、Runtime loader/invocation 与 Admin UI 均未完成，所以当前仍不可体验，也不提供 Stage 04/O12 信用。</td>
+          </tr>
+          <tr>
+            <td>当前 TCP/IP 验证原型的 T1/T2</td>
+            <td><span class="state built">具体路径已阻断</span></td>
+            <td><span class="evidence v">[V]</span> 新 Session network namespace 阻断宿主与 peer 新连接；12 条 peer 探针均为 <code>ENETUNREACH</code>，同 Session loopback 与继承 listener 正控成功。Web 所有数据/变更路由还需独立 control token。</td>
+          </tr>
+          <tr>
+            <td>完整多租户隔离</td>
+            <td><span class="state gap">仍未成立</span></td>
+            <td>当前证据不覆盖生产 AF_VSOCK guest listener、控制面/渠道授权、跨 host route authority、brokered egress、资源配额或 Firecracker/jailer；不能从 Docker 验证原型推导上线结论。</td>
+          </tr>
+          <tr>
+            <td>控制面与持久 transcript</td>
+            <td><span class="state rig">历史单节点切片已验证；final-#45 产品链未建</span></td>
+            <td><span class="evidence v">[V]</span> <span class="evidence r">[R]</span> pre-#45 owner-only SQLite 快照曾包含 stable Agent / Session registry、Web policy、immutable config + Tool / Skill assets、audit、route / Turn 与 fenced Transcript；2026-08-06 历史记录是 57/57 product-registry 与 64/64 authority。2026-08-10 当前树的 authority 复跑仅 2/64，另 62 项在断言前因路径 setup failure 失败，因此当前不是绿灯；旧对象也不实现 final-#45 parent/consumption/event/C/binding/route 图。<span class="evidence u">[U]</span> 可部署服务、真实 Web provider、100,000 Session、真实长度 Transcript、Agent 范围搜索、resume metadata、Postgres / cross-host 并发与 HA 尚未验证；CAS 的 100,000 manifest gate 不能代替这项控制面 gate。</td>
+          </tr>
+          <tr>
+            <td>fresh-v12 Session execution 与 context bytes</td>
+            <td><span class="state rig">本地 seam / codec 已实现，生产链路未接</span></td>
+            <td><span class="evidence v">[V]</span> 五对象、无 marker 的 Session-execution fragment 通过 72/72，覆盖精确 Transcript/Workspace 可空 proof 与 proof 版本不回退；canonical context codec 通过 26/26，覆盖固定 digest、fatal UTF-8、精确 JSON bytes、固定非共享 byte backing、双 SQLite TEXT→BLOB reopen、prototype/constructor 完整性与恶意输入。<span class="evidence u">[U]</span> 这还不是 Session 创建能力：最终 parent/late guards、binding-last 完整性 gate、完整 writer、所有 operational reader/reopen、global manifest 与 initializer 均未接入。</td>
+          </tr>
+          <tr>
+            <td>fresh-v12 Session proof ledger</td>
+            <td><span class="state rig">8 个本地 schema 对象已验证，发布链路未建</span></td>
+            <td><span class="evidence v">[V]</span> 两张 <code>STRICT, WITHOUT ROWID</code> proof 表与六个本地 history guard 组成精确、无 marker 的 8-object fragment；owner gate 37/37，Opus 5/high 结论是 <code>SHIP_PROOF_LEDGER_LOCAL — P0:0 P1:0 P2:0 P3:0</code>。该 Opus 结论只是补充证据，不能满足 mandatory Fable 5/high slice review；Fable 复审仍待进行。仍属当前回归证据的是 PSE 72/72、codec 26/26、secure publication foundation 199/199 与 fresh-v12 root 43/43。<span class="evidence r">[R]</span> Registry-v7 core 46/46 是 pre-Decision-#45 历史结果，对最终 Registry/config/service/assertion graph 提供零信用。publication foundation 只证明安全路径、eligible-empty 分类与 WAL/FULL configured connection 交接，不安装 schema、seed 或 marker。<span class="evidence u">[U]</span> 它还没有真实 parent 实现，也不证明 proof 按版本出生、发布者就是当前 owner、Transcript entry 已可见、Workspace candidate 是 <code>READY</code>；global manifest、真实 marker、trusted writer/reader 与 <code>initializeControlPlaneV12</code> 也不存在。因此它不能创建或恢复一个可用 Session，不能让 Fleet/Web 可用，也不能给 Stage 04 加完成分。</td>
+          </tr>
+          <tr>
+            <td>交互应用的渠道 / actor 授权</td>
+            <td><span class="state rig">Decision #52 capability 26/26 + #54 local schema/crypto 32/32 + 27/27；产品链未建</span></td>
+            <td><span class="evidence v">[V]</span> Decision #52 Choice A 的 composition-private provenance replacement 已通过 26/26，verdict 为 <code>SHIP_DECISION_52_CAPABILITY_LOCAL — P0:0 P1:0 P2:0 P3:0</code>；它只覆盖当前 identity claims 与 reusable <code>(application_id, conversation_id)</code> payload。Decision #54 已实现 exact four-table/eighteen-object local identity carrier 与 pure ingress crypto；schema/crypto/owner gates 为 32/32、27/27、21/21，integrated verdict 为 <code>SHIP_DECISION_54_CODE_AND_TEST_BYTES — P0:0 P1:0 P2:0 P3:0</code>，mandatory Fable pending。pre-#45 SQLite 快照曾包含 per-Agent external conversation allowlist、user/group/role entitlement、15 分钟 identity snapshot 与逐次 assertion gates；这些只是历史机制，不实现 Decision #45 的共同 assertion-consumption/event/Action 链。<span class="evidence u">[U]</span> SQL reader/writer、minting transaction、OIDC/provider/login/callback/routes/cookie、secret adapter、global publication/reopen、policy/grants/allowlists 与 Admin UI/CLI/Connections/token/Runtime 产品链仍未实现；local HMAC/schema 不能让 Web 可用。默认 Fleet Web 缺授权 callback 时拒绝 prompt；slot 的固定 actorId 不是用户认证。</td>
+          </tr>
+          <tr>
+            <td>归因与 trace</td>
+            <td><span class="state rig">pre-#45 assertion predecessor 已建；final consumption/Action 链未实现</span></td>
+            <td><span class="evidence r">[R]</span> pre-#45 产品 Registry 生成稳定 IDs，Web policy gate 产生 scoped、one-shot actor assertion；旧 TURN / ADMIN admission 记录 legacy config revision、deployment model profile id/digest、purpose、actor、trace 与 ingress。Decision #45 的最终 mutation 必须记录完整 source/admission <code>C</code>，target <code>C</code> 只能来自 purpose-specific retained parent；共同 assertion-consumption、interaction event、独立 attempt binding、ownerless Action、Runtime producer evidence、private pi origin seam、writer / reader / reopen 和精确物理 DDL 都未实现。旧字段只提供历史机制证据，不得从 mutation 推导 Transcript Action author/provenance。resume 目前只保留控制面 / Admin audit，Transcript resume Action 仍 fail closed；slot 静态 <code>actorId</code> 只用于本地验证环境的 placement / admin 标签。</td>
+          </tr>
+          <tr>
+            <td>Firecracker + jailer</td>
+            <td><span class="state design">目标已接受，未集成</span></td>
+            <td>验证原型仍是 Docker；目标是在专用 Linux/KVM 节点由 long-lived sandbox-host 驱动，每个需要执行工具的活跃 Session 一个 microVM。5,000 个并发 microVM 的真实密度、总内存和 first-tool latency 是 <span class="evidence u">[U]</span>。</td>
+          </tr>
+          <tr>
+            <td>RPC transport 与 Session fencing</td>
+            <td><span class="state gap">pre-#45 历史机制已证；final-#45 未建</span></td>
+            <td><span class="evidence v">[V]</span> <span class="evidence r">[R]</span> pre-#45 wire 无 caller Session ID；branded route、随机 per-generation capability、同端口旧 channel 拒绝、SQLite batch activation、真实两进程 begin race、unsafe TOCTOU 负控、Turn-scoped fenced SessionStorage，以及自动化 HTTP slow-body / mid-model / in-flight tool / operator-abort / SSE / Harness reuse / SIGTERM / SIGKILL gate 对当时字节有证据。2026-08-06 的历史本地 controller crash matrix 还覆盖四个明确 SIGKILL 窗口。这些只是列明 schedule 的 SQLite/Docker 机制证据，对 Decision #45 最终 route/C/composition 与 Stage 04 提供零信用。<span class="evidence u">[U]</span> final-#45 route/writer/reader/opener、durable explicit fleet rotation 及其完整 CAS/ABA recovery、effect idempotency、<code>vsock://</code>、listener/dial-out topology、Postgres 跨 host authority、生产 Workspace object store/CAS / broker 与生产 vsock 行为仍未完成。</td>
+          </tr>
+          <tr>
+            <td>Credential projection</td>
+            <td><span class="state gap">原则已定，机制未定</span></td>
+            <td>控制面 authority、最小权限与 brokering 是不变量；精确 capability 交付和生产 RPC-token handoff 是 <span class="evidence u">[U]</span>。</td>
+          </tr>
+          <tr>
+            <td>CAS 文件存储与 hot/warm/cold</td>
+            <td><span class="state rig">单节点功能预览已实现，生产未建</span></td>
+            <td><span class="evidence r">[R]</span> Decision #32 的 immutable、generation-owned restore bundle 在历史 Stage 03 边界实现：manifest generation 按 Session 单调分配且永不复用，object key 唯一，digest/length 经验证，exact <code>READY</code> candidate 与 Transcript 一次 fenced publication；2026-08-06 的历史 Stage 04 扩展快照以 62/62 local 与 11/11 Docker gate 覆盖 capture/hydrate、过期、GC、备份/离线恢复、Docker quiescence、计算替换和列明的 hard-loss 恢复。它们是 pre-#45 机制证据；受影响的最终 binding/route/recovery 组合尚未重跑，提供零 final-target 或 Stage 04 信用。<span class="evidence u">[U]</span> 生产的对象存储与全局 CAS packing/GC、100,000 个 Session manifest，以及 5,000 个活跃沙箱下的并发 hydrate、capture 和 host drain 尚未完成规模验证。</td>
+          </tr>
+          <tr>
+            <td>出口代理、网络策略、资源配额</td>
+            <td><span class="state gap">未实现</span></td>
+            <td>当前 Session child 没有外部 IP 接口或路由，因此不能直接访问公网或 peer；但这只是本地验证环境的“无网络”状态，不是 brokered egress 产品实现。CPU、内存、PID、磁盘与并发配额仍未建立。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <details>
+      <summary>最可能让后续实现翻车的六个点</summary>
+      <div>
+        <ol>
+          <li>把 Agent 与 active Session slot 当成同一个基数，导致同一 Agent 的多 Session 共享可写状态或重复表示同一逻辑 Session。</li>
+          <li>把 path policy 或 RPC token 当成安全边界，忽略 <code>bash</code> 和网络可达性。</li>
+          <li>让 tenant tool / extension 在 shared Runtime 里执行，直接绕过 sandbox。</li>
+          <li>把 credential 放入 tenant 环境后，又假设它不会被复制到 Workspace 或 Transcript。</li>
+          <li>把本地 Docker 验证环境的 SQLite、owner-only credential handoff、真实本地 Workspace restore bundle / pointer 或 synthetic outbox 当成生产 Postgres、真实对象存储/CAS 或 broker；即使本地 authority、Workspace durability、Web 和列明的 crash schedule 已通过，durable rotation CAS/ABA、生产 controller recovery、effect idempotency、cross-host 与生产 scale gate 仍不能省略。</li>
+          <li>先写持久化、后补 ownership 与 action-level attribution，最终得到无法回填的无归属历史。</li>
+        </ol>
+      </div>
+    </details>
+  </section>
+
+  <section id="read-next">
+    <h2>九、事实从哪里来，下一步读什么</h2>
+    <p>这份导览负责建立模型，但不取代规范、决定或代码证据。不同问题有不同的权威来源，不能用一条线性优先级把它们混在一起。</p>
+
+    <div class="callout">
+      <strong>先判断你在问哪一种事实</strong>
+      <ul>
+        <li><b>产品必须始终保护什么：</b><code>core-principles.md</code> 是规范合同。</li>
+        <li><b>当前机制为什么这样选：</b>看最新显式 <code>ACCEPTED</code> decision；反例看 <code>falsified.md</code>。</li>
+        <li><b>仓库今天真的做了什么：</b>看当前代码、可重复测试与测量。</li>
+        <li><b>机制如何构建：</b>看与原则和最新 decision 一致的对应 spec。</li>
+      </ul>
+      <p>若它们冲突，当前代码只能证明“现在如此”，不能推翻产品原则；先保留原则，再用最新 accepted decision 识别机制漂移并显式修复。</p>
+    </div>
+
+    <div class="reading-path">
+      <a href="core-principles.md"><b>core-principles.md</b><span>产品不变量、状态归属、信任与安全边界；本仓库的规范合同</span></a>
+      <a href="../README.md"><b>README</b><span>项目入口、当前 gate 数字、如何运行验证原型（walking skeleton）</span></a>
+      <a href="decisions.md"><b>decisions.md</b><span>已经拍板的决定，以及为什么不是别的方案</span></a>
+      <a href="falsified.md"><b>falsified.md</b><span>看起来合理、但已经被攻击或实验推翻的机制</span></a>
+      <a href="agent-anatomy.html"><b>agent-anatomy.html</b><span>2026-07-31 的历史代码审计快照；其中结论需以最新 decisions 和当前测试校准</span></a>
+      <a href="../skeleton/README.md"><b>skeleton/README.md</b><span>代码布局、Make 目标、每个 gate 到底证明什么</span></a>
+      <a href="reviews/internal-alpha/stage-04-runtime-authority.md"><b>Stage 04 review record</b><span>当前 owner-run 证据、精确切片复审、未关闭 gates 与明确的 NOT PASS 状态</span></a>
+      <a href="specs/rpc-executionenv.md"><b>RPC spec</b><span>ExecutionEnv 接口、wire 方法与语义陷阱</span></a>
+      <a href="specs/lifecycle.md"><b>lifecycle spec</b><span>hot / warm / cold、恢复与捕获顺序</span></a>
+      <a href="specs/sandbox-engine.md"><b>sandbox engine spec</b><span>Firecracker 选型、结构隔离和仍需完成的生产实验</span></a>
+      <a href="architecture.md"><b>architecture.md</b><span>较早的完整架构推演；包含被后续 decisions 修正的历史结论</span></a>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p><b>证据口径：</b><span class="evidence v">[V]</span> 已由源码、测试或测量核对；<span class="evidence r">[R]</span> 旧结论已被反例推翻并有修正；<span class="evidence a">[A]</span> 仍需 Boss 确认的假设；<span class="evidence u">[U]</span> 未验证且阻塞决定的 gate。实现状态与证据强度是两条轴：“规格存在”不等于“产品已经实现”。</p>
+    <p>本文面向第一次接触该项目的工程师。最后核对日期：2026-08-14；规范基线为 <code>core-principles.md</code>。历史 Stage 03 收口记录的是 38/38 authority、49/49 local durability、7/7 Docker durability 与 exact Fable 5/high PASS；2026-08-06 的 Stage 04 owner-run 历史记录是 57/57 product registry、64/64 authority、10/10 Web local、4/4 Web daemon、62/62 local durability、11/11 Docker durability，以及 fleet crash matrix 与完整 <code>fleet-gate</code>。2026-08-10 当前树复跑 <code>turn-authority</code> 只有 2/64，另 62 项在 authority 断言前因 <code>ENOENT</code> / <code>INSECURE_STATE_PATH</code> 失败，所以历史 64/64 不提供当前 Stage 04 credit。当前本地证据仍限于既有 publication foundation、fresh-v12 root、Session-execution/context、proof-ledger、Decision-#48–#54 指明的局部 slices；pre-Decision-#45 Registry、binding 与 mutation/route 结果只保留历史信用。Decision #45 的 current-documentation Fable review 只关闭文档语义，不是实现或 Stage 信用。Decision #52 现为 <b>ACCEPTED / LOCAL CAPABILITY + PURE CODEC SLICES IMPLEMENTED / CURRENT-BYTE FABLE PENDING</b>，信用仅限 Choice A immediate provenance 与 Choice D pure codec；其余 identity-policy/OIDC product 仍未建。Decision #53 现为 <b>ACCEPTED / LOCAL FOURTEEN-OBJECT SCHEMA + PURE CODEC SLICES IMPLEMENTED / CURRENT-BYTE FABLE PENDING</b>，schema/codec gates 为 294/294 与 73/73。Decision #54 现为 <b>ACCEPTED / LOCAL FOUR-TABLE/EIGHTEEN-OBJECT IDENTITY SCHEMA + PURE CRYPTO SLICES IMPLEMENTED / CURRENT-BYTE FABLE PENDING</b>：schema、crypto、owner/replacement 与 publication-foundation gates 为 32/32、27/27、21/21 与 199/199；fresh-root 43/43、service namespace 46/46、seed 24/24、configuration-C 55/55、configuration-v2 19/19、assets 294/294 + 73/73、Web capability 26/26、<code>platform-registry</code> 93/93、typecheck 与 diff checks 全绿且 zero skip/todo，exact integrated verdict 为 <code>SHIP_DECISION_54_CODE_AND_TEST_BYTES — P0:0 P1:0 P2:0 P3:0</code>。这些 internal verdict 都是 supplementary，mandatory current-byte Fable 仍 pending。<span class="evidence u">[U]</span> #54 的 SQL reader/writer、minting transaction、OIDC/provider/login/callback/routes/cookie、secret adapter、initializer/reopen/global manifest、policy/grants/allowlists、Agent/config/asset Admin UI、CLI/Connections/tokens 与 Runtime，以及完整 publisher、Session writer/late guards、生产 Registry 切换、durable explicit rotation 和 purpose-specific lifecycle APIs 都仍未完成、零信用。旧 preparation packets、binding-v3/goldens、mutation-link 与受影响 route/rotate 证据都是 <span class="evidence r">[R]</span> 历史，不提供 final-target 信用；Fleet/Web/Session 仍无可用 final 链路，Stage 04/O12 保持 <code>NOT PASS</code>，也不证明生产 process reaping、daemon-RPC cancellation、Firecracker containment 或跨 host authority。</p>
+  </footer>
 </main>
 </div>
-
-<script>
-(function(){
-  var links = [].slice.call(document.querySelectorAll('nav a'));
-  var map = {};
-  links.forEach(function(a){
-    var el = document.getElementById(a.getAttribute('href').slice(1));
-    if (el) map[a.getAttribute('href').slice(1)] = a;
-  });
-  var obs = new IntersectionObserver(function(entries){
-    entries.forEach(function(e){
-      var a = map[e.target.id];
-      if (!a) return;
-      if (e.isIntersecting) {
-        links.forEach(function(x){ x.style.color=''; x.style.borderLeftColor='transparent'; x.style.fontWeight=''; });
-        a.style.color='var(--fg)';
-        a.style.borderLeftColor='var(--accent)';
-        a.style.fontWeight='600';
-      }
-    });
-  }, {rootMargin:'-10% 0px -80% 0px'});
-  Object.keys(map).forEach(function(id){ obs.observe(document.getElementById(id)); });
-})();
-</script>
 </body>
 </html>

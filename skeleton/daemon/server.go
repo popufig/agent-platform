@@ -9,7 +9,6 @@ import (
 	"io"
 	"log"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"sort"
@@ -41,8 +40,11 @@ type server struct {
 	tempDir string
 	// nil means tenant code runs as the daemon's own uid. Production must never
 	// leave this nil -- see decision #17 and CVE-2026-46695.
-	tenant   *tenantCredential
-	isolated bool
+	tenant          *tenantCredential
+	execHelper      string
+	isolated        bool
+	networkIsolated bool
+	tenantHardened  bool
 }
 
 // resolve is the shared front half of every filesystem handler.
@@ -466,17 +468,14 @@ func (s *server) Exec(req *pb.ExecRequest, stream pb.AgentEnv_ExecServer) error 
 		workDir = hp
 	}
 
-	cmd := exec.CommandContext(ctx, "/bin/sh", "-c", req.GetCommand())
+	cmd := newTenantCommand(ctx, s.execHelper, s.tenant, req.GetCommand())
 	cmd.Dir = workDir
 	cmd.Env = mergeEnv(s.execEnv, req.GetEnv())
+	if s.tenant != nil {
+		cmd.Env = tenantExecEnvironment(cmd.Env)
+	}
 	// Own process group so a timeout kills the whole tree, not just /bin/sh.
 	sp := &syscall.SysProcAttr{Setpgid: true}
-	if s.tenant != nil {
-		// Decision #17. Every read-only bind mount in namespace_linux.go is
-		// worthless against a tenant who can become root in the guest and simply
-		// remount it rw -- which is exactly how CVE-2026-46695 (CVSS 10.0) worked.
-		sp.Credential = &syscall.Credential{Uid: s.tenant.uid, Gid: s.tenant.gid}
-	}
 	cmd.SysProcAttr = sp
 	cmd.Cancel = func() error {
 		if cmd.Process != nil {
@@ -610,5 +609,7 @@ func (s *server) Health(_ context.Context, _ *pb.HealthRequest) (*pb.HealthRespo
 		Openat2ResolveSupported: s.openat2OK,
 		Kernel:                  kernelRelease(),
 		Isolated:                s.isolated,
+		NetworkIsolated:         s.networkIsolated,
+		TenantExecHardened:      s.tenantHardened,
 	}, nil
 }

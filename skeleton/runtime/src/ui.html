@@ -37,6 +37,11 @@
   #stream { flex: 1; overflow-y: auto; padding: 16px; min-height: 0; }
   .turn { margin-bottom: 18px; }
   .who { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin-bottom: 4px; }
+  .provisional { opacity: .82; }
+  .turn.provisional .who::after { content: " · provisional"; color: var(--warn); }
+  .turn.aborted { opacity: .68; }
+  .turn.aborted .who::after { content: " · aborted"; color: var(--bad); }
+  .turn.aborted .bubble { text-decoration: line-through; text-decoration-color: var(--bad); }
   .user .bubble { background: var(--panel); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 0 6px 6px 0; white-space: pre-wrap; }
   .assistant .bubble { white-space: pre-wrap; }
   .thinking .bubble { color: var(--dim); font-style: italic; white-space: pre-wrap; font-size: 13px; }
@@ -51,6 +56,8 @@
   .tool pre { margin: 0; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; border-top: 1px solid var(--line); max-height: 320px; overflow: auto; }
   .tool.err summary { color: var(--bad); }
   .tool.err .dot { background: var(--bad); }
+  .tool.aborted { border-color: var(--bad); opacity: .68; }
+  .tool.aborted summary::after { content: "aborted"; color: var(--bad); }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
   .dot.pending { background: var(--warn); animation: pulse 1s infinite; }
   @keyframes pulse { 50% { opacity: .25; } }
@@ -110,7 +117,7 @@
 
 <aside>
   <div class="row">
-    <button id="reload">Reload files</button>
+    <button id="reload" hidden>Reload files</button>
     <button id="refreshfs">Refresh fs</button>
   </div>
   <h2>Session</h2>
@@ -128,9 +135,32 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const stream = $("stream");
+const controlToken = new URLSearchParams(location.hash.slice(1)).get("control_token");
+if (!controlToken) {
+  document.body.textContent = "Missing operator control token. Open this pane from the fleet URL printed by `make web`.";
+  throw new Error("missing operator control token");
+}
+const cleanUrl = new URL(location.href);
+cleanUrl.hash = "";
+cleanUrl.searchParams.delete("control_token");
+history.replaceState(null, "", cleanUrl.pathname + cleanUrl.search);
+const authFetch = (input, init = {}) => {
+  const target = new URL(String(input), location.href);
+  if (target.origin !== location.origin) throw new Error("refusing to send the control token cross-origin");
+  const headers = new Headers(init.headers || {});
+  headers.set("x-agent-control-token", controlToken);
+  return fetch(target.pathname + target.search, { ...init, headers, redirect: "error" });
+};
+const authEventUrl = (path) => {
+  const u = new URL(path, location.href);
+  u.searchParams.set("control_token", controlToken);
+  return u.pathname + u.search;
+};
 let busy = false;
+let poisoned = false;
 let cur = null;          // current assistant bubble
 let curThinking = null;  // current thinking bubble
+let activeTurnId = null;
 const toolEls = new Map();
 
 // Quotes too, not just & < >. A filename is chosen by the SANDBOX, and the workspace
@@ -145,20 +175,37 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ESC[c]);
 const atBottom = () => stream.scrollHeight - stream.scrollTop - stream.clientHeight < 60;
 const pin = (was) => { if (was) stream.scrollTop = stream.scrollHeight; };
 
-function block(cls, who) {
+function bindProvisional(el, turnId) {
+  if (!turnId) return;
+  el.dataset.turnId = String(turnId);
+  el.classList.add("provisional");
+}
+
+function block(cls, who, turnId) {
   const was = atBottom();
   const d = document.createElement("div");
   d.className = "turn " + cls;
+  bindProvisional(d, turnId);
   d.innerHTML = `<div class="who">${who}</div><div class="bubble"></div>`;
   stream.appendChild(d);
   pin(was);
   return d.querySelector(".bubble");
 }
 
-function note(text, bad) {
+function markTurn(turnId, status) {
+  if (!turnId) return;
+  for (const el of stream.querySelectorAll("[data-turn-id]")) {
+    if (el.dataset.turnId !== String(turnId)) continue;
+    el.classList.remove("provisional", "aborted");
+    if (status === "aborted") el.classList.add("aborted");
+  }
+}
+
+function note(text, bad, turnId) {
   const was = atBottom();
   const d = document.createElement("div");
   d.className = "note" + (bad ? " bad" : "");
+  bindProvisional(d, turnId);
   d.textContent = text;
   stream.appendChild(d);
   pin(was);
@@ -166,50 +213,64 @@ function note(text, bad) {
 
 function setBusy(v) {
   busy = v;
-  $("send").disabled = v;
+  $("send").disabled = v || poisoned;
   $("stop").disabled = !v;
   // /reload answers 409 mid-turn now, so offering the button then would only produce a
   // rejection the user has to read. setTools lands at a round boundary and cannot revoke
   // a tool mid-batch, which is why reload is an idle-only action rather than a queued one.
-  $("reload").disabled = v;
+  $("reload").disabled = v || poisoned;
 }
 
 // ---- event stream -------------------------------------------------------
-const es = new EventSource("/events");
+const es = new EventSource(authEventUrl("/events"));
 const on = (name, fn) => es.addEventListener(name, (e) => fn(JSON.parse(e.data)));
 
 // The server replays its history to every new connection, and EventSource reconnects on
 // its own after any blip. Without this, one dropped connection renders the whole
-// conversation a second time. Clearing on open is correct rather than clever: the replay
-// that follows is the full history, so the pane is rebuilt, not truncated.
+// conversation a second time. The replay is bounded UI history, not the durable
+// Transcript; `history_truncated` makes any missing prefix explicit instead of rendering
+// a partial replay as though it were complete.
 es.onopen = () => {
   stream.innerHTML = "";
   toolEls.clear();
   cur = null;
   curThinking = null;
-  $("hdr").classList.remove("stale");
+  activeTurnId = null;
 };
 
-on("user", (d) => { block("user", "you").textContent = d.text; cur = null; curThinking = null; });
-on("run", (d) => { if (d.state === "start") setBusy(true); });
+on("user", (d) => {
+  activeTurnId = d.turnId || activeTurnId;
+  block("user", "you", activeTurnId).textContent = d.text;
+  cur = null; curThinking = null;
+});
+on("history_truncated", () => {
+  note("Earlier live-stream frames are outside this pane's replay window. The durable Session Transcript is unchanged.", false);
+});
+on("run", (d) => {
+  activeTurnId = d.turnId || activeTurnId;
+  if (d.state === "start") setBusy(true);
+});
 on("thinking", (d) => {
-  if (!curThinking) curThinking = block("thinking", "thinking");
+  if (!curThinking) curThinking = block("thinking", "thinking", d.turnId || activeTurnId);
   const was = atBottom(); curThinking.textContent += d.text; pin(was);
 });
 on("delta", (d) => {
-  if (!cur) { cur = block("assistant", "assistant"); curThinking = null; }
+  if (!cur) { cur = block("assistant", "assistant", d.turnId || activeTurnId); curThinking = null; }
   const was = atBottom(); cur.textContent += d.text; pin(was);
 });
 on("message_end", (d) => {
-  if (d.errorMessage) note("error: " + d.errorMessage, true);
-  else if (d.stopReason && d.stopReason !== "stop" && d.stopReason !== "toolUse") note("stop reason: " + d.stopReason);
-  if (d.usage) note(`tokens  in ${d.usage.input ?? 0}  out ${d.usage.output ?? 0}`);
+  if (d.errorMessage) note("error: " + d.errorMessage, true, d.turnId || activeTurnId);
+  else if (d.stopReason && d.stopReason !== "stop" && d.stopReason !== "toolUse") {
+    note("stop reason: " + d.stopReason, false, d.turnId || activeTurnId);
+  }
+  if (d.usage) note(`tokens  in ${d.usage.input ?? 0}  out ${d.usage.output ?? 0}`, false, d.turnId || activeTurnId);
   cur = null; curThinking = null;
 });
 on("tool_start", (d) => {
   const was = atBottom();
   const el = document.createElement("details");
   el.className = "tool";
+  bindProvisional(el, d.turnId || activeTurnId);
   el.open = true;
   const argStr = typeof d.args === "object" && d.args !== null
     ? Object.entries(d.args).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(" ")
@@ -233,8 +294,35 @@ on("tool_end", (d) => {
   pin(was);
   refreshFs();
 });
-on("failed", (d) => note("turn failed: " + d.error, true));
-on("idle", () => { setBusy(false); refreshFs(); });
+on("failed", (d) => note("turn failed: " + d.error, true, d.turnId || activeTurnId));
+on("turn_committed", (d) => {
+  markTurn(d.turnId, "committed");
+  activeTurnId = null;
+});
+on("turn_aborted", (d) => {
+  note(`turn ${d.turnId || ""} aborted: ${d.reason || "stale authority"}`, true, d.turnId);
+  markTurn(d.turnId, "aborted");
+  cur = null; curThinking = null; activeTurnId = null;
+  setBusy(false);
+  if (d.poisoned) {
+    poisoned = true;
+    $("hdr").textContent = `Session slot retired (${d.reason || "authority lost"}); reload the fleet console`;
+    $("hdr").classList.add("stale");
+    setBusy(false);
+  }
+});
+on("slot_state", (d) => {
+  if (d.state === "POISONED" || d.poisoned) {
+    poisoned = true;
+    if (d.turnId) markTurn(d.turnId, "aborted");
+    $("hdr").textContent = `Session slot retired (${d.reason || "authority lost"}); reload the fleet console`;
+    $("hdr").classList.add("stale");
+    setBusy(false);
+    return;
+  }
+  if (!poisoned) setBusy(!!d.busy);
+});
+on("idle", () => { if (!poisoned) { setBusy(false); refreshFs(); } });
 on("reloaded", (d) => { note(`reloaded: ${d.tools} manifest tools, ${d.skills} skills`); refreshState(); });
 es.onerror = () => {
   $("hdr").textContent = "event stream disconnected — reconnecting…";
@@ -244,10 +332,10 @@ es.onerror = () => {
 // ---- actions ------------------------------------------------------------
 async function send() {
   const text = $("input").value.trim();
-  if (!text || busy) return;
+  if (!text || busy || poisoned) return;
   $("input").value = "";
   setBusy(true);
-  const r = await fetch("/prompt", {
+  const r = await authFetch("/prompt", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ text }),
@@ -255,8 +343,8 @@ async function send() {
   if (!r.ok) { note("rejected: " + (await r.json()).error, true); setBusy(false); }
 }
 $("send").onclick = send;
-$("stop").onclick = () => fetch("/abort", { method: "POST" });
-$("reload").onclick = async () => { render(await (await fetch("/reload", { method: "POST" })).json()); };
+$("stop").onclick = () => authFetch("/abort", { method: "POST" });
+$("reload").onclick = async () => { render(await (await authFetch("/reload", { method: "POST" })).json()); };
 $("refreshfs").onclick = () => refreshFs();
 $("input").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); }
@@ -264,6 +352,7 @@ $("input").addEventListener("keydown", (e) => {
 
 // ---- right rail ---------------------------------------------------------
 function render(s) {
+  $("reload").hidden = !s.reloadEnabled;
   // `s.live` is measured per request, not the boot snapshot: a stopped daemon has to
   // read as stopped, not as the isolation it had when this process started.
   //
@@ -271,11 +360,19 @@ function render(s) {
   // `${who}` is interpolated into innerHTML unescaped (:152). That is safe today only
   // because its three call sites pass literals, and passing a name through it is the most
   // natural next edit someone makes.
-  const who = s.label && s.label !== s.agent ? `${s.agent} · ${s.label}` : s.agent;
+  const who = s.label && s.label !== s.agent ? `${s.agent} · ${s.label} · ${s.slotId}` : `${s.agent} · ${s.slotId}`;
   $("hdr").textContent = s.live
-    ? `${who} · ${s.model} · effort ${s.effort} · kernel ${s.health.kernel} · isolated ${s.health.isolated}`
+    ? `${who} · ${s.model} · effort ${s.effort} · kernel ${s.health.kernel} · ` +
+      `mount ${s.health.isolated} · IP-net ${s.health.networkIsolated} · ` +
+      `tenant ${s.health.tenantExecHardened} · AF_VSOCK topology [U]`
     : `${who} · ${s.model} · DAEMON UNREACHABLE at ${s.transport} — run \`make fleet-up\``;
   $("hdr").classList.toggle("stale", !s.live);
+  if (s.poisoned || s.authorityState === "POISONED") {
+    poisoned = true;
+    $("hdr").textContent = `Session slot retired (${s.poisonReason || "authority lost"}); reload the fleet console`;
+    $("hdr").classList.add("stale");
+    setBusy(false);
+  }
   $("session").innerHTML = [
     ["transport", s.transport], ["workspace", s.workspace], ["skills mount", s.skillsRoot],
   ].map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
@@ -299,12 +396,12 @@ function render(s) {
     : `<div class="kv">none loaded</div>`;
 }
 
-async function refreshState() { render(await (await fetch("/state")).json()); }
+async function refreshState() { render(await (await authFetch("/state")).json()); }
 
 let fsPath = "/workspace";
 async function refreshFs(p) {
   if (p) fsPath = p;
-  const r = await (await fetch("/fs?path=" + encodeURIComponent(fsPath))).json();
+  const r = await (await authFetch("/fs?path=" + encodeURIComponent(fsPath))).json();
   $("fspath").textContent = r.path;
   // Built as DOM, not as a string. This panel renders values chosen by the SANDBOX --
   // `e.path` and `e.name` are whatever the agent decided to call a file -- and it used to
@@ -352,7 +449,7 @@ $("fs").addEventListener("click", async (e) => {
   if (!li) return;
   if (li.dataset.up) { refreshFs(fsPath.replace(/\/[^/]+$/, "") || "/"); return; }
   if (li.dataset.kind === "directory") { refreshFs(li.dataset.path); return; }
-  const r = await (await fetch("/file?path=" + encodeURIComponent(li.dataset.path))).json();
+  const r = await (await authFetch("/file?path=" + encodeURIComponent(li.dataset.path))).json();
   note(`${r.path}:\n${r.error ? "error: " + r.error : r.text}`, !!r.error);
 });
 

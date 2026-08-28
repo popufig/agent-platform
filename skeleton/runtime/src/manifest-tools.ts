@@ -1,5 +1,6 @@
 /**
- * Tools defined as FILES, loaded from a control-plane directory.
+ * Declarative Tool manifests. Product Web binds immutable control-plane records;
+ * the direct directory loader remains only for the standalone legacy gate.
  *
  * # The one thing this file is not allowed to do
  *
@@ -70,7 +71,7 @@ export interface ToolManifest {
 export interface LoadedTool {
   tool: AgentTool;
   manifest: ToolManifest;
-  /** Host path of the manifest file, for display. */
+  /** Display provenance: a control-plane asset URI or legacy host source path. */
   sourcePath: string;
   /** One-line human summary of the binding, e.g. `exec: wc -lwc {{path}}`. */
   binding: string;
@@ -127,6 +128,9 @@ function placeholdersIn(s: string): string[] {
  */
 function substitute(template: string, args: Record<string, unknown>): string {
   return template.replace(PLACEHOLDER, (_m, key: string) => {
+    if (!Object.hasOwn(args, key)) {
+      throw new Error(`missing value for {{${key}}}`);
+    }
     const v = args[key];
     if (v === undefined || v === null) {
       throw new Error(`missing value for {{${key}}}`);
@@ -143,6 +147,21 @@ function substitute(template: string, args: Record<string, unknown>): string {
 // ---------------------------------------------------------------------------
 
 const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
+const PARAMETER_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+
+function wellFormedUnicode(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(index + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
+      index += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return false;
+    }
+  }
+  return true;
+}
 
 /** Every string in a binding, so placeholders can be checked without knowing the form. */
 function bindingStrings(run: ToolBinding): string[] {
@@ -166,123 +185,224 @@ function describeBinding(run: ToolBinding): string {
  * that fails every call with an opaque message. Catching it at load time turns a
  * mystery at turn 12 into a startup diagnostic naming the file.
  */
-function validateManifest(m: unknown, sourcePath: string): ToolManifest {
+export function validateToolManifest(m: unknown, sourcePath: string): ToolManifest {
   const fail = (msg: string): never => {
     throw new Error(`${sourcePath}: ${msg}`);
   };
-  if (typeof m !== "object" || m === null || Array.isArray(m)) fail("manifest must be a JSON object");
-  const o = m as Record<string, unknown>;
-
-  // Keys that only make sense if code were being loaded. Rejected by name so the
-  // answer to "why can't I point this at a .ts file" is a message, not a silence.
-  for (const forbidden of ["module", "import", "require", "entry", "js", "ts", "code", "handler"]) {
-    if (forbidden in o) {
+  const record = (
+    value: unknown,
+    path: string,
+    requiredKeys: readonly string[],
+    optionalKeys: readonly string[] = [],
+  ): Record<string, unknown> => {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      fail(`${path} must be a JSON object`);
+    }
+    const objectValue = value as object;
+    const prototype = Object.getPrototypeOf(objectValue);
+    if (prototype !== Object.prototype && prototype !== null) fail(`${path} must be a plain JSON object`);
+    const ownKeys = Reflect.ownKeys(objectValue);
+    if (ownKeys.some((key) => typeof key !== "string")) fail(`${path} must not contain symbol keys`);
+    const allowed = new Set([...requiredKeys, ...optionalKeys]);
+    const keys = ownKeys as string[];
+    const unknown = keys.filter((key) => !allowed.has(key));
+    const missing = requiredKeys.filter((key) => !keys.includes(key));
+    if (unknown.length > 0 || missing.length > 0) {
       fail(
-        `key "${forbidden}" is not supported: a manifest declares data, never code. ` +
-          "Tenant tool code runs in the sandbox (decision #7), so express it as an " +
-          '"run": {"exec": {...}} binding against a script under /skills',
+        `${path} has an invalid shape` +
+          `${unknown.length > 0 ? `; unknown keys: ${unknown.join(", ")}` : ""}` +
+          `${missing.length > 0 ? `; missing keys: ${missing.join(", ")}` : ""}`,
       );
     }
-  }
+    const copy: Record<string, unknown> = Object.create(null);
+    for (const key of keys) {
+      const descriptor = Object.getOwnPropertyDescriptor(objectValue, key);
+      if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) {
+        fail(`${path}.${key} must be an enumerable data property`);
+      }
+      copy[key] = (descriptor as PropertyDescriptor & { value: unknown }).value;
+    }
+    return copy;
+  };
+  const dictionary = (value: unknown, path: string): Record<string, unknown> => {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      fail(`${path} must be a JSON object`);
+    }
+    const objectValue = value as object;
+    const prototype = Object.getPrototypeOf(objectValue);
+    if (prototype !== Object.prototype && prototype !== null) fail(`${path} must be a plain JSON object`);
+    const copy: Record<string, unknown> = Object.create(null);
+    for (const key of Reflect.ownKeys(objectValue)) {
+      if (typeof key !== "string") fail(`${path} must not contain symbol keys`);
+      const stringKey = key as string;
+      const descriptor = Object.getOwnPropertyDescriptor(objectValue, stringKey);
+      if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) {
+        fail(`${path}.${stringKey} must be an enumerable data property`);
+      }
+      copy[stringKey] = (descriptor as PropertyDescriptor & { value: unknown }).value;
+    }
+    return copy;
+  };
+  const array = (value: unknown, path: string): unknown[] => {
+    if (!Array.isArray(value)) fail(`${path} must be an array`);
+    const list = value as unknown[];
+    const allowed = new Set(["length", ...Array.from({ length: list.length }, (_, index) => String(index))]);
+    for (const key of Reflect.ownKeys(list)) {
+      if (typeof key !== "string" || !allowed.has(key)) fail(`${path} must be dense without extra properties`);
+    }
+    const copy: unknown[] = [];
+    for (let index = 0; index < list.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(list, String(index));
+      if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) {
+        fail(`${path}[${index}] must be an enumerable data property`);
+      }
+      copy.push((descriptor as PropertyDescriptor & { value: unknown }).value);
+    }
+    return copy;
+  };
+  const string = (value: unknown, path: string, allowEmpty = false): string => {
+    if (
+      typeof value !== "string" ||
+      (!allowEmpty && value.trim() === "") ||
+      value.includes("\0") ||
+      !wellFormedUnicode(value)
+    ) {
+      fail(`${path} must be ${allowEmpty ? "a" : "a non-empty"} well-formed string without NUL`);
+    }
+    return value as string;
+  };
 
-  for (const k of ["name", "label", "description"]) {
-    if (typeof o[k] !== "string" || (o[k] as string).trim() === "") fail(`"${k}" must be a non-empty string`);
-  }
-  const name = o.name as string;
+  const o = record(m, "manifest", ["name", "label", "description", "parameters", "run"]);
+  const name = string(o.name, 'manifest."name"');
   if (!NAME_RE.test(name)) {
     fail(`name ${JSON.stringify(name)} must match ${NAME_RE} (lowercase, digits, underscore)`);
   }
+  const label = string(o.label, 'manifest."label"');
+  const description = string(o.description, 'manifest."description"');
 
-  const p = o.parameters;
-  if (typeof p !== "object" || p === null || Array.isArray(p)) fail('"parameters" must be a JSON Schema object');
-  const schema = p as Record<string, unknown>;
+  const schema = record(o.parameters, 'manifest."parameters"', ["type", "properties"], ["required"]);
   if (schema.type !== "object") fail('"parameters.type" must be "object"');
-  if (typeof schema.properties !== "object" || schema.properties === null || Array.isArray(schema.properties)) {
-    fail('"parameters.properties" must be an object');
-  }
-  const props = schema.properties as Record<string, unknown>;
-  // BEFORE the per-property loop, not after. `[R]` With the order reversed a `$ref`
-  // schema was still rejected -- but by the type check, because `{"$ref": "..."}` has
-  // no `type`, so the author was told "property path has type undefined". Right
-  // outcome, misleading reason; the diagnostic is the entire user interface here.
-  //
-  // A dangling $ref is worse than a rejected manifest: the Anthropic wire converter
-  // rebuilds input_schema from properties/required only, so $defs are dropped in
-  // flight and the model is judged against a constraint it was never shown.
-  const deep = JSON.stringify(schema);
-  if (deep.includes('"$ref"') || deep.includes('"$defs"')) {
-    fail("$ref/$defs are not supported: schemas must be flat and self-contained");
-  }
-  for (const [k, v] of Object.entries(props)) {
-    if (typeof v !== "object" || v === null) fail(`property ${k} must be an object`);
-    const t = (v as Record<string, unknown>).type;
+  const propertySource = dictionary(schema.properties, 'manifest."parameters.properties"');
+  const properties: ToolManifest["parameters"]["properties"] = Object.create(null);
+  for (const [key, value] of Object.entries(propertySource)) {
+    if (!PARAMETER_NAME_RE.test(key)) fail(`parameter name ${JSON.stringify(key)} must match ${PARAMETER_NAME_RE}`);
+    const property = record(
+      value,
+      `manifest.parameters.properties.${key}`,
+      ["type"],
+      ["description", "enum"],
+    );
+    const t = property.type;
     if (typeof t !== "string" || !SCALAR_TYPES.has(t)) {
-      fail(`property ${k} has type ${JSON.stringify(t)}; only ${[...SCALAR_TYPES].join("|")} can be interpolated`);
+      fail(`property ${key} has type ${JSON.stringify(t)}; only ${[...SCALAR_TYPES].join("|")} can be interpolated`);
     }
+    const normalized: { type: string; description?: string; enum?: unknown[] } = { type: t as string };
+    if (property.description !== undefined) {
+      normalized.description = string(property.description, `manifest.parameters.properties.${key}.description`);
+    }
+    if (property.enum !== undefined) {
+      const values = array(property.enum, `manifest.parameters.properties.${key}.enum`);
+      if (values.length === 0) fail(`manifest.parameters.properties.${key}.enum must not be empty`);
+      const seen = new Set<string>();
+      for (const [index, candidate] of values.entries()) {
+        const matches =
+          (t === "string" && typeof candidate === "string" && wellFormedUnicode(candidate) && !candidate.includes("\0")) ||
+          (t === "boolean" && typeof candidate === "boolean") ||
+          (t === "number" && typeof candidate === "number" && Number.isFinite(candidate)) ||
+          (t === "integer" && typeof candidate === "number" && Number.isSafeInteger(candidate));
+        if (!matches) fail(`manifest.parameters.properties.${key}.enum[${index}] does not match type ${t}`);
+        const encoded = JSON.stringify(candidate);
+        if (seen.has(encoded)) fail(`manifest.parameters.properties.${key}.enum contains a duplicate`);
+        seen.add(encoded);
+      }
+      normalized.enum = Object.freeze(values) as unknown as unknown[];
+    }
+    properties[key] = Object.freeze(normalized);
   }
-  const required = schema.required ?? [];
-  if (!Array.isArray(required) || required.some((r) => typeof r !== "string")) {
-    fail('"parameters.required" must be an array of strings');
-  }
-  for (const r of required as string[]) {
-    // `Object.hasOwn`, not `in`. `in` walks the prototype chain, so `required:
-    // ["constructor"]` and `{{toString}}` both passed validation and then produced a
-    // schema whose `required` names a property the model was never shown -- the
-    // "rejected for every input, with an opaque message" tool this validator exists to
-    // catch. JSON.parse output has a normal prototype, so the chain is reachable.
-    if (!Object.hasOwn(props, r)) fail(`required lists ${JSON.stringify(r)}, which is not in properties`);
+  const requiredValues = schema.required === undefined
+    ? []
+    : array(schema.required, 'manifest."parameters.required"');
+  const required: string[] = [];
+  const requiredSet = new Set<string>();
+  for (const [index, value] of requiredValues.entries()) {
+    const key = string(value, `manifest.parameters.required[${index}]`);
+    if (!Object.hasOwn(properties, key)) fail(`required lists ${JSON.stringify(key)}, which is not in properties`);
+    if (requiredSet.has(key)) fail(`required lists ${JSON.stringify(key)} more than once`);
+    requiredSet.add(key);
+    required.push(key);
   }
 
-  const run = o.run;
-  if (typeof run !== "object" || run === null) fail('"run" must be an object with exactly one binding');
-  const forms = ["exec", "read", "write"].filter((f) => f in (run as object));
-  if (forms.length !== 1) {
-    fail(`"run" must have exactly one of exec|read|write, got [${forms.join(", ")}]`);
-  }
-  const r = run as Record<string, Record<string, unknown>>;
+  const runRecord = record(o.run, 'manifest."run"', [], ["exec", "read", "write"]);
+  const forms = Object.keys(runRecord);
+  if (forms.length !== 1) fail(`"run" must have exactly one of exec|read|write, got [${forms.join(", ")}]`);
+  let run: ToolBinding;
   if (forms[0] === "exec") {
-    const ex = r.exec ?? {};
-    const argv = ex.argv;
-    if (!Array.isArray(argv) || argv.length === 0 || argv.some((a) => typeof a !== "string")) {
+    const ex = record(runRecord.exec, 'manifest."run.exec"', ["argv"], ["cwd", "timeout"]);
+    const argvValues = array(ex.argv, 'manifest."run.exec.argv"');
+    if (argvValues.length === 0) {
       fail('"run.exec.argv" must be a non-empty array of strings');
     }
-    // Checked because they were not: a non-string `cwd` reached `substitute` and failed
-    // with "template.replace is not a function", which names nothing the author can act
-    // on. Optional fields need validating exactly as much as required ones -- a manifest
-    // is hand-written JSON with no schema behind it.
-    if (ex.cwd !== undefined && typeof ex.cwd !== "string") {
-      fail('"run.exec.cwd" must be a string');
+    const argv = argvValues.map((value, index) =>
+      string(value, `manifest.run.exec.argv[${index}]`, index !== 0),
+    );
+    const binding: { argv: string[]; cwd?: string; timeout?: number } = {
+      argv: Object.freeze(argv) as unknown as string[],
+    };
+    if (ex.cwd !== undefined) binding.cwd = string(ex.cwd, 'manifest."run.exec.cwd"');
+    if (ex.timeout !== undefined) {
+      if (!Number.isInteger(ex.timeout) || !((ex.timeout as number) > 0) || (ex.timeout as number) > 0xffff_ffff) {
+        fail('"run.exec.timeout" must be a positive uint32 number of seconds');
+      }
+      binding.timeout = ex.timeout as number;
     }
-    if (ex.timeout !== undefined && (typeof ex.timeout !== "number" || !(ex.timeout > 0))) {
-      fail('"run.exec.timeout" must be a positive number of seconds');
-    }
+    run = Object.freeze({ exec: Object.freeze(binding) });
   } else if (forms[0] === "read") {
-    const rd = r.read ?? {};
-    if (typeof rd.path !== "string") fail('"run.read.path" must be a string');
-    if (rd.maxLines !== undefined && (!Number.isInteger(rd.maxLines) || !((rd.maxLines as number) > 0))) {
-      fail('"run.read.maxLines" must be a positive integer');
+    const rd = record(runRecord.read, 'manifest."run.read"', ["path"], ["maxLines"]);
+    const binding: { path: string; maxLines?: number } = {
+      path: string(rd.path, 'manifest."run.read.path"'),
+    };
+    if (
+      rd.maxLines !== undefined &&
+      (!Number.isInteger(rd.maxLines) || !((rd.maxLines as number) > 0) || (rd.maxLines as number) > 0xffff_ffff)
+    ) {
+      fail('"run.read.maxLines" must be a positive uint32 integer');
     }
+    if (rd.maxLines !== undefined) binding.maxLines = rd.maxLines as number;
+    run = Object.freeze({ read: Object.freeze(binding) });
   } else {
-    const w = r.write ?? {};
-    if (typeof w.path !== "string" || typeof w.content !== "string") {
-      fail('"run.write" needs string "path" and "content"');
-    }
+    const write = record(runRecord.write, 'manifest."run.write"', ["path", "content"]);
+    run = Object.freeze({
+      write: Object.freeze({
+        path: string(write.path, 'manifest."run.write.path"'),
+        content: string(write.content, 'manifest."run.write.content"', true),
+      }),
+    });
   }
 
   // Every placeholder must name a REQUIRED property. An optional one would be
   // indistinguishable from an empty string after pi's coercion, and an empty argv
   // element is a different command, not a missing flag.
-  const req = new Set(required as string[]);
-  for (const s of bindingStrings(run as ToolBinding)) {
+  const req = new Set(required);
+  for (const s of bindingStrings(run)) {
     for (const ph of placeholdersIn(s)) {
-      if (!Object.hasOwn(props, ph)) fail(`{{${ph}}} is not a declared parameter`);
+      if (!Object.hasOwn(properties, ph)) fail(`{{${ph}}} is not a declared parameter`);
       if (!req.has(ph)) {
         fail(`{{${ph}}} must be listed in "required": an absent value would become an empty argument`);
       }
     }
   }
 
-  return { ...(o as unknown as ToolManifest), run: run as ToolBinding };
+  return Object.freeze({
+    name,
+    label,
+    description,
+    parameters: Object.freeze({
+      type: "object" as const,
+      properties: Object.freeze(properties),
+      ...(required.length > 0 ? { required: Object.freeze(required) as unknown as string[] } : {}),
+    }),
+    run,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -363,6 +483,39 @@ export interface LoadToolsResult {
   diagnostics: ToolLoadDiagnostic[];
 }
 
+export interface ResolvedToolManifestInput {
+  readonly assetVersionId: string;
+  readonly manifest: ToolManifest;
+}
+
+/** Bind immutable control-plane manifest records to one Session's ExecutionEnv. */
+export function bindResolvedManifestTools(
+  manifests: readonly ResolvedToolManifestInput[],
+  env: ExecutionEnv,
+  reservedNames: readonly string[] = [],
+): readonly LoadedTool[] {
+  const taken = new Map<string, string>(reservedNames.map((name) => [name.toLowerCase(), `built-in ${name}`]));
+  return Object.freeze(manifests.map((record) => {
+    const sourcePath = `control-plane://tool-manifest/${record.assetVersionId}`;
+    const manifest = validateToolManifest(record.manifest, sourcePath);
+    const key = manifest.name.toLowerCase();
+    const owner = taken.get(key);
+    if (owner) {
+      throw new Error(
+        `${sourcePath}: name ${JSON.stringify(manifest.name)} collides with ${owner} ` +
+          "(names are compared case-insensitively)",
+      );
+    }
+    taken.set(key, sourcePath);
+    return Object.freeze({
+      tool: toolFrom(manifest, env),
+      manifest,
+      sourcePath,
+      binding: describeBinding(manifest.run),
+    });
+  }));
+}
+
 /**
  * Load every `*.json` directly inside `dir` as a tool manifest.
  *
@@ -406,7 +559,7 @@ export async function loadManifestTools(
   for (const file of entries) {
     const sourcePath = nodePath.join(dir, file);
     try {
-      const manifest = validateManifest(JSON.parse(await fs.readFile(sourcePath, "utf8")), sourcePath);
+      const manifest = validateToolManifest(JSON.parse(await fs.readFile(sourcePath, "utf8")), sourcePath);
       const key = manifest.name.toLowerCase();
       const owner = taken.get(key);
       if (owner) {

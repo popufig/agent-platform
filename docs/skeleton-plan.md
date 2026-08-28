@@ -65,20 +65,22 @@ can force a switch to Cloud Hypervisor, and E1 is the only gate nobody in the re
 **If any gate fails, change the architecture before building anything else.** Writing the gates down
 now is the point — a skeleton whose criteria are decided afterwards always passes.
 
-## Reference numbers to compare against
+## Historical reference numbers to compare against
 
 Measured earlier in the research, so the skeleton has something to disagree with:
 
 - Node runtime 244.3 MB fixed, **0.98 MB marginal** per session; cold start 440 ms
 - Loaded harness RSS 74.9 MB
-- Skills: **186 RPCs for 30 skills**; 606 `FileSystem` calls for 100 skills = 20–33 s.
-  Batched (`find -exec cat`): **82–91 ms**
+- Skills: **186 RPCs for 30 skills**; the original estimate put 606 `FileSystem` calls for 100 skills at
+  20–33 s. Decision #19 later refuted that client-side estimate; the current TCP rig projects about 83 ms,
+  and decision #12 removes these guest RPCs from skill discovery entirely.
 - Firecracker snapshot restore p50 3.2 ms
 - The dominant RPC cost is **per-directory ignore-file probing** (93 probes), *not* symlink
   resolution — so a generic `Walk()` does not fix it
-- **`shell-output.ts:50-58,83,100-101` sends one `appendFile` RPC per output chunk** — 10 MB of command
-  output ≈ 160 serial RPCs ≈ 5–9 s of pure overhead. **Invisible in small-output tests, so put a
-  large-output case in the benchmark set.**
+- **`shell-output.ts:50-58,83,100-101` sends one `appendFile` RPC per output chunk.** The original
+  33–54 ms estimate projected 10 MB / roughly 160 calls at 5–9 s; decision #19 refuted that number.
+  Current TCP measurements project about **22 ms of fixed RPC latency**. Actual large-output throughput
+  and production AF_VSOCK remain unmeasured, so keep a large-output case in the benchmark set.
 
 ## Build the tools against `Shell.exec` first
 

@@ -47,6 +47,8 @@
   .tab.busy .dot { background: var(--warn); animation: blink 1s infinite; }
   @keyframes blink { 50% { opacity: .2; } }
   .tab.busy .label::after { content: " · working"; color: var(--warn); }
+  .tab.poisoned .dot { background: var(--bad); animation: none; }
+  .tab.poisoned .label::after { content: " · retired"; color: var(--bad); }
 
   /* ---- detail strip: the active agent's identity, all static ---- */
   .detail {
@@ -56,6 +58,7 @@
   }
   .detail b { color: var(--fg); font-weight: 600; }
   .detail .warn { color: var(--warn); margin-left: auto; }
+  .detail .bad { color: var(--bad); font-weight: 700; }
 
   /* ---- panes ---- */
   #panes { flex: 1; min-height: 0; position: relative; }
@@ -71,7 +74,7 @@
 
 <script>
 // Every node here is built with createElement + textContent. NOT a style preference:
-// this page names N agents beside N panes that each hold an authenticated handle on a
+// this page names N Session slots beside N panes that each hold an authenticated handle on a
 // different sandbox, and a change that renders more of them must REDUCE the number of
 // innerHTML sinks, never add one. There are zero in this file.
 //
@@ -86,6 +89,24 @@ const tabsEl = document.getElementById("tabs");
 const panesEl = document.getElementById("panes");
 const detailEl = document.getElementById("detail");
 
+const shellToken = new URLSearchParams(location.hash.slice(1)).get("control_token");
+if (!shellToken) {
+  document.body.textContent = "Missing operator control token. Start this page from the URL printed by `make web`.";
+  throw new Error("missing operator control token");
+}
+const cleanUrl = new URL(location.href);
+cleanUrl.hash = "";
+cleanUrl.searchParams.delete("control_token");
+history.replaceState(null, "", cleanUrl.pathname + cleanUrl.search);
+
+const authFetch = (input, init = {}) => {
+  const target = new URL(String(input), location.href);
+  if (target.origin !== location.origin) throw new Error("refusing to send the control token cross-origin");
+  const headers = new Headers(init.headers || {});
+  headers.set("x-agent-control-token", shellToken);
+  return fetch(target.pathname + target.search, { ...init, headers, redirect: "error" });
+};
+
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -94,9 +115,10 @@ const el = (tag, cls, text) => {
 };
 
 (async () => {
-  const agents = await (await fetch("/agents")).json();
+  const agents = await (await authFetch("/agents")).json();
   const tabs = [];
   const panes = [];
+  let currentIndex = 0;
 
   // EVERY pane is created now and none is ever destroyed -- switching only toggles a
   // class. That is the whole reason tabs are safe here: a hidden iframe keeps its
@@ -106,6 +128,8 @@ const el = (tag, cls, text) => {
   // buffer, and silently drop anything older than the 2 MiB cap.
   agents.forEach((a, i) => {
     const tab = el("button", "tab");
+    tab.classList.toggle("poisoned", !!a.poisoned);
+    tab.classList.toggle("busy", !!a.busy && !a.poisoned);
     tab.append(
       el("span", "dot"),
       el("span", "id", a.id),
@@ -119,7 +143,10 @@ const el = (tag, cls, text) => {
     const f = document.createElement("iframe");
     // Built from the agent's own port, so each pane is a distinct origin. Collapsing
     // these onto one port with a path prefix would make every pane mutually scriptable.
-    f.setAttribute("src", `http://127.0.0.1:${a.port}/`);
+    f.setAttribute(
+      "src",
+      `http://127.0.0.1:${a.port}/#control_token=${encodeURIComponent(a.controlToken)}`,
+    );
     f.setAttribute("title", `agent ${a.id}`);
     pane.append(f);
     panesEl.append(pane);
@@ -127,18 +154,27 @@ const el = (tag, cls, text) => {
   });
 
   function show(i) {
+    currentIndex = i;
     tabs.forEach((t, j) => t.classList.toggle("on", j === i));
     panes.forEach((p, j) => p.classList.toggle("on", j === i));
     const a = agents[i];
     detailEl.replaceChildren(
       el("span", null, `:${a.port}`),
+      el("span", null, `Agent ${a.agentId}`),
+      el("span", null, a.sessionId),
+      el("span", null, `generation ${a.generation}`),
+      el("span", a.poisoned ? "bad" : null, a.poisoned ? "authority RETIRED" : `authority ${a.authorityState}`),
       el("span", null, a.transport),
       el("span", null, a.model),
       el("span", null, `effort ${a.effort}`),
       el("span", null, `tools ${a.tools}`),
       el("span", null, `skills ${a.skills}`),
       el("span", null, a.actorId),
-      el("span", "warn", "isolated by mount / PID / user namespace — NOT by the network"),
+      el(
+        "span",
+        "warn",
+        `mount ${a.mountIsolated} / IP-net ${a.ipNetworkIsolated} / tenant ${a.tenantExecHardened} / AF_VSOCK [U]`,
+      ),
     );
   }
 
@@ -151,18 +187,27 @@ const el = (tag, cls, text) => {
   show(0);
 
   // One pane is visible at a time, so the tab strip is the only place a hidden agent can
-  // report that it is working -- and the shell cannot ask the pane, because the pane is a
+  // report that it is working or retired -- and the shell cannot ask the pane, because the pane is a
   // different origin and sends no CORS header. That refusal is the isolation working, so
   // the flag comes from this page's OWN server, which holds every slot.
   //
-  // This is a poll, and the single-pane design is what earns it: `busy` is an in-memory
-  // boolean with no RPC behind it. Liveness deliberately stays out -- each pane measures
-  // its own daemon per request, and a second indicator here is how the stale-header bug
-  // would come back multiplied by N.
+  // This is a poll, and the single-pane design is what earns it: `busy` and the monotonic
+  // `poisoned` bit are in-memory facts with no RPC behind them. Liveness deliberately
+  // stays out -- each pane measures its own daemon per request, and a second indicator
+  // here is how the stale-header bug would come back multiplied by N.
   setInterval(async () => {
     try {
-      const now = await (await fetch("/agents")).json();
-      now.forEach((a, i) => tabs[i] && tabs[i].classList.toggle("busy", !!a.busy));
+      const now = await (await authFetch("/agents")).json();
+      now.forEach((a, i) => {
+        if (!tabs[i]) return;
+        agents[i].busy = !!a.busy;
+        agents[i].poisoned = !!a.poisoned;
+        agents[i].authorityState = a.authorityState;
+        agents[i].poisonReason = a.poisonReason;
+        tabs[i].classList.toggle("poisoned", !!a.poisoned);
+        tabs[i].classList.toggle("busy", !!a.busy && !a.poisoned);
+      });
+      show(currentIndex);
     } catch {
       // The shell going quiet must never be louder than the panes, which report their
       // own daemons themselves.

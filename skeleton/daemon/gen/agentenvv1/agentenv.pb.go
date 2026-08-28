@@ -1374,9 +1374,18 @@ type HealthResponse struct {
 	// True when the daemon built a per-session mount namespace and pivot_rooted into
 	// it. This is THE boundary (non-negotiable #2); everything else is depth. A
 	// production daemon reporting false is misconfigured, not merely less hardened.
-	Isolated      bool `protobuf:"varint,4,opt,name=isolated,proto3" json:"isolated,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Isolated bool `protobuf:"varint,4,opt,name=isolated,proto3" json:"isolated,omitempty"`
+	// True when tenant-created IP sockets live in a fresh Session network namespace.
+	// The trusted TCP listener is bound by stage 1 and inherited as an fd; tenant code
+	// cannot address the host control plane, peer Sessions, or that TCP listener. This
+	// field makes no claim about AF_VSOCK, whose production topology remains O10.
+	NetworkIsolated bool `protobuf:"varint,5,opt,name=network_isolated,json=networkIsolated,proto3" json:"network_isolated,omitempty"`
+	// True only when tenant Exec is forced through no_new_privs, empty capability sets,
+	// an empty capability bounding set, and a non-root uid/gid. In isolated mode the
+	// daemon refuses to boot rather than report false.
+	TenantExecHardened bool `protobuf:"varint,6,opt,name=tenant_exec_hardened,json=tenantExecHardened,proto3" json:"tenant_exec_hardened,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *HealthResponse) Reset() {
@@ -1433,6 +1442,20 @@ func (x *HealthResponse) GetKernel() string {
 func (x *HealthResponse) GetIsolated() bool {
 	if x != nil {
 		return x.Isolated
+	}
+	return false
+}
+
+func (x *HealthResponse) GetNetworkIsolated() bool {
+	if x != nil {
+		return x.NetworkIsolated
+	}
+	return false
+}
+
+func (x *HealthResponse) GetTenantExecHardened() bool {
+	if x != nil {
+		return x.TenantExecHardened
 	}
 	return false
 }
@@ -1528,12 +1551,14 @@ const file_agentenv_proto_rawDesc = "" +
 	"\x12TERM_REASON_EXITED\x10\x01\x12\x18\n" +
 	"\x14TERM_REASON_SIGNALED\x10\x02\x12\x17\n" +
 	"\x13TERM_REASON_TIMEOUT\x10\x03\"\x0f\n" +
-	"\rHealthRequest\"\x94\x01\n" +
+	"\rHealthRequest\"\xf1\x01\n" +
 	"\x0eHealthResponse\x12\x12\n" +
 	"\x04root\x18\x01 \x01(\tR\x04root\x12:\n" +
 	"\x19openat2_resolve_supported\x18\x02 \x01(\bR\x17openat2ResolveSupported\x12\x16\n" +
 	"\x06kernel\x18\x03 \x01(\tR\x06kernel\x12\x1a\n" +
-	"\bisolated\x18\x04 \x01(\bR\bisolated2\x84\b\n" +
+	"\bisolated\x18\x04 \x01(\bR\bisolated\x12)\n" +
+	"\x10network_isolated\x18\x05 \x01(\bR\x0fnetworkIsolated\x120\n" +
+	"\x14tenant_exec_hardened\x18\x06 \x01(\bR\x12tenantExecHardened2\x84\b\n" +
 	"\bAgentEnv\x12K\n" +
 	"\fReadTextFile\x12\x18.agentenv.v1.PathRequest\x1a!.agentenv.v1.ReadTextFileResponse\x12V\n" +
 	"\rReadTextLines\x12!.agentenv.v1.ReadTextLinesRequest\x1a\".agentenv.v1.ReadTextLinesResponse\x12O\n" +

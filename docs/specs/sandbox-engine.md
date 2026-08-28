@@ -19,7 +19,7 @@ outright.**
 
 **2. `[V]` Gate A passes, but not as literal host `AF_VSOCK`.** Firecracker and Cloud Hypervisor bridge
 host `AF_UNIX` → guest `AF_VSOCK`. We write a custom gRPC dialer. That cost buys four things: no
-`vhost_vsock` module in the host TCB, no global CID allocator with crash reclaim across 2000 short-lived
+`vhost_vsock` module in the host TCB, no global CID allocator with crash reclaim across 5,000 short-lived
 VMs, no containerd seccomp exception (its default profile deliberately blocks `socket(AF_VSOCK)`), and
 no Linux 7.0 kernel floor.
 
@@ -38,7 +38,7 @@ contradicts decision #8 as written; see §3.
 |---|---|---|---|---|---|---|---|
 | **Firecracker** | **PASS** — UDS + `CONNECT <port>\n` handshake | **PASS** (guest kernel) | x86_64 + aarch64 | No | Only published spec in the field: ≤5 MiB VMM overhead — **explicitly voided for multi-vsock workloads, i.e. ours**; ≤125 ms to `/sbin/init` | Apache-2.0 | **SELECTED** |
 | **Cloud Hypervisor** | PASS — same UDS bridge | PASS | x86_64 + aarch64 | No | **UNKNOWN**, no published per-VM figure. Has **virtio-mem hotplug** | Apache-2.0 + BSD-3 | **RUNNER-UP** |
-| crosvm | PASS — *real* vsock, stock dialer | PASS | + Windows | No | One process **per virtual device** → worst density at 2000 | BSD-3 | Rejected — **zero releases ever**, no semver, no advisory feed, no CRI path |
+| crosvm | PASS — *real* vsock, stock dialer | PASS | + Windows | No | One process **per virtual device** → worst density at 5,000 | BSD-3 | Rejected — **zero releases ever**, no semver, no advisory feed, no CRI path |
 | QEMU `-M microvm` | PASS (vhost-vsock, Linux only) | PASS under KVM | **x86_64 only** | No vsock | ~3× FC cold start | GPL-2.0 | Rejected — x86-only; largest C attack surface vs hostile guests |
 | libkrun | PASS — cleanest API, no handshake | PASS in guest | KVM | **YES** (HVF) | UNKNOWN | Apache-2.0 | **Rejected for prod — no jailer.** Its README tells you to build host confinement yourself. Dev-loop only. |
 | Dragonball | unverified | PASS | via Kata only | No | UNKNOWN | Apache-2.0 | **DISQUALIFIED** — confirmed 2026 guest→host escape (GHSA-fgm4-mv68-h344) **and it runs as a thread inside the root `containerd-shim-kata-v2`**: VMM memory corruption *is* host-root corruption, no further boundary |
@@ -47,7 +47,7 @@ contradicts decision #8 as written; see §3.
 | Sysbox | FAIL | **FAIL, SILENTLY** — `[V]` `seccomp/openat2.go:146` **strips `RESOLVE_NO_MAGICLINKS` and returns success**; `RESOLVE_IN_ROOT` emulated with lexical `filepath.Clean` in Go userspace + TOCTOU window | Linux | No | seccomp user-notify round trip per `openat2` | Apache-2.0 | **DISQUALIFIED — worst failure mode evaluated** |
 | runc + seccomp + userns | FAIL | **PASS perfectly** (host's own `fs/namei.c`) | universal | via VM | lightest | Apache-2.0 | Rejected **as the boundary** (shared kernel vs hostile code). **Keep as the INNER layer inside the guest.** |
 | Hyperlight | FAIL | **FAIL categorically** — no kernel, no VFS | KVM/mshv/WHP | No | 1–2 ms, tens of KB | Apache-2.0 | DISQUALIFIED — fails both gates by construction; no process model for tenant subprocesses |
-| Kata 4.0 *(as wrapper)* | PASS | PASS | KVM | No | ~512 Mi/pod → **~1 TB at 2000** | Apache-2.0 | **Rejected as a dependency** — see §2 |
+| Kata 4.0 *(as wrapper)* | PASS | PASS | KVM | No | ~512 Mi/pod → **~2.44 TiB at 5,000** | Apache-2.0 | **Rejected as a dependency** — see §2 |
 | apple/containerization (CH/KVM backend) | PASS | **PASS — and it's the only project that _ships_ the shim** | **merged 2026-07-02, 27 days old** | n/a | UNKNOWN; no balloon ever attached | Apache-2.0 | Rejected for prod. **Best reference architecture in the evaluation — see §5.** |
 
 ### 1b. Dev-loop candidates
@@ -64,8 +64,11 @@ contradicts decision #8 as written; see §3.
 
 ### 1c. Managed services — comparison baseline only
 
-`[V]` **Every metered option is 2.7×–10× the ~$3.6k/mo self-hosted target at our modelled shape.**
-Decision #8's self-hosting call is confirmed without qualification. Modelled monthly: Fly Sprites
+**Historical capacity model (superseded by decision #28).** The 2.7×–10× comparison and ~$3.6k/mo
+self-hosted figure were calculated for the earlier 2,000-instance model. They remain historical evidence,
+but decision #28 requires a new price model for
+5,000 concurrently active sandboxes before they can support the current business case. Historical monthly:
+Fly Sprites
 ~$112–138k · Modal ~$36.4k · E2B ~$25.3k · Blaxel ~$25.2k · Vercel ~$19.0k · Cloudflare ~$14.9k ·
 Northflank ~$10.3k · Bedrock AgentCore ~$9.8k · Fly Machines ~$5–6.5k.
 
@@ -84,9 +87,9 @@ Two things worth taking from this family:
 1. **Its single biggest weakness is the thing we are deleting anyway.** Every survey ranked Cloud
    Hypervisor ahead *because Kata 4.0 supports CH and not FC*. Once sandboxes are not pods (§3),
    "Kata supports CH" stops being a decision input — and not adopting Kata deletes its 2026 CVE surface.
-2. **It is the only engine with a published, trustworthy weight spec**, and weight decides whether
-   $3.6k/mo holds. CH, crosvm, libkrun, Dragonball and StratoVirt publish **nothing** on per-VM
-   overhead. *At 2000 instances you cannot plan a fleet from silence.*
+2. **It is the only engine with a published, trustworthy weight spec.** CH, crosvm, libkrun, Dragonball
+   and StratoVirt publish **nothing** on per-VM overhead. *At 5,000 concurrently active instances you
+   cannot plan a fleet from silence.*
 3. **It ships the jailer.** Decision #7 puts hostile tenant code inside the guest. Firecracker gives
    namespaces, a dedicated unprivileged uid/gid, cgroups, chroot and a seccomp filter around the VMM by
    default. libkrun hands you a README telling you to build that; Dragonball runs as a thread in a root
@@ -98,7 +101,7 @@ Two things worth taking from this family:
 5. **The only public production record for this exact shape** (ephemeral, multi-tenant, high-churn):
    Lambda, Fargate, Bedrock AgentCore, Fly.io, E2B, Koyeb, CodeSandbox.
 
-**Switch to Cloud Hypervisor if:** E3 shows guest RAM at 2000 instances blows the budget and
+**Switch to Cloud Hypervisor if:** E3 shows guest RAM at 5,000 instances blows the budget and
 Firecracker's balloon + free-page-reporting cannot reclaim enough (**most likely trigger** — virtio-mem
 is CH's one real remaining lever); **or** we are forced back onto pods/RuntimeClass; **or** a second
 Firecracker device-transport CVE class emerges in the default MMIO path.
@@ -152,8 +155,16 @@ Host side: connect to the per-VM UDS under the jailer chroot, send `CONNECT <por
 write a custom Node transport or a tiny local proxy.
 
 Budget explicitly for: partial/split handshake reads, VMM crash mid-handshake, socket path reuse after
-unclean exit, fd/inode pressure from ~2000 concurrent UDS paths, cleanup on host-pod restart. **A stale
+unclean exit, fleet-wide routing pressure from ~5,000 concurrent UDS paths, per-host fd/inode limits, and
+cleanup on host-pod restart. **A stale
 path that gets reused is a cross-session misrouting hazard.**
+
+`[V]` The current daemon has a narrow fail-closed primitive for this future host: it will not unlink an
+existing UDS before bind, and cleanup removes the pathname only when it still names the inode this process
+bound. That removes the daemon-side unlink ABA; it does **not** allocate paths or fence generations.
+Production sandbox-host must allocate a generation/instance-unique directory, bind it to the opaque Session
+route lease, and retire it conditionally. Decision #29's same-port TCP rotation proves the desired stale-
+channel failure shape, not this UDS/Firecracker integration.
 
 `[V]` One vsock device per microVM is a hard limit, but **multiple ports on that one device are
 supported** — so control-plane RPC and bulk filesystem I/O can be split onto separate channels. That is
@@ -202,12 +213,43 @@ the first tenant RPC and before spawning any tenant subprocess.
 holding `CAP_SYS_ADMIN` and simply remounting a read-only virtio-fs rw. *Guest-side mount enforcement is
 worthless against a tenant who can become root in the guest.*
 
+`[V]` The walking skeleton now makes the transition explicit rather than relying on `setuid` alone. A
+trusted single-threaded re-exec helper sets `PR_SET_NO_NEW_PRIVS`, drops the capability bounding and ambient
+sets, clears supplementary groups, sets real/effective/saved gid and uid, then zeroes inheritable,
+permitted, and effective capabilities before executing the tenant shell. Writable mounts are recursively
+`nosuid,nodev`; isolated boot refuses root/invalid tenant ids. `/proc/self/status` and a setuid canary are
+gate assertions. This is evidence for the guest mechanism; it is not evidence that the selected Firecracker
+rootfs, seccomp, device allowlist, or jailer configuration has been integrated.
+
+### 4.3.1 Network plane — address families are separate claims
+
+`[V]` Decision #29 closes the current Docker rig's known **IP** T1/T2 paths. Stage 1 binds the trusted TCP
+listener, stage 2 starts in a fresh `CLONE_NEWNET` namespace and inherits only that open fd, and loopback is
+the only interface brought up. A no-network-namespace and mount-only child both reach the live parent
+listener (negative controls); the Session child cannot, same-Session loopback succeeds, the inherited
+listener remains usable, and all 12 ordered peer-daemon probes return exact `ENETUNREACH`.
+
+Do not generalise that result to production AF_VSOCK. The guest-local vsock listener remains reachable in
+the separate O10 experiment, and Linux network-namespace behaviour for IP is not an AF_VSOCK boundary.
+Production must choose and prove one of these shapes through the real Firecracker path:
+
+1. preferred: no tenant-addressable guest listener; the trusted daemon dials out during boot and the host
+   serves RPC over that one established connection;
+2. alternatively: a tenant seccomp/device policy that denies `AF_VSOCK`, tested after the same privilege
+   transition used for every tenant command.
+
+Tenant workloads get no general-purpose NIC or default route merely because a microVM was created. Allowed
+external actions and egress go through the control-plane-selected broker/proxy; its policy, credential
+projection, DNS behaviour, and failure gates remain `[U]`. “No network” in the current rig is a containment
+test fixture, not the completed egress product.
+
 ### 4.4 Storage: virtio-blk only
 
-- **`[V]` No virtio-fs, ever — enforced in code, not convention.** This deletes an entire CVE class:
+- **Accepted target invariant: no virtio-fs, ever.** This deletes an entire CVE class:
   Kata CVE-2026-47243 (guest-root → host-root via `virtiofsd`), libkrun issue #329 (open 14 months, one
   maintainer comment, working PoC writing to host `/tmp`), and every "host code parses guest-controlled
-  path" bug. Our transport decision already implies it; make it an invariant.
+  path" bug. The current repo has no production VMM/storage builder, so Firecracker integration and an
+  executable configuration guard remain **`[U]`**; the target builder must omit virtio-fs structurally.
 - Rootfs: shared **read-only EROFS/squashfs base over virtio-blk + per-VM writable overlay**. Host page
   cache holds one copy of the base across all VMs.
 - **`[V]` The trap nobody flags: host page-cache dedup does not solve memory.** Each guest still caches
@@ -217,7 +259,8 @@ worthless against a tenant who can become root in the guest.*
 - **`[V]` And the DAX trade is not free.** Firecracker's own docs: *"It is not recommended to use the
   same backing file for virtio-pmem across different VMs… could be exploited as a side channel by an
   attacker inside the microVM."* The most attractive optimization here — one shared pmem-backed
-  dependency layer mapped into all 2000 microVMs — **is explicitly discouraged by the vendor under
+  dependency backing file mapped into all co-resident active microVMs on one host — at a fleet peak of
+  5,000 microVMs — **is explicitly discouraged by the vendor under
   exactly our threat model.** If the shared layer is genuinely public content (public npm/PyPI) the
   leak is low-value and the trade is acceptable — **but make it an explicit written decision.** If any
   tenant-private content can land in a shared layer, it is not. Note virtio-pmem has no macOS
@@ -258,7 +301,7 @@ throttling. Test before committing (E2).
 - **Prefer bare metal.** `[V]` Nested virt on virtual EC2 exists since 2026-02-16 (C8i/M8i/R8i, Intel
   Xeon 6 only, no Graviton) and on GCP (Intel only, documented *">10% decrease for CPU-bound, possibly
   greater for I/O-bound"*), but it sits outside Firecracker's CI and published perf baselines.
-  **`[U]` If the ~$3.6k/mo figure assumed ordinary virtualized instances, re-price it against bare metal.**
+  **`[U]` Re-price the historical ~$3.6k/mo model for 5,000 active sandboxes on bare metal.**
 - **`[V]` Keep `--enable-pci` OFF.** CVE-2026-5747 (OOB write in the new virtio-pci transport) affects
   only the opt-in path. Broader lesson: new device transports are where the bugs are.
 - **Jailer hygiene:** create jailer directories immediately before use rather than pre-creating them;
@@ -381,22 +424,24 @@ All hours-to-a-day, on one bare-metal box.
 |---|---|---|---|---|
 | **E1** | **Gate B empirical, including the adversarial case.** Run the conformance corpus (real `node_modules/.bin`, pnpm store, venv, magic-link probes, `..` escapes) while a second process saturates all cores with a rename race. **No Firecracker required — any Linux with kernel ≥ 5.6** (use 6.18 to match prod) | 1 day | every legitimate symlink pattern resolves; every magic-link/escape blocked; under attack a 2 ms deadline-bounded retry keeps failures < 0.1% | any legitimate pattern breaks, or `EAGAIN` is unrecoverable within the deadline |
 | **E2** | **vsock latency + small-packet saturation on production silicon.** host→guest unary gRPC p50/p95/p99 at 1/10/100/500 concurrent VMs, C-states tuned (**not** an Intel N100). In parallel, pump 100–300 B payloads host→guest faster than the guest consumes, 10 min, on 6.18 | 1 day | p99 unary ≤ 1 ms at 500 VMs **and** zero `ENOBUFS`/RST under saturation | *(latency)* the batched protocol becomes mandatory; re-open vhost-vsock with real numbers. *(saturation)* sender-side packet-count throttling ships first |
-| **E3** | **Density and memory at scale-model.** 200 microVMs on one bare-metal host, production rootfs (EROFS RO base + overlay), SMT off, swap off, KSM off, balloon + free-page-reporting on. Measure host RSS/VM *including* jailer and UDS, and duplicated guest page cache | 1 day | extrapolated 2000-instance total fits budget with ≥30% headroom; VMM overhead ≤ 10 MiB/VM **with an active vsock connection** | **evaluate Cloud Hypervisor's virtio-mem — this is the primary switch trigger** |
+| **E3** | **Density and memory at scale-model.** Start with 200 microVMs on one bare-metal host, production rootfs (EROFS RO base + overlay), SMT off, swap off, KSM off, balloon + free-page-reporting on. Measure host RSS/VM *including* jailer and UDS, and duplicated guest page cache | 1 day | derive a candidate `max_sandboxes_per_host` with ≥30% host-memory headroom, then test at that exact concurrency before accepting it (the accepted maximum may never exceed the highest tested concurrency); `ceil(5000 / max_sandboxes_per_host)` production-shaped hosts fit 5,000 HOT sandboxes within budget and headroom; VMM overhead ≤ 10 MiB/VM **with an active vsock connection** | **evaluate Cloud Hypervisor's virtio-mem — this is the primary switch trigger** |
 | **E4** | **Churn and time-to-first-tool-call on the sandbox-host pattern.** From one host-pod process, sustain create → first successful RPC → destroy with the real rootfs | 4 h | p99 time-to-first-RPC ≤ 500 ms, ≥30 sustained creates/s/host, no `KVM_CREATE_VM` stalls | a warm pool of pre-booted microVMs becomes mandatory — where the demoted snapshot tier earns its keep |
-| **E5** | **Dialer and handshake robustness.** Implement the `CONNECT`/`OK` dialer in Node; fuzz split/partial reads, VMM crash mid-handshake, path reuse after unclean exit, 2000 concurrent UDS paths vs fd/inode limits | 4 h | no fd leaks, no cross-session misrouting under path reuse, clean error within 100 ms | transport redesign before anything else |
+| **`[U]` E5** | **Dialer, route lease, and handshake robustness.** Implement the `CONNECT`/`OK` dialer in Node; fuzz split/partial reads, VMM crash mid-handshake, generation-unique path allocation, conditional cleanup, path reuse after unclean exit, 5,000 concurrent fleet route records, and `max_sandboxes_per_host` concurrent UDS paths on one host | 4 h | no fd leaks or cross-session misrouting; old channels and stale turn commits fail explicitly; clean transport error within 100 ms; host fd/inode capacity retains ≥30% headroom at `max_sandboxes_per_host` | transport/route redesign before anything else |
 | **E6** | **Dev-loop parity.** Run the E1 corpus under `apple/container` on Apple Silicon | 4 h | identical results on the path-resolution corpus | *(expected known-fails to document, not fix: no LSM under libkrun arm64, no jailer, arch differences)* |
 
-**E1 first** — it is the only gate nobody has actually executed, in either the surveys or the
-verification passes. Everyone reasons *"real kernel, therefore fine."* Probably true; verify it.
+**E1 mechanism is now partially executed, not closed for production.** `[V]` `make gateb` runs the
+openat2 corpus and a 50,000-attempt live rename race in a real Docker Linux kernel. `[U]` The table's full
+gate still requires the production 6.18 kernel, real rootfs/symlink corpus, all-core adversarial saturation,
+and the stated <0.1% failure threshold before it can be cited for Firecracker production.
 
 ---
 
 ## 8. `[U]` What remains genuinely unknown, ranked by blast radius
 
-1. **Real per-sandbox memory at 2000 concurrency.** *Kills the business case if wrong.* No per-VM
+1. **Real per-sandbox memory at 5,000 concurrency.** *Kills the business case if wrong.* No per-VM
    overhead figure has ever been published for CH, crosvm, libkrun, Dragonball or StratoVirt. Firecracker's
    ≤5 MiB is AWS self-published **and explicitly voided for multi-vsock workloads — ours**. Guest RAM
-   dominates anyway (2000 × 512 MiB = 1 TiB), and Firecracker's own multi-tenant guidance **forbids KSM
+   dominates anyway (5,000 × 512 MiB ≈ 2.44 TiB), and Firecracker's own multi-tenant guidance **forbids KSM
    and swap**, so there is no dedup and no overcommit. Balloon + free-page reporting is the only lever
    and it is unmeasured at this shape. **E3 or nothing.**
 2. **Whether the vsock packet-count ceiling bites on our guest kernel.** Mechanism confirmed in upstream
@@ -413,14 +458,12 @@ verification passes. Everyone reasons *"real kernel, therefore fine."* Probably 
 5. **Whether we can hold "no virtio-fs, ever."** The invariant deletes a whole CVE class, but product
    pressure for host-directory sharing is predictable. **Decide the escalation path now** — there is no
    safe host-side path-resolution implementation available to copy.
-6. **Whether tenant code can be reliably kept away from the vsock transport in-guest.** libkrun's
-   maintainer names `virtio-vsock` in the avoid-list for *fully* untrusted guests, while placing
-   partially-trusted guests — where we control the kernel and root processes and tenant code runs
-   unprivileged — in a bucket he says *"could be enough to build a sandbox."* We are in the second
-   bucket **only if** 4.3's unprivileged-tenant requirement holds. The reasoning applies to Firecracker
-   as much as libkrun. Worth putting to Firecracker's maintainers directly.
-7. **Operational cost of ~2000 UDS paths + jailer chroots per host.** fd/inode limits, cleanup on
-   unclean host-pod exit, stale-path reuse as a misrouting hazard. Tractable but unbudgeted. **E5.**
+6. **The final AF_VSOCK isolation shape.** `[V]` Running tenant code as non-root is not sufficient by
+   itself: the uid-65534 guest-local probe reaches a `CID_ANY` listener. Production must either expose no
+   in-guest management listener to tenant processes, or prove a concrete seccomp/device policy that denies
+   tenant AF_VSOCK while retaining the trusted transport. Validate the exact Firecracker topology in O10.
+7. **Operational cost of ~5,000 fleet-wide UDS routes + jailer chroots.** The per-host distribution,
+   fd/inode limits, cleanup on unclean host-pod exit, and stale-path reuse remain unbudgeted. **E5.**
 
 ---
 

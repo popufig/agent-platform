@@ -23,6 +23,14 @@ import (
 )
 
 func main() {
+	if tenantExecRequested() {
+		tenantExecStageExit()
+	}
+	execHelper, execPathErr := os.Executable()
+	if execPathErr != nil {
+		log.Fatalf("resolve trusted tenant-exec helper: %v", execPathErr)
+	}
+
 	var (
 		rootDir        = flag.String("root", "/workspace", "host directory serving as the resolution root")
 		addr           = flag.String("addr", "/workspace", "addressed prefix the client sees for -root")
@@ -61,11 +69,22 @@ func main() {
 	// Resolved before the namespace is built: the namespace builder hands the
 	// workspace to the tenant while it still holds privilege.
 	cred := resolveTenantCredential(*tenantUID, *tenantGID)
-	if cred == nil {
+	if *doIsolate && cred == nil {
+		log.Fatalf("-isolate requires positive non-root -tenant-uid and -tenant-gid")
+	}
+	if !*doIsolate && cred == nil {
 		log.Printf("WARNING: tenant code will run as uid 0 in-guest; decision #17 forbids this in production")
 	}
 
 	stage2 := os.Getenv(envStage2) != ""
+	if stage2 {
+		if !*doIsolate {
+			log.Fatalf("%s is only valid with -isolate", envStage2)
+		}
+		if err := validateStage2Handoff(); err != nil {
+			log.Fatalf("invalid namespace stage-2 handoff: %v", err)
+		}
+	}
 
 	// Order is load-bearing: LISTEN BEFORE THE PIVOT.
 	//
@@ -93,13 +112,13 @@ func main() {
 		if *sessionDir == "" {
 			log.Fatalf("-isolate requires -session-dir")
 		}
-		code, rerr := reexecInNewMountNS(lis)
+		code, rerr := reexecInSessionNamespaces(lis)
 		// os.Exit skips deferred calls, and cleanup() is what unlinks a Unix socket
 		// path. Leaving it behind is the cross-session misrouting hazard listenOn
 		// exists to avoid, so it runs explicitly here.
 		cleanup()
 		if rerr != nil {
-			log.Fatalf("re-exec into a new mount namespace: %v", rerr)
+			log.Fatalf("re-exec into new Session namespaces: %v", rerr)
 		}
 		os.Exit(code)
 	}
@@ -114,14 +133,13 @@ func main() {
 		log.Fatalf("read %s: %v", *authTokenFile, err)
 	}
 	// Refuse the production shape without authentication rather than warning about it.
-	// `[V]` The endpoint is reachable from tenant code over both transports (measured:
-	// tcp in the rig, and a guest-local vsock connect in TestVsockLoopbackReachability),
-	// and it resolves paths as root -- so an isolated daemon serving it unauthenticated
-	// hands uid 65534 the root file API. A warning here would be a control that reports
-	// as done and does nothing, which this project has already shipped once (#20).
+	// The current TCP rig moves tenant sockets into a fresh network namespace, but the
+	// production AF_VSOCK topology is still O10: Linux can expose global vsock across
+	// network namespaces. Authentication therefore remains required depth, and a warning
+	// here would be a control that reports as done and does nothing (#20).
 	if *doIsolate && len(authToken) == 0 {
-		log.Fatalf("-isolate requires -auth-token-file: the RPC endpoint is reachable from tenant code " +
-			"inside the guest (O10), and unauthenticated it is a root file API for uid 65534")
+		log.Fatalf("-isolate requires -auth-token-file: production AF_VSOCK reachability remains open " +
+			"under O10, and unauthenticated this is a root file API for uid 65534")
 	}
 
 	tempDir := ""
@@ -178,13 +196,16 @@ func main() {
 		grpc.StreamInterceptor(gate.stream()),
 	)
 	pb.RegisterAgentEnvServer(srv, &server{
-		root:        r,
-		openat2OK:   openat2OK,
-		execEnv:     tenantEnv(sessionEnv),
-		maxReadSize: *maxRead,
-		tempDir:     tempDir,
-		tenant:      cred,
-		isolated:    *doIsolate,
+		root:            r,
+		openat2OK:       openat2OK,
+		execEnv:         tenantEnv(sessionEnv),
+		maxReadSize:     *maxRead,
+		tempDir:         tempDir,
+		tenant:          cred,
+		execHelper:      execHelper,
+		isolated:        *doIsolate && stage2,
+		networkIsolated: *doIsolate && stage2,
+		tenantHardened:  cred != nil,
 	})
 
 	stop := make(chan os.Signal, 1)
@@ -213,12 +234,25 @@ func listenOn(spec string) (net.Listener, func(), error) {
 	switch {
 	case strings.HasPrefix(spec, "unix://"):
 		p := strings.TrimPrefix(spec, "unix://")
-		// A stale socket path that gets reused is a cross-session misrouting
-		// hazard (sandbox-engine.md §4.1), so unlink before bind rather than
-		// after crash.
-		_ = os.Remove(p)
 		l, err := net.Listen("unix", p)
-		return l, func() { _ = os.Remove(p) }, err
+		if err != nil {
+			// Fail closed on an existing path. The sandbox host must allocate a
+			// generation/instance-unique directory and conditionally retire stale
+			// routes; a generic daemon must never unlink somebody else's authority.
+			return nil, func() {}, err
+		}
+		owned, err := os.Lstat(p)
+		if err != nil {
+			_ = l.Close()
+			return nil, func() {}, fmt.Errorf("stat bound unix socket %s: %w", p, err)
+		}
+		cleanup := func() {
+			current, serr := os.Lstat(p)
+			if serr == nil && os.SameFile(owned, current) {
+				_ = os.Remove(p)
+			}
+		}
+		return l, cleanup, nil
 	case strings.HasPrefix(spec, "tcp://"):
 		l, err := net.Listen("tcp", strings.TrimPrefix(spec, "tcp://"))
 		return l, func() {}, err

@@ -12,6 +12,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 
 	"golang.org/x/sys/unix"
@@ -42,11 +43,20 @@ import (
 const (
 	envStage2      = "AGENTENVD_NS_STAGE2"
 	envStage1MntNS = "AGENTENVD_STAGE1_MNTNS"
+	envStage1NetNS = "AGENTENVD_STAGE1_NETNS"
 	listenerFD     = 3 // first entry of cmd.ExtraFiles
 )
 
-// reexecInNewMountNS re-executes this daemon in a fresh mount namespace and returns
-// the child's exit code. It does not return normally.
+// sessionNamespaceFlags is shared with the negative-control tests. The network
+// namespace is as load-bearing as the mount namespace for the TCP rig: tenant code must
+// not create a fresh IP connection to the host control plane, another Session, or this
+// daemon's TCP endpoint. Stage 1 binds the trusted listener first; its fd remains usable
+// after the child enters both namespaces. This does not close production AF_VSOCK O10:
+// kernels may expose global vsock across network namespaces.
+func sessionNamespaceFlags() uintptr { return unix.CLONE_NEWNS | unix.CLONE_NEWNET }
+
+// reexecInSessionNamespaces re-executes this daemon in fresh mount and network
+// namespaces and returns the child's exit code. It does not return normally.
 //
 // WHY A RE-EXEC AND NOT unshare(CLONE_NEWNS)
 //
@@ -65,7 +75,7 @@ const (
 // SysProcAttr.Unshareflags unshares in the child between fork and exec, before the
 // new process has any threads. Same measurement with this shape: 5 threads, 1
 // namespace, 0 of 30 children blind. This is what runc does, and why.
-func reexecInNewMountNS(lis net.Listener) (int, error) {
+func reexecInSessionNamespaces(lis net.Listener) (int, error) {
 	// Pdeathsig is delivered when the FORKING THREAD exits, not when the process does
 	// (golang/go#27505). Go can retire an idle thread, which would SIGKILL a perfectly
 	// healthy session at random. Pinning this goroutine to its thread for the whole
@@ -83,13 +93,21 @@ func reexecInNewMountNS(lis net.Listener) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	selfNetNS, err := networkNSOf("self")
+	if err != nil {
+		return 0, err
+	}
 
 	cmd := exec.Command("/proc/self/exe", os.Args[1:]...)
-	cmd.Env = append(os.Environ(), envStage2+"=1", envStage1MntNS+"="+selfNS)
+	cmd.Env = stage2Environment(
+		os.Environ(),
+		selfNS,
+		selfNetNS,
+	)
 	cmd.Stdout, cmd.Stderr, cmd.Stdin = os.Stdout, os.Stderr, os.Stdin
 	cmd.ExtraFiles = []*os.File{f} // becomes fd 3 in the child
 	cmd.SysProcAttr = &syscall.SysProcAttr{
-		Unshareflags: unix.CLONE_NEWNS,
+		Unshareflags: sessionNamespaceFlags(),
 		// The child is the session. If the supervisor dies, the session must not
 		// outlive it holding a namespace nobody is watching.
 		Pdeathsig: unix.SIGKILL,
@@ -135,6 +153,65 @@ func reexecInNewMountNS(lis net.Listener) (int, error) {
 	return 0, nil
 }
 
+// stage2Environment removes any externally inherited handoff markers before adding the
+// values measured by stage 1. Duplicate environment keys have platform-dependent lookup
+// semantics; leaving a spoofed first copy in place could make stage 2 validate the wrong
+// namespace IDs.
+func stage2Environment(environ []string, parentMntNS, parentNetNS string) []string {
+	out := make([]string, 0, len(environ)+3)
+	for _, kv := range environ {
+		key, _, _ := strings.Cut(kv, "=")
+		if key == envStage2 || key == envStage1MntNS || key == envStage1NetNS {
+			continue
+		}
+		out = append(out, kv)
+	}
+	return append(out,
+		envStage2+"=1",
+		envStage1MntNS+"="+parentMntNS,
+		envStage1NetNS+"="+parentNetNS,
+	)
+}
+
+// validateStage2Handoff prevents an externally set marker from skipping the stage-1
+// supervisor and falsely reporting isolation. The declared parent namespaces must match
+// the daemon's live parent, and this process must already be in two different namespaces.
+func validateStage2Handoff() error {
+	if os.Getenv(envStage2) != "1" {
+		return fmt.Errorf("%s must equal 1", envStage2)
+	}
+	parentTask := fmt.Sprintf("%d", os.Getppid())
+	checks := []struct {
+		name   string
+		envKey string
+		read   func(string) (string, error)
+	}{
+		{name: "mount", envKey: envStage1MntNS, read: mountNSOf},
+		{name: "network", envKey: envStage1NetNS, read: networkNSOf},
+	}
+	for _, check := range checks {
+		declared := os.Getenv(check.envKey)
+		if declared == "" {
+			return fmt.Errorf("stage 2 missing %s", check.envKey)
+		}
+		actualParent, err := check.read(parentTask)
+		if err != nil {
+			return fmt.Errorf("read parent %s namespace: %w", check.name, err)
+		}
+		if declared != actualParent {
+			return fmt.Errorf("declared parent %s namespace %s != live parent %s", check.name, declared, actualParent)
+		}
+		own, err := check.read("self")
+		if err != nil {
+			return fmt.Errorf("read own %s namespace: %w", check.name, err)
+		}
+		if own == actualParent {
+			return fmt.Errorf("stage 2 is still in its parent's %s namespace %s", check.name, own)
+		}
+	}
+	return nil
+}
+
 // listenerFile extracts a dup'd fd from a listener so it can be inherited.
 //
 // The fd is what survives; the socket's PATH does not (a Unix socket bound before
@@ -164,6 +241,10 @@ func inheritedListener() (net.Listener, error) {
 
 func mountNSOf(task string) (string, error) {
 	return os.Readlink("/proc/" + task + "/ns/mnt")
+}
+
+func networkNSOf(task string) (string, error) {
+	return os.Readlink("/proc/" + task + "/ns/net")
 }
 
 // assertSoleMountNamespace refuses to build a session root unless the whole process
@@ -200,6 +281,61 @@ func assertSoleMountNamespace() error {
 	return nil
 }
 
+// assertSoleNetworkNamespace is the runtime guard for the rig's IP forms of T1/T2. A
+// Docker network, host firewall rule, Origin header, or RPC token is not that boundary:
+// all have either been bypassed or are caller-controlled. The Session process must be in
+// a fresh network namespace before it can spawn tenant code, and every Go thread must
+// agree on it. AF_VSOCK has separate namespace semantics and remains an O10 gate.
+func assertSoleNetworkNamespace() error {
+	entries, err := os.ReadDir("/proc/self/task")
+	if err != nil {
+		return fmt.Errorf("read /proc/self/task: %w", err)
+	}
+	seen := map[string][]string{}
+	for _, e := range entries {
+		ns, err := networkNSOf("self/task/" + e.Name())
+		if err != nil {
+			return fmt.Errorf("read network namespace of tid %s: %w", e.Name(), err)
+		}
+		seen[ns] = append(seen[ns], e.Name())
+	}
+	if len(seen) != 1 {
+		return fmt.Errorf("process straddles %d network namespaces (%v) -- "+
+			"an in-process unshare(CLONE_NEWNET) cannot contain a Go program", len(seen), seen)
+	}
+	var own string
+	for ns := range seen {
+		own = ns
+	}
+	if parent := os.Getenv(envStage1NetNS); parent != "" && parent == own {
+		return fmt.Errorf("still in stage 1's network namespace %s -- tenant connections could reach "+
+			"the host control plane and peer Sessions", own)
+	}
+	return nil
+}
+
+// bringUpLoopback preserves ordinary same-Session workloads (test servers, local
+// databases, stdio MCP bridges) without adding an external interface or route.
+func bringUpLoopback() error {
+	fd, err := unix.Socket(unix.AF_INET, unix.SOCK_DGRAM|unix.SOCK_CLOEXEC, 0)
+	if err != nil {
+		return fmt.Errorf("open loopback control socket: %w", err)
+	}
+	defer unix.Close(fd)
+	ifr, err := unix.NewIfreq("lo")
+	if err != nil {
+		return fmt.Errorf("create loopback ifreq: %w", err)
+	}
+	if err := unix.IoctlIfreq(fd, unix.SIOCGIFFLAGS, ifr); err != nil {
+		return fmt.Errorf("read loopback flags: %w", err)
+	}
+	ifr.SetUint16(ifr.Uint16() | unix.IFF_UP)
+	if err := unix.IoctlIfreq(fd, unix.SIOCSIFFLAGS, ifr); err != nil {
+		return fmt.Errorf("bring loopback up: %w", err)
+	}
+	return nil
+}
+
 // Directories bind-mounted read-only from the existing rootfs to give the session a
 // usable toolchain.
 //
@@ -231,7 +367,7 @@ var baseDirsRO = []string{"/bin", "/sbin", "/usr", "/lib", "/lib64", "/etc"}
 // would be the alternative, but a control that quietly does less than its name says is
 // the exact failure mode this function exists to remove.
 func remountReadOnlyRecursive(target string) error {
-	attr := &unix.MountAttr{Attr_set: unix.MOUNT_ATTR_RDONLY}
+	attr := &unix.MountAttr{Attr_set: unix.MOUNT_ATTR_RDONLY | unix.MOUNT_ATTR_NOSUID | unix.MOUNT_ATTR_NODEV}
 	err := unix.MountSetattr(unix.AT_FDCWD, target, unix.AT_RECURSIVE|unix.AT_SYMLINK_NOFOLLOW, attr)
 	if errors.Is(err, unix.ENOSYS) {
 		return fmt.Errorf("mount_setattr(AT_RECURSIVE) is unavailable on kernel %s: refusing to "+
@@ -241,11 +377,16 @@ func remountReadOnlyRecursive(target string) error {
 	return err
 }
 
+func hardenWritableMountRecursive(target string) error {
+	attr := &unix.MountAttr{Attr_set: unix.MOUNT_ATTR_NOSUID | unix.MOUNT_ATTR_NODEV}
+	return unix.MountSetattr(unix.AT_FDCWD, target, unix.AT_RECURSIVE|unix.AT_SYMLINK_NOFOLLOW, attr)
+}
+
 // buildSessionRoot assembles the session root in the CURRENT mount namespace and
 // pivot_roots into it.
 //
 // It does NOT unshare. That is not an omission -- see the comment on
-// reexecInNewMountNS: `unshare(CLONE_NEWNS)` from Go affects only the calling OS
+// reexecInSessionNamespaces: `unshare(CLONE_NEWNS)` from Go affects only the calling OS
 // thread, so a Go process that unshares in-process forks some children into the new
 // namespace and some into the old one, nondeterministically. The namespace must
 // already exist when this runs.
@@ -257,6 +398,12 @@ func remountReadOnlyRecursive(target string) error {
 // skill layer -- if one was configured -- is read-only at /skills.
 func buildSessionRoot(sessionDir, skillsDir, scratchDir string, owner *tenantCredential) error {
 	if err := assertSoleMountNamespace(); err != nil {
+		return err
+	}
+	if err := assertSoleNetworkNamespace(); err != nil {
+		return err
+	}
+	if err := bringUpLoopback(); err != nil {
 		return err
 	}
 	// Private propagation, so nothing we mount escapes to the parent namespace and
@@ -320,6 +467,9 @@ func buildSessionRoot(sessionDir, skillsDir, scratchDir string, owner *tenantCre
 	if err := unix.Mount(sessionDir, wsTarget, "", unix.MS_BIND, ""); err != nil {
 		return fmt.Errorf("bind session dir: %w", err)
 	}
+	if err := hardenWritableMountRecursive(wsTarget); err != nil {
+		return fmt.Errorf("mark workspace nosuid,nodev recursively: %w", err)
+	}
 	// The workspace root itself must belong to the tenant, or the very first
 	// `mkdir build/` from tenant code fails on a directory the platform created.
 	//
@@ -377,7 +527,7 @@ func buildSessionRoot(sessionDir, skillsDir, scratchDir string, owner *tenantCre
 	if err := os.MkdirAll(scratch, 0o1777); err != nil {
 		return fmt.Errorf("mkdir scratch: %w", err)
 	}
-	if err := unix.Mount("tmpfs", scratch, "tmpfs", 0, "mode=1777"); err != nil {
+	if err := unix.Mount("tmpfs", scratch, "tmpfs", unix.MS_NOSUID|unix.MS_NODEV, "mode=1777"); err != nil {
 		return fmt.Errorf("mount scratch tmpfs: %w", err)
 	}
 
@@ -498,7 +648,8 @@ type tenantCredential struct {
 }
 
 func resolveTenantCredential(uid, gid int) *tenantCredential {
-	if uid <= 0 {
+	const invalidID = uint64(^uint32(0))
+	if uid <= 0 || gid <= 0 || uint64(uid) >= invalidID || uint64(gid) >= invalidID {
 		return nil // explicitly disabled; the daemon logs this loudly
 	}
 	return &tenantCredential{uid: uint32(uid), gid: uint32(gid)}

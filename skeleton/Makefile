@@ -1,4 +1,4 @@
-.PHONY: proto gateb vsock mux latency console agent web manifest auth-required isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck fleet-up fleet-down fleet-status fleet-isolation fleet-isolation-alias fleet-gate all
+.PHONY: proto gateb vsock mux latency console agent web manifest auth-required tenant-required control-auth platform-registry sqlite-publication-foundation turn-authority web-authority web-authority-local web-authority-daemon workspace-durability workspace-durability-local workspace-durability-docker isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck fleet-provision fleet-up fleet-down fleet-status fleet-lifecycle fleet-route-rotation fleet-isolation fleet-isolation-alias fleet-gate all
 
 # The rig's RPC token. Matches Dockerfile.daemon, and is a constant for the same reason:
 # `make` has to be deterministic and the rig has no threat model. Production mints one per
@@ -18,7 +18,7 @@ proto:
 # real-kernel property, which is exactly finding #1 in sandbox-engine.md §0.
 gateb:
 	docker run --rm -v "$(CURDIR)/daemon:/src" -w /src golang:1.25-alpine \
-	  go test -count=1 -v -skip 'TestSessionIsolation|TestVsockLoopback' .
+	  go test -count=1 -v -skip 'TestSession(Isolation|Network)|TestInheritedListener|TestVsockLoopback' .
 
 # The measurement O10 cites: can a guest-local process reach the guest's own AF_VSOCK
 # listener? Separate target because it needs seccomp=unconfined for the same rig reason
@@ -36,9 +36,9 @@ vsock:
 # seccomp profile returns EPERM for pivot_root even with CAP_SYS_ADMIN. A Firecracker
 # guest has no such filter -- the daemon is PID 1 on a real kernel.
 isolation:
-	docker run --rm --cap-add SYS_ADMIN --security-opt seccomp=unconfined \
+	docker run --rm --cap-add SYS_ADMIN --cap-add NET_ADMIN --security-opt seccomp=unconfined \
 	  -v "$(CURDIR)/daemon:/src" -w /src golang:1.25-alpine \
-	  go test -count=1 -v -run TestSessionIsolation .
+	  go test -count=1 -v -run 'TestSession(Isolation|Network)|TestInheritedListener' .
 
 daemon-image:
 	docker build -q -f Dockerfile.daemon -t agentenvd:dev . >/dev/null && echo "built agentenvd:dev"
@@ -47,9 +47,9 @@ daemon-image:
 # resolution root equal to the namespace root (decision #18), tenant code
 # unprivileged (decision #17).
 #
-# The skill layer arrives as a HOST bind mount rather than a COPY in the image, so a
-# file edited on the Mac is in the session on the next `make daemon-up` -- which is the
-# point of skills being files. `:ro` on the docker side and MS_RDONLY on the daemon
+# This standalone daemon/console/legacy-manifest gate intentionally mounts a HOST source
+# directory directly; it is not the decision #34 Fleet product path. A file edited on the
+# Mac is in this standalone session on the next `make daemon-up`. `:ro` on the docker side and MS_RDONLY on the daemon
 # side are two different mechanisms and both are wanted: the first stops this container
 # from writing the repo, the second stops anything IN the session from writing the
 # mount, including root.
@@ -64,7 +64,7 @@ daemon-image:
 # running container. Same reasoning `web.ts` already applies to itself.
 daemon-up: daemon-image
 	-docker rm -f agentenvd >/dev/null 2>&1
-	docker run -d --name agentenvd --cap-add SYS_ADMIN --security-opt seccomp=unconfined -p 127.0.0.1:9090:9090 \
+	docker run -d --name agentenvd --cap-add SYS_ADMIN --cap-add NET_ADMIN --security-opt seccomp=unconfined -p 127.0.0.1:9090:9090 \
 	  -v "$(CURDIR)/demo/kits/search/skills:/skills-src:ro" agentenvd:dev \
 	  -isolate -session-dir /sessions/one -skills-dir /skills-src -root / -addr / -listen tcp://0.0.0.0:9090 \
 	  -session-env-file /run/session-env -auth-token-file /run/agentenv-token >/dev/null
@@ -81,16 +81,25 @@ daemon-down:
 	-docker rm -f agentenvd >/dev/null 2>&1
 
 # ---------------------------------------------------------------------------
-# The fleet: N agents, N sandboxes, one runtime process.
+# The fleet: N active Session slots, N sandboxes, one runtime process.
 #
 # One daemon is one session PERMANENTLY -- `-session-dir` never reaches the gRPC server,
-# and the daemon pivot_roots its own process into the session root. So N agents is N
+# and the daemon pivot_roots its own process into the session root. So N active Sessions is N
 # containers, and none of this needs a line of Go.
 #
-# demo/fleet.json is the single source of truth: these targets read it to start the
-# containers, and `make web` reads the same file to build its slots. Ports start at 9101
-# so a fleet survives `make all` (which owns `agentenvd` on 9090 and removes it by name).
+# demo/fleet.json is the rig placement and explicit provisioning input. Provisioning
+# publishes immutable Agent assets/configuration and writes an owner-only completed
+# binding; fleet-up and Web consume that exact binding instead of treating source files
+# as runtime authority. Ports start at 9101 so a fleet survives `make all` (which owns
+# `agentenvd` on 9090 and removes it by name).
 # ---------------------------------------------------------------------------
+
+# Explicit product step. It captures and publishes immutable Tool/Skill/config records,
+# creates/reuses Registry Agent + Session facts, then binds each slot to exact IDs,
+# config version/digest and resolved bundle digest. `fleet-up` never creates product
+# objects and fails closed if this step has not completed.
+fleet-provision:
+	cd runtime && npx tsx src/fleet.ts provision
 
 fleet-up: daemon-image
 	cd runtime && npx tsx src/fleet.ts up
@@ -101,10 +110,23 @@ fleet-down:
 fleet-status:
 	@cd runtime && npx tsx src/fleet.ts status
 
+# Lifecycle negative controls against real Docker state: duplicate logical Session,
+# removed-slot reconciliation, and unrelated same-name container ownership.
+fleet-lifecycle:
+	@cd runtime && npm run --silent fleet-lifecycle
+
+# Ensure/refusal control: repeated up preserves exact routes and open channels. Durable
+# replacement and stale-channel ABA remain unimplemented; the explicit rotate command
+# must refuse with zero schema-v11 authority or fleet-owned Docker state mutation.
+fleet-route-rotation:
+	@cd runtime && npm run --silent fleet-route-rotation
+
 # Containment, measured rather than asserted: every slot plants a nonce, then every slot
 # is asked what it can see -- as the tenant, as ROOT over the RPC path, and through
 # /proc/<pid>/root. The diagonal is the positive control; a slot blind to its OWN nonce
-# fails the run, because a probe that sees nothing would otherwise pass vacuously.
+# fails the run, because a probe that sees nothing would otherwise pass vacuously. Peer
+# network targets come from exact ACTIVE authority and immutable Docker ids while a
+# stopped canary occupies the retired stable name, so legacy name lookup cannot pass.
 fleet-isolation:
 	@cd runtime && npx tsx src/fleet-isolation.ts
 
@@ -115,17 +137,61 @@ fleet-isolation-alias:
 	@cd runtime && npx tsx src/fleet-isolation.ts --alias
 
 # What `all` runs. Teardown happens even when the check fails, so a red run cannot leave
-# three containers holding ports 9101-9103.
+# four containers holding ports 9101-9104.
 fleet-gate: daemon-image
+	@$(MAKE) --no-print-directory fleet-provision
 	@$(MAKE) --no-print-directory fleet-up
 	@st=0; \
-	 $(MAKE) --no-print-directory fleet-isolation || st=$$?; \
-	 $(MAKE) --no-print-directory fleet-isolation-alias || st=$$?; \
+		 $(MAKE) --no-print-directory fleet-route-rotation || st=$$?; \
+		 $(MAKE) --no-print-directory fleet-isolation || st=$$?; \
+		 $(MAKE) --no-print-directory fleet-isolation-alias || st=$$?; \
 	 $(MAKE) --no-print-directory fleet-down; \
+	 $(MAKE) --no-print-directory fleet-lifecycle || st=$$?; \
 	 exit $$st
 
 typecheck:
 	cd runtime && npm run --silent typecheck
+
+# Product-surface gates for immutable Agent identity/config/assets, Web identity and
+# interaction authorization. These are separate from O12 execution-route authority.
+platform-registry:
+	cd runtime && npm run --silent platform-registry
+
+# Publication protocol and final-target fragment-generation exclusion gates.
+sqlite-publication-foundation:
+	cd runtime && npm run --silent sqlite-publication-foundation
+
+# O12 rig evidence: SQLite route/Turn authority, real cross-process serialization,
+# fenced pi SessionStorage, and a real AgentHarness superseded mid-model response.
+turn-authority:
+	cd runtime && npm run --silent turn-authority
+
+# O12 HTTP/process gates. The local target uses a clearly labelled unsafe test Env only
+# for renewal/shutdown state-machine races. The daemon target is the evidence layer:
+# real node:http/SSE, real isolated agentenvd RPC/tool calls, and real SIGTERM/SIGKILL.
+web-authority-local:
+	cd runtime && npm run --silent web-authority-local
+
+web-authority-daemon: daemon-image
+	cd runtime && npm run --silent web-authority-daemon
+
+web-authority: web-authority-local web-authority-daemon
+
+# Stage 03 durability barrier. The local target covers deterministic bundles, retained
+# operations/backups and the real HTTP/SSE commit point. The Docker target additionally
+# proves engine-level quiescence against a detached writer and captures a real sandbox.
+workspace-durability-local:
+	cd runtime && npm run --silent workspace-durability-local
+
+workspace-durability-docker: daemon-image
+	cd runtime && npm run --silent workspace-durability-docker
+
+workspace-durability: workspace-durability-local workspace-durability-docker
+
+# T1 negative controls. Origin and loopback are deliberately insufficient: every data
+# and mutation route must stop before dispatch without the boot-scoped operator token.
+control-auth:
+	cd runtime && npm run --silent control-auth
 
 conformance:
 	cd runtime && AGENTENV_ISOLATED=1 AGENTENV_ROOT=/ AGENTENV_TOKEN=$(RIG_TOKEN) npm run --silent conformance
@@ -154,13 +220,17 @@ console:
 agent:
 	cd runtime && AGENTENV_TOKEN=$(RIG_TOKEN) npx tsx src/agent.ts
 
-# The same stack with a browser in front of it, plus the three things a transcript
-# cannot show: the tool set is a directory of files, /skills is a real read-only mount
-# the model can run scripts from, and N agents run side by side in N sandboxes off ONE
-# runtime process. Needs CRS_API_KEY. `make fleet-up` first.
+# The Fleet browser shell and product-shaped Runtime entry. Tool/Skill authority comes from the
+# immutable completed product binding; /skills is its verified read-only sandbox
+# projection, and N Session slots run side by side in N sandboxes off ONE Runtime
+# process. Needs the deployment model-profile variables documented in README.
+# The checked-in entry intentionally composes no trusted Web identity/authorizeTurn
+# adapter, so prompt admission returns 503 fail-closed; the synthetic callback exists
+# only in checked-in authority tests. This target is not yet an interactive product demo.
+# `make fleet-up` first.
 #
-# No AGENTENV_TOKEN here: each slot's token is derived from its id (see fleet.ts), so a
-# single shared credential would defeat the point of the fleet having N of them.
+# No AGENTENV_TOKEN here: the owner-only rig authority hands Web a different random
+# activation capability for every Session generation.
 web:
 	cd runtime && npx tsx src/web.ts
 
@@ -187,4 +257,16 @@ auth-required: daemon-image
 	  echo "FAIL  expected a refusal, got: $$out"; exit 1; \
 	fi
 
-all: gateb vsock isolation auth-required daemon-up typecheck conformance policy manifest mux daemon-down fleet-gate
+# Isolated mode must also fail closed on a root or otherwise invalid tenant identity.
+# The rejection happens before the Session root is built, so NET_ADMIN is intentionally
+# unnecessary here; this target is about configuration admission, not network setup.
+tenant-required: daemon-image
+	@out=$$(docker run --rm --cap-add SYS_ADMIN --security-opt seccomp=unconfined agentenvd:dev \
+	  -isolate -tenant-uid 0 -tenant-gid 0 -session-dir /sessions/one -root / -addr / 2>&1 || true); \
+	if echo "$$out" | grep -q 'requires positive non-root -tenant-uid and -tenant-gid'; then \
+	  echo "PASS  the isolated daemon refuses a root tenant identity"; \
+	else \
+	  echo "FAIL  expected a root-tenant refusal, got: $$out"; exit 1; \
+	fi
+
+all: gateb vsock isolation auth-required tenant-required daemon-up typecheck sqlite-publication-foundation platform-registry control-auth turn-authority web-authority workspace-durability conformance policy manifest mux daemon-down fleet-gate

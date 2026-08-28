@@ -1,7 +1,14 @@
 # Multi-Tenant Agent Platform — Design v7
 
-**Scope:** one platform, ~2000 agent instances (personal + team), runtime outside the sandbox,
-one persistent sandbox per agent, sessions concurrent across a team agent and serial within a session.
+**Current capacity override (decision #28):** about 100 registered Agents, 1,000 Sessions per Agent
+(~100,000 total), and up to 50 concurrently sandbox-bearing Sessions per Agent: a fleet-wide peak of 5,000
+HOT sandboxes. Model-only Runtime concurrency is a separate `[U]` capacity axis. The 2,000-Agent / ~400
+active calculations retained below are historical v7 inputs, not current fleet-sizing evidence; pricing,
+density, and recovery gates must be rerun for the new target.
+
+**Scope:** one platform, runtime outside the sandbox, one ephemeral sandbox per Session that currently
+needs tenant-code or tool execution, Sessions concurrent across an Agent and turns serial within one
+resolved Session.
 
 **Status of evidence:** `[V]` verified in source at the cited file:line, or measured on this machine.
 `[R]` = a claim an adversarial verifier **refuted**; the corrected form is what appears here.
@@ -335,11 +342,13 @@ deliberately (`session.py:867, :986-987`).
 **The consequence Boss has explicitly accepted: the confidentiality boundary is the AGENT.** Anything
 any member says in any session of an agent is searchable by anyone who can reach that agent. Note the
 same agent may be deployed into several channels with different membership — that does not create a
-second boundary, because *who may see and continue a session is the interaction application's decision,
-not the platform's* (§7.5). This is self-consistent with 「不同的人使用时不需要做权限特殊处理」, but it
-is a decision rather than a side effect, and it makes §7.6's taint and exit gating **load-bearing**
-rather than defence-in-depth: search becomes the only cross-session channel, and it is agent-wide
-by design.
+second platform boundary, because *who may see, invoke, and continue a session is the interaction
+application's decision, not the platform's* (§7.5). `[R]` The earlier text inferred that different
+people needed no special access handling. That conflated Agent-level confidentiality with application
+reachability: the application must separately allowlist the external conversation and the actor/group/role
+on every interaction. This decision makes §7.6's taint and exit gating **load-bearing** rather than
+defence-in-depth: search becomes the implicit cross-session history channel, and it is agent-wide by
+design.
 
 ### Layers
 
@@ -352,14 +361,14 @@ by design.
 3. ~~Sandbox exec lease per agent~~ — **not needed.** There is no shared tree to arbitrate.
 4. ~~Git worktree per session over a canonical repo~~ — **not needed**, same reason. Each session's
    files are its own, durable for 30 days, hydrated into a fresh instance on resume.
-5. **Attribution — do this before anything is persisted.** Add `actor_id` to `UserMessage`
-   (`pi/packages/ai/src/types.ts:384-388`) and trace context to `ShellExecOptions`
-   (`harness/types.ts:313-327`) so `(turn_id, actor_id)` crosses the RPC boundary. **Without it your
-   audit log says "the team agent ran `rm -rf`" and cannot say who** — the runtime-outside architecture
-   breaks the audit chain at exactly that boundary by default. Stamp the *action*, not the turn:
-   `(agent_instance_id, session_id, turn_id, round_seq, actor_id, contributing_actors[])` — steering
-   (`agent-harness.ts:672`) means a turn can have more than one actor. Text-prefixing the actor name is
-   not acceptable; it is attacker-controllable and unqueryable.
+5. **Attribution — establish it before anything is persisted.** The interaction application authenticates
+   the actor and retains the verified source/assertion evidence; the Runtime's private dispatcher and
+   one-shot pi origin seam then create one Session-scoped, ownerless Transcript Action with non-null
+   author/origin, trace, `round_seq`, and canonical contributors. Each physical entry attempt separately
+   binds that Action to the exact current publishing mutation. Do **not** add a caller-filled `actor_id` to
+   `UserMessage`, carry `(turn_id, actor_id)` as provenance over RPC, derive author from mutation ownership,
+   or text-prefix an actor name. Those inputs are attacker-controlled or conflate action identity with an
+   execution attempt. This is the Decision #41 replacement for the older tuple in Decision #4.
 
 ### Residual risk that no sandbox design removes
 
@@ -406,6 +415,10 @@ the user's systemPrompt callback).
 3. `JsonlSessionStorage` is typed `Pick<FileSystem, "readTextFile"|"readTextLines"|"writeFile"|"appendFile">`
    (`jsonl-storage.ts:6`) — structurally it *cannot* reach `exec` or `listDir`.
 
+`[V]` Decision #30 now exercises seam 1 in normal Fleet Web: `FencedSessionStorage` writes pending entries
+through a Session-bound SQLite authority and exposes them publicly only after the final TURN/ADMIN
+transaction. This is local rig evidence for the interface placement, not the production Postgres store.
+
 `[V]` The harness reads only **one field** of session metadata — `agent-harness.ts:325` fetches it and
 `:347` uses `sessionMetadata.id`. A control-plane store returning `{id, createdAt}` is sufficient.
 
@@ -437,8 +450,8 @@ attack does not exist.** That is the strongest argument in this document for the
 
 | Layer | Mechanism | Personal agent | Team agent |
 |---|---|---|---|
-| **2. Execution container** | The container boundary. Per `(agent, session)`. No shared memory, fds, or PID namespace between sessions. | trivial | **This is the only *hard* boundary.** The other three are software predicates. |
-| **3. Durable file store** | Per-agent, so it is *by design* the cross-session meeting point. | Cross-session visibility is correct; no extra gating. | Must be **two-tiered**: `workspace/shared/` (member-writable, treat as untrusted) and `workspace/members/<actor_id>/`. `[R]` The two-tier tree itself was deleted by decision #3; kept here as the shape a team agent would need if it returns. Confinement is the mount namespace (#20), not path resolution. |
+| **2. Execution container** | `[R]` The old “only hard boundary” wording was wrong. Each concurrently sandbox-bearing, HOT Session gets structural compute containment (microVM + namespace + unprivileged tenant); model-only or inactive Sessions may have no instance. The **Agent** remains the platform confidentiality and authorization principal. Session containment does not create a second confidentiality boundary inside an Agent. | same rule | same rule |
+| **3. Durable file store** | `[R]` The per-Agent shared store and two-tier tree were superseded by decision #3. Workspace is per Session in CAS; Sessions never share a writable directory. Cross-Session artifacts move only through an explicit, versioned, authorized and audited Git/artifact/control-plane path. | same rule | same rule |
 | **4. Memory / skills / prompt templates** | These enter the system prompt **every turn**, with no retrieval step. `[V]` All read through `env` (`skills.ts:56,113,130,189,202,238,325,337`; `prompt-templates.ts:37,101,128,173,185`). | owner-writable | **Skills and templates: admin-only publish, version-pinned.** Memory: `memory/personal/<actor_id>/` self-write, `memory/shared/` admin-merge only. Member writes never auto-merge into shared. |
 
 `[V]` hermes's counter-example is direct: `tools/memory_tool.py:55-57` `get_memory_dir()` is documented
@@ -469,8 +482,10 @@ Boss requires cross-session search. Nothing here forbids it — what must be for
   `run_agent.py:619` passes `user_id=None`, and the upsert's `COALESCE` backfill
   (`hermes_state.py:1976-1991`) covers model, session_key, chat_id, chat_type, thread_id, parent, cwd
   and profile_name — **everything except `user_id`**. Adding `AND user_id = ?` returns empty for all CLI
-  sessions; `OR user_id IS NULL` fails open. **This is why `author_actor_id NOT NULL` below is a hard
-  constraint learned from evidence, not a preference.**
+  sessions; `OR user_id IS NULL` fails open. **This is why non-null author attribution below is a hard
+  constraint learned from evidence, not a preference.** Decision #41 refines the carrier: fresh v12 retains
+  it once on the exact ownerless Transcript Action and makes every physical entry attempt resolve that parent;
+  it does not duplicate `author_actor_id` on each entry or derive author from mutation ownership.
 
 *FastClaw* — `[V]` `internal/store/fts.go:85-103` `Search(query, limit)` emits
 `WHERE messages_fts MATCH ? ORDER BY rank LIMIT ?`. `agent_id` and `chat_id` are indexed, selected, and
@@ -513,17 +528,21 @@ session-continuation are two different problems with two different owners.**
 | Problem | Owner | Boundary |
 |---|---|---|
 | **Isolation** — the hard confidentiality boundary | **the platform** | **the agent** |
-| **Who may see and continue a given session** | **the interaction application** (Slack/Teams/web) | the app's own visibility model |
+| **Who may see, invoke and continue a given session** | **the interaction application** (Slack/Teams/web) | the app's own access model |
 
-The platform's job for the second row is *not to decide* — it is to accept an authenticated actor
-identity from the app, record it for attribution, and guarantee it never crosses the agent boundary.
-An earlier draft tried to enforce channel visibility inside the search predicate; that imports the app's
-model into the platform's authorization layer and is wrong. If the app shows you the session, you can
-talk in it.
+The platform's job for the second row is *not to interpret Slack or Teams membership*. Before routing,
+the app must authenticate the actor and independently verify that the Agent is allowlisted for the
+external conversation and that the actor is entitled there through a user/group/role rule. It repeats
+those checks for every message and resume; installation, membership, visibility and mention are not
+sufficient. The platform accepts that application-authorized actor assertion, records it for attribution,
+and guarantees it never crosses the Agent boundary. An earlier draft tried to enforce channel visibility
+inside the search predicate; that imports the app's model into the platform's authorization layer and is
+wrong.
 
 The one thing that follows is a **deployment guideline, not a mechanism**: *an agent's credential scope
-must be safe for everyone who can reach it. If it cannot be, split it into two agents.* Members of one
-agent sharing that agent's identity is not a hole — it is the definition of agent-level isolation.
+must be safe for everyone the interaction application authorizes to reach it. If it cannot be, split it
+into two agents.* Members of one agent sharing that agent's identity is not a hole — it is the definition
+of agent-level isolation.
 
 Rules that follow:
 
@@ -534,7 +553,8 @@ Rules that follow:
   (`session_search_tool.py:885-893` is the lesson).
 - **One shared service identity is an authentication claim, not an authorization decision.** Keep the
   two separate; neither reference implementation does.
-- **`author_actor_id NOT NULL`**, as an indexed column — not a header JSON blob. `[V]` pi's
+- **Non-null retained Transcript Action author/origin attribution**, exposed through an exact Action-to-entry
+  join or future indexed projection—not a duplicated per-entry column or header JSON blob. `[V]` pi's
   `metadata?: Record<string, unknown>` (`jsonl-storage.ts:14`, validated only as "is an object" at
   `:79-84`) looks like the place to put an owner tag, but `jsonl-repo.ts:103-125` `list()` never reads
   it — putting it there manufactures the *appearance* of scoping.
@@ -584,9 +604,9 @@ gate what it may then do.
 
 | # | Channel | R/W | Gate | Enforced by |
 |---|---|---|---|---|
-| 1 | Search service (the only legitimate read path) | R | SQL predicate from scope-token claims | control-plane search service |
+| 1 | Search service (the implicit shared-history read path) | R | SQL predicate from scope-token claims | control-plane search service |
 | 2 | Session resume / fork | R/W | authorize a **session id**, never a path (`memory-repo.ts:19-25` shape) | control-plane SessionRepo |
-| 3 | Durable file store (per-agent; shared across a team agent's sessions) | R/W | `[R]` **not** "everything else unaddressable" — under `-root /` (#18) everything in the session namespace is addressable. The gate is the per-session mount namespace: another session's bytes are not present. | mount namespace (#20) + `openat2` as depth |
+| 3 | Explicit file / artifact exchange | R/W | `[R]` A per-Agent durable store is not a cross-Session meeting point. Each Workspace is per Session and another Session's bytes are absent. Sharing occurs only by publishing an explicit, versioned artifact through Git, an artifact store, or a control-plane service. | authorization + versioning + audit in the exchange service; per-Session mount namespace keeps Workspaces separate |
 | 4 | Shared memory (enters system prompt every turn) | R/W | member writes land in `memory/personal/<actor_id>/`; admin merges to shared | `[R]` **control plane alone.** "Path resolution" was named as an enforcer here, which non-negotiable #2 forbids: `Shell.exec` writes to any path in the namespace, so a per-actor *directory convention* is addressing, not a boundary. What enforces the split is that the control plane decides which paths it merges into shared memory and which it mounts at all — a write to another actor's directory is possible and must be caught by attribution (§5), not prevented by the path. |
 | 5 | Skills / prompt templates (enter system prompt every turn) | R/W | admin-only publish, version-pinned | control-plane publish flow |
 | 6 | Tenant custom tool code (D4-b, runs in sandbox) | R/W | reaches only what is mounted in its own session namespace; never given the session store's address | mount namespace (#20) |
@@ -611,9 +631,10 @@ gate what it may then do.
    it.** #23 adds a tool-layer path policy, but justified by lifecycle correctness (only `/workspace` is
    captured) and transcript hygiene — explicitly **not** as containment, and it cannot police `bash`. The
    disjoint-byte-sets rule is unchanged and remains the only thing load-bearing here.
-4. **Everything read out of the sandbox namespace is untrusted input** — skills, templates, tool results,
-   file-store contents. In a team agent, member A can write the file store ⇒ member A can influence member
-   B's system prompt, unless #3 and #4 are two-tiered.
+4. **Everything originating from tenant-authored Session state is untrusted input** — tool results,
+   retrieved history, and explicitly imported artifacts. One member cannot write another Session's
+   Workspace; influence crosses Sessions only through a named channel whose version, authorization,
+   provenance and audit record remain visible to the receiver.
 5. **Session content has no cryptographic integrity** (§7.2). This risk disappears only if the sandbox can
    never write the session store.
 6. **Migrating hermes history is mostly not attributable** — `user_id` is NULL on most rows and

@@ -43,11 +43,19 @@ interface WithError {
   error?: WireFileError | null;
 }
 
-type Unary<Req, Res> = (
-  req: Req,
-  md: grpc.Metadata,
-  cb: (e: grpc.ServiceError | null, res?: Res) => void,
-) => void;
+interface Unary<Req, Res> {
+  (
+    req: Req,
+    md: grpc.Metadata,
+    cb: (e: grpc.ServiceError | null, res?: Res) => void,
+  ): void;
+  (
+    req: Req,
+    md: grpc.Metadata,
+    options: grpc.CallOptions,
+    cb: (e: grpc.ServiceError | null, res?: Res) => void,
+  ): void;
+}
 
 interface RawClient extends grpc.Client {
   readTextFile: Unary<{ path: string }, WithError & { content: string }>;
@@ -104,6 +112,9 @@ export type HealthReport = {
   openat2ResolveSupported: boolean;
   kernel: string;
   isolated: boolean;
+  /** IP network namespace only; it does not attest AF_VSOCK containment. */
+  networkIsolated: boolean;
+  tenantExecHardened: boolean;
 };
 
 type ServiceCtor = new (t: string, c: grpc.ChannelCredentials, o?: object) => RawClient;
@@ -386,9 +397,22 @@ export class VsockExecutionEnv implements ExecutionEnv {
   }
 
   /** Not part of ExecutionEnv. Surfaces the daemon's Gate B probe for diagnostics. */
-  async health(): Promise<HealthReport> {
+  async health(options: { readonly timeoutMs?: number } = {}): Promise<HealthReport> {
+    const timeoutMs = options.timeoutMs;
+    if (
+      timeoutMs !== undefined &&
+      (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60_000)
+    ) {
+      throw new TypeError("Health timeoutMs must be an integer from 1 through 60000");
+    }
     return new Promise((resolve, reject) => {
-      this.client.health({}, this.md, (e, res) => (e || !res ? reject(e) : resolve(res)));
+      const callback = (e: grpc.ServiceError | null, res?: HealthReport) =>
+        e || !res ? reject(e ?? new Error("Health returned no response")) : resolve(res);
+      if (timeoutMs === undefined) {
+        this.client.health({}, this.md, callback);
+      } else {
+        this.client.health({}, this.md, { deadline: Date.now() + timeoutMs }, callback);
+      }
     });
   }
 
@@ -518,7 +542,11 @@ export class VsockExecutionEnv implements ExecutionEnv {
       if (wirePath !== undefined && typeof wirePath !== "string") {
         return resolve(err(new FileError("invalid", `path must be a string, got ${typeof wirePath}`, p)));
       }
-      const fn = this.client[method] as unknown as Unary<Req, Res>;
+      const fn = this.client[method] as unknown as (
+        req: Req,
+        metadata: grpc.Metadata,
+        callback: (error: grpc.ServiceError | null, response?: Res) => void,
+      ) => void;
       try {
         fn.call(this.client, req, this.md, (e, res) => {
           if (e) return resolve(err(transportError(e, p)));

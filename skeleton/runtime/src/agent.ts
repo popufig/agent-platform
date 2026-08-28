@@ -10,6 +10,10 @@
  *   export CRS_API_KEY=...        # never committed, never written to disk by this file
  *   make daemon-up && make agent
  *
+ * This is a standalone historical seam demo, not the Fleet Web composition root. The
+ * product path in `web.ts` requires the exact deployment-owned model profile from
+ * decision #33 and records its non-secret identity on every Turn.
+ *
  * What to watch for, because it is the architecture rather than the demo:
  *
  *  - **The transcript is not in the sandbox.** `session` is an `InMemorySessionStorage`
