@@ -23,6 +23,15 @@ import {
   startRegistryWebServer,
   type RegistryWebServer,
 } from "./registry-web-server.ts";
+import type {
+  RegistryWebAbortTurnInput,
+  RegistryWebDeliverMessageInput,
+  RegistryWebMessageCapability,
+  RegistryWebMessageJsonValue,
+  RegistryWebPrepareMessageInput,
+  RegistryWebTranscriptInput,
+  RegistryWebTurnStreamInput,
+} from "./registry-web-message-adapter.ts";
 
 const AGENT_ID = `agt_${"A".repeat(22)}`;
 const CONVERSATION_ID = `cnv_${"C".repeat(22)}`;
@@ -317,12 +326,48 @@ function serviceContext(): RegistryAuthenticatedServiceContextV12 {
   return Object.freeze({ servicePrincipalId: "svc_registry_web_test" });
 }
 
+function fakeMessageCapability(): RegistryWebMessageCapability {
+  const turnId = `pmt_${"T".repeat(22)}`;
+  return Object.freeze({
+    async prepareMessage(_input: RegistryWebPrepareMessageInput) {
+      return Object.freeze({
+        deliveryHandle: "opaque-delivery-handle",
+        expiresAtMs: BigInt(NOW_MS + 60_000),
+      });
+    },
+    async deliverMessage(_input: RegistryWebDeliverMessageInput) {
+      return Object.freeze({ turnId });
+    },
+    async listCommittedTranscript(input: RegistryWebTranscriptInput) {
+      return Object.freeze({
+        sessionId: input.sessionId,
+        agentId: input.agentId,
+        conversationId: input.conversationId,
+        messages: Object.freeze([]),
+        activeTurn: null,
+      });
+    },
+    subscribeTurn(
+      _input: RegistryWebTurnStreamInput,
+      signal: AbortSignal,
+    ): AsyncIterable<RegistryWebMessageJsonValue> {
+      return (async function* (): AsyncIterable<RegistryWebMessageJsonValue> {
+        if (!signal.aborted) yield Object.freeze({ type: "ready" });
+      })();
+    },
+    async abortTurn(input: RegistryWebAbortTurnInput) {
+      return Object.freeze({ turnId: input.turnId });
+    },
+  });
+}
+
 async function start(
   harness: RuntimeHarness,
   options: {
     readonly clock?: () => number;
     readonly closeTimeoutMs?: number;
     readonly bindIp?: string;
+    readonly messageCapability?: RegistryWebMessageCapability;
   } = {},
 ): Promise<RegistryWebServer> {
   return startRegistryWebServer({
@@ -332,6 +377,7 @@ async function start(
     previewRoleSubjectIssuer: "https://preview.identity.invalid",
     previewRoleSubjectId: "role-registry-preview",
     identityExpiresAtMs: IDENTITY_EXPIRES_AT_MS,
+    messageCapability: options.messageCapability ?? fakeMessageCapability(),
     bindIp: options.bindIp ?? "127.0.0.1",
     port: 0,
     controlTokenBytes: new Uint8Array(TOKEN_BYTES),
@@ -466,7 +512,7 @@ test("server binds exactly 127.0.0.2 and gates every route on one byte-exact Hos
       headers: { Host: server.expectedHost },
     });
     assert.equal(page.status, 200);
-    assert.match(page.body, /Registry \/ Admin/);
+    assert.match(page.body, /Agent Platform · 对话测试台/);
     assert.match(page.headers["cache-control"] ?? "", /no-store/);
     assert.match(String(page.headers["content-security-policy"] ?? ""), /default-src 'none'/);
     assert.equal(page.headers["x-content-type-options"], "nosniff");
@@ -536,6 +582,20 @@ test("API requires the boot bearer; mutations additionally require exact Origin 
     assert.deepEqual(
       Object.keys((status.json as { data: object }).data),
       ["mode", "backend", "bindOrigin", "identityExpiresAtMs", "capabilities", "limitations"],
+    );
+    assert.deepEqual(
+      (status.json as { data: { capabilities: readonly string[] } }).data.capabilities,
+      [
+        "AGENT_LIST",
+        "AGENT_CREATE",
+        "SCENARIO_CREATE",
+        "SESSION_LIST",
+        "SESSION_OPEN",
+        "SESSION_MESSAGE",
+        "TRANSCRIPT_READ",
+        "TURN_ABORT",
+        "TURN_EVENT_STREAM",
+      ],
     );
     assert.equal(status.headers["access-control-allow-origin"], undefined);
 
@@ -607,6 +667,163 @@ test("API requires the boot bearer; mutations additionally require exact Origin 
   }
 });
 
+test("message routes map exact selectors and stream provisional session-wide SSE", async () => {
+  const harness = runtimeHarness();
+  const calls: Array<Readonly<{ readonly name: string; readonly input: unknown }>> = [];
+  const turnId = `pmt_${"T".repeat(22)}`;
+  const userMessageId = `pmm_${"U".repeat(22)}`;
+  const assistantMessageId = `pmm_${"M".repeat(22)}`;
+  const capability: RegistryWebMessageCapability = Object.freeze({
+    async prepareMessage(input: RegistryWebPrepareMessageInput) {
+      calls.push({ name: "prepare", input });
+      return Object.freeze({
+        deliveryHandle: "opaque-delivery-handle",
+        expiresAtMs: BigInt(NOW_MS + 60_000),
+      });
+    },
+    async deliverMessage(input: RegistryWebDeliverMessageInput) {
+      calls.push({ name: "deliver", input });
+      return Object.freeze({ turnId });
+    },
+    async listCommittedTranscript(input: RegistryWebTranscriptInput) {
+      calls.push({ name: "transcript", input });
+      return Object.freeze({
+        sessionId: input.sessionId,
+        agentId: input.agentId,
+        conversationId: input.conversationId,
+        messages: Object.freeze([
+          Object.freeze({
+            id: userMessageId,
+            turnId,
+            role: "user" as const,
+            text: "hello",
+            createdAtMs: String(NOW_MS),
+            durable: true as const,
+          }),
+        ]),
+        activeTurn: Object.freeze({
+          turnId,
+          userMessageId,
+          state: "RUNNING" as const,
+        }),
+      });
+    },
+    subscribeTurn(input: RegistryWebTurnStreamInput, signal: AbortSignal) {
+      calls.push({ name: "events", input });
+      return (async function* (): AsyncIterable<RegistryWebMessageJsonValue> {
+        if (signal.aborted) return;
+        yield Object.freeze({ type: "ready" });
+        yield Object.freeze({ type: "turn_started", turnId });
+        yield Object.freeze({
+          type: "assistant_delta",
+          turnId,
+          messageId: `provisional:${turnId}`,
+          delta: "hi",
+        });
+        yield Object.freeze({ type: "turn_committed", turnId, assistantMessageId });
+      })();
+    },
+    async abortTurn(input: RegistryWebAbortTurnInput) {
+      calls.push({ name: "abort", input });
+      return Object.freeze({ turnId: input.turnId });
+    },
+  });
+  const server = await start(harness, { messageCapability: capability });
+  const selectorQuery = new URLSearchParams({
+    conversationId: CONVERSATION_ID,
+    agentId: AGENT_ID,
+  }).toString();
+  const strictMutation = (body: string): Readonly<Record<string, string>> => ({
+    ...mutationHeaders(server),
+    "Content-Length": String(Buffer.byteLength(body)),
+  });
+  try {
+    const prepareBody = JSON.stringify({
+      conversationId: CONVERSATION_ID,
+      agentId: AGENT_ID,
+      text: "hello",
+    });
+    const preparedResponse = await httpRequest(server, {
+      method: "POST",
+      path: `/api/sessions/${SESSION_ID}/message-intents`,
+      headers: strictMutation(prepareBody),
+      body: prepareBody,
+    });
+    assert.equal(preparedResponse.status, 201, preparedResponse.body);
+
+    const deliveryBody = JSON.stringify({
+      conversationId: CONVERSATION_ID,
+      agentId: AGENT_ID,
+      deliveryHandle: "opaque-delivery-handle",
+    });
+    const deliveredResponse = await httpRequest(server, {
+      method: "POST",
+      path: `/api/sessions/${SESSION_ID}/messages`,
+      headers: strictMutation(deliveryBody),
+      body: deliveryBody,
+    });
+    assert.equal(deliveredResponse.status, 202, deliveredResponse.body);
+    assert.equal((deliveredResponse.json as { data: { turnId: string } }).data.turnId, turnId);
+
+    const transcriptResponse = await httpRequest(server, {
+      path: `/api/sessions/${SESSION_ID}/transcript?${selectorQuery}`,
+      headers: authorizedHeaders(server),
+    });
+    assert.equal(transcriptResponse.status, 200, transcriptResponse.body);
+    assert.deepEqual(
+      Object.keys((transcriptResponse.json as { data: object }).data),
+      ["sessionId", "agentId", "conversationId", "messages", "activeTurn"],
+    );
+
+    const eventsResponse = await httpRequest(server, {
+      path: `/api/sessions/${SESSION_ID}/events?${selectorQuery}`,
+      headers: { ...authorizedHeaders(server), Accept: "text/event-stream" },
+    });
+    assert.equal(eventsResponse.status, 200, eventsResponse.body);
+    assert.equal(eventsResponse.headers["content-type"], "text/event-stream; charset=utf-8");
+    assert.match(eventsResponse.body, /event: ready\ndata: {"authority":"PROVISIONAL","payload":null}/);
+    assert.match(eventsResponse.body, /event: assistant_delta/);
+    assert.equal(eventsResponse.body.includes("COMMITTED"), false);
+
+    const abortBody = JSON.stringify({
+      conversationId: CONVERSATION_ID,
+      agentId: AGENT_ID,
+      turnId,
+    });
+    const abortResponse = await httpRequest(server, {
+      method: "POST",
+      path: `/api/sessions/${SESSION_ID}/abort`,
+      headers: strictMutation(abortBody),
+      body: abortBody,
+    });
+    assert.equal(abortResponse.status, 202, abortResponse.body);
+    assert.deepEqual(abortResponse.json, {
+      ok: true,
+      data: { turnId, cancellation: "REQUESTED" },
+    });
+
+    assert.deepEqual(calls.map((call) => call.name), [
+      "prepare",
+      "deliver",
+      "transcript",
+      "events",
+      "abort",
+    ]);
+    for (const call of calls) {
+      assert.deepEqual(
+        {
+          conversationId: (call.input as { conversationId: string }).conversationId,
+          agentId: (call.input as { agentId: string }).agentId,
+          sessionId: (call.input as { sessionId: string }).sessionId,
+        },
+        { conversationId: CONVERSATION_ID, agentId: AGENT_ID, sessionId: SESSION_ID },
+      );
+    }
+  } finally {
+    await server.close();
+  }
+});
+
 test("body limit, strict JSON shape, method routing, and no-CORS responses fail closed", async () => {
   const harness = runtimeHarness();
   const server = await start(harness);
@@ -645,6 +862,14 @@ test("body limit, strict JSON shape, method routing, and no-CORS responses fail 
       (invalidUtf8.json as { error: { code: string } }).error.code,
       "INVALID_JSON",
     );
+
+    const danglingHighSurrogate = await httpRequest(server, {
+      method: "POST",
+      path: "/api/agents",
+      headers: mutationHeaders(server),
+      body: JSON.stringify({ displayName: "\ud800" }),
+    });
+    assert.equal(danglingHighSurrogate.status, 400);
 
     const extraField = await httpRequest(server, {
       method: "POST",
@@ -750,19 +975,11 @@ test("scenario executes the complete prepare-commit v12 chain in dependency orde
     });
     assert.equal(response.status, 201, response.body);
     const data = (response.json as { data: Record<string, unknown> }).data;
-    assert.deepEqual(Object.keys(data), [
-      "agent",
-      "grants",
-      "tool",
-      "skill",
-      "configuration",
-      "conversation",
-      "membership",
-      "interactionGrants",
-      "session",
-    ]);
-    assert.equal((data.grants as unknown[]).length, 3);
-    assert.equal((data.interactionGrants as unknown[]).length, 4);
+    assert.deepEqual(data, {
+      agentId: AGENT_ID,
+      conversationId: CONVERSATION_ID,
+      sessionId: SESSION_ID,
+    });
 
     assert.deepEqual(harness.calls, [
       "prepareCreateAgent",
@@ -779,6 +996,8 @@ test("scenario executes the complete prepare-commit v12 chain in dependency orde
       "commitPublishSkillVersionV2",
       "preparePublishAgentConfigurationV2",
       "commitPublishAgentConfigurationV2",
+      "preparePublishAgentConfigurationV2",
+      "commitPublishAgentConfigurationV2",
       "prepareCreateWebConversation",
       "commitCreateWebConversation",
       "prepareSetConversationAgentMembership",
@@ -791,6 +1010,8 @@ test("scenario executes the complete prepare-commit v12 chain in dependency orde
       "commitSetInteractionActionGrant:SESSION_LIST",
       "prepareSetInteractionActionGrant:SESSION_OPEN",
       "commitSetInteractionActionGrant:SESSION_OPEN",
+      "prepareSetInteractionActionGrant:SESSION_MESSAGE",
+      "commitSetInteractionActionGrant:SESSION_MESSAGE",
       "prepareCreateSession",
       "commitCreateSession",
     ]);
@@ -800,6 +1021,18 @@ test("scenario executes the complete prepare-commit v12 chain in dependency orde
     assert.equal(firstGrant.subjectKind, "ROLE");
     assert.equal(firstGrant.subjectIssuer, "https://preview.identity.invalid");
     assert.equal(firstGrant.subjectId, "role-registry-preview");
+    const modelOnlyConfigurationArgs = harness.observed[14] as readonly unknown[];
+    const modelOnlyConfigurationInput = modelOnlyConfigurationArgs[2] as {
+      expectedAgentRowVersion: string;
+      configuration: {
+        tools: { builtins: unknown[]; manifests: unknown[] };
+        skills: unknown[];
+      };
+    };
+    assert.equal(modelOnlyConfigurationInput.expectedAgentRowVersion, "2");
+    assert.deepEqual(modelOnlyConfigurationInput.configuration.tools.builtins, []);
+    assert.deepEqual(modelOnlyConfigurationInput.configuration.tools.manifests, []);
+    assert.deepEqual(modelOnlyConfigurationInput.configuration.skills, []);
     const sessionArgs = harness.observed.at(-1) as readonly unknown[];
     const sessionInput = sessionArgs[2] as Record<string, unknown>;
     assert.equal(sessionInput.title, "Complete Preview Session");
@@ -892,6 +1125,7 @@ test("real DEV PREVIEW runtime completes scenario, Session list, and Session ope
       previewRoleSubjectIssuer: preview.context.issuer,
       previewRoleSubjectId: preview.context.roleSubjectId,
       identityExpiresAtMs: preview.expiresAtMs,
+      messageCapability: fakeMessageCapability(),
       bindIp: "127.0.0.1",
       port: 0,
       controlTokenBytes: new Uint8Array(TOKEN_BYTES),
@@ -910,15 +1144,13 @@ test("real DEV PREVIEW runtime completes scenario, Session list, and Session ope
     const scenario = (created.json as {
       readonly ok: boolean;
       readonly data: {
-        readonly agent: { readonly agentId: string };
-        readonly conversation: { readonly conversationId: string };
-        readonly session: { readonly sessionId: string };
+        readonly agentId: string;
+        readonly conversationId: string;
+        readonly sessionId: string;
       };
     });
     assert.equal(scenario.ok, true);
-    const { agentId } = scenario.data.agent;
-    const { conversationId } = scenario.data.conversation;
-    const { sessionId } = scenario.data.session;
+    const { agentId, conversationId, sessionId } = scenario.data;
 
     const sessions = await httpRequest(server, {
       path: `/api/sessions?conversationId=${conversationId}&agentId=${agentId}`,
@@ -978,6 +1210,27 @@ test("close is bounded for incomplete clients and never closes the injected runt
   assert.equal(harness.shutdownCalls.count, 0);
 });
 
+test("startup rejects a missing message capability instead of exposing an admin-only mode", async () => {
+  const harness = runtimeHarness();
+  await assert.rejects(
+    startRegistryWebServer({
+      runtime: harness.runtime,
+      requestContext: requestContext(),
+      serviceContext: serviceContext(),
+      previewRoleSubjectIssuer: "https://preview.identity.invalid",
+      previewRoleSubjectId: "role-registry-preview",
+      identityExpiresAtMs: IDENTITY_EXPIRES_AT_MS,
+      messageCapability: undefined as unknown as RegistryWebMessageCapability,
+      bindIp: "127.0.0.1",
+      port: 0,
+      controlTokenBytes: new Uint8Array(TOKEN_BYTES),
+      clock: () => NOW_MS,
+    }),
+    /message capability is required/,
+  );
+  assert.equal(harness.shutdownCalls.count, 0);
+});
+
 test("a throwing startup logger closes the already-bound listener", async () => {
   const harness = runtimeHarness();
   let announcedOrigin: string | null = null;
@@ -989,6 +1242,7 @@ test("a throwing startup logger closes the already-bound listener", async () => 
       previewRoleSubjectIssuer: "https://preview.identity.invalid",
       previewRoleSubjectId: "role-registry-preview",
       identityExpiresAtMs: IDENTITY_EXPIRES_AT_MS,
+      messageCapability: fakeMessageCapability(),
       bindIp: "127.0.0.1",
       port: 0,
       controlTokenBytes: new Uint8Array(TOKEN_BYTES),

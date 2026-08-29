@@ -220,12 +220,13 @@ console:
 agent:
 	cd runtime && AGENTENV_TOKEN=$(RIG_TOKEN) npx tsx src/agent.ts
 
-# The current Registry/Admin v12 markerless developer preview. Each run creates one
-# fresh disposable 142-object database with synthetic identity, then exposes only the
-# implemented Agent/grant/asset/config/conversation/Session metadata APIs. It is not the
-# final-v12 publisher, login path, Turn authority or model Runtime. Default is loopback;
-# use WEB_BIND_IP=$(tailscale ip -4) to obtain and exact-bind the local Tailscale
-# address. The server admits the CGNAT literal; it does not prove interface ownership.
+# The current Registry/Admin v12 markerless developer preview plus its bounded model-only
+# message sidecar. Requires CRS_API_KEY plus AGENT_MODEL_PROFILE_ID, CRS_BASE_URL, AGENT_MODEL,
+# and AGENT_EFFORT as the exact deployment profile. Each run creates disposable
+# state with synthetic identity. It is not the final-v12 publisher, login path, or product
+# Turn authority/Runtime. Default is loopback; use WEB_BIND_IP=$(tailscale ip -4) to obtain
+# and exact-bind the local Tailscale address. The server admits the CGNAT literal; it does
+# not prove interface ownership.
 web:
 	cd runtime && npm run --silent web
 

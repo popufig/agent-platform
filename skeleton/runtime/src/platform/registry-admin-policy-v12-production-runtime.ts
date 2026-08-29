@@ -146,6 +146,7 @@ const REGISTRY_READER_METHODS = [
   "listSelectableAgentsPage",
   "listSessionsPage",
   "openSession",
+  "authorizeSessionMessage",
 ] as const;
 
 const ASSET_WRITER_METHODS = [

@@ -446,7 +446,7 @@ function createLazyWriter(source: ProviderSource): RegistryAdminPolicyWriterV12 
 
 const READER_METHODS = OBJECT_FREEZE([
   "listAdminAgentsPage", "readAdminAgentBootstrap", "listSelectableAgentsPage",
-  "listSessionsPage", "openSession",
+  "listSessionsPage", "openSession", "authorizeSessionMessage",
 ] as const);
 
 function createLazyReader(source: ProviderSource): RegistryAdminPolicyReaderV12 {

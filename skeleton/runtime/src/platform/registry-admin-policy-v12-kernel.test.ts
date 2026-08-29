@@ -10,6 +10,7 @@ import {
   linkSync,
   lstatSync,
   mkdtempSync,
+  mkdirSync,
   readFileSync,
   readdirSync,
   realpathSync,
@@ -17,6 +18,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, relative, sep } from "node:path";
@@ -266,8 +268,15 @@ function listSourceFiles(directory: string): string[] {
   const result: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) result.push(...listSourceFiles(path));
-    else if (entry.isFile() && /\.[cm]?[jt]sx?$/u.test(entry.name)) result.push(path);
+    if (
+      entry.isDirectory() &&
+      entry.name !== "node_modules" &&
+      entry.name !== "dist"
+    ) {
+      result.push(...listSourceFiles(path));
+    } else if (entry.isFile() && /\.[cm]?[jt]sx?$/u.test(entry.name)) {
+      result.push(path);
+    }
   }
   return result.sort();
 }
@@ -1061,7 +1070,28 @@ test("local kernel rejects a persistent path replacement made as the barrier clo
   }
 });
 
-test("runtime activation accepts only an issued fingerprint and has one non-test importer", async () => {
+test("runtime activation accepts only an issued fingerprint from one source importer", async () => {
+  const sourceDirectory = mkdtempSync(join(tmpdir(), "registry-source-inventory-"));
+  try {
+    mkdirSync(join(sourceDirectory, "node_modules", "dependency"), { recursive: true });
+    mkdirSync(join(sourceDirectory, "dist"), { recursive: true });
+    writeFileSync(join(sourceDirectory, "source.ts"), "export const source = true;\n");
+    writeFileSync(
+      join(sourceDirectory, "node_modules", "dependency", "index.d.ts"),
+      "export declare const dependency: true;\n",
+    );
+    writeFileSync(
+      join(sourceDirectory, "dist", "bundle.js"),
+      "export const bundle = true;\n",
+    );
+    assert.deepEqual(
+      listSourceFiles(sourceDirectory).map((filePath) => relative(sourceDirectory, filePath)),
+      ["source.ts"],
+    );
+  } finally {
+    rmSync(sourceDirectory, { recursive: true, force: true });
+  }
+
   const runtimePath = fileURLToPath(
     new URL("./registry-admin-policy-v12-production-runtime.ts", import.meta.url),
   );

@@ -542,7 +542,7 @@ test("startup closes every Better snapshot before four ordered distinct writer a
     ]);
     assert.deepEqual(Reflect.ownKeys(runtime.registryReader), [
       "listAdminAgentsPage", "readAdminAgentBootstrap", "listSelectableAgentsPage",
-      "listSessionsPage", "openSession",
+      "listSessionsPage", "openSession", "authorizeSessionMessage",
     ]);
     assert.deepEqual(Reflect.ownKeys(runtime.assetWriter), [
       "preparePublishToolManifestV2", "commitPublishToolManifestV2",

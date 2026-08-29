@@ -54,24 +54,35 @@
     "policy": "tsx src/policy-check.ts",
     "console": "tsx src/console.ts",
     "agent": "tsx src/agent.ts",
-    "web": "tsx src/web.ts",
-    "registry-web-preview": "node --import tsx --test src/platform/registry-admin-policy-v12-dev-preview.test.ts src/registry-web-server.test.ts",
+    "registry-web-build": "vite build --config src/registry-web-app/vite.config.ts",
+    "registry-web-app-test": "node --import tsx --test src/registry-web-app/src/*.test.ts",
+    "registry-web-message-preview": "node --import tsx --test src/platform/registry-model-only-message-preview-v12.test.ts src/registry-web-message-adapter.test.ts src/registry-web-message-service.test.ts src/registry-web-model-runner.test.ts",
+    "web": "npm run registry-web-build && tsx src/web.ts",
+    "registry-web-preview": "npm run registry-web-build && node --import tsx --test src/platform/registry-admin-policy-v12-dev-preview.test.ts src/registry-web-server.test.ts",
     "mux": "tsx src/mux.ts",
     "latency": "tsx src/latency.ts"
   },
   "dependencies": {
+    "@assistant-ui/react": "0.15.17",
     "@earendil-works/pi-agent-core": "^0.80.10",
     "@earendil-works/pi-ai": "^0.80.10",
     "@grpc/grpc-js": "^1.14.4",
     "@grpc/proto-loader": "^0.8.1",
     "better-sqlite3": "13.0.3",
+    "openai": "6.26.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
     "yaml": "2.9.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "^26.1.2",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.5",
+    "@vitejs/plugin-react": "6.1.1",
     "esbuild": "^0.28.1",
     "tsx": "^4.23.1",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "8.2.2"
   }
 }

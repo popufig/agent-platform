@@ -3,15 +3,19 @@
  *
  * This process deliberately does not compose the historical Fleet v6/v11 Web
  * path. It opens a fresh synthetic v12 preview database, exposes only the
- * Registry/Admin capabilities that exist today, and leaves Turn/model/runtime
- * execution unavailable until the final-v12 authority composition exists.
+ * Registry/Admin capabilities that exist today, plus a separately persisted,
+ * model-only message sidecar for synthetic testing. This remains outside the
+ * final-v12 product authority and owns no Tool, Sandbox, or Workspace path.
  */
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { loadDeploymentModelProfile } from "./deployment-model-profile.ts";
 import {
   startRegistryAdminPolicyV12DevPreview,
 } from "./platform/registry-admin-policy-v12-dev-preview.ts";
+import { startRegistryWebMessageService } from "./registry-web-message-service.ts";
+import { createRegistryWebModelRunner } from "./registry-web-model-runner.ts";
 import {
   parseRegistryWebBindIp,
   startRegistryWebServer,
@@ -39,14 +43,34 @@ function defaultPreviewStateRoot(): string {
   return join(tmpdir(), `agent-platform-registry-web-preview-${uid}`);
 }
 
+function requireCrsApiKey(env: NodeJS.ProcessEnv): void {
+  const value = env.CRS_API_KEY;
+  if (
+    typeof value !== "string" || value.length === 0 || value !== value.trim() ||
+    value.includes("\0") || Buffer.byteLength(value, "utf8") > 8_192
+  ) {
+    throw new Error("CRS_API_KEY must be a non-empty trimmed secret in the process environment");
+  }
+}
+
 async function main(): Promise<void> {
   const bindIp = parseRegistryWebBindIp(process.env.WEB_BIND_IP);
   const port = webPort(process.env.WEB_PORT);
   const stateRoot = process.env.REGISTRY_WEB_PREVIEW_STATE_ROOT ?? defaultPreviewStateRoot();
+  requireCrsApiKey(process.env);
+  const modelProfile = loadDeploymentModelProfile(process.env);
+  const modelRunner = createRegistryWebModelRunner(modelProfile);
   const preview = await startRegistryAdminPolicyV12DevPreview({ stateRoot });
 
+  let messages: ReturnType<typeof startRegistryWebMessageService> | null = null;
   let web: Awaited<ReturnType<typeof startRegistryWebServer>>;
   try {
+    messages = startRegistryWebMessageService({
+      runtime: preview.runtime,
+      requestContext: preview.request,
+      registryDatabasePath: preview.databasePath,
+      modelRunner,
+    });
     web = await startRegistryWebServer({
       runtime: preview.runtime,
       requestContext: preview.request,
@@ -54,35 +78,43 @@ async function main(): Promise<void> {
       previewRoleSubjectIssuer: preview.context.issuer,
       previewRoleSubjectId: preview.context.roleSubjectId,
       identityExpiresAtMs: preview.expiresAtMs,
+      messageCapability: messages,
       bindIp,
       port,
       log: (line) => console.log(`  ${line}`),
     });
   } catch (cause) {
+    const cleanupErrors: unknown[] = [cause];
+    if (messages !== null) {
+      try {
+        await messages.close();
+      } catch (cleanupCause) {
+        cleanupErrors.push(cleanupCause);
+      }
+    }
     try {
       await preview.shutdown();
     } catch (cleanupCause) {
-      throw new AggregateError(
-        [cause, cleanupCause],
-        `Registry Web startup and cleanup failed; disposable state remains at ${preview.databasePath}`,
-      );
+      cleanupErrors.push(cleanupCause);
     }
     throw new AggregateError(
-      [cause],
-      `Registry Web startup failed; disposable state remains at ${preview.databasePath}`,
+      cleanupErrors,
+      `Registry Web startup failed; disposable state remains beside ${preview.databasePath}`,
     );
   }
 
   console.log("\n  MARKERLESS LOCAL DEV PREVIEW — not final-v12 product readiness");
-  console.log("  backend: Registry/Admin v12 (fresh disposable database)");
-  console.log(`  state:   ${preview.databasePath}`);
+  console.log("  backend: Registry/Admin v12 + bounded model-only message sidecar");
+  console.log(`  registry: ${preview.databasePath}`);
+  console.log(`  messages: ${messages.sidecarDatabasePath}`);
+  console.log(`  model:    ${modelRunner.profileId} (${modelRunner.profileDigest})`);
   console.log(`  expires: ${new Date(Number(preview.expiresAtMs)).toISOString()}`);
   console.log(`  open:    ${web.origin}/#token=${web.controlToken}`);
   if (bindIp !== "127.0.0.1") {
     console.log("  ingress: exact operator-supplied CGNAT IPv4 bind (use tailscale ip -4)");
     console.log("           address ownership is not proved here; Tailnet ACLs remain required");
   }
-  console.log("  limits:  no prompt/model/Turn/Transcript/Workspace execution\n");
+  console.log("  limits:  zero Tool/Skill/Sandbox/Workspace; no final-v12 or O12 credit\n");
 
   let shutdown: Promise<void> | undefined;
   let expiryTimer: NodeJS.Timeout | undefined;
@@ -92,10 +124,15 @@ async function main(): Promise<void> {
     console.log(`\n  ${reason}: shutting down`);
     shutdown = (async () => {
       const errors: unknown[] = [];
-      try {
-        await web.close();
-      } catch (error) {
-        errors.push(error);
+      // Both calls synchronously close their admission gates before their first
+      // await. Start them together so a draining SSE socket cannot delay the
+      // durable message-publication fence.
+      const closing = await Promise.allSettled([
+        web.close(),
+        messages.close(),
+      ]);
+      for (const result of closing) {
+        if (result.status === "rejected") errors.push(result.reason);
       }
       try {
         await preview.shutdown();

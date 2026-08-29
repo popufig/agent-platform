@@ -45,14 +45,28 @@ import {
   type RegistrySetConversationAgentMembershipInputV12,
   type RegistrySetInteractionActionGrantInputV12,
 } from "./platform/registry-admin-policy-v12.ts";
+import {
+  createRegistryWebMessageHttpAdapter,
+  registryWebMessageEventStreamHeaders,
+  registryWebMessageProvisionalEvent,
+  type RegistryWebMessageCapability,
+  type RegistryWebMessageHttpAdapter,
+  type RegistryWebMessageJsonValue,
+  type RegistryWebMessageOperation,
+  type RegistryWebTurnStreamInput,
+} from "./registry-web-message-adapter.ts";
+import { REGISTRY_WEB_MAX_JSON_RESPONSE_BYTES } from "./registry-web-wire-limits.ts";
 
 const DEFAULT_BIND_IP = "127.0.0.1";
 const DEFAULT_CLOSE_TIMEOUT_MS = 2_000;
 const MAX_BODY_BYTES = 16 * 1_024;
+const SSE_HEARTBEAT_MS = 10_000;
 const MAX_IDENTITY_MILLISECONDS = 9_223_372_036_854_775_807n;
 const TEXT_ENCODER = new TextEncoder();
 const JSON_TEXT_DECODER = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const PLATFORM_ID = /^(agt|cnv|ses)_[A-Za-z0-9_-]{22}$/;
+const PREVIEW_MESSAGE_ID = /^pmm_[A-Za-z0-9_-]{22}$/;
+const PREVIEW_TURN_ID = /^pmt_[A-Za-z0-9_-]{22}$/;
 const CANONICAL_IPV4 = /^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$/;
 
 const CSP = [
@@ -67,7 +81,7 @@ const CSP = [
   "style-src 'self'",
 ].join("; ");
 
-const CAPABILITIES = Object.freeze([
+const BASE_CAPABILITIES = Object.freeze([
   "AGENT_LIST",
   "AGENT_CREATE",
   "SCENARIO_CREATE",
@@ -75,11 +89,20 @@ const CAPABILITIES = Object.freeze([
   "SESSION_OPEN",
 ] as const);
 
+const MESSAGE_CAPABILITIES = Object.freeze([
+  ...BASE_CAPABILITIES,
+  "SESSION_MESSAGE",
+  "TRANSCRIPT_READ",
+  "TURN_ABORT",
+  "TURN_EVENT_STREAM",
+] as const);
+
 const LIMITATIONS = Object.freeze([
   "仅供受信任操作者使用合成或可丢弃数据进行开发预览。",
-  "仅实现 Registry/Admin v12；没有消息、模型、Turn、Transcript 或 Workspace 路由。",
+  "消息使用 current-v12 授权加独立的 disposable model-only sidecar；不获得 final-v12、Stage 04 或 O12 产品完成度。",
+  "model-only Session 必须使用零 Tool、零 Skill 配置；没有 Sandbox、Workspace 或外部副作用。",
   "上传、恢复、树导航、连接、凭据和外部副作用仍保持禁用。",
-  "样例链依次执行 14 次 durable v12 commit，并非原子回滚边界；失败后禁止盲目重试。",
+  "样例链依次执行 16 次 durable v12 commit，并非原子回滚边界；失败后禁止盲目重试。",
   "100.64.0.0/10 只是一项 CGNAT 地址限制，不能证明地址属于 Tailscale；仍需 tailscale CLI、Tailnet ACL 和启动令牌。",
 ] as const);
 
@@ -88,6 +111,7 @@ const INTERACTION_ACTIONS = Object.freeze([
   "SESSION_CREATE",
   "SESSION_LIST",
   "SESSION_OPEN",
+  "SESSION_MESSAGE",
 ] as const);
 
 const AGENT_ADMIN_ACTIONS = Object.freeze([
@@ -103,6 +127,7 @@ export interface RegistryWebServerOptions {
   readonly previewRoleSubjectIssuer: string;
   readonly previewRoleSubjectId: string;
   readonly identityExpiresAtMs: bigint;
+  readonly messageCapability: RegistryWebMessageCapability;
   readonly bindIp: string;
   readonly port: number;
   readonly controlTokenBytes?: Uint8Array;
@@ -143,6 +168,8 @@ interface ServerState {
   readonly expectedHost: string;
   readonly expectedAuthorization: string;
   readonly assets: StaticAssets;
+  readonly messageCapability: RegistryWebMessageCapability;
+  readonly messageAdapter: RegistryWebMessageHttpAdapter;
   closing: boolean;
 }
 
@@ -204,8 +231,9 @@ function isUnicodeScalarText(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
     const unit = value.charCodeAt(index);
     if (unit >= 0xd800 && unit <= 0xdbff) {
+      if (index + 1 >= value.length) return false;
       const next = value.charCodeAt(index + 1);
-      if (next < 0xdc00 || next > 0xdfff) return false;
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
       index += 1;
     } else if (unit >= 0xdc00 && unit <= 0xdfff) {
       return false;
@@ -235,6 +263,12 @@ function boundedText(
     );
   }
   return value;
+}
+
+function streamPayload(
+  entries: readonly (readonly [string, RegistryWebMessageJsonValue])[],
+): RegistryWebMessageJsonValue {
+  return exactRecord<Readonly<Record<string, RegistryWebMessageJsonValue>>>(entries);
 }
 
 function plainJsonRecord(
@@ -349,9 +383,9 @@ function copyTokenBytes(value: Uint8Array | undefined): Uint8Array {
 
 async function loadStaticAssets(): Promise<StaticAssets> {
   const [html, css, script] = await Promise.all([
-    readFile(new URL("./registry-web.html", import.meta.url)),
-    readFile(new URL("./registry-web.css", import.meta.url)),
-    readFile(new URL("./registry-web.js", import.meta.url)),
+    readFile(new URL("../dist/registry-web/index.html", import.meta.url)),
+    readFile(new URL("../dist/registry-web/app.css", import.meta.url)),
+    readFile(new URL("../dist/registry-web/app.js", import.meta.url)),
   ]);
   return Object.freeze({
     html: Object.freeze({
@@ -441,6 +475,9 @@ function sendJson(
   extraHeaders: http.OutgoingHttpHeaders = {},
 ): void {
   const bytes = Buffer.from(JSON.stringify(body), "utf8");
+  if (bytes.byteLength > REGISTRY_WEB_MAX_JSON_RESPONSE_BYTES) {
+    throw new TypeError("Registry Web JSON response exceeded its wire bound");
+  }
   sendBytes(response, status, "application/json; charset=utf-8", bytes, extraHeaders);
 }
 
@@ -690,6 +727,31 @@ function sampleConfigurationInput(
   ]);
 }
 
+function sampleModelOnlyConfigurationInput(
+  agentId: string,
+  expectedAgentRowVersion: string,
+): RegistryPublishAgentConfigurationInputV12 {
+  const configuration = exactRecord<AgentConfigurationV1>([
+    ["prompt", "You are a concise assistant running in the current-v12 model-only development preview. You have no tools, skills, sandbox, workspace, or external-effect authority."],
+    ["tools", exactRecord([
+      ["builtins", Object.freeze([])],
+      ["manifests", Object.freeze([])],
+    ])],
+    ["skills", Object.freeze([])],
+    ["policy", exactRecord([
+      ["tenantNetworkEgress", "none"],
+      ["credentialProjection", "none"],
+      ["privilegedExternalEffects", "none"],
+      ["agentInvocation", "none"],
+    ])],
+  ]);
+  return exactRecord([
+    ["agentId", agentId],
+    ["expectedAgentRowVersion", expectedAgentRowVersion],
+    ["configuration", configuration],
+  ]);
+}
+
 function setAgentGrant(
   state: ServerState,
   agentId: string,
@@ -757,7 +819,11 @@ function setInteractionGrant(
 async function createScenario(
   state: ServerState,
   input: Readonly<{ readonly displayName: string; readonly sessionTitle: string | null }>,
-): Promise<Readonly<Record<string, unknown>>> {
+): Promise<Readonly<{
+  readonly agentId: string;
+  readonly conversationId: string;
+  readonly sessionId: string;
+}>> {
   const completedCommits: string[] = [];
   try {
   const agentInput = exactRecord<RegistryCreateAgentInputV12>([
@@ -776,12 +842,10 @@ async function createScenario(
   );
   completedCommits.push("AGENT_CREATE");
 
-  const grantResults: Readonly<Record<string, unknown>>[] = [];
   for (const action of AGENT_ADMIN_ACTIONS) {
-    grantResults.push(setAgentGrant(state, agent.agentId, action));
+    setAgentGrant(state, agent.agentId, action);
     completedCommits.push(`AGENT_ADMIN_GRANT:${action}`);
   }
-  const grants = Object.freeze(grantResults);
 
   const toolInput = sampleToolInput(agent.agentId);
   const preparedTool = state.runtime.assetWriter.preparePublishToolManifestV2(
@@ -831,6 +895,24 @@ async function createScenario(
     );
   completedCommits.push("AGENT_CONFIGURATION_PUBLISH");
 
+  const modelOnlyConfigurationInput = sampleModelOnlyConfigurationInput(
+    agent.agentId,
+    configuration.agentRowVersion,
+  );
+  const preparedModelOnlyConfiguration =
+    state.runtime.configurationWriter.preparePublishAgentConfigurationV2(
+      state.requestContext,
+      state.serviceContext,
+      modelOnlyConfigurationInput,
+    );
+  state.runtime.configurationWriter.commitPublishAgentConfigurationV2(
+    state.requestContext,
+    state.serviceContext,
+    modelOnlyConfigurationInput,
+    preparedModelOnlyConfiguration.operationHandle,
+  );
+  completedCommits.push("MODEL_ONLY_CONFIGURATION_PUBLISH");
+
   const conversationInput = exactRecord<RegistryCreateWebConversationInputV12>([]);
   const preparedConversation = state.runtime.registryWriter.prepareCreateWebConversation(
     state.requestContext,
@@ -857,7 +939,7 @@ async function createScenario(
       state.serviceContext,
       membershipInput,
     );
-  const membership = state.runtime.registryWriter.commitSetConversationAgentMembership(
+  state.runtime.registryWriter.commitSetConversationAgentMembership(
     state.requestContext,
     state.serviceContext,
     membershipInput,
@@ -865,14 +947,10 @@ async function createScenario(
   );
   completedCommits.push("CONVERSATION_AGENT_MEMBERSHIP");
 
-  const interactionGrantResults: Readonly<Record<string, unknown>>[] = [];
   for (const action of INTERACTION_ACTIONS) {
-    interactionGrantResults.push(
-      setInteractionGrant(state, conversation.conversationId, agent.agentId, action),
-    );
+    setInteractionGrant(state, conversation.conversationId, agent.agentId, action);
     completedCommits.push(`INTERACTION_GRANT:${action}`);
   }
-  const interactionGrants = Object.freeze(interactionGrantResults);
 
   const sessionInput = exactRecord<RegistryCreateSessionInputV12>([
     ["conversationId", conversation.conversationId],
@@ -892,16 +970,12 @@ async function createScenario(
   );
   completedCommits.push("SESSION_CREATE");
 
+  // Commit receipts remain composition-private. The browser receives only the
+  // exact selector needed to enter the newly created conversational scope.
   return exactRecord([
-    ["agent", agent],
-    ["grants", grants],
-    ["tool", tool],
-    ["skill", skill],
-    ["configuration", configuration],
-    ["conversation", conversation],
-    ["membership", membership],
-    ["interactionGrants", interactionGrants],
-    ["session", session],
+    ["agentId", agent.agentId],
+    ["conversationId", conversation.conversationId],
+    ["sessionId", session.sessionId],
   ]);
   } catch (cause) {
     if (
@@ -959,6 +1033,224 @@ function mapRuntimeError(error: unknown): RegistryWebHttpError {
   return new RegistryWebHttpError(500, "INTERNAL_ERROR", "Request failed");
 }
 
+type RegistryWebSseEventName =
+  | "ready"
+  | "turn_started"
+  | "assistant_delta"
+  | "turn_committed"
+  | "turn_failed"
+  | "turn_aborted";
+
+interface RegistryWebSseEvent {
+  readonly name: RegistryWebSseEventName;
+  readonly payload: RegistryWebMessageJsonValue;
+}
+
+function exactStreamRecord(
+  value: RegistryWebMessageJsonValue,
+  keys: readonly string[],
+): Readonly<Record<string, RegistryWebMessageJsonValue>> {
+  if (
+    value === null || typeof value !== "object" || Array.isArray(value) ||
+    (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)
+  ) {
+    throw new TypeError("Message event must be a plain object");
+  }
+  const actual = Object.keys(value);
+  if (
+    actual.length !== keys.length ||
+    actual.some((key) => !keys.includes(key)) ||
+    keys.some((key) => !Object.hasOwn(value, key))
+  ) {
+    throw new TypeError("Message event has an unexpected shape");
+  }
+  return value as Exclude<
+    RegistryWebMessageJsonValue,
+    null | boolean | number | string | readonly RegistryWebMessageJsonValue[]
+  >;
+}
+
+function streamText(
+  value: RegistryWebMessageJsonValue,
+  minimumBytes: number,
+  maximumBytes: number,
+): string {
+  if (
+    typeof value !== "string" || value.includes("\0") || !isUnicodeScalarText(value)
+  ) {
+    throw new TypeError("Message event text is invalid");
+  }
+  const bytes = TEXT_ENCODER.encode(value).byteLength;
+  if (bytes < minimumBytes || bytes > maximumBytes) {
+    throw new TypeError("Message event text is outside its byte bound");
+  }
+  return value;
+}
+
+function streamId(
+  value: RegistryWebMessageJsonValue,
+  pattern: RegExp,
+  label: string,
+): string {
+  const text = streamText(value, 26, 26);
+  if (!pattern.test(text)) throw new TypeError(`${label} is invalid`);
+  return text;
+}
+
+function sseEvent(value: RegistryWebMessageJsonValue): RegistryWebSseEvent {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new TypeError("Message event must be an object");
+  }
+  const type = (value as Readonly<Record<string, RegistryWebMessageJsonValue>>).type;
+  if (type === "ready") {
+    exactStreamRecord(value, ["type"]);
+    return Object.freeze({ name: type, payload: null });
+  }
+  if (type === "turn_started" || type === "turn_aborted") {
+    const event = exactStreamRecord(value, ["type", "turnId"]);
+    return Object.freeze({
+      name: type,
+      payload: streamPayload([[
+        "turnId",
+        streamId(event.turnId!, PREVIEW_TURN_ID, `${type} turnId`),
+      ]]),
+    });
+  }
+  if (type === "assistant_delta") {
+    const event = exactStreamRecord(value, ["type", "turnId", "messageId", "delta"]);
+    const turnId = streamId(event.turnId!, PREVIEW_TURN_ID, "assistant_delta turnId");
+    const messageId = streamText(event.messageId!, 38, 38);
+    if (messageId !== `provisional:${turnId}`) {
+      throw new TypeError("assistant_delta messageId does not match its Turn");
+    }
+    return Object.freeze({
+      name: type,
+      payload: streamPayload([
+        ["turnId", turnId],
+        ["messageId", messageId],
+        ["delta", streamText(event.delta!, 0, 64 * 1_024)],
+      ]),
+    });
+  }
+  if (type === "turn_committed") {
+    const event = exactStreamRecord(value, ["type", "turnId", "assistantMessageId"]);
+    return Object.freeze({
+      name: type,
+      payload: streamPayload([
+        ["turnId", streamId(event.turnId!, PREVIEW_TURN_ID, "turn_committed turnId")],
+        ["assistantMessageId", streamId(
+          event.assistantMessageId!,
+          PREVIEW_MESSAGE_ID,
+          "turn_committed assistantMessageId",
+        )],
+      ]),
+    });
+  }
+  if (type === "turn_failed") {
+    const event = exactStreamRecord(value, ["type", "turnId", "code"]);
+    if (event.code !== "MODEL_FAILED" && event.code !== "COMMIT_OUTCOME_UNKNOWN") {
+      throw new TypeError("turn_failed code is invalid");
+    }
+    return Object.freeze({
+      name: type,
+      payload: streamPayload([
+        ["turnId", streamId(event.turnId!, PREVIEW_TURN_ID, "turn_failed turnId")],
+        ["code", event.code],
+      ]),
+    });
+  }
+  throw new TypeError("Message event type is not admitted");
+}
+
+function waitForDrain(response: http.ServerResponse, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const cleanup = (): void => {
+      response.off("drain", onDrain);
+      response.off("close", onClose);
+      signal.removeEventListener("abort", onAbort);
+    };
+    const onDrain = (): void => {
+      cleanup();
+      resolve();
+    };
+    const onClose = (): void => {
+      cleanup();
+      reject(new Error("SSE response closed"));
+    };
+    const onAbort = (): void => {
+      cleanup();
+      reject(signal.reason ?? new Error("SSE response aborted"));
+    };
+    response.once("drain", onDrain);
+    response.once("close", onClose);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+async function sendMessageEventStream(
+  request: http.IncomingMessage,
+  response: http.ServerResponse,
+  input: RegistryWebTurnStreamInput,
+  state: ServerState,
+): Promise<void> {
+  const capability = state.messageCapability;
+  const controller = new AbortController();
+  const abort = (): void => controller.abort(new Error("SSE client disconnected"));
+  request.once("aborted", abort);
+  response.once("close", abort);
+
+  let events: AsyncIterable<RegistryWebMessageJsonValue>;
+  try {
+    events = capability.subscribeTurn(input, controller.signal);
+  } catch {
+    request.off("aborted", abort);
+    response.off("close", abort);
+    throw new RegistryWebHttpError(503, "UNAVAILABLE", "Message event stream is unavailable");
+  }
+
+  response.writeHead(200, registryWebMessageEventStreamHeaders());
+  response.socket?.setTimeout(0);
+  response.flushHeaders();
+  let ready = false;
+  const heartbeat = setInterval(() => {
+    if (response.destroyed || response.writableEnded) return;
+    try {
+      if (currentTime(state.clock) >= state.identityExpiresAtMs) {
+        controller.abort(new Error("Preview identity expired"));
+        response.end();
+        return;
+      }
+    } catch {
+      controller.abort(new Error("Preview identity clock failed"));
+      response.end();
+      return;
+    }
+    if (!response.writableNeedDrain) response.write(": heartbeat\n\n");
+  }, SSE_HEARTBEAT_MS);
+  heartbeat.unref();
+
+  try {
+    for await (const rawEvent of events) {
+      const event = sseEvent(rawEvent);
+      if ((!ready && event.name !== "ready") || (ready && event.name === "ready")) {
+        throw new TypeError("Message stream ready ordering is invalid");
+      }
+      ready = true;
+      const envelope = registryWebMessageProvisionalEvent(event.payload);
+      const frame = `event: ${event.name}\ndata: ${JSON.stringify(envelope)}\n\n`;
+      if (!response.write(frame)) await waitForDrain(response, controller.signal);
+    }
+  } catch {
+    // Provisional stream failures are intentionally not promoted to committed state.
+  } finally {
+    clearInterval(heartbeat);
+    request.off("aborted", abort);
+    response.off("close", abort);
+    if (!controller.signal.aborted) controller.abort(new Error("SSE stream ended"));
+    if (!response.destroyed && !response.writableEnded) response.end();
+  }
+}
+
 async function dispatchApi(
   request: http.IncomingMessage,
   response: http.ServerResponse,
@@ -966,6 +1258,34 @@ async function dispatchApi(
   state: ServerState,
 ): Promise<void> {
   requireApiAccess(request, state);
+
+  const messageRoute = /^\/api\/sessions\/([^/]+)\/(message-intents|messages|transcript|events|abort)$/.exec(
+    url.pathname,
+  );
+  if (messageRoute !== null) {
+    const sessionId = requirePlatformId(messageRoute[1], "ses");
+    const leaf = messageRoute[2]!;
+    if (leaf === "events") {
+      const input = state.messageAdapter.authorizeEventStreamRequest(
+        sessionId,
+        request,
+        response,
+      );
+      if (input !== null) await sendMessageEventStream(request, response, input, state);
+      return;
+    }
+    const operation: RegistryWebMessageOperation = (() => {
+      switch (leaf) {
+        case "message-intents": return "PREPARE";
+        case "messages": return "DELIVER";
+        case "transcript": return "LIST_TRANSCRIPT";
+        case "abort": return "ABORT";
+        default: throw new RegistryWebHttpError(404, "NOT_FOUND", "Message route not found");
+      }
+    })();
+    await state.messageAdapter.dispatch(operation, sessionId, request, response);
+    return;
+  }
 
   if (url.pathname === "/api/status") {
     if (request.method !== "GET") {
@@ -977,7 +1297,7 @@ async function dispatchApi(
       ["backend", "REGISTRY_ADMIN_POLICY_V12"],
       ["bindOrigin", state.origin],
       ["identityExpiresAtMs", state.identityExpiresAtMs.toString()],
-      ["capabilities", CAPABILITIES],
+      ["capabilities", MESSAGE_CAPABILITIES],
       ["limitations", LIMITATIONS],
     ])));
     return;
@@ -1215,6 +1535,22 @@ export async function startRegistryWebServer(
   const canonical = new URL(`http://${bindIp}:${address.port}`);
   const origin = canonical.origin;
   const expectedHost = canonical.host;
+  const messageCapability = options.messageCapability;
+  let messageAdapter: RegistryWebMessageHttpAdapter;
+  try {
+    messageAdapter = createRegistryWebMessageHttpAdapter({
+      capability: messageCapability,
+      expectedHost,
+      expectedOrigin: origin,
+      expectedAuthorization,
+      identityExpiresAtMs,
+      clock,
+    });
+  } catch (error) {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    for (const socket of sockets) socket.destroy();
+    throw error;
+  }
   state = {
     runtime: options.runtime,
     requestContext: options.requestContext,
@@ -1227,6 +1563,8 @@ export async function startRegistryWebServer(
     expectedHost,
     expectedAuthorization,
     assets,
+    messageCapability,
+    messageAdapter,
     closing: false,
   };
 

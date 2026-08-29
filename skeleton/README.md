@@ -38,7 +38,7 @@ make agent          # the whole stack: a live model driving pi's harness into th
                     #   needs CRS_API_KEY in your environment; nothing is stored here
 make fleet-provision # explicit rig-only Agent/Session creation; idempotent and owner-only
 make fleet-up       # consume provisioned facts; N sandboxes, one each, from demo/fleet.json
-make web            # fresh Registry/Admin v12 developer preview; prints a tokenized loopback URL
+make web            # bounded model-only preview; needs CRS_API_KEY + four model-profile facts
 WEB_BIND_IP=$(tailscale ip -4) make web
                     #   ask tailscale for its IPv4, then exact-bind that supplied address
 make registry-web-preview # preview bootstrap + real HTTP security/API tests
@@ -87,10 +87,15 @@ hydrates the current allowed configuration and Workspace; Runtime restores conve
 from the control-plane Transcript, which is never mounted into the sandbox.
 
 `make web` now starts a deliberately narrow **MARKERLESS LOCAL DEV PREVIEW** over the implemented
-Registry/Admin v12 local kernel. It creates a fresh disposable database and a synthetic identity on every
-run, prints a boot-scoped control-token URL, and can exercise the real Agent → grant → Tool/Skill →
-configuration → Web conversation → Session metadata chain. It needs neither a model credential nor a
-running Fleet. The default listener is the exact loopback address. To test from another Tailnet machine:
+Registry/Admin v12 local kernel plus Decision #55's bounded model-only sidecar. It creates fresh disposable
+Registry and message databases and a synthetic identity on every run, prints a boot-scoped control-token
+URL, and can exercise the real Agent → grant → Tool/Skill → configuration → Web conversation → Session
+metadata chain plus messages for an eligible zero-Tool/zero-Skill Session. It requires `CRS_API_KEY` plus
+`AGENT_MODEL_PROFILE_ID`, `CRS_BASE_URL`, `AGENT_MODEL`, and `AGENT_EFFORT` in the process environment. The
+four profile values are non-secret deployment facts; no credential is stored in either preview database or
+sent to the browser.
+It needs no running Fleet. The default listener is the exact loopback address. To test from another Tailnet
+machine:
 
 ```bash
 WEB_BIND_IP="$(tailscale ip -4)" make web
@@ -102,9 +107,12 @@ Tailscale, which is why the command above obtains it from the local `tailscale` 
 must also confirm that it is assigned locally. Tailnet ACLs remain the ingress boundary, and the boot token
 remains required by every API route. The preview uses HTTP only on that private path; it is not a public TLS
 or production-login surface. The process automatically closes its listener when the synthetic identity
-expires within 15 minutes; restart `make web` for another clean run.
+expires within 15 minutes; restart `make web` for another clean run. `Ctrl-C`/`SIGINT` and `SIGTERM` enter the
+same bounded shutdown path. On success, the message service durably fences active Turns before canceling provider
+work and before the Registry preview closes; a fence or cleanup failure is reported with exit code 1 rather than
+being labelled a clean shutdown.
 
-“创建完整样例链”是一个开发夹具，不是一个原子事务：它依次执行 14 次 durable v12 commit。若页面报告
+“创建完整样例链”是一个开发夹具，不是一个原子事务：它依次执行 16 次 durable v12 commit。若页面报告
 `SCENARIO_PARTIAL_FAILURE` 或 `COMMIT_OUTCOME_UNKNOWN`，部分事实可能已存在，禁止盲目重试；请检查启动时
 打印并保留的数据库，或重新启动一个全新的预览。任何 mutation 的网络中断或超时也可能发生在 durable
 commit 之后，同样应先读取现有事实或重开干净预览。`REGISTRY_WEB_PREVIEW_STATE_ROOT` 可显式指定这些运行目录
@@ -112,11 +120,18 @@ commit 之后，同样应先读取现有事实或重开干净预览。`REGISTRY_
 限定端口，可用 `WEB_PORT=8787` 显式固定。正常关闭，以及已创建数据库之后发生的启动失败，都会在
 错误或启动日志中报告并保留权限收紧的数据库供检查；预览不会迁移、修复或覆盖它。
 
-This preview does **not** implement prompt/message/resume/tree, model calls, Fleet route/Turn authority,
-Transcript, Workspace, OIDC/cookies, either final publication marker, migration, or repair. A created
-Session is Registry metadata only. The page keeps these functions visibly unavailable instead of routing
-them through the historical v6/v11 path. The database path printed at startup is retained evidence for that
-one disposable process, not a persistent or production control plane.
+This preview implements only Decision #55's bounded, model-only message path: 8 KiB user text, at most
+256 KiB assistant text, one active provider task per Session/four globally, and a 1 MiB disposable
+Transcript limit that reserves the full assistant allowance before admitting the user message. Prepared
+handles, stream subscribers, and per-subscriber SSE backlogs are also finite; there is no message queue.
+It does **not** implement the product prompt/message/resume/tree path, Fleet route/Turn authority, Workspace,
+OIDC/cookies, either final publication marker, migration, or repair. It never executes a Tool or reaches a
+Sandbox. The paths printed at startup are retained evidence for that one disposable process, not a
+persistent or production control plane. Current-byte automated evidence is green: message 55/55, frontend
+25/25, integrated Web 17/17, Registry/Admin mainline 159/159, Registry aggregate 94/94, and production-runtime
+15/15, plus typecheck, deterministic production build, and zero-vulnerability dependency audits, all with
+zero skip/todo. The browser controller reported no connected browser instance, so the real same-origin visual
+journey and a second-machine Tailnet journey remain unrecorded and full Decision #55 qualification is withheld.
 
 The historical Fleet shell remains pre-#45 mechanism evidence: it is a tab strip over N iframes. Every pane is created at load and **none is ever destroyed**;
 switching toggles a class, so a hidden Session pane keeps its document, its `EventSource` and its scroll position
@@ -172,7 +187,7 @@ runtime/                 TypeScript: the host side
   src/console.ts           the sandbox with a human where the model would be
   src/agent.ts             the sandbox with a real model where the model should be
   src/web.ts               markerless Registry/Admin v12 developer-preview entry + signal ownership
-  src/registry-web-*       exact-IP/token/Origin HTTP adapter and no-dependency preview UI
+  src/registry-web-*       exact-IP/token/Origin HTTP adapter and React 19 + assistant-ui preview UI
   src/fleet-server.ts + ui.html testable N-slot node:http + SSE server, zero new dependencies
   src/fleet.html           the shell page: tabs over N iframes, one ORIGIN per Session slot
   src/fleet.ts             placement/provision input + immutable binding + slot lifecycle

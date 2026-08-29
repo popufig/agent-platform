@@ -5450,15 +5450,16 @@ identity schema and pure-crypto slices now have their own bounded implementation
 
 **2026-08-28 non-product developer-preview evidence boundary.** A separately checked-in markerless
 Registry-local developer harness now composes the current existing-only local kernel with one fixed
-synthetic identity and exposes only Agent create/list, a 14-commit Agent/grant/asset/configuration/
-conversation/Session fixture, and Session list/open. Its bootstrap and real HTTP/SQLite gate passes 15/15.
-This operator-only transport is not the product UI route governed by Choices B/C: it has no OIDC/login,
-cookie, production identity minting, message/model/Turn/Transcript/Workspace route, global publisher,
-publication marker, migration, repair, or compatibility path, and it earns zero product, Stage 04, and O12
-credit. The fixture is explicitly non-atomic; a partial or unknown commit outcome may leave retained facts
-and must not be blindly retried. Its exact caller-supplied CGNAT bind also does not prove Tailscale interface
-ownership; the launch command, Tailnet ACL, and boot bearer remain separate required controls. This dated
-inventory clarification does not alter the accepted final product semantics above.
+synthetic identity and exposes Agent create/list, a 16-commit Agent/grant/asset/configuration/
+conversation/Session fixture, and Session list/open. Its baseline bootstrap and real HTTP/SQLite gate passes
+15/15. Decision #55 subsequently accepts only the bounded model-only message sidecar described below; it
+does not create the Choices B/C product route. This operator-only transport has no OIDC/login, cookie,
+production identity minting, product message/Turn/Transcript/Workspace route, global publisher, publication
+marker, migration, repair, or compatibility path, and it earns zero product, Stage 04, and O12 credit. The
+fixture is explicitly non-atomic; a partial or unknown commit outcome may leave retained facts and must not
+be blindly retried. Its exact caller-supplied CGNAT bind also does not prove Tailscale interface ownership;
+the launch command, Tailnet ACL, and boot bearer remain separate required controls. This dated inventory
+clarification does not alter the accepted final product semantics above.
 
 **Why.** Private capability provenance prevents a second composition from minting values accepted by the
 first. Server-owned OIDC/install/conversation state prevents browser selectors from becoming authority.
@@ -5734,6 +5735,123 @@ identity/session snapshot before a real provider, writer, reader, or browser rou
 the local crypto and physical carrier first prevents raw subject/token storage, issuer drift, partial subject
 sets, prototype/provenance forgery, and historical Registry ownership from leaking into later product code,
 while keeping publication, authorization, OIDC, UI, and operational choices explicit rather than inferred.
+
+---
+
+## 55. The current-v12 developer Web may expose one bounded model-only messaging preview — ACCEPTED
+
+**Status.** **ACCEPTED / BOUNDED DEV-PREVIEW CONTRACT / AUTOMATED CURRENT-BYTE EVIDENCE GREEN /
+REAL-BROWSER EVIDENCE OPEN.**
+
+**Acceptance and purpose.** On 2026-08-29 Boss accepted the recommended bounded branch so a developer can
+send messages to, and inspect messages for, an Agent-backed Session before the final product Turn graph is
+available. This solves one testability problem only: exercise the current markerless Registry/Admin path,
+one configured model, and a simple Web conversation on a trusted private machine. It does not relax or
+replace Decisions #45–#54, the final Action/attempt/entry/navigation graph, the global publisher, product
+identity, Stage 04, or O12.
+
+The research-only file `docs/research/decision-55-real-web-login-preparation-packet.md` was never accepted
+and did not reserve this decision number. It remains `[U] RESEARCH-ONLY — DO NOT IMPLEMENT`; any real OIDC
+vertical slice derived from it needs a new numbered decision and explicit acceptance. This preview therefore
+keeps the existing fixed synthetic developer identity and boot bearer and must never be described as login,
+a product session, or production authentication.
+
+**Decision — current-v12 and model-only are closed boundaries.** The preview composes only the current-v12
+Registry/Admin reader and the Session/configuration it already created. A message is eligible only when that
+Session's frozen configuration has exactly zero Tool references and zero Skill references. The Runtime may
+load its system prompt and call the one deployment-owned CRS model profile, but it may not execute a Tool,
+allocate or address a Sandbox, read or publish a Workspace, invoke historical Fleet code, or enter a legacy
+compatibility path. Agent/configuration setup remains a separate developer action; an Agent without an
+eligible configured Session is not silently repaired or auto-configured.
+
+Startup requires a non-empty process-only `CRS_API_KEY` plus the exact non-secret `AGENT_MODEL_PROFILE_ID`,
+`CRS_BASE_URL`, `AGENT_MODEL`, and `AGENT_EFFORT` deployment-profile facts. The provider credential is not
+sent to the browser, persisted in either disposable database, or projected into a Sandbox.
+
+The server-side CRS transport rejects redirects and model Tool/function-call output before generic stream
+accumulation. Each attempt is bounded to an 8 MiB decoded response, a 2 MiB SSE frame, a 64 KiB error body,
+65,536 SSE events, and the runner's five-minute deadline. SDK retries are disabled; only an explicit 5xx
+response may receive one locally delayed retry, and no retry follows a 4xx, connection ambiguity, malformed
+or oversized response, emitted provisional output, caller abort, or deadline. Provider response bodies are
+not copied to application logs.
+
+**Decision — prepare and deliver are separate.** The browser first submits an exact message intent scoped to
+the selected Session, Agent, and conversation. User text is exact NUL-free Unicode-scalar text containing
+1..8,192 UTF-8 bytes; whitespace-only text is valid and its bytes are preserved. Successful prepare
+returns a server-minted opaque delivery handle that expires after 60 seconds measured by server time, is
+bound to that exact scope and intent, and may be consumed once. Delivery sends the handle rather than the
+message bytes again. Expired, replayed, malformed, or foreign-scope handles fail closed; an intentionally
+identical later message requires
+a newly prepared handle. There is no edit, regenerate, branch, queue, follow-up, or steering API in this
+preview.
+
+Every prepare, deliver, transcript, stream, and abort request remains inside the existing Web security
+envelope: exact Host, same Origin, and the boot bearer in an authorization header. The bearer may not appear
+in a request URL, SSE query, or persisted transcript. Authorization uses the current-v12 Session-message
+policy facts for the exact `(Session, Agent, conversation)` selection; a successful Web shell or Session open
+does not by itself authorize messaging. Tailscale use retains the existing exact operator-supplied IPv4 bind,
+same-origin HTTP API, and Tailnet ACL trust boundary. A CGNAT-range check is not interface-ownership proof.
+
+**Decision — the sidecar owns only disposable preview durability.** Accepted delivery admits one preview
+Turn and durably stores its user message before model execution. Each Session's disposable Transcript is
+bounded to 1 MiB. Admission first proves that the existing committed bytes plus the new user message plus a
+full 262,144-byte assistant reservation fit; capacity failure therefore precedes user-message durability,
+and a successfully admitted Turn always has room for its maximum allowed assistant result. The exact runtime
+limit is one provider task per Session and four across this preview process, and an abort keeps that slot
+until the provider task actually settles. A busy Session or exhausted global slot rejects without queueing.
+Model output is bounded to 262,144 UTF-8 bytes. Assistant deltas are provisional and may be shown through the
+authorized Session-scoped fetch-SSE stream, but they are not Transcript truth. Success is reported only after
+the complete assistant message and terminal Turn state are durably committed in one separate disposable
+SQLite sidecar and the committed Transcript is re-read. Reconnect obtains the committed Transcript first;
+SSE has no durable replay claim.
+
+All other process-local resources are finite. The durable sidecar retains at most 4,096 prepared intents and
+at most 64 unexpired live intents; the service retains at most 64 prepared-handle bindings globally and eight
+per Session. At most 16 fetch-SSE subscribers may exist globally and two per Session, and each subscriber is
+closed when its pending backlog would exceed 1,024 events or 512 KiB. These are developer-preview exhaustion
+rules, not product quotas or measured production capacity.
+
+Abort fences the selected active preview Turn and requests provider cancellation. The durable race has one
+winner: a committed assistant message remains committed, while an abort/failure winner cannot publish the
+provisional assistant bytes. The already admitted user message remains durable in the disposable preview
+Transcript. Shutdown applies the same fencing/abort rule before closing the sidecar. This is local preview
+durability only; the sidecar is deliberately outside the exact final-v12 global manifest, final Transcript,
+Action, Turn, mutation, route, publication, reaper, backup, and recovery authorities.
+
+**Decision — assistant-ui is a view adapter, not authority.** The Web client pins
+`@assistant-ui/react@0.15.17` and uses its `useExternalStoreRuntime`/external-store pattern plus
+component-level Thread, Message, and Composer primitives. The external store projects the committed
+Transcript and temporary SSE deltas; it does not mint ids, decide completion, or make optimistic bytes
+durable. The supported UI surface is select an eligible Session, view committed messages, submit one new
+message, observe provisional output, and abort the active preview Turn. No assistant-ui cloud service or
+browser-side model credential is introduced.
+
+**Implementation and evidence boundary.** `[V]` The integrated current bytes pass typecheck; the 55/55
+model-only kernel/adapter/service/real-runner gate; the 25/25 React external-store gate; the 17/17 strict HTTP
+and integrated Web gate; the 159/159 Registry/Admin mainline; the 94/94 Registry aggregate; and the 15/15
+production-runtime regression gate, all with zero skip/todo. The production frontend transforms 704 modules
+and rebuilds byte-identically; both runtime and frontend dependency audits report zero vulnerabilities.
+These controls cover malformed and unauthorized input, opaque-handle expiry/replay/scope, 1 MiB Transcript
+reservation, bounded prepared intents/bindings/provider tasks/subscribers/SSE backlogs, provider failure and
+oversize, Unicode-safe wire-event chunking, disconnect/reconnect, durable terminal re-read, abort/commit races,
+retryable durable shutdown fencing, and bounded shutdown. `[U]` The in-app browser controller
+reported no connected browser instance, so no real same-origin visual journey or second-machine Tailnet
+journey is recorded. Under this decision's accepted completion rule, full qualification/implementation remains
+withheld until that environmental evidence passes; the absence of a browser is not recorded as a product
+failure or as a pass.
+
+Even after those local gates pass, the credit is only **current-v12 model-only Web developer preview**. It
+earns zero final-v12 product, product-Web, identity/OIDC, full-Turn, Action/entry/navigation, route, Sandbox,
+Workspace, global-publication, Stage 04, O12, Firecracker, Internal Alpha, production, cross-host, or scale
+credit. The final product message action still needs its complete accepted request/authorization/audit,
+assertion consumption, durable event/Action/attempt/entry, provider provenance, retry/reaper, publication,
+and recovery contract. Fresh final-v12 gets no Fleet adapter, migration, alias, dual reader/writer, fallback,
+or repair path from this preview.
+
+**Why.** A useful developer loop needs real model invocation and inspectable committed conversation state,
+but importing the historical Fleet path would create a second authority precisely where the final graph is
+still unsettled. A narrow model-only sidecar makes the current Registry path testable while keeping every
+provisional byte, concurrency limit, credential, and durability claim explicit and disposable.
 
 ---
 

@@ -7,6 +7,7 @@ import {
   type RegistryAdminAgentListItemV12,
   type RegistryAdminPolicyReaderV12,
   type RegistryAgentAdminGrantProjectionV12,
+  type RegistryAuthorizeSessionMessageInputV12,
   type RegistryAuthenticatedRequestAcceptorV12,
   type RegistryAuthenticatedRequestContextV12,
   type RegistryCurrentConfigurationIdentityV12,
@@ -21,6 +22,7 @@ import {
   type RegistrySelectableAgentListItemV12,
   type RegistrySelectedConversationPolicyV12,
   type RegistrySessionListItemV12,
+  type RegistrySessionMessageAuthorizationV12,
   type RegistryWriterErrorCodeV12,
 } from "./registry-admin-policy-v12.ts";
 
@@ -39,6 +41,15 @@ type AcceptedCursor = Readonly<{
 type CurrentAuthority = Readonly<{
   readonly nowMs: bigint;
   readonly authorityExpiresAtMs: bigint;
+}>;
+
+type InteractionAuthorization = Readonly<{
+  readonly matchedSubjectKind: "ACTOR" | "GROUP" | "ROLE";
+  readonly matchedSubjectIssuer: string;
+  readonly matchedSubjectId: string;
+  readonly conversationRevision: bigint;
+  readonly conversationAgentRevision: bigint;
+  readonly interactionGrantRevision: bigint;
 }>;
 
 const INT64_MAX = 9_223_372_036_854_775_807n;
@@ -211,7 +222,13 @@ const INTERACTION_AUTHORIZATION_SQL = `WITH current_subjects(
     AND subject.auth_session_id = ? COLLATE BINARY
     AND subject.subject_kind = 'ROLE'
 )
-SELECT interaction_revision.revision AS authorization_revision
+SELECT
+  CAST(current_subject.subject_kind AS BLOB) AS matched_subject_kind_bytes,
+  CAST(current_subject.subject_issuer AS BLOB) AS matched_subject_issuer_bytes,
+  CAST(current_subject.subject_id AS BLOB) AS matched_subject_id_bytes,
+  conversation_revision.revision AS conversation_revision,
+  membership_revision.revision AS conversation_agent_revision,
+  interaction_revision.revision AS authorization_revision
 FROM main.web_conversations AS conversation
 JOIN main.web_conversation_revisions AS conversation_revision
   ON conversation_revision.org_id = conversation.org_id
@@ -696,8 +713,9 @@ function isScalarText(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
     const unit = value.charCodeAt(index);
     if (unit >= 0xd800 && unit <= 0xdbff) {
+      if (index + 1 >= value.length) return false;
       const next = value.charCodeAt(index + 1);
-      if (next < 0xdc00 || next > 0xdfff) return false;
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
       index += 1;
     } else if (unit >= 0xdc00 && unit <= 0xdfff) {
       return false;
@@ -1336,9 +1354,9 @@ function requireInteractionAuthorization(
   request: RegistryAuthenticatedRequestContextV12,
   conversationId: string,
   agentId: string,
-  action: "SESSION_LIST" | "SESSION_OPEN",
+  action: "SESSION_LIST" | "SESSION_OPEN" | "SESSION_MESSAGE",
   nowMs: bigint,
-): void {
+): InteractionAuthorization {
   const row = one(database, INTERACTION_AUTHORIZATION_SQL, [
     ...bindingsForCurrentSubjects(request),
     agentId,
@@ -1352,7 +1370,18 @@ function requireInteractionAuthorization(
     nowMs,
   ]);
   if (row === undefined) fail("FORBIDDEN", `current request is not authorized for ${action}`);
-  readBigInt(row, "authorization_revision", 1n);
+  const matchedSubjectKind = readStoredText(row, "matched_subject_kind_bytes", 4, 5);
+  if (matchedSubjectKind !== "ACTOR" && matchedSubjectKind !== "GROUP" && matchedSubjectKind !== "ROLE") {
+    fail("CORRUPT_STORED_STATE", "stored matched subject kind is invalid");
+  }
+  return Object.freeze({
+    matchedSubjectKind,
+    matchedSubjectIssuer: readStoredText(row, "matched_subject_issuer_bytes", 0, 1_024),
+    matchedSubjectId: readStoredText(row, "matched_subject_id_bytes", 1, 1_024),
+    conversationRevision: readBigInt(row, "conversation_revision", 1n),
+    conversationAgentRevision: readBigInt(row, "conversation_agent_revision", 1n),
+    interactionGrantRevision: readBigInt(row, "authorization_revision", 1n),
+  });
 }
 
 function requireAnySelectableAuthorization(
@@ -1476,6 +1505,23 @@ function sessionListItem(row: SqlRow): RegistrySessionListItemV12 {
     ["createdConfigurationDigest", readDigest(row, "created_configuration_digest_bytes")],
     ["createdResolvedBundleDigest", readDigest(row, "created_resolved_bundle_digest_bytes")],
     ["createdAtMs", readBigInt(row, "created_at_ms", 0n).toString()],
+  ]);
+}
+
+function openSessionResult(row: SqlRow): RegistryOpenSessionResultV12 {
+  const base = sessionListItem(row);
+  return frozenRecord<RegistryOpenSessionResultV12>([
+    ["sessionId", base.sessionId],
+    ["agentId", base.agentId],
+    ["title", base.title],
+    ["status", base.status],
+    ["createdConfigVersion", base.createdConfigVersion],
+    ["createdConfigurationDigest", base.createdConfigurationDigest],
+    ["createdResolvedBundleDigest", base.createdResolvedBundleDigest],
+    ["createdAtMs", base.createdAtMs],
+    ["applicationId", readStoredText(row, "application_id_bytes", 1, 1_024)],
+    ["installationId", readStoredPlatformId(row, "installation_id_bytes", "ins_")],
+    ["conversationId", readStoredPlatformId(row, "conversation_id_bytes", "cnv_")],
   ]);
 }
 
@@ -1884,19 +1930,57 @@ export function createRegistryAdminPolicyV12LiveReaderSqlite(
           authority.nowMs,
         ]);
         const row = requireSingleRow(rows, "NOT_FOUND", "requested Session was not found");
-        const base = sessionListItem(row);
-        return frozenRecord<RegistryOpenSessionResultV12>([
-          ["sessionId", base.sessionId],
-          ["agentId", base.agentId],
-          ["title", base.title],
-          ["status", base.status],
-          ["createdConfigVersion", base.createdConfigVersion],
-          ["createdConfigurationDigest", base.createdConfigurationDigest],
-          ["createdResolvedBundleDigest", base.createdResolvedBundleDigest],
-          ["createdAtMs", base.createdAtMs],
-          ["applicationId", readStoredText(row, "application_id_bytes", 1, 1_024)],
-          ["installationId", readStoredPlatformId(row, "installation_id_bytes", "ins_")],
-          ["conversationId", readStoredPlatformId(row, "conversation_id_bytes", "cnv_")],
+        return openSessionResult(row);
+      });
+    },
+  });
+
+  Object.defineProperty(reader, "authorizeSessionMessage", {
+    enumerable: true,
+    configurable: false,
+    writable: false,
+    value: function authorizeSessionMessage(
+      this: RegistryAdminPolicyReaderV12,
+      requestValue: RegistryAuthenticatedRequestContextV12,
+      inputValue: RegistryAuthorizeSessionMessageInputV12,
+    ): RegistrySessionMessageAuthorizationV12 {
+      if (this !== reader) throw new TypeError("invalid Registry live-reader receiver");
+      const request = acceptRequest(requestValue);
+      const inputRecord = exactInputRecord(inputValue, ["conversationId", "agentId", "sessionId"]);
+      const conversationId = requirePlatformId(inputRecord.conversationId, "cnv_");
+      const agentId = requirePlatformId(inputRecord.agentId, "agt_");
+      const sessionId = requirePlatformId(inputRecord.sessionId, "ses_");
+      return withReadSnapshot(openFreshLiveReaderConnection, seenConnections, (database) => {
+        const authority = currentAuthority(database, request);
+        const authorization = requireInteractionAuthorization(
+          database,
+          request,
+          conversationId,
+          agentId,
+          "SESSION_MESSAGE",
+          authority.nowMs,
+        );
+        const rows = all(database, OPEN_SESSION_SQL, [
+          request.orgId,
+          request.applicationId,
+          request.installationId,
+          conversationId,
+          agentId,
+          sessionId,
+          authority.nowMs,
+        ]);
+        const row = requireSingleRow(rows, "NOT_FOUND", "requested Session was not found");
+        return frozenRecord<RegistrySessionMessageAuthorizationV12>([
+          ["session", openSessionResult(row)],
+          ["action", "SESSION_MESSAGE"],
+          ["matchedSubjectKind", authorization.matchedSubjectKind],
+          ["matchedSubjectIssuer", authorization.matchedSubjectIssuer],
+          ["matchedSubjectId", authorization.matchedSubjectId],
+          ["conversationRevision", authorization.conversationRevision.toString()],
+          ["conversationAgentRevision", authorization.conversationAgentRevision.toString()],
+          ["interactionGrantRevision", authorization.interactionGrantRevision.toString()],
+          ["authorizedAtMs", authority.nowMs.toString()],
+          ["authorityExpiresAtMs", authority.authorityExpiresAtMs.toString()],
         ]);
       });
     },

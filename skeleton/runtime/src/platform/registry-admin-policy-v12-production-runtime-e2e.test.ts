@@ -586,6 +586,15 @@ test("production runtime persists and reopens the complete canonical 01..0b chai
       agent.agentId,
       "SESSION_OPEN",
     );
+    setInteractionGrant(
+      firstRuntime,
+      contexts.request,
+      contexts.service,
+      fixture.context,
+      conversation.conversationId,
+      agent.agentId,
+      "SESSION_MESSAGE",
+    );
 
     const sessionInput = exactRecord<RegistryCreateSessionInputV12>([
       ["conversationId", conversation.conversationId],
@@ -617,6 +626,23 @@ test("production runtime persists and reopens the complete canonical 01..0b chai
     assert.equal(firstOpen.createdConfigurationDigest, configuration.configurationDigest);
     assert.equal(firstOpen.createdResolvedBundleDigest, configuration.resolvedBundleDigest);
     assert.equal(firstOpen.title, "Complete Runtime Session");
+    const firstMessageAuthorization = firstRuntime.registryReader.authorizeSessionMessage(
+      contexts.request,
+      openInput,
+    );
+    assert.equal(firstMessageAuthorization.action, "SESSION_MESSAGE");
+    assert.deepEqual(firstMessageAuthorization.session, firstOpen);
+    assert.equal(firstMessageAuthorization.matchedSubjectKind, "ROLE");
+    assert.equal(firstMessageAuthorization.matchedSubjectIssuer, fixture.context.issuer);
+    assert.equal(firstMessageAuthorization.matchedSubjectId, fixture.context.roleSubjectId);
+    assert.equal(firstMessageAuthorization.conversationRevision, "3");
+    assert.equal(firstMessageAuthorization.conversationAgentRevision, "1");
+    assert.equal(firstMessageAuthorization.interactionGrantRevision, "1");
+    assert.equal(
+      BigInt(firstMessageAuthorization.authorizedAtMs) <
+        BigInt(firstMessageAuthorization.authorityExpiresAtMs),
+      true,
+    );
 
     const adminPage = firstRuntime.registryReader.listAdminAgentsPage(
       contexts.request,
@@ -626,17 +652,21 @@ test("production runtime persists and reopens the complete canonical 01..0b chai
 
     await firstRuntime.shutdown();
     const afterFirstShutdown = inspectStoredDatabase(databasePath);
-    assert.equal(afterFirstShutdown.operationCount, 17n);
+    assert.equal(afterFirstShutdown.operationCount, 18n);
     assert.deepEqual(afterFirstShutdown.routeTags, EXPECTED_ROUTE_TAGS);
     assert.deepEqual(afterFirstShutdown.foreignKeyViolations, []);
 
     secondRuntime = openRegistryAdminPolicyV12LocalKernel(input);
     const reopened = secondRuntime.registryReader.openSession(contexts.request, openInput);
     assert.deepEqual(reopened, firstOpen);
+    assert.deepEqual(
+      secondRuntime.registryReader.authorizeSessionMessage(contexts.request, openInput).session,
+      firstOpen,
+    );
     await secondRuntime.shutdown();
 
     const finalState = inspectStoredDatabase(databasePath);
-    assert.equal(finalState.operationCount, 17n);
+    assert.equal(finalState.operationCount, 18n);
     assert.equal(finalState.operationCount, afterFirstShutdown.operationCount);
     assert.deepEqual(finalState.routeTags, EXPECTED_ROUTE_TAGS);
     assert.deepEqual(finalState.foreignKeyViolations, []);

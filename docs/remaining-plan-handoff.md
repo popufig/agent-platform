@@ -1,14 +1,17 @@
 # Remaining plan handoff: final-v12 mainline to Internal Alpha and production
 
 - **Snapshot:** 2026-08-29
-- **Branch:** `docs/remaining-plan-handoff`
-- **Base commit:** `9d6d69cb0d6b9e8264666e418011ebfea52f345d`
+- **Branch:** `feat/assistant-ui-agent-messaging`
+- **Base commit:** `56e3685cd93cc494faa68c5fe3600d5c76c3272a`
 - **Scope:** the remaining work implied by the accepted product contract, the single-node Web Internal Alpha
-  milestone, the current decision ledger through #54 (including its historical/superseded entries and latest
+  milestone, the current decision ledger through #55 (including its historical/superseded entries and latest
   accepted replacements), and the production principles.
-- **Verdict:** `[V]` the markerless Registry-local developer preview is available for trusted private testing;
-  `[V]` no release checkpoint has passed; `[U]` the final-v12 product path, Docker functional preview,
-  Firecracker Internal Alpha, and production promotion remain incomplete.
+- **Verdict:** `[V]` the markerless Registry-local developer-preview baseline is available for trusted private
+  testing; `[V]` Decision #55's bounded model-only messaging extension has green automated current-byte
+  evidence, while `[U]` its real-browser/Tailnet journey remains unrecorded because no browser instance was
+  connected; `[V]` no release checkpoint has passed; `[U]` the final-v12
+  product path, Docker functional preview, Firecracker Internal Alpha, and production promotion remain
+  incomplete.
 
 This document is an execution handoff, not a new architecture decision. It deliberately separates current
 code evidence from accepted target semantics and from research-only proposals.
@@ -62,7 +65,8 @@ Firecracker isolation proof, or production scale.
 
 | Horizon | Status at this snapshot | Honest allowed use |
 |---|---|---|
-| Registry-local Web developer harness | `[V] AVAILABLE`, 15/15 gate | Trusted developer inspection with synthetic identity and disposable/private state. |
+| Registry-local Web developer harness | `[V] AVAILABLE`, current 17/17 gate; handoff-base gate was 15/15 | Trusted developer inspection with synthetic identity and disposable/private state. |
+| Model-only Web messaging developer preview | `[V] AUTOMATED CURRENT-BYTE EVIDENCE GREEN`; `[U] REAL-BROWSER/TAILNET JOURNEY UNRECORDED` | The code and automated HTTP/SSE/frontend/provider evidence are ready for trusted private testing of an eligible zero-Tool/zero-Skill Session through the disposable sidecar. Full #55 qualification remains withheld until the real same-origin and second-machine Tailnet journeys pass. It remains non-product. |
 | Docker functional preview | `[U] NOT PASS` | Not yet claimable; it needs the engine-neutral identity, product, durability, resource, operations and adversarial gates. |
 | Firecracker Internal Alpha | `[U] NOT PASS` | Not yet claimable; it additionally needs a dedicated Linux/KVM host, Firecracker+jailer and the real O10 path. |
 | Production platform | `[U] NOT PASS` | Requires Postgres, production object CAS/GC, brokered effects/egress, cross-host recovery and measured scale after Alpha. |
@@ -79,20 +83,39 @@ to preserve a product invariant.
 |---|---|---|
 | Docker validation skeleton | `[V]` the repository records real gRPC `ExecutionEnv`, Linux namespace containment, hardened tenant execution, generation-bound routes and multi-Session controls. | `[R]` Docker/shared-kernel evidence is not a Firecracker or production tenant-isolation claim. |
 | Markerless Registry/Admin mainline | `[V]` `registry-admin-policy-v12-mainline` passes 159/159 at this snapshot. It covers local Agent, grant/policy, asset, configuration, conversation and Session metadata operations plus existing-only local reopen. | `[U]` no global manifest, marker, unique initializer, exact-complete control-plane reopen, product identity, final actor-audit graph, Runtime or Stage 04 credit. |
-| Older Registry aggregate | `[V]` `platform-registry` passes 93/93 on the current bytes. | `[R]` this is a local regression aggregate, not proof of final publication or product composition. Some older status prose still calls it red; see §4. |
-| Registry Web developer preview | `[V]` `registry-web-preview` passes 15/15 and exercises real HTTP/SQLite Agent create/list, sample data creation and Session list/open. It supports exact loopback or an operator-supplied Tailscale CGNAT bind. | `[U]` fixed synthetic identity, boot bearer and non-atomic fixture creation; no OIDC/cookie, message, model, Turn, Transcript or Workspace route. It earns zero product, Stage 04 or O12 credit. |
+| Older Registry aggregate | `[V]` `platform-registry` passes 94/94 on the current branch bytes; its handoff-base result was 93/93. | `[R]` this is a local regression aggregate, not proof of final publication or product composition. Some older status prose still calls it red; see §4. |
+| Registry Web developer-preview baseline | `[V]` the current `registry-web-preview` gate passes 17/17 and exercises real HTTP/SQLite Agent create/list, the non-atomic 16-commit sample chain, Session list/open, and the strict message-route surface. It supports exact loopback or an operator-supplied Tailscale CGNAT bind. | `[U]` fixed synthetic identity, boot bearer and non-atomic fixture creation; no OIDC/cookie or product route. It earns zero product, Stage 04 or O12 credit. |
+| Decision #55 model-only messaging extension | `[V]` the bounded contract and automated implementation evidence are current: message 55/55, frontend 25/25, integrated Web 17/17, Registry/Admin mainline 159/159, Registry aggregate 94/94, production-runtime 15/15, plus typecheck, a 704-module byte-identical deterministic build and zero-vulnerability audits, all with zero skip/todo. `[U]` No connected browser was available for the real same-origin/Tailnet visual journey. | Only zero-Tool/zero-Skill Sessions; no Sandbox, Workspace, historical Fleet, compatibility path, product identity, final Turn/Transcript authority, Stage 04 or O12 credit. Full #55 qualification remains withheld until the real-browser journey passes. |
 | Final-v12 bounded local fragments | `[V]` accepted local gates exist for Session execution/context, proof ledger, ordinary Admin purpose, service namespace/seed, configuration C/v2, Agent assets/codecs, Web provenance and identity schema/crypto. | `[R]` summing their passing counts does not prove the global graph, exact-one publication, operational writers/reopen or a product transaction. |
-| Stage 02/03/04 mechanisms | `[V]` historical runs proved valuable identity, route/Turn, Workspace, backup, fleet-crash and Docker schedules for their exact older bytes. | `[R]` Decisions #43–#54 replaced affected interfaces. Those results are mechanism evidence with zero final-target composition credit until rerun through final-v12. |
+| Stage 02/03/04 mechanisms | `[V]` historical runs proved valuable identity, route/Turn, Workspace, backup, fleet-crash and Docker schedules for their exact older bytes. | `[R]` Decisions #43–#55 replaced or explicitly isolated affected interfaces. Those results and #55's sidecar are mechanism/developer evidence with zero final-target composition credit until the final path is implemented and rerun through final-v12. |
 
 The developer harness can be started with:
 
 ```sh
 cd skeleton
+export CRS_API_KEY='replace-with-process-only-secret'
+export AGENT_MODEL_PROFILE_ID='replace-with-profile-id'
+export CRS_BASE_URL='https://replace-with-crs-endpoint.example/v1'
+export AGENT_MODEL='replace-with-model-id'
+export AGENT_EFFORT='high'
 make web
 
 # Private Tailnet inspection; exact-binds the address returned by the local CLI.
 WEB_BIND_IP="$(tailscale ip -4)" make web
 ```
+
+`CRS_API_KEY`, `AGENT_MODEL_PROFILE_ID`, `CRS_BASE_URL`, `AGENT_MODEL`, and `AGENT_EFFORT` are all required at
+startup. The latter four are non-secret deployment-profile facts. The provider credential remains process-side; it
+is never sent to the browser, persisted in either preview database, or projected into a Sandbox. Profile and model
+ids must be trimmed, NUL/control-free scalar text within their 128/256-byte bounds; the profile id also uses only
+letters, digits, `.`, `_`, and `-`. Effort is exactly `low`, `medium`, or `high`. The CRS URL must use HTTPS except
+for an IP-literal loopback HTTP test endpoint and may contain no credentials, query, or fragment.
+
+Stop the harness with `Ctrl-C` (`SIGINT`) or `SIGTERM`; identity expiry also starts the same bounded shutdown.
+On the successful path the listener and message service close together, the message service durably fences active
+Turns before provider cancellation, and only then does the Registry preview close. A failed fence or cleanup is
+reported with exit code 1 rather than being presented as a clean shutdown; the printed disposable paths remain the
+inspection evidence.
 
 `[R]` The server's CGNAT range check does not prove that a supplied address belongs to the current host. The
 operator and the Tailscale interface remain part of this developer-only trust boundary.
@@ -105,7 +128,11 @@ operator and the Tailscale interface remain part of this developer-only trust bo
   completion markers in one fresh transaction.
 - `[U]` no real product authentication, OIDC login/callback, product cookie, identity SQL minting path or
   deployment secret adapter exists.
-- `[U]` no product message/model/Turn/Transcript/Workspace Web route exists.
+- `[V]` Decision #55's automated focused/integrated evidence is green on the current bytes. `[U]` Its real
+  same-origin visual journey and second-machine Tailnet journey are not recorded because the browser
+  controller had no connected instance, so full qualification remains withheld.
+- `[U]` no product message/model/Turn/Transcript/Workspace Web route exists. Decision #55 deliberately does
+  not close that product path.
 - `[U]` no final Action/entry/navigation/private-pi physical chain or final-v12 full-Turn Runtime composition
   exists.
 - `[U]` walking-skeleton Gate 1 (real `bash`/`read`/`write` port effort, pass at no more than three
@@ -133,7 +160,7 @@ operator and the Tailscale interface remain part of this developer-only trust bo
 | Registry/Admin local mainline | [`registry-admin-policy-v12.ts`](../skeleton/runtime/src/platform/registry-admin-policy-v12.ts), [`registry-admin-policy-v12-local-kernel.ts`](../skeleton/runtime/src/platform/registry-admin-policy-v12-local-kernel.ts), and adjacent `registry-admin-policy-v12-*` modules | Current 159-test local mainline; global publication and product composition remain open. |
 | Asset/configuration operations | [`registry-agent-assets-v12-operations.ts`](../skeleton/runtime/src/platform/registry-agent-assets-v12-operations.ts), [`registry-agent-configuration-v12-operations.ts`](../skeleton/runtime/src/platform/registry-agent-configuration-v12-operations.ts) | Markerless writers and local reopen evidence only. |
 | Identity local contract | [`registry-identity-ingress-v12-schema.ts`](../skeleton/runtime/src/platform/registry-identity-ingress-v12-schema.ts), [`identity-ingress-crypto-v2.ts`](../skeleton/runtime/src/platform/identity-ingress-crypto-v2.ts) | Schema and pure crypto; no OIDC or SQL minting vertical. |
-| Developer Web | [`registry-admin-policy-v12-dev-preview.ts`](../skeleton/runtime/src/platform/registry-admin-policy-v12-dev-preview.ts), [`registry-web-server.ts`](../skeleton/runtime/src/registry-web-server.ts), [`registry-web.html`](../skeleton/runtime/src/registry-web.html) | Synthetic Registry-only harness, not the product Web. |
+| Developer Web and #55 messaging work | [`registry-admin-policy-v12-dev-preview.ts`](../skeleton/runtime/src/platform/registry-admin-policy-v12-dev-preview.ts), [`registry-model-only-message-preview-v12.ts`](../skeleton/runtime/src/platform/registry-model-only-message-preview-v12.ts), [`registry-web-message-service.ts`](../skeleton/runtime/src/registry-web-message-service.ts), [`registry-web-server.ts`](../skeleton/runtime/src/registry-web-server.ts), and [`registry-web-app/`](../skeleton/runtime/src/registry-web-app/) | Synthetic developer harness plus separate disposable message sidecar; automated current-byte evidence is green, real-browser/Tailnet evidence is open, and this is never the product Web/final Turn path. |
 | Historical Runtime/Fleet/Workspace mechanisms | [`fleet-server.ts`](../skeleton/runtime/src/fleet-server.ts), [`fenced-session-storage.ts`](../skeleton/runtime/src/fenced-session-storage.ts), [`workspace-durability-service.ts`](../skeleton/runtime/src/workspace-durability-service.ts) | Reuse only mechanisms that survive final-v12 recomposition; old completion counts do not transfer. |
 | Guest and RPC boundary | [`daemon/`](../skeleton/daemon/), [`agentenv.proto`](../skeleton/proto/agentenv.proto), [`Makefile`](../skeleton/Makefile) | Docker validation implementation; Firecracker sandbox-host/O10 remains absent. |
 
@@ -205,7 +232,9 @@ Deliverables:
   grant, assertion/fact/audit ownership, successful durable graph, denial graph, codec and retry semantics.
   This stop applies to asset publication, Agent update/archive, configuration rollback, message, upload,
   download, status, resume, abort, restore and navigation. Message delivery additionally needs its exact
-  request codec/domain and one-use opaque server delivery handle.
+  request codec/domain and one-use opaque server delivery handle. Decision #55 closes those choices only for
+  its synthetic current-v12 model-only developer sidecar; it supplies no product-message authorization,
+  audit, Action/entry, full-Turn, publication, reaper, or recovery contract.
 - Keep M2 (the external-effect mutation arm) structurally zero-DML throughout the Docker preview and Internal
   Alpha; do not select or implement its effect parent before WP-10.
 - Select the concrete OIDC issuer/client/callback/group mapping and sealed root-secret source before WP-02.
@@ -492,7 +521,8 @@ Done when:
 
 ### WP-08 — Complete Web/product operations and Docker functional preview
 
-**State:** `[U] REGISTRY-ONLY DEV HARNESS AVAILABLE; PRODUCT JOURNEY ABSENT`
+**State:** `[V] REGISTRY DEV-HARNESS + #55 AUTOMATED EVIDENCE AVAILABLE`; `[U] #55 REAL-BROWSER EVIDENCE
+AND PRODUCT JOURNEY ABSENT`
 **Prerequisites:** WP-03 through WP-07.5, accepted per-action matrices, accepted O4 expiry UX, and a declared
 Docker preview deployment/load profile.
 
@@ -501,6 +531,9 @@ Deliverables:
 - Only after each WP-00 action matrix is accepted, add the corresponding Product Web flow for authentication,
   Agent/config management, Session create/open/archive/resume, upload/download, message/model/Turn,
   Transcript/Workspace inspection, abort, restore and recovery/status.
+- Treat Decision #55 only as a disposable usability probe: its synthetic bearer, sidecar transcript and
+  preview Turn must be replaced by the product identity, event/Action/attempt/entry, full-Turn and publication
+  authorities rather than wrapped into this product flow.
 - Real model provider and sandbox-bound tool path; model-only positive control proves no sandbox allocation.
 - Explicit Workspace-expired, FAILED and recovering UX, including the accepted O4 warning/pinning policy,
   instead of an empty healthy Session.
@@ -604,11 +637,11 @@ The following are explicit stop points for the future implementation owner:
 |---|---|---|
 | Remaining final-v12 physical graph and literal postimages | WP-01 | `[A]/[U]` several research packets are preparation only; promote a reviewed choice into `decisions.md` before code. |
 | Navigation stale-base disposition and remaining physical source graph | WP-01/WP-05 | `[U]` logical O13 is closed, physical implementation is not. |
-| Per-action authorization matrices | WP-04/WP-08 | `[U]` asset publication, Agent update/archive, config rollback, message, upload/download/status/resume/abort/restore/navigation each need accepted scope, grant, assertion/fact/audit, success graph, codec and retry semantics before their route/writer exists. |
-| Message request codec/domain and one-use delivery handle | WP-05/WP-08 | `[U]` required before any browser message-delivery endpoint. |
+| Per-action authorization matrices | WP-04/WP-08 | `[U]` asset publication, Agent update/archive, config rollback, product message, upload/download/status/resume/abort/restore/navigation each need accepted scope, grant, assertion/fact/audit, success graph, codec and retry semantics before their product route/writer exists. Decision #55 authorizes only its synthetic sidecar preview. |
+| Message request codec/domain and one-use delivery handle | #55 preview; WP-05/WP-08 product | `[V]` #55 closes the bounded preview at 8 KiB user text plus one scope-bound, one-use, 60-second handle. `[U]` The final product codec, assertion/audit ownership, durable event/Action/attempt/entry, retry/reaper and recovery semantics remain open. |
 | OIDC issuer/client/callback/group mapping and sealed secret source | WP-02/WP-03 | `[U]` the publisher needs the concrete secret adapter/private capture and initializer-only installation seed path before OIDC operational composition. |
 | O10 AF_VSOCK topology | WP-09 | `[U]` choose no in-guest listener/dial-out or prove tenant AF_VSOCK denial on real Firecracker. |
-| Finite preview/Alpha limits and host/load profile | WP-07/WP-08/WP-09 | `[A]` Boss must confirm durable Session, HOT, active-Turn, model-call and Runtime-slot caps, Docker load profile, Linux/KVM host shape and Alpha load cap; do not infer them from production targets. |
+| Finite preview/Alpha limits and host/load profile | WP-07/WP-08/WP-09 | `[V]` #55 fixes only its local sidecar at one provider task per Session and four globally, with 8 KiB user text, a reserved 256 KiB assistant allowance inside a 1 MiB per-Session Transcript, 4,096 retained/64 live prepared intents, 64 global/eight per-Session service bindings, 16 global/two per-Session SSE subscribers, and a 1,024-event/512 KiB pending queue per subscriber. Its CRS transport further caps each decoded response at 8 MiB, one SSE frame at 2 MiB, an error body at 64 KiB, and an attempt at 65,536 events; aborted providers retain their slots until they settle. `[A]` Boss must still confirm durable Session, HOT Sandbox, product active-Turn/model-call/Runtime-slot caps, Docker load profile, Linux/KVM host shape and Alpha load cap; do not infer them from #55 or production targets. |
 | Firecracker successor physical schema/publication | WP-09 | `[U]` accept exact jailer/microVM/vsock authority, manifest and fresh-publication contract before Firecracker code; never reuse `DOCKER_PREVIEW`. |
 | Effect parent, credential projection, egress DNS/policy and failure topology | WP-10 only | `[U]` until separately accepted; M2 remains zero-DML through Internal Alpha and projected bytes are assumed copyable. |
 | O4 expiry warning/pinning UX | WP-08 | `[U]` must close for the product functional preview. |
@@ -683,7 +716,7 @@ integrate the global manifest and publisher because split ownership cannot prove
 
 ## 10. Verification playbook
 
-### 10.1 Current snapshot smoke evidence
+### 10.1 Established baseline and current #55 evidence
 
 Run from `skeleton/runtime`:
 
@@ -694,7 +727,7 @@ npm run platform-registry
 npm run registry-web-preview
 ```
 
-Expected at this snapshot:
+Established evidence on the handoff base before the #55 extension:
 
 ```text
 typecheck                                  PASS
@@ -702,6 +735,44 @@ registry-admin-policy-v12-mainline        159/159 PASS
 platform-registry                         93/93 PASS
 registry-web-preview                      15/15 PASS
 ```
+
+Those base numbers are not copied onto the #55 branch. The integrated current bytes were run from
+`skeleton/runtime` with:
+
+```sh
+npm run typecheck
+npm run registry-admin-policy-v12-mainline
+npm run platform-registry
+npm run registry-web-build
+npm run registry-web-app-test
+npm run registry-web-message-preview
+npm run registry-web-preview
+npm run registry-admin-policy-v12-production-runtime
+```
+
+Recorded current-byte results:
+
+```text
+typecheck                                  PASS
+registry-admin-policy-v12-mainline        159/159 PASS
+platform-registry                         94/94 PASS
+registry-web-build                        PASS; 704 modules; two byte-identical builds
+registry-web-app-test                     25/25 PASS
+registry-web-message-preview              55/55 PASS
+registry-web-preview                      17/17 PASS
+registry-admin-policy-v12-production-runtime 15/15 PASS
+npm audit (runtime and frontend)           0 vulnerabilities
+```
+
+All test gates above completed with zero skip/todo. The full HTTP integration covers durable commit,
+provisional SSE, disconnect/reconnect, Transcript re-read and abort; the real model runner is exercised
+against a local Responses/SSE server. The in-app browser controller reported zero connected browser
+instances, so it could not exercise the visual journey. Remaining manual/environmental evidence is to open
+the built page in a real same-origin browser, select the eligible Session, send a message, observe provisional
+SSE, re-read the committed Transcript, reconnect, abort an active Turn, and repeat through an exact
+operator-supplied Tailscale bind while bootstrapping the bearer only through the immediately stripped URL
+fragment and never sending it in the HTTP request target or query. Do not report that journey as
+passed until it is actually executed.
 
 `turn-authority` is intentionally not listed as green. Run it when working on WP-06, retain the failure
 output as a baseline, and do not close the package until the current final-v12 aggregate passes.
@@ -726,7 +797,8 @@ Do not claim a checkpoint until every statement in its row is true:
 
 | Claim | Required proof |
 |---|---|
-| Registry-local developer preview | Current 15/15 preview gate; synthetic/disposable/private boundary remains explicit. |
+| Registry-local developer preview | Current 17/17 preview gate; synthetic/disposable/private boundary remains explicit. |
+| Decision #55 model-only messaging developer preview | Focused kernel/adapter/service and frontend tests, typecheck, adjacent Registry/Web regressions, production frontend build, and real same-origin browser journey all pass on one current commit; expiry/replay/foreign-handle, authorization, 1 MiB Transcript reservation, prepared-intent/binding, provider-task, subscriber/SSE-backlog and CRS response/frame/event limits, failure, reconnect, authoritative terminal reconciliation, abort/commit and retryable shutdown-fence controls pass; synthetic identity and separate disposable-sidecar/zero-product-credit boundary remains explicit. Automated current-byte evidence is 55/55 + 25/25 + 17/17 + 159/159 + 94/94 + 15/15; the real-browser/Tailnet journey is the remaining #55 qualification item. |
 | Docker functional preview | WP-00–WP-07, WP-07.5 Stage 04 PASS, and WP-08 complete; Internal Alpha §§6.1–6.6 engine-neutral gates and final adversarial journey pass through Docker; status reports Docker. |
 | Internal Alpha | Docker preview plus the accepted/fresh-published Firecracker successor schema and WP-09; every §6 gate reruns on the declared Linux/KVM Firecracker+jailer path; O10 and finite resource/operations gates pass. |
 | Production | Internal Alpha plus all five WP-10 streams and measured deployment SLOs. Any capability excluded by a future narrower accepted production stage must be structurally absent, removed from API/UI/claims, and cannot weaken Postgres, production-CAS, cross-host or scale gates. |
@@ -752,15 +824,16 @@ without cross-tenant state, model, sandbox or effect side effects.
 
 The five most likely ways this handoff could misdirect implementation were attacked as follows:
 
-1. **Local/historical test-count inflation.** Corrected by separating bounded 93/93, 159/159 and 15/15 local
-   gates from checkpoint credit, keeping the current `turn-authority` red boundary, and marking historical
-   Stage 02/03 results as zero final-v12 credit.
+1. **Local/historical test-count inflation.** Corrected by separating bounded 93/93, 159/159 and 15/15 base
+   gates from checkpoint credit, recording the current #55 counts separately, keeping the current
+   `turn-authority` red boundary, and marking historical Stage 02/03 results as zero final-v12 credit.
 2. **An impossible dependency order.** The first draft put Docker-required resources/operations after Docker
    preview and put Workspace parents after their full-Turn consumer. Corrected by moving authority substrate
    into WP-06, resources/restore into WP-07, operations into WP-08, and making Stage 04 PASS explicit.
 3. **Implementing an undecided design.** Corrected by the authority ladder and hard stops for research-only
-   physical packets, every later action matrix, message codec/handle, OIDC inputs, finite caps, O4/O7/O8,
-   Firecracker successor schema and post-Alpha credential/effect topology.
+   physical packets, every later product-action matrix, final product-message authority, OIDC inputs, finite
+   product/Alpha caps, O4/O7/O8, Firecracker successor schema and post-Alpha credential/effect topology.
+   Decision #55 closes only its explicitly bounded preview codec, handle and local limits.
 4. **Crossing delivery horizons.** Corrected by keeping M2 zero-DML through Alpha, sizing Firecracker gates to
    the accepted finite Alpha cap, retaining full 5,000-HOT evidence for production, and requiring a fresh
    Firecracker physical publication rather than reusing `DOCKER_PREVIEW`.
@@ -771,7 +844,7 @@ The five most likely ways this handoff could misdirect implementation were attac
 ## 13. Primary source index
 
 - Product invariants and present production gaps: [core-principles.md](core-principles.md).
-- Accepted mechanisms and open decisions: [decisions.md](decisions.md), especially Decisions #31, #37–#54
+- Accepted mechanisms and open decisions: [decisions.md](decisions.md), especially Decisions #31, #37–#55
   and [§Open](decisions.md#open).
 - Rejected mechanisms and corrected boundaries: [falsified.md](falsified.md).
 - Delivery checkpoints, slices and complete Definition of Done:

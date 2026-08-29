@@ -375,6 +375,8 @@ export type RegistryOpenSessionInputV12 = Readonly<{
   readonly sessionId: string;
 }>;
 
+export type RegistryAuthorizeSessionMessageInputV12 = RegistryOpenSessionInputV12;
+
 export type RegistryAdminAgentListItemV12 = Readonly<{
   readonly agentId: string;
   readonly displayName: string;
@@ -464,6 +466,26 @@ export type RegistryOpenSessionResultV12 = Readonly<{
   readonly conversationId: string;
 }>;
 
+/**
+ * Read-only current-policy evidence for the developer-preview message adapter.
+ *
+ * This is not a Turn assertion and cannot authorize Runtime work by itself. The
+ * preview adapter retains it only as explanation evidence while its disposable
+ * sidecar revalidates this method immediately before delivery.
+ */
+export type RegistrySessionMessageAuthorizationV12 = Readonly<{
+  readonly session: RegistryOpenSessionResultV12;
+  readonly action: "SESSION_MESSAGE";
+  readonly matchedSubjectKind: "ACTOR" | "GROUP" | "ROLE";
+  readonly matchedSubjectIssuer: string;
+  readonly matchedSubjectId: string;
+  readonly conversationRevision: string;
+  readonly conversationAgentRevision: string;
+  readonly interactionGrantRevision: string;
+  readonly authorizedAtMs: string;
+  readonly authorityExpiresAtMs: string;
+}>;
+
 export interface RegistryAdminPolicyReaderV12 {
   listAdminAgentsPage(
     requestContext: RegistryAuthenticatedRequestContextV12,
@@ -485,6 +507,10 @@ export interface RegistryAdminPolicyReaderV12 {
     requestContext: RegistryAuthenticatedRequestContextV12,
     input: RegistryOpenSessionInputV12,
   ): RegistryOpenSessionResultV12;
+  authorizeSessionMessage(
+    requestContext: RegistryAuthenticatedRequestContextV12,
+    input: RegistryAuthorizeSessionMessageInputV12,
+  ): RegistrySessionMessageAuthorizationV12;
 }
 
 export type RegistryCreateAgentInputV12 = Readonly<{

@@ -38,9 +38,45 @@ test("trusted startup configuration is mandatory and exact", () => {
     /AGENT_EFFORT is required/,
   );
   assert.throws(() => createDeploymentModelProfile({ ...INPUT, effort: "max" as "high" }), /AGENT_EFFORT/);
-  assert.throws(() => createDeploymentModelProfile({ ...INPUT, baseUrl: "https://user:secret@example.test/v1" }), /without credentials/);
+  assert.throws(
+    () => createDeploymentModelProfile({ ...INPUT, baseUrl: "https://user:secret@example.test/v1" }),
+    /must not contain credentials/,
+  );
   assert.throws(
     () => createDeploymentModelProfile({ ...INPUT, apiKey: "secret" } as typeof INPUT),
     /contain exactly/,
   );
+});
+
+test("CRS transport requires HTTPS except for IP-literal loopback development endpoints", () => {
+  assert.equal(
+    createDeploymentModelProfile({ ...INPUT, baseUrl: "http://127.0.0.1:43123/v1" }).baseUrl,
+    "http://127.0.0.1:43123/v1",
+  );
+  assert.equal(
+    createDeploymentModelProfile({ ...INPUT, baseUrl: "http://127.255.255.254/v1" }).baseUrl,
+    "http://127.255.255.254/v1",
+  );
+  assert.equal(
+    createDeploymentModelProfile({ ...INPUT, baseUrl: "http://[::1]:43123/v1" }).baseUrl,
+    "http://[::1]:43123/v1",
+  );
+  for (const baseUrl of [
+    "http://localhost:43123/v1",
+    "http://0.0.0.0:43123/v1",
+    "http://100.64.0.1:43123/v1",
+    "http://192.168.1.1:43123/v1",
+    "http://example.test/v1",
+    "http://127.1:43123/v1",
+    "http://127.00.0.1:43123/v1",
+    "http://2130706433:43123/v1",
+    "http://0x7f000001:43123/v1",
+    "http://127.0.0.1.:43123/v1",
+  ]) {
+    assert.throws(
+      () => createDeploymentModelProfile({ ...INPUT, baseUrl }),
+      /must use HTTPS/,
+      baseUrl,
+    );
+  }
 });

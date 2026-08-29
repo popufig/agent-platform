@@ -528,6 +528,7 @@ test("reader object is an exact capability and all interaction methods fail clos
       "listSelectableAgentsPage",
       "listSessionsPage",
       "openSession",
+      "authorizeSessionMessage",
     ]);
     for (const key of Reflect.ownKeys(reader)) {
       const descriptor = Object.getOwnPropertyDescriptor(reader, key)!;
@@ -537,6 +538,17 @@ test("reader object is an exact capability and all interaction methods fail clos
     }
     const detached = reader.listAdminAgentsPage;
     assert.throws(() => detached(fixture.request, pageInput(null, null)), TypeError);
+    assert.throws(
+      () => reader.listSelectableAgentsPage(
+        fixture.request,
+        exactRecord([
+          ["conversationId", "\ud800"],
+          ["pageSize", null],
+          ["cursor", null],
+        ]),
+      ),
+      expectCode("INVALID_INPUT"),
+    );
     assert.throws(
       () => reader.listSelectableAgentsPage(
         fixture.request,
@@ -562,6 +574,17 @@ test("reader object is an exact capability and all interaction methods fail clos
     );
     assert.throws(
       () => reader.openSession(
+        fixture.request,
+        exactRecord([
+          ["conversationId", "cnv_AAAAAAAAAAAAAAAAAAAAAA"],
+          ["agentId", "agt_AAAAAAAAAAAAAAAAAAAAAA"],
+          ["sessionId", "ses_AAAAAAAAAAAAAAAAAAAAAA"],
+        ]),
+      ),
+      expectCode("FORBIDDEN"),
+    );
+    assert.throws(
+      () => reader.authorizeSessionMessage(
         fixture.request,
         exactRecord([
           ["conversationId", "cnv_AAAAAAAAAAAAAAAAAAAAAA"],

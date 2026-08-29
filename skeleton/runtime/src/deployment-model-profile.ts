@@ -24,6 +24,7 @@ export interface DeploymentModelProfileInput {
 }
 
 const PROFILE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+const CANONICAL_IPV4_RE = /^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$/;
 
 function isWellFormedUnicode(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
@@ -61,14 +62,29 @@ function normalizeBaseUrl(value: unknown): string {
   } catch {
     throw new Error("CRS_BASE_URL must be an absolute HTTP(S) URL");
   }
+  const httpAuthorityStart = "http://".length;
+  const httpPathStart = raw.indexOf("/", httpAuthorityStart);
+  const rawHttpAuthority = raw.startsWith("http://")
+    ? raw.slice(httpAuthorityStart, httpPathStart === -1 ? raw.length : httpPathStart)
+    : null;
+  const ipv4 = CANONICAL_IPV4_RE.exec(parsed.hostname);
+  const loopbackHttp = parsed.protocol === "http:" && (
+    rawHttpAuthority === parsed.host && (
+      parsed.hostname === "[::1]" ||
+      (ipv4 !== null && Number(ipv4[1]) === 127 &&
+        ipv4.slice(1).every((part) => Number(part) <= 255))
+    )
+  );
   if (
-    (parsed.protocol !== "https:" && parsed.protocol !== "http:") ||
+    (parsed.protocol !== "https:" && !loopbackHttp) ||
     parsed.username !== "" ||
     parsed.password !== "" ||
     parsed.search !== "" ||
     parsed.hash !== ""
   ) {
-    throw new Error("CRS_BASE_URL must be an HTTP(S) URL without credentials, query, or fragment");
+    throw new Error(
+      "CRS_BASE_URL must use HTTPS, except for an IP-literal loopback HTTP endpoint, and must not contain credentials, query, or fragment",
+    );
   }
   return parsed.toString();
 }
