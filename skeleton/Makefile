@@ -1,4 +1,4 @@
-.PHONY: proto gateb vsock mux latency console agent web registry-web-preview manifest auth-required tenant-required control-auth platform-registry sqlite-publication-foundation turn-authority web-authority web-authority-local web-authority-daemon workspace-durability workspace-durability-local workspace-durability-docker isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck fleet-provision fleet-up fleet-down fleet-status fleet-lifecycle fleet-route-rotation fleet-isolation fleet-isolation-alias fleet-gate all
+.PHONY: proto gateb vsock walking-skeleton-gate-2 walking-skeleton-gate-2-linux mux latency console agent web registry-web-preview manifest auth-required tenant-required control-auth platform-registry sqlite-publication-foundation turn-authority web-authority web-authority-local web-authority-daemon workspace-durability workspace-durability-local workspace-durability-docker isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck fleet-provision fleet-up fleet-down fleet-status fleet-lifecycle fleet-route-rotation fleet-isolation fleet-isolation-alias fleet-gate all
 
 # The rig's RPC token. Matches Dockerfile.daemon, and is a constant for the same reason:
 # `make` has to be deterministic and the rig has no threat model. Production mints one per
@@ -152,6 +152,19 @@ fleet-gate: daemon-image
 typecheck:
 	cd runtime && npm run --silent typecheck
 
+# Walking-skeleton Gate 2: the real pi + grpc-js dependency tree runs under the
+# Node Permission Model while the checked-in protobuf, TLS gRPC and real
+# AgentHarness Tool path succeed. Negative controls prove child processes,
+# Workers, a real native addon, writes and out-of-allowlist reads remain denied.
+walking-skeleton-gate-2:
+	cd runtime && npm run --silent walking-skeleton-gate-2
+
+# Repeat Gate 2 from a clean Linux filesystem with Linux-native dependencies.
+# The exact image id and observed Node version are printed with the result; the
+# repository and image must both satisfy the selected exact Node line.
+walking-skeleton-gate-2-linux:
+	cd runtime && npm run --silent walking-skeleton-gate-2-linux
+
 # Product-surface gates for immutable Agent identity/config/assets, Web identity and
 # interaction authorization. These are separate from O12 execution-route authority.
 platform-registry:
@@ -268,4 +281,6 @@ tenant-required: daemon-image
 	  echo "FAIL  expected a root-tenant refusal, got: $$out"; exit 1; \
 	fi
 
-all: gateb vsock isolation auth-required tenant-required daemon-up typecheck sqlite-publication-foundation platform-registry control-auth turn-authority web-authority workspace-durability conformance policy manifest mux daemon-down fleet-gate
+# The full aggregate deliberately requires Docker: it includes the clean-Linux
+# exact-Node Gate 2 in addition to the host gate.
+all: gateb vsock isolation auth-required tenant-required daemon-up typecheck walking-skeleton-gate-2 walking-skeleton-gate-2-linux sqlite-publication-foundation platform-registry control-auth turn-authority web-authority workspace-durability conformance policy manifest mux daemon-down fleet-gate

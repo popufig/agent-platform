@@ -2,15 +2,23 @@
   "name": "@agent-platform/skeleton-runtime",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "24.15.0"
+  },
   "scripts": {
+    "preinstall": "node scripts/assert-node-version.mjs",
     "typecheck": "tsc --noEmit",
+    "node-package-root-agreement": "node --import tsx --test src/node-package-root-agreement.test.ts",
+    "tool-execution-surface-owner": "node --import tsx --test src/tool-execution-surface-owner.test.ts",
+    "walking-skeleton-gate-2": "sh scripts/run-gate-2-permission-grpc-tls.sh",
+    "walking-skeleton-gate-2-linux": "sh scripts/run-gate-2-permission-grpc-tls-linux.sh",
     "conformance": "tsx src/conformance.ts",
     "control-auth": "node --import tsx src/control-auth-check.ts",
     "fleet-lifecycle": "env -u AGENT_PLATFORM_STATE_ROOT AGENT_PLATFORM_ALLOW_EPHEMERAL_STATE=1 node --import tsx src/fleet-lifecycle-check.ts",
     "fleet-crash-matrix": "env -u AGENT_PLATFORM_STATE_ROOT AGENT_PLATFORM_ALLOW_EPHEMERAL_STATE=1 node --import tsx src/fleet-crash-matrix.ts",
     "fleet-route-rotation": "node --import tsx src/fleet-route-rotation.ts",
     "turn-authority": "env -u AGENT_PLATFORM_STATE_ROOT AGENT_PLATFORM_ALLOW_EPHEMERAL_STATE=1 node --import tsx --test src/control-plane-authority.test.ts src/fenced-session-storage.test.ts src/fleet-authority.test.ts src/turn-authority-harness.test.ts",
-    "platform-registry": "node --import tsx --test src/deployment-model-profile.test.ts src/manifest-tools.test.ts src/platform/agent-assets.test.ts src/platform/agent-config-v1.test.ts src/platform/policy-recovery.test.ts src/platform/registry.test.ts src/platform/sqlite-control-plane-roles.test.ts src/platform/verified-web-identity.test.ts src/platform/verified-web-interaction.test.ts src/platform/web-authorization.test.ts",
+    "platform-registry": "node --import tsx --test src/deployment-model-profile.test.ts src/manifest-tools.test.ts src/platform/agent-assets.test.ts src/platform/agent-config-v1.test.ts src/platform/policy-recovery.test.ts src/platform/registry.test.ts src/platform/sqlite-control-plane-roles.test.ts src/platform/verified-web-identity.test.ts src/platform/verified-web-interaction.test.ts src/platform/web-authorization.test.ts src/tool-execution-surface-owner.test.ts",
     "sqlite-publication-foundation": "node --experimental-import-meta-resolve --import tsx --test src/platform/control-plane-publication-bootstrap.test.ts src/platform/control-plane-publication-kernel.test.ts src/platform/registry-v7-replacement-exclusion.test.ts src/platform/sqlite-driver-conformance.test.ts src/platform/sqlite-publication-handoff.test.ts src/platform/sqlite-control-plane-roles.test.ts",
     "fresh-v12-schema-root": "node --import tsx --test src/platform/registry-v7-schema-primitives.test.ts src/platform/control-plane-publication-catalog-v12.test.ts src/platform/sandbox-profile-v1.test.ts",
     "registry-v7-core-schema": "node --import tsx --test src/platform/registry-v7-schema-primitives.test.ts src/platform/registry-v7-core-schema.test.ts src/platform/registry-v7-core-schema-cross-driver.test.ts",
@@ -20,7 +28,7 @@
     "service-principal-namespace-v12-schema": "node --import tsx --test src/platform/service-principal-namespace-v12-schema.test.ts src/platform/service-principal-namespace-v12-schema-cross-driver.test.ts",
     "service-principal-seed-v1": "node --import tsx --test src/platform/service-principal-seed-v1.test.ts",
     "registry-configuration-c-v12-schema": "node --import tsx --test src/platform/registry-configuration-c-v12-schema.test.ts src/platform/registry-configuration-c-v12-schema-cross-driver.test.ts",
-    "registry-configuration-v2": "node --import tsx --test src/platform/registry-configuration-v2.test.ts",
+    "registry-configuration-v2": "node --experimental-import-meta-resolve --import tsx --test src/platform/registry-configuration-v2.test.ts",
     "identity-ingress-crypto-v2": "node --import tsx --test src/platform/identity-ingress-crypto-v2.test.ts",
     "registry-identity-ingress-v12-schema": "node --import tsx --test src/platform/registry-identity-ingress-v12-schema.test.ts src/platform/registry-identity-ingress-v12-schema-cross-driver.test.ts",
     "registry-agent-assets-v12-schema": "node --import tsx --test src/platform/registry-agent-assets-v12-schema.test.ts src/platform/registry-agent-assets-v12-schema-cross-driver.test.ts",
@@ -76,13 +84,13 @@
   },
   "devDependencies": {
     "@types/better-sqlite3": "9.6.0",
-    "@types/node": "^26.1.2",
+    "@types/node": "24.13.3",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.5",
     "@vitejs/plugin-react": "6.1.1",
     "esbuild": "^0.28.1",
-    "tsx": "^4.23.1",
-    "typescript": "^7.0.2",
+    "tsx": "4.23.1",
+    "typescript": "7.0.2",
     "vite": "8.2.2"
   }
 }

@@ -37,7 +37,7 @@ const {
 } = schemaModule;
 
 const EXPECTED_SOURCE_SHA256 =
-  "d8f8391847996b595eee724b9ca507636da4732460a362a181986882a72c5aba";
+  "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f";
 
 const EXPECTED_IMPORT_BLOCK = `import { normalizeSqlStructure } from "../sqlite-schema-sql.ts";
 import type {
@@ -401,7 +401,7 @@ test("R schema fragment executes exactly the manifest and stops at the first err
 });
 
 test("R schema freezes the accepted action partitions", () => {
-  assert.deepEqual(REGISTRY_ACTOR_FACT_ACTIONS_V12, [
+  const actorFactActions = [
     "AGENT_ADMIN_GRANT_MANAGE",
     "AGENT_CREATE",
     "ASSET_PUBLISH",
@@ -410,17 +410,43 @@ test("R schema freezes the accepted action partitions", () => {
     "INTERACTION_POLICY_MANAGE",
     "ORG_ADMIN_GRANT_MANAGE",
     "SESSION_CREATE",
-  ]);
-  assert.deepEqual(REGISTRY_CONSUMABLE_ASSERTION_ACTIONS_V12, [
+  ] as const;
+  const consumableActions = [
     "SESSION_MESSAGE",
     "SESSION_RESUME",
     "SESSION_TREE_NAVIGATION",
-  ]);
+  ] as const;
+  assert.deepEqual(REGISTRY_ACTOR_FACT_ACTIONS_V12, actorFactActions);
+  assert.deepEqual(REGISTRY_CONSUMABLE_ASSERTION_ACTIONS_V12, consumableActions);
   assert.equal(REGISTRY_ACTOR_FACT_KINDS_V12.length, 9);
   assert.equal(REGISTRY_ACTOR_AUDIT_ACTIONS_V12.length, 9);
+
+  const encodeU32 = (value: number): Buffer => {
+    const encoded = Buffer.alloc(4);
+    encoded.writeUInt32BE(value);
+    return encoded;
+  };
+  const encodeStrings = (values: readonly string[]): readonly Buffer[] => [
+    encodeU32(values.length),
+    ...values.flatMap((value) => {
+      const encoded = Buffer.from(value, "utf8");
+      return [encodeU32(encoded.length), encoded];
+    }),
+  ];
+  const preimage = Buffer.concat([
+    Buffer.from("agent-platform/final-v12/assertion-action-partition/v1", "ascii"),
+    Buffer.from([0]),
+    ...encodeStrings(actorFactActions),
+    ...encodeStrings(consumableActions),
+  ]);
+  assert.equal(preimage.length, 302);
+  assert.equal(
+    createHash("sha256").update(preimage).digest("hex"),
+    "2532d87697be87ac70fb256318093ecec5750116d7d221c6671229c388a5a046",
+  );
   assert.equal(
     REGISTRY_ASSERTION_ACTION_PARTITION_SHA256_V12,
-    "2532d87697be87ac70fb256318093ecec5750116d7d221c6671229c388a5a046",
+    createHash("sha256").update(preimage).digest("hex"),
   );
 });
 
@@ -540,6 +566,56 @@ for (const [driverLabel, createDriver] of DRIVER_FACTORIES) {
         },
         rejects: true,
         message: /TEMP schema shadows/u,
+      },
+      {
+        name: "unrelated-temp-trigger-is-outside-local-scope",
+        prepare(driver) {
+          driver.execute(
+            "CREATE TEMP TABLE r_unrelated_temp_table (value INTEGER) STRICT",
+          );
+          driver.execute(`CREATE TEMP TRIGGER r_unrelated_temp_trigger
+BEFORE INSERT ON r_unrelated_temp_table
+BEGIN
+  SELECT 1;
+END`);
+        },
+        rejects: false,
+      },
+      {
+        name: "temp-trigger-on-owned-main-table",
+        prepare(driver) {
+          driver.execute(`CREATE TEMP TRIGGER r_test_temp_actor_assertions_ignore
+BEFORE INSERT ON platform_actor_assertions
+BEGIN
+  SELECT RAISE(IGNORE);
+END`);
+        },
+        rejects: true,
+        message: /TEMP schema shadows/u,
+      },
+      {
+        name: "temp-trigger-on-case-varied-owned-main-table",
+        prepare(driver) {
+          driver.execute(`CREATE TEMP TRIGGER r_test_temp_case_variant
+BEFORE INSERT ON PLATFORM_ACTOR_ASSERTIONS
+BEGIN
+  SELECT 1;
+END`);
+        },
+        rejects: true,
+        message: /TEMP schema shadows/u,
+      },
+      {
+        name: "main-trigger-on-owned-table",
+        prepare(driver) {
+          driver.execute(`CREATE TRIGGER r_test_main_actor_assertions_ignore
+BEFORE INSERT ON platform_actor_assertions
+BEGIN
+  SELECT RAISE(IGNORE);
+END`);
+        },
+        rejects: true,
+        message: /unexpected or duplicate Registry\/Admin object/u,
       },
       {
         name: "attachment",

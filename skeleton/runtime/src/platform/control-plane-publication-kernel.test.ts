@@ -6,12 +6,15 @@
  * production publication contract.
  */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import Database from "better-sqlite3";
+import * as ts from "typescript/unstable/ast";
+import { API as TypeScriptApi } from "typescript/unstable/sync";
 
 import {
   adoptConfiguredPublicationConnection,
@@ -108,6 +111,355 @@ const DEFAULT_FINAL_VERIFICATION_SQL = Object.freeze([
   FINAL_MARKERS_SQL,
   FINAL_FRAGMENTS_SQL,
 ]);
+
+const OWNER_SOURCE_ROOT = fileURLToPath(new URL("../", import.meta.url));
+const OWNER_APPROVED_INSTALLED_NODE_MODULES = path.join(
+  OWNER_SOURCE_ROOT,
+  "registry-web-app/node_modules",
+);
+const SQLITE_CONTROL_PLANE_SOURCE = path.join(OWNER_SOURCE_ROOT, "platform/sqlite-control-plane.ts");
+const SERVICE_PRINCIPAL_SEED_SOURCE = path.join(
+  OWNER_SOURCE_ROOT,
+  "platform/service-principal-seed-v1.ts",
+);
+const RAW_REGISTRY_READER_SOURCE = "registry-web-message-service.ts";
+const RAW_REGISTRY_READER_DECLARATION_BYTES = 762;
+const RAW_REGISTRY_READER_DECLARATION_SHA256 =
+  "273d0e4e417f5126856b83bce9e07d780f93cf6d9c4bb5246b2304e19be29e71";
+
+type DirectValueImportInventory = ReadonlyMap<string, ReadonlyMap<string, readonly string[]>>;
+
+function ownerPathIsInside(root: string, candidate: string): boolean {
+  const relative = path.relative(root, candidate);
+  return relative === "" || (!relative.startsWith(`..${path.sep}`) && relative !== "..");
+}
+
+function ownerSourceFiles(root: string): readonly string[] {
+  return fs.readdirSync(root, { encoding: "utf8", recursive: true })
+    .filter((relativePath) => {
+      const filePath = path.join(root, relativePath);
+      if (ownerPathIsInside(OWNER_APPROVED_INSTALLED_NODE_MODULES, filePath)) return false;
+      if (relativePath.split(path.sep).includes("node_modules")) {
+        throw new Error(`unexpected owner-audit node_modules path: ${filePath}`);
+      }
+      return true;
+    })
+    .filter((relativePath) => /\.[cm]?[jt]sx?$/u.test(relativePath))
+    .map((relativePath) => path.join(root, relativePath))
+    .sort();
+}
+
+function ownerRelative(root: string, filePath: string): string {
+  return path.relative(root, filePath).split(path.sep).join("/");
+}
+
+function ownerFileIdentity(filePath: string): string {
+  const realPath = fs.realpathSync.native(filePath);
+  const stat = fs.statSync(realPath);
+  return `${stat.dev}:${stat.ino}`;
+}
+
+function sha256Text(value: string | Buffer): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function resolvedLocalImportIdentity(importer: string, specifier: string): string | undefined {
+  let resolved: string;
+  try {
+    const url = new URL(specifier, pathToFileURL(importer));
+    if (url.protocol !== "file:") return undefined;
+    url.search = "";
+    url.hash = "";
+    resolved = fileURLToPath(url);
+  } catch {
+    return undefined;
+  }
+  const candidates = new Set([resolved, `${resolved}.ts`, `${resolved}.tsx`, `${resolved}.mts`, `${resolved}.cts`]);
+  const extension = path.extname(resolved);
+  const replacements = new Map<string, readonly string[]>([
+    [".js", [".ts", ".tsx"]],
+    [".jsx", [".tsx", ".ts"]],
+    [".mjs", [".mts"]],
+    [".cjs", [".cts"]],
+  ]).get(extension);
+  if (replacements !== undefined) {
+    const base = resolved.slice(0, -extension.length);
+    for (const replacement of replacements) candidates.add(`${base}${replacement}`);
+  }
+  for (const candidate of candidates) {
+    try {
+      return ownerFileIdentity(candidate);
+    } catch (error) {
+      const code = error instanceof Error && "code" in error ? error.code : undefined;
+      if (code !== "ENOENT" && code !== "ENOTDIR") throw error;
+    }
+  }
+  return undefined;
+}
+
+function collectDirectValueImports(
+  root: string,
+  targets: Readonly<Record<string, string>>,
+): DirectValueImportInventory {
+  const targetByIdentity = new Map(
+    Object.entries(targets).map(([name, filePath]) => [ownerFileIdentity(filePath), name]),
+  );
+  const mutable = new Map<string, Map<string, Set<string>>>();
+  for (const name of Object.keys(targets)) mutable.set(name, new Map());
+  const files = ownerSourceFiles(root);
+  const api = new TypeScriptApi();
+  const snapshot = api.updateSnapshot({ openFiles: [...files] });
+  try {
+    const record = (target: string, binding: string, importer: string): void => {
+      const bindings = mutable.get(target);
+      if (bindings === undefined) throw new Error(`missing direct-import target ${target}`);
+      const importers = bindings.get(binding) ?? new Set<string>();
+      importers.add(importer);
+      bindings.set(binding, importers);
+    };
+    for (const filePath of files) {
+      const project = snapshot.getDefaultProjectForFile(filePath);
+      const sourceFile = project?.program.getSourceFile(filePath);
+      if (sourceFile === undefined) throw new Error(`TypeScript AST missing for ${ownerRelative(root, filePath)}`);
+      const importer = ownerRelative(root, filePath);
+      for (const statement of sourceFile.statements) {
+        if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
+          const identity = resolvedLocalImportIdentity(filePath, statement.moduleSpecifier.text);
+          const target = identity === undefined ? undefined : targetByIdentity.get(identity);
+          if (target === undefined) continue;
+          if (statement.importClause === undefined) {
+            record(target, "<side-effect>", importer);
+            continue;
+          }
+          if (statement.importClause.phaseModifier === ts.SyntaxKind.TypeKeyword) continue;
+          const clause = statement.importClause;
+          if (clause.name !== undefined) record(target, "default", importer);
+          if (clause.namedBindings === undefined) continue;
+          if (ts.isNamespaceImport(clause.namedBindings)) {
+            record(target, "*", importer);
+            continue;
+          }
+          for (const element of clause.namedBindings.elements) {
+            if (element.isTypeOnly) continue;
+            record(target, (element.propertyName ?? element.name).text, importer);
+          }
+          continue;
+        }
+        if (ts.isImportEqualsDeclaration(statement) &&
+          !statement.isTypeOnly &&
+          ts.isExternalModuleReference(statement.moduleReference) &&
+          statement.moduleReference.expression !== undefined &&
+          ts.isStringLiteral(statement.moduleReference.expression)) {
+          const identity = resolvedLocalImportIdentity(filePath, statement.moduleReference.expression.text);
+          const target = identity === undefined ? undefined : targetByIdentity.get(identity);
+          if (target !== undefined) record(target, "*", importer);
+          continue;
+        }
+        if (ts.isExportDeclaration(statement) && statement.moduleSpecifier !== undefined &&
+          ts.isStringLiteral(statement.moduleSpecifier) && !statement.isTypeOnly) {
+          const identity = resolvedLocalImportIdentity(filePath, statement.moduleSpecifier.text);
+          const target = identity === undefined ? undefined : targetByIdentity.get(identity);
+          if (target === undefined) continue;
+          if (statement.exportClause === undefined || ts.isNamespaceExport(statement.exportClause)) {
+            record(target, "*", importer);
+            continue;
+          }
+          for (const element of statement.exportClause.elements) {
+            if (element.isTypeOnly) continue;
+            record(target, (element.propertyName ?? element.name).text, importer);
+          }
+        }
+      }
+      const visitRuntimeModuleAcquisition = (node: ts.Node): void => {
+        if (ts.isCallExpression(node)) {
+          const runtimeImport = node.expression.kind === ts.SyntaxKind.ImportKeyword;
+          const runtimeRequire = ts.isIdentifier(node.expression) && node.expression.text === "require";
+          const specifierNode = node.arguments[0];
+          if ((runtimeImport || runtimeRequire) && specifierNode !== undefined &&
+            (ts.isStringLiteral(specifierNode) || ts.isNoSubstitutionTemplateLiteral(specifierNode))) {
+            const identity = resolvedLocalImportIdentity(filePath, specifierNode.text);
+            const target = identity === undefined ? undefined : targetByIdentity.get(identity);
+            if (target !== undefined) record(target, "*", importer);
+          }
+        }
+        node.forEachChild(visitRuntimeModuleAcquisition);
+      };
+      visitRuntimeModuleAcquisition(sourceFile);
+    }
+  } finally {
+    snapshot.dispose();
+    api.close();
+  }
+  return new Map([...mutable].map(([target, bindings]) => [
+    target,
+    new Map([...bindings].map(([binding, importers]) => [binding, [...importers].sort()])),
+  ]));
+}
+
+function bindingImporters(
+  inventory: DirectValueImportInventory,
+  target: string,
+  binding: string,
+): readonly string[] {
+  return inventory.get(target)?.get(binding) ?? [];
+}
+
+function allValueImporters(inventory: DirectValueImportInventory, target: string): readonly string[] {
+  const result = new Set<string>();
+  for (const importers of inventory.get(target)?.values() ?? []) {
+    for (const importer of importers) result.add(importer);
+  }
+  return [...result].sort();
+}
+
+function assertSeparatedDirectOwners(
+  actual: readonly string[],
+  baselineOwners: readonly string[],
+  nonProductExceptions: readonly string[],
+  label: string,
+): void {
+  const exceptionSet = new Set(nonProductExceptions);
+  assert.deepEqual(
+    actual.filter((relativePath) => !exceptionSet.has(relativePath)),
+    [...baselineOwners].sort(),
+    `${label} baseline owner set changed`,
+  );
+  assert.deepEqual(
+    actual.filter((relativePath) => exceptionSet.has(relativePath)),
+    [...nonProductExceptions].sort(),
+    `${label} non-product exception set changed`,
+  );
+}
+
+function withParsedSourceFile<T>(filePath: string, run: (sourceFile: ts.SourceFile) => T): T {
+  const api = new TypeScriptApi();
+  const snapshot = api.updateSnapshot({ openFiles: [filePath] });
+  try {
+    const sourceFile = snapshot.getDefaultProjectForFile(filePath)?.program.getSourceFile(filePath);
+    if (sourceFile === undefined) throw new Error(`TypeScript AST missing for ${filePath}`);
+    return run(sourceFile);
+  } finally {
+    snapshot.dispose();
+    api.close();
+  }
+}
+
+function exactFunctionDeclarationText(filePath: string, functionName: string): string {
+  return withParsedSourceFile(filePath, (sourceFile) => {
+    const declarations: ts.FunctionDeclaration[] = [];
+    const visit = (node: ts.Node): void => {
+      if (ts.isFunctionDeclaration(node) && node.name?.text === functionName) declarations.push(node);
+      node.forEachChild(visit);
+    };
+    visit(sourceFile);
+    assert.equal(declarations.length, 1, `${functionName} declaration cardinality changed`);
+    const declaration = declarations[0]!;
+    return sourceFile.text.slice(declaration.getStart(sourceFile), declaration.getEnd());
+  });
+}
+
+function assertRawReaderDeclarationSeal(
+  root: string,
+  ownerRelativePath: string,
+  functionName: string,
+  expectedBytes: number,
+  expectedSha256: string,
+): void {
+  const ownerPath = path.join(root, ownerRelativePath);
+  const declaration = exactFunctionDeclarationText(ownerPath, functionName);
+  assert.equal(Buffer.byteLength(declaration, "utf8"), expectedBytes, `${functionName} declaration byte length changed`);
+  assert.equal(sha256Text(declaration), expectedSha256, `${functionName} declaration SHA-256 changed`);
+  const declarationBytes = Buffer.from(declaration, "utf8");
+  let ownerOccurrences = 0;
+  for (const relativePath of fs.readdirSync(root, { encoding: "utf8", recursive: true })) {
+    const filePath = path.join(root, relativePath);
+    if (ownerPathIsInside(OWNER_APPROVED_INSTALLED_NODE_MODULES, filePath)) continue;
+    if (relativePath.split(path.sep).includes("node_modules")) {
+      throw new Error(`unexpected raw-reader-audit node_modules path: ${filePath}`);
+    }
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(filePath);
+    } catch {
+      continue;
+    }
+    if (!stat.isFile()) continue;
+    const bytes = fs.readFileSync(filePath);
+    let cursor = bytes.indexOf(declarationBytes);
+    while (cursor !== -1) {
+      if (ownerRelative(root, filePath) !== ownerRelativePath) {
+        throw new Error(`copied raw-reader declaration in ${ownerRelative(root, filePath)}`);
+      }
+      ownerOccurrences += 1;
+      cursor = bytes.indexOf(declarationBytes, cursor + declarationBytes.length);
+    }
+  }
+  assert.equal(ownerOccurrences, 1, `${functionName} exact declaration occurrence count changed`);
+}
+
+function nodeSqliteConstructorCount(filePath: string): number {
+  return withParsedSourceFile(filePath, (sourceFile) => {
+    const constructorExpressions = new Set<string>();
+    for (const statement of sourceFile.statements) {
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) ||
+        statement.moduleSpecifier.text !== "node:sqlite" || statement.importClause?.namedBindings === undefined ||
+        !ts.isNamedImports(statement.importClause.namedBindings)) continue;
+      for (const element of statement.importClause.namedBindings.elements) {
+        if (!element.isTypeOnly && (element.propertyName ?? element.name).text === "DatabaseSync") {
+          constructorExpressions.add(element.name.text);
+        }
+      }
+    }
+    let changed = true;
+    while (changed) {
+      changed = false;
+      const visitAlias = (node: ts.Node): void => {
+        if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer !== undefined &&
+          constructorExpressions.has(node.initializer.getText(sourceFile)) &&
+          !constructorExpressions.has(node.name.text)) {
+          constructorExpressions.add(node.name.text);
+          changed = true;
+        }
+        node.forEachChild(visitAlias);
+      };
+      visitAlias(sourceFile);
+    }
+    let count = 0;
+    const visitConstructor = (node: ts.Node): void => {
+      if (ts.isNewExpression(node) && constructorExpressions.has(node.expression.getText(sourceFile))) count += 1;
+      node.forEachChild(visitConstructor);
+    };
+    visitConstructor(sourceFile);
+    return count;
+  });
+}
+
+function assertNodeSqliteConstructorInventory(
+  root: string,
+  expected: Readonly<Record<string, number>>,
+): void {
+  for (const [relativePath, expectedCount] of Object.entries(expected)) {
+    assert.equal(
+      nodeSqliteConstructorCount(path.join(root, relativePath)),
+      expectedCount,
+      `${relativePath} raw node:sqlite constructor count changed`,
+    );
+  }
+}
+
+function withOwnerFixture(files: Readonly<Record<string, string>>, run: (root: string) => void): void {
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "s0-07-direct-owner-"));
+  try {
+    for (const [relativePath, source] of Object.entries(files)) {
+      const filePath = path.join(temporary, relativePath);
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      fs.writeFileSync(filePath, source, { encoding: "utf8", flag: "wx" });
+    }
+    run(temporary);
+  } finally {
+    fs.rmSync(temporary, { force: true, recursive: true });
+  }
+}
 
 function temporaryDatabase(t: test.TestContext): string {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "publication-kernel-"));
@@ -420,17 +772,18 @@ function normalizedControlStatement(sql: string): string {
 }
 
 test("publication and completed-reopen addon imports remain on closed source allowlists", () => {
-  const sourceRoot = fileURLToPath(new URL("../", import.meta.url));
-  const sourceFiles = fs.readdirSync(sourceRoot, {
-    encoding: "utf8",
-    recursive: true,
-  }).filter((relativePath) => /\.(?:[cm]?[jt]sx?)$/u.test(relativePath));
+  const sourceRoot = OWNER_SOURCE_ROOT;
+  const sourceFiles = ownerSourceFiles(sourceRoot).map((filePath) => ownerRelative(sourceRoot, filePath));
   const usersOf = (needle: string): readonly string[] => sourceFiles
     .filter((relativePath) => fs.readFileSync(path.join(sourceRoot, relativePath), "utf8").includes(needle))
     .map((relativePath) => relativePath.replaceAll(path.sep, "/"))
     .sort();
+  const directImports = collectDirectValueImports(sourceRoot, {
+    seed: SERVICE_PRINCIPAL_SEED_SOURCE,
+    sqlite: SQLITE_CONTROL_PLANE_SOURCE,
+  });
 
-  assert.deepEqual(usersOf("better-sqlite3"), [
+  assertSeparatedDirectOwners(usersOf("better-sqlite3"), [
     "platform/control-plane-publication-bootstrap.test.ts",
     "platform/control-plane-publication-bootstrap.ts",
     "platform/control-plane-publication-kernel.test.ts",
@@ -465,7 +818,7 @@ test("publication and completed-reopen addon imports remain on closed source all
     "platform/session-proof-ledger-v12-schema-cross-driver.test.ts",
     "platform/sqlite-driver-conformance.test.ts",
     "platform/sqlite-publication-handoff.test.ts",
-  ]);
+  ], ["gate-2-permission-grpc-tls.ts"], "better-sqlite3 addon use");
   const ordinaryPurposeFragmentPrefix = [
     "ordinary-admin-mutation",
     "purposes-v12",
@@ -515,20 +868,12 @@ test("publication and completed-reopen addon imports remain on closed source all
     "platform/registry-operations-cross-guards-v12-schema.test.ts",
     "platform/registry-v7-replacement-exclusion.test.ts",
   ]);
-  const servicePrincipalSeedPrefix = [
-    "service",
-    "principal",
-    "seed",
-    "v1",
-  ].join("-");
-  assert.deepEqual(usersOf(servicePrincipalSeedPrefix), [
-    "platform/control-plane-publication-kernel.test.ts",
+  assertSeparatedDirectOwners(allValueImporters(directImports, "seed"), [
     "platform/registry-admin-policy-v12-kernel.test.ts",
     "platform/registry-admin-policy-v12-local-kernel.ts",
     "platform/registry-admin-policy-v12-production-runtime-e2e.test.ts",
-    `platform/${servicePrincipalSeedPrefix}.test.ts`,
-    `platform/${servicePrincipalSeedPrefix}.ts`,
-  ]);
+    "platform/service-principal-seed-v1.test.ts",
+  ], ["platform/registry-admin-policy-v12-dev-preview.ts"], "service-principal seed seam");
   assert.deepEqual(usersOf("runAtomicPublicationWithUnsafeTestHooks"), [
     "platform/control-plane-publication-kernel.test.ts",
     "platform/control-plane-publication-kernel.ts",
@@ -537,51 +882,293 @@ test("publication and completed-reopen addon imports remain on closed source all
     "platform/control-plane-publication-bootstrap.test.ts",
     "platform/control-plane-publication-kernel.test.ts",
   ]);
-  const initializerPathHelperOwners = [
-    "platform/control-plane-publication-bootstrap.ts",
-    "platform/control-plane-publication-kernel.test.ts",
-    "platform/sqlite-control-plane.ts",
-  ];
-  const existingPathIdentityHelperOwners = [
-    "platform/control-plane-publication-bootstrap.ts",
-    "platform/control-plane-publication-kernel.test.ts",
-    "platform/registry-admin-policy-v12-local-kernel.ts",
-    "platform/registry-admin-policy-v12-production-runtime.ts",
-    "platform/sqlite-control-plane.ts",
-  ];
-  const unchangedPathIdentityHelperOwners = [
-    "platform/control-plane-publication-bootstrap.ts",
-    "platform/control-plane-publication-kernel.test.ts",
-    "platform/registry-admin-policy-v12-kernel.test.ts",
-    "platform/registry-admin-policy-v12-local-kernel.ts",
-    "platform/registry-admin-policy-v12-production-runtime.ts",
-    "platform/sqlite-control-plane.ts",
-  ];
-  assert.deepEqual(
-    usersOf("assertCanonicalControlPlaneDatabasePath"),
-    existingPathIdentityHelperOwners,
+
+  assertSeparatedDirectOwners(
+    bindingImporters(directImports, "sqlite", "assertCanonicalControlPlaneDatabasePath"),
+    [
+      "platform/control-plane-publication-bootstrap.ts",
+      "platform/registry-admin-policy-v12-local-kernel.ts",
+      "platform/registry-admin-policy-v12-production-runtime.ts",
+    ],
+    [],
+    "canonical-path helper",
+  );
+  assertSeparatedDirectOwners(
+    bindingImporters(directImports, "sqlite", "assertSecureControlPlaneDatabaseParent"),
+    ["platform/control-plane-publication-bootstrap.ts"],
+    [
+      "platform/registry-admin-policy-v12-dev-preview.ts",
+      "registry-web-message-service.ts",
+    ],
+    "secure-parent helper",
+  );
+  assertSeparatedDirectOwners(
+    bindingImporters(directImports, "sqlite", "assertExistingSecureControlPlaneDatabasePath"),
+    [
+      "platform/control-plane-publication-bootstrap.ts",
+      "platform/registry-admin-policy-v12-local-kernel.ts",
+      "platform/registry-admin-policy-v12-production-runtime.test.ts",
+    ],
+    [
+      "platform/registry-admin-policy-v12-dev-preview.ts",
+      "platform/registry-model-only-message-preview-v12.ts",
+      "registry-web-message-service.ts",
+    ],
+    "fingerprint issuer helper",
+  );
+  assertSeparatedDirectOwners(
+    bindingImporters(directImports, "sqlite", "assertUnchangedControlPlaneDatabasePath"),
+    [
+      "platform/control-plane-publication-bootstrap.ts",
+      "platform/registry-admin-policy-v12-local-kernel.ts",
+      "platform/registry-admin-policy-v12-production-runtime.ts",
+    ],
+    [
+      "platform/registry-admin-policy-v12-dev-preview.ts",
+      "platform/registry-model-only-message-preview-v12.ts",
+      "registry-web-message-service.ts",
+    ],
+    "fingerprint consumer helper",
   );
   assert.deepEqual(
-    usersOf("assertSecureControlPlaneDatabaseParent"),
-    initializerPathHelperOwners,
+    bindingImporters(directImports, "sqlite", "ControlPlaneDatabaseFingerprint"),
+    [],
+    "type-only fingerprint imports must not receive runtime-owner credit",
   );
-  assert.deepEqual(
-    usersOf("assertUnchangedControlPlaneDatabasePath"),
-    unchangedPathIdentityHelperOwners,
+  for (const binding of ["*", "default", "<side-effect>"]) {
+    assert.deepEqual(
+      bindingImporters(directImports, "sqlite", binding),
+      [],
+      `sqlite control-plane ${binding} imports are forbidden`,
+    );
+  }
+
+  assertSeparatedDirectOwners(
+    bindingImporters(directImports, "sqlite", "openControlPlaneWriterDatabase"),
+    [
+      "control-plane-authority.test.ts",
+      "control-plane-authority.ts",
+      "deployment-binding-authority-v12.test.ts",
+      "deployment-binding-authority-v12.ts",
+      "platform/registry.ts",
+      "platform/sqlite-control-plane-roles.test.ts",
+      "platform/sqlite-publication-handoff.test.ts",
+    ],
+    ["platform/registry-model-only-message-preview-v12.ts"],
+    "writer opener",
   );
-  assert.deepEqual(
-    usersOf("ControlPlaneDatabaseFingerprint"),
-    existingPathIdentityHelperOwners,
+  assertSeparatedDirectOwners(
+    bindingImporters(directImports, "sqlite", "openControlPlaneLiveWalReaderDatabase"),
+    ["platform/sqlite-control-plane-roles.test.ts"],
+    [],
+    "live-WAL reader opener",
   );
-  assert.deepEqual(usersOf("assertExistingSecureControlPlaneDatabasePath"), [
-    "platform/control-plane-publication-bootstrap.ts",
-    "platform/control-plane-publication-kernel.test.ts",
-    "platform/registry-admin-policy-v12-kernel.test.ts",
-    "platform/registry-admin-policy-v12-local-kernel.ts",
-    "platform/registry-admin-policy-v12-production-runtime.test.ts",
-    "platform/sqlite-control-plane-roles.test.ts",
-    "platform/sqlite-control-plane.ts",
-  ]);
+  assertSeparatedDirectOwners(
+    bindingImporters(directImports, "sqlite", "openControlPlaneQueryOnlyDatabase"),
+    [
+      "deployment-binding-authority-v12.test.ts",
+      "platform/sqlite-control-plane-roles.test.ts",
+    ],
+    [],
+    "query-only reader opener",
+  );
+  assertSeparatedDirectOwners(
+    bindingImporters(directImports, "sqlite", "openControlPlaneOnlineBackupSourceDatabase"),
+    ["platform/sqlite-control-plane-roles.test.ts"],
+    [],
+    "online-backup source opener",
+  );
+  assertSeparatedDirectOwners(
+    bindingImporters(directImports, "sqlite", "openControlPlaneStagedRestoreDatabase"),
+    ["platform/sqlite-control-plane-roles.test.ts"],
+    [],
+    "staged-restore writer opener",
+  );
+});
+
+test("S0-07 freezes the three raw preview constructors and exact Registry reader declaration", () => {
+  assertNodeSqliteConstructorInventory(OWNER_SOURCE_ROOT, {
+    "platform/registry-admin-policy-v12-dev-preview.ts": 1,
+    "platform/registry-model-only-message-preview-v12.ts": 1,
+    "registry-web-message-service.ts": 1,
+  });
+  assertRawReaderDeclarationSeal(
+    OWNER_SOURCE_ROOT,
+    RAW_REGISTRY_READER_SOURCE,
+    "openRegistryReadSnapshot",
+    RAW_REGISTRY_READER_DECLARATION_BYTES,
+    RAW_REGISTRY_READER_DECLARATION_SHA256,
+  );
+});
+
+test("S0-07 RED controls reject helper, seed, opener and raw-reader owner expansion", () => {
+  withOwnerFixture({
+    "platform/node_modules/owner-escape.ts": "export const escaped = true;\n",
+  }, (root) => {
+    assert.throws(() => ownerSourceFiles(root), /unexpected owner-audit node_modules path/u);
+  });
+
+  const seedBinding = "capturePlatformServicePrincipalSeed";
+  withOwnerFixture({
+    "seed.ts": `export function ${seedBinding}(): void {}\n`,
+    "baseline.ts": `import { ${seedBinding} } from './seed.ts'; void ${seedBinding};\n`,
+    "preview.ts": `import { ${seedBinding} } from './seed.ts'; void ${seedBinding};\n`,
+    "third.ts": `import { ${seedBinding} } from './seed.ts'; void ${seedBinding};\n`,
+  }, (root) => {
+    const inventory = collectDirectValueImports(root, { seed: path.join(root, "seed.ts") });
+    assert.throws(
+      () => assertSeparatedDirectOwners(
+        allValueImporters(inventory, "seed"),
+        ["baseline.ts"],
+        ["preview.ts"],
+        "fixture seed seam",
+      ),
+      /baseline owner set changed/u,
+    );
+  });
+
+  for (const forbiddenPreview of ["registry-web-message-service.ts", "platform/sidecar.ts"]) {
+    withOwnerFixture({
+      "seed.ts": `export function ${seedBinding}(): void {}\n`,
+      "platform/dev-preview.ts": `import { ${seedBinding} } from '../seed.ts'; void ${seedBinding};\n`,
+      [forbiddenPreview]: `import { ${seedBinding} } from ${JSON.stringify(
+        forbiddenPreview.startsWith("platform/") ? "../seed.ts" : "./seed.ts",
+      )}; void ${seedBinding};\n`,
+    }, (root) => {
+      const inventory = collectDirectValueImports(root, { seed: path.join(root, "seed.ts") });
+      assert.throws(
+        () => assertSeparatedDirectOwners(
+          allValueImporters(inventory, "seed"),
+          [],
+          ["platform/dev-preview.ts"],
+          "fixture preview seed seam",
+        ),
+        /baseline owner set changed/u,
+      );
+    });
+  }
+
+  const writerOpener = "openControlPlaneWriterDatabase";
+  const queryOpener = "openControlPlaneQueryOnlyDatabase";
+  const existingHelper = "assertExistingSecureControlPlaneDatabasePath";
+  const unchangedHelper = "assertUnchangedControlPlaneDatabasePath";
+  withOwnerFixture({
+    "sqlite.ts": [
+      `export function ${writerOpener}(): void {}`,
+      `export function ${queryOpener}(): void {}`,
+      `export function ${existingHelper}(): void {}`,
+      `export function ${unchangedHelper}(): void {}`,
+      "",
+    ].join("\n"),
+    "platform/sidecar.ts": `import { ${writerOpener} } from '../sqlite.ts'; void ${writerOpener};\n`,
+    "platform/dev-preview.ts": `import { ${queryOpener} } from '../sqlite.ts'; void ${queryOpener};\n`,
+    "gate-2.ts": `import { ${existingHelper} } from './sqlite.ts'; void ${existingHelper};\n`,
+    "new-production.ts": `import { ${unchangedHelper} } from './sqlite.ts'; void ${unchangedHelper};\n`,
+    "dynamic-owner.ts": "export const acquired = import('./sqlite.ts');\n",
+    "namespace-owner.ts": "import * as sqlite from './sqlite.ts'; void sqlite;\n",
+    "require-owner.cts": "const sqlite = require('./sqlite.ts'); void sqlite;\n",
+  }, (root) => {
+    const inventory = collectDirectValueImports(root, { sqlite: path.join(root, "sqlite.ts") });
+    assertSeparatedDirectOwners(
+      bindingImporters(inventory, "sqlite", writerOpener),
+      [],
+      ["platform/sidecar.ts"],
+      "fixture writer opener",
+    );
+    assert.throws(
+      () => assertSeparatedDirectOwners(
+        bindingImporters(inventory, "sqlite", queryOpener),
+        [],
+        [],
+        "fixture query opener",
+      ),
+      /baseline owner set changed/u,
+    );
+    assert.throws(
+      () => assertSeparatedDirectOwners(
+        bindingImporters(inventory, "sqlite", existingHelper),
+        [],
+        [],
+        "fixture cross-category helper",
+      ),
+      /baseline owner set changed/u,
+    );
+    assert.throws(
+      () => assertSeparatedDirectOwners(
+        bindingImporters(inventory, "sqlite", unchangedHelper),
+        [],
+        [],
+        "fixture production helper",
+      ),
+      /baseline owner set changed/u,
+    );
+    assert.deepEqual(bindingImporters(inventory, "sqlite", "*"), [
+      "dynamic-owner.ts",
+      "namespace-owner.ts",
+      "require-owner.cts",
+    ]);
+  });
+
+  const databaseConstructor = "DatabaseSync";
+  withOwnerFixture({
+    "preview.ts": `import { ${databaseConstructor} } from 'node:sqlite';\n` +
+      `new ${databaseConstructor}(':memory:'); new ${databaseConstructor}(':memory:');\n`,
+  }, (root) => {
+    assert.throws(
+      () => assertNodeSqliteConstructorInventory(root, { "preview.ts": 1 }),
+      /raw node:sqlite constructor count changed/u,
+    );
+  });
+
+  const rawDeclaration = exactFunctionDeclarationText(
+    path.join(OWNER_SOURCE_ROOT, RAW_REGISTRY_READER_SOURCE),
+    "openRegistryReadSnapshot",
+  );
+  const rawDeclarationBytes = Buffer.byteLength(rawDeclaration, "utf8");
+  const rawDeclarationHash = sha256Text(rawDeclaration);
+  withOwnerFixture({
+    "owner.ts": `${rawDeclaration}\n`,
+    "copied.ts": `${rawDeclaration}\n`,
+  }, (root) => {
+    assert.throws(
+      () => assertRawReaderDeclarationSeal(
+        root,
+        "owner.ts",
+        "openRegistryReadSnapshot",
+        rawDeclarationBytes,
+        rawDeclarationHash,
+      ),
+      /copied raw-reader declaration/u,
+    );
+  });
+  withOwnerFixture({
+    "owner.ts": `${rawDeclaration.replace("{", "{ ")}\n`,
+  }, (root) => {
+    assert.throws(
+      () => assertRawReaderDeclarationSeal(
+        root,
+        "owner.ts",
+        "openRegistryReadSnapshot",
+        rawDeclarationBytes,
+        rawDeclarationHash,
+      ),
+      /declaration byte length changed|declaration SHA-256 changed/u,
+    );
+  });
+  withOwnerFixture({
+    "owner.ts": `${rawDeclaration}\n${rawDeclaration}\n`,
+  }, (root) => {
+    assert.throws(
+      () => assertRawReaderDeclarationSeal(
+        root,
+        "owner.ts",
+        "openRegistryReadSnapshot",
+        rawDeclarationBytes,
+        rawDeclarationHash,
+      ),
+      /declaration cardinality changed/u,
+    );
+  });
 });
 
 function publish(

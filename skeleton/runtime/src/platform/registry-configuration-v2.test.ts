@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import * as crypto from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { runInNewContext } from "node:vm";
+import { build, buildSync, type BuildOptions, type BuildResult } from "esbuild";
+import * as ts from "typescript/unstable/ast";
+import { API as TypeScriptApi } from "typescript/unstable/sync";
 
 import * as codecSurface from "./registry-configuration-v2.ts";
 import {
@@ -28,6 +32,592 @@ const NONE_POLICY = Object.freeze({
   privilegedExternalEffects: "none" as const,
   tenantNetworkEgress: "none" as const,
 });
+
+const SOURCE_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const RUNTIME_ROOT = path.dirname(SOURCE_ROOT);
+const CODEC_SOURCE = path.join(SOURCE_ROOT, "platform/registry-configuration-v2.ts");
+const WEB_MESSAGE_SOURCE = path.join(SOURCE_ROOT, "registry-web-message-service.ts");
+const WEB_INSTALLED_ROOT = path.join(SOURCE_ROOT, "registry-web-app/node_modules");
+const GATE_2_NON_PRODUCT_LOADER = path.join(SOURCE_ROOT, "gate-2-permission-grpc-tls.ts");
+const GATE_2_NON_PRODUCT_LOADER_SHA256 =
+  "22a904adb171d85f9d738e58095675890d9289d28a4b893441a8e7f93da51eaf";
+const RUNTIME_TSCONFIG = path.join(RUNTIME_ROOT, "tsconfig.json");
+
+type ModuleAcquisitionForm =
+  | "import"
+  | "export"
+  | "import-equals"
+  | "dynamic-import"
+  | "require"
+  | "import-type";
+
+interface ModuleAcquisition {
+  readonly form: ModuleAcquisitionForm;
+  readonly importer: string;
+  readonly specifier: string;
+  readonly imported: string;
+  readonly local: string;
+  readonly typeOnly: boolean;
+}
+
+function normalizedRelative(root: string, filePath: string): string {
+  return path.relative(root, filePath).split(path.sep).join("/");
+}
+
+function pathInside(root: string, candidate: string): boolean {
+  const relative = path.relative(root, candidate);
+  return relative === "" || (!relative.startsWith(`..${path.sep}`) && relative !== "..");
+}
+
+function fileIdentity(filePath: string): string {
+  const realPath = fs.realpathSync.native(filePath);
+  const stat = fs.statSync(realPath);
+  return `${stat.dev}:${stat.ino}`;
+}
+
+function sha256File(filePath: string): string {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function assertImporterAwareImportMetaResolve(): void {
+  const syntheticParent = pathToFileURL(path.join(RUNTIME_ROOT, "s0-05-parent-probe.mjs")).href;
+  assert.equal(
+    import.meta.resolve("./package.json", syntheticParent),
+    pathToFileURL(path.join(RUNTIME_ROOT, "package.json")).href,
+    "the registry-configuration-v2 gate requires importer-aware import.meta.resolve",
+  );
+}
+
+function isTestSource(root: string, filePath: string): boolean {
+  return /(?:^|\/)[^/]+\.test\.[cm]?[jt]sx?$/u.test(normalizedRelative(root, filePath));
+}
+
+function identityAwareSourceFiles(
+  root: string,
+  installedRoots: readonly string[],
+): readonly string[] {
+  const realRoot = fs.realpathSync.native(root);
+  const lexicalInstalledRoots = installedRoots.map((installedRoot) => path.resolve(installedRoot));
+  const realInstalledRoots = installedRoots
+    .filter((installedRoot) => fs.existsSync(installedRoot))
+    .map((installedRoot) => fs.realpathSync.native(installedRoot));
+  const directoryByIdentity = new Map<string, string>();
+  const fileByIdentity = new Map<string, string>();
+  const files: string[] = [];
+  const visit = (directory: string): void => {
+    const directoryIdentity = fileIdentity(directory);
+    const existingDirectory = directoryByIdentity.get(directoryIdentity);
+    if (existingDirectory !== undefined) {
+      throw new Error(`duplicate source directory identity: ${directory} aliases ${existingDirectory}`);
+    }
+    directoryByIdentity.set(directoryIdentity, directory);
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const candidate = path.join(directory, entry.name);
+      const lexicalCandidate = path.resolve(candidate);
+      if (lexicalInstalledRoots.includes(lexicalCandidate)) continue;
+      if (entry.name === "node_modules") {
+        throw new Error(`unexpected source node_modules root: ${candidate}`);
+      }
+      const realCandidate = fs.realpathSync.native(candidate);
+      if (realInstalledRoots.some((installedRoot) => pathInside(installedRoot, realCandidate))) {
+        throw new Error(`source alias reaches installed tree: ${candidate}`);
+      }
+      if (!pathInside(realRoot, realCandidate)) {
+        throw new Error(`source alias escapes root: ${candidate}`);
+      }
+      const stat = fs.statSync(realCandidate);
+      if (stat.isDirectory()) {
+        visit(candidate);
+        continue;
+      }
+      if (!stat.isFile() || !/\.[cm]?[jt]sx?$/u.test(candidate)) continue;
+      const identity = fileIdentity(candidate);
+      const existing = fileByIdentity.get(identity);
+      if (existing !== undefined) {
+        throw new Error(`duplicate source file identity: ${candidate} aliases ${existing}`);
+      }
+      fileByIdentity.set(identity, candidate);
+      files.push(candidate);
+    }
+  };
+  visit(root);
+  return files.sort();
+}
+
+function resolvedSpecifierIdentity(importer: string, specifier: string): string | undefined {
+  const resolvedUrls: URL[] = [];
+  if (specifier.startsWith(".") || specifier.startsWith("/") || specifier.startsWith("file:")) {
+    try {
+      const resolved = specifier.startsWith("/")
+        ? pathToFileURL(specifier)
+        : new URL(specifier, pathToFileURL(importer));
+      resolved.search = "";
+      resolved.hash = "";
+      if (resolved.protocol === "file:") resolvedUrls.push(resolved);
+    } catch {
+      return undefined;
+    }
+  } else {
+    if (specifier.startsWith("#")) {
+      let directory = path.dirname(importer);
+      while (true) {
+        const manifestPath = path.join(directory, "package.json");
+        if (fs.existsSync(manifestPath)) {
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
+            readonly imports?: Readonly<Record<string, unknown>>;
+          };
+          const imports = manifest.imports;
+          const targets: string[] = [];
+          if (imports !== undefined) {
+            const collectTargets = (value: unknown): void => {
+              if (typeof value === "string") {
+                targets.push(value);
+                return;
+              }
+              if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+                for (const condition of Object.values(value)) collectTargets(condition);
+              }
+            };
+            collectTargets(imports[specifier]);
+            for (const [key, value] of Object.entries(imports)) {
+              const wildcard = key.indexOf("*");
+              if (wildcard < 0 || key.indexOf("*", wildcard + 1) >= 0) continue;
+              const prefix = key.slice(0, wildcard);
+              const suffix = key.slice(wildcard + 1);
+              if (!specifier.startsWith(prefix) || !specifier.endsWith(suffix)) continue;
+              const replacement = specifier.slice(prefix.length, specifier.length - suffix.length);
+              const wildcardTargets: string[] = [];
+              const collectWildcardTargets = (candidate: unknown): void => {
+                if (typeof candidate === "string") {
+                  wildcardTargets.push(candidate.replaceAll("*", replacement));
+                  return;
+                }
+                if (candidate !== null && typeof candidate === "object" && !Array.isArray(candidate)) {
+                  for (const condition of Object.values(candidate)) collectWildcardTargets(condition);
+                }
+              };
+              collectWildcardTargets(value);
+              targets.push(...wildcardTargets);
+            }
+          }
+          for (const target of targets) {
+            if (!target.startsWith("./")) continue;
+            resolvedUrls.push(pathToFileURL(path.resolve(directory, target)));
+          }
+          break;
+        }
+        const parent = path.dirname(directory);
+        if (parent === directory) break;
+        directory = parent;
+      }
+    }
+    try {
+      const resolved = new URL(import.meta.resolve(specifier, pathToFileURL(importer).href));
+      if (resolved.protocol === "file:") resolvedUrls.push(resolved);
+    } catch {
+      if (resolvedUrls.length === 0) return undefined;
+    }
+  }
+  const identities = new Set<string>();
+  for (const resolvedUrl of resolvedUrls) {
+    const resolved = fileURLToPath(resolvedUrl);
+    const candidates = new Set([resolved, `${resolved}.ts`, `${resolved}.tsx`, `${resolved}.mts`, `${resolved}.cts`]);
+    const extension = path.extname(resolved);
+    const replacements = new Map<string, readonly string[]>([
+      [".js", [".ts", ".tsx"]],
+      [".jsx", [".tsx", ".ts"]],
+      [".mjs", [".mts"]],
+      [".cjs", [".cts"]],
+    ]).get(extension);
+    if (replacements !== undefined) {
+      const base = resolved.slice(0, -extension.length);
+      for (const replacement of replacements) candidates.add(`${base}${replacement}`);
+    }
+    for (const candidate of candidates) {
+      try {
+        identities.add(fileIdentity(candidate));
+        break;
+      } catch (error) {
+        const code = error instanceof Error && "code" in error ? error.code : undefined;
+        if (
+          code !== "ENOENT" && code !== "ENOTDIR" &&
+          code !== "ERR_INVALID_ARG_VALUE" && code !== "ERR_INVALID_FILE_URL_PATH"
+        ) throw error;
+      }
+    }
+  }
+  if (identities.size > 1) {
+    throw new Error(`module specifier resolves to multiple source identities: ${specifier}`);
+  }
+  return identities.values().next().value as string | undefined;
+}
+
+function sortAcquisitions(acquisitions: readonly ModuleAcquisition[]): readonly ModuleAcquisition[] {
+  return [...acquisitions].sort((left, right) => {
+    const leftKey = JSON.stringify(left);
+    const rightKey = JSON.stringify(right);
+    return leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : 0;
+  });
+}
+
+function moduleLoaderCapabilityEvidence(
+  sourceFile: ts.SourceFile,
+  acquisitions: readonly ModuleAcquisition[],
+): readonly string[] {
+  const evidence = acquisitions
+    .filter((acquisition) =>
+      !acquisition.typeOnly &&
+      ["module", "node:module", "node:vm", "vm"].includes(acquisition.specifier))
+    .map((acquisition) => `${acquisition.form}:${acquisition.specifier}`);
+  const visit = (node: ts.Node): void => {
+    if (ts.isIdentifier(node) && (node.text === "eval" || node.text === "require")) {
+      evidence.push(`${node.text}-identifier`);
+    }
+    if (
+      (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) &&
+      [
+        "createRequire",
+        "eval",
+        "getBuiltinModule",
+        "module",
+        "node:module",
+        "node:vm",
+        "require",
+        "runInContext",
+        "runInThisContext",
+        "vm",
+        "_load",
+      ]
+        .includes(node.text)
+    ) {
+      evidence.push(`reflected-loader:${node.text}`);
+    }
+    if (ts.isPropertyAccessExpression(node)) {
+      if (
+        (ts.isIdentifier(node.expression) && node.expression.text === "module" &&
+          node.name.text === "require") ||
+        node.name.text === "getBuiltinModule"
+      ) {
+        evidence.push(`loader-property:${node.name.text}`);
+      }
+    }
+    node.forEachChild(visit);
+  };
+  visit(sourceFile);
+  return [...new Set(evidence)].sort();
+}
+
+interface RelativeModuleLikeLiteral {
+  readonly recognizedAcquisition: boolean;
+  readonly text: string;
+}
+
+function relativeModuleLikeLiterals(sourceFile: ts.SourceFile): readonly RelativeModuleLikeLiteral[] {
+  const literals: RelativeModuleLikeLiteral[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) &&
+      (node.text.startsWith(".") || node.text.startsWith("/") ||
+        node.text.startsWith("file:") || node.text.startsWith("#"))
+    ) {
+      const parent = node.parent;
+      const recognizedAcquisition =
+        (ts.isImportDeclaration(parent) && parent.parent === sourceFile &&
+          parent.moduleSpecifier === node) ||
+        (ts.isExportDeclaration(parent) && parent.parent === sourceFile &&
+          parent.moduleSpecifier === node) ||
+        (ts.isExternalModuleReference(parent) && parent.expression === node &&
+          parent.parent.parent === sourceFile) ||
+        (ts.isCallExpression(parent) && parent.arguments[0] === node &&
+          (parent.expression.kind === ts.SyntaxKind.ImportKeyword ||
+            (ts.isIdentifier(parent.expression) && parent.expression.text === "require"))) ||
+        (ts.isLiteralTypeNode(parent) && ts.isImportTypeNode(parent.parent));
+      literals.push(Object.freeze({ recognizedAcquisition, text: node.text }));
+    }
+    node.forEachChild(visit);
+  };
+  visit(sourceFile);
+  return literals.sort((left, right) =>
+    left.text < right.text ? -1 : left.text > right.text ? 1 :
+      Number(left.recognizedAcquisition) - Number(right.recognizedAcquisition));
+}
+
+function moduleAcquisitionsFromAst(
+  sourceFile: ts.SourceFile,
+  importer: string,
+): readonly ModuleAcquisition[] {
+  const acquisitions: ModuleAcquisition[] = [];
+  const add = (
+    form: ModuleAcquisitionForm,
+    specifier: string,
+    imported: string,
+    local: string,
+    typeOnly: boolean,
+  ): void => {
+    acquisitions.push(Object.freeze({ form, importer, specifier, imported, local, typeOnly }));
+  };
+  for (const statement of sourceFile.statements) {
+    if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
+      const specifier = statement.moduleSpecifier.text;
+      const clause = statement.importClause;
+      if (clause === undefined) {
+        add("import", specifier, "<side-effect>", "<side-effect>", false);
+        continue;
+      }
+      const clauseTypeOnly = clause.phaseModifier === ts.SyntaxKind.TypeKeyword;
+      if (clause.name !== undefined) add("import", specifier, "default", clause.name.text, clauseTypeOnly);
+      if (clause.namedBindings === undefined) continue;
+      if (ts.isNamespaceImport(clause.namedBindings)) {
+        add("import", specifier, "*", clause.namedBindings.name.text, clauseTypeOnly);
+        continue;
+      }
+      for (const element of clause.namedBindings.elements) {
+        add(
+          "import",
+          specifier,
+          (element.propertyName ?? element.name).text,
+          element.name.text,
+          clauseTypeOnly || element.isTypeOnly,
+        );
+      }
+      continue;
+    }
+    if (ts.isExportDeclaration(statement) && statement.moduleSpecifier !== undefined &&
+      ts.isStringLiteral(statement.moduleSpecifier)) {
+      const specifier = statement.moduleSpecifier.text;
+      if (statement.exportClause === undefined) {
+        add("export", specifier, "*", "*", statement.isTypeOnly);
+        continue;
+      }
+      if (ts.isNamespaceExport(statement.exportClause)) {
+        add("export", specifier, "*", statement.exportClause.name.text, statement.isTypeOnly);
+        continue;
+      }
+      for (const element of statement.exportClause.elements) {
+        add(
+          "export",
+          specifier,
+          (element.propertyName ?? element.name).text,
+          element.name.text,
+          statement.isTypeOnly || element.isTypeOnly,
+        );
+      }
+      continue;
+    }
+    if (ts.isImportEqualsDeclaration(statement) &&
+      ts.isExternalModuleReference(statement.moduleReference) &&
+      statement.moduleReference.expression !== undefined &&
+      ts.isStringLiteral(statement.moduleReference.expression)) {
+      add(
+        "import-equals",
+        statement.moduleReference.expression.text,
+        "*",
+        statement.name.text,
+        statement.isTypeOnly,
+      );
+    }
+  }
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      const form = node.expression.kind === ts.SyntaxKind.ImportKeyword
+        ? "dynamic-import"
+        : ts.isIdentifier(node.expression) && node.expression.text === "require"
+          ? "require"
+          : undefined;
+      if (form !== undefined) {
+        const argument = node.arguments[0];
+        const specifier = argument !== undefined &&
+          (ts.isStringLiteral(argument) || ts.isNoSubstitutionTemplateLiteral(argument))
+          ? argument.text
+          : "<nonliteral>";
+        add(form, specifier, "*", "*", false);
+      }
+    }
+    if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) &&
+      ts.isStringLiteral(node.argument.literal)) {
+      add("import-type", node.argument.literal.text, "*", "*", true);
+    }
+    node.forEachChild(visit);
+  };
+  visit(sourceFile);
+  return sortAcquisitions(acquisitions);
+}
+
+function withParsedFiles(
+  files: readonly string[],
+  run: (filePath: string, sourceFile: ts.SourceFile) => void,
+): void {
+  const api = new TypeScriptApi();
+  const snapshot = api.updateSnapshot({ openFiles: [...files] });
+  try {
+    for (const filePath of files) {
+      const sourceFile = snapshot.getDefaultProjectForFile(filePath)?.program.getSourceFile(filePath);
+      if (sourceFile === undefined) throw new Error(`TypeScript AST missing for ${filePath}`);
+      run(filePath, sourceFile);
+    }
+  } finally {
+    snapshot.dispose();
+    api.close();
+  }
+}
+
+function codecConsumerAcquisitions(
+  root: string,
+  codecSource: string,
+  installedRoots: readonly string[],
+  approvedLoaderSources: Readonly<Record<string, string>> = {},
+): readonly ModuleAcquisition[] {
+  const codecIdentity = fileIdentity(codecSource);
+  const approvedLoadersByIdentity = new Map(
+    Object.entries(approvedLoaderSources).map(([filePath, digest]) => [fileIdentity(filePath), digest]),
+  );
+  const usedApprovedLoaders = new Set<string>();
+  const allFiles = identityAwareSourceFiles(root, installedRoots);
+  const testSourceIdentities = new Set(
+    allFiles.filter((filePath) => isTestSource(root, filePath)).map(fileIdentity),
+  );
+  const files = allFiles.filter((filePath) =>
+    fileIdentity(filePath) !== codecIdentity && !isTestSource(root, filePath));
+  const result: ModuleAcquisition[] = [];
+  withParsedFiles(files, (filePath, sourceFile) => {
+    const acquisitions = moduleAcquisitionsFromAst(
+      sourceFile,
+      normalizedRelative(root, filePath),
+    );
+    const loaderEvidence = moduleLoaderCapabilityEvidence(sourceFile, acquisitions);
+    const hasNonliteralAcquisition = acquisitions.some((entry) => entry.specifier === "<nonliteral>");
+    if (loaderEvidence.length > 0 || hasNonliteralAcquisition) {
+      const identity = fileIdentity(filePath);
+      const expectedDigest = approvedLoadersByIdentity.get(identity);
+      if (expectedDigest === undefined) {
+        throw new Error(
+          `unapproved module-loader capability cannot prove codec exclusion: ${normalizedRelative(root, filePath)}`,
+        );
+      }
+      const actualDigest = sha256File(filePath);
+      if (actualDigest !== expectedDigest) {
+        throw new Error(
+          `approved module-loader bytes changed: ${normalizedRelative(root, filePath)} ${actualDigest}`,
+        );
+      }
+      usedApprovedLoaders.add(identity);
+    }
+    for (const literal of relativeModuleLikeLiterals(sourceFile)) {
+      if (
+        !literal.recognizedAcquisition &&
+        resolvedSpecifierIdentity(filePath, literal.text) === codecIdentity
+      ) {
+        throw new Error(
+          `codec source literal appears outside a recognized acquisition: ${normalizedRelative(root, filePath)}`,
+        );
+      }
+    }
+    for (const acquisition of acquisitions) {
+      if (acquisition.specifier === "<nonliteral>") {
+        continue;
+      }
+      const resolvedIdentity = resolvedSpecifierIdentity(filePath, acquisition.specifier);
+      if (resolvedIdentity !== undefined && testSourceIdentities.has(resolvedIdentity)) {
+        throw new Error(
+          `production source acquires excluded test source: ${acquisition.importer}`,
+        );
+      }
+      if (resolvedIdentity === codecIdentity) {
+        result.push(acquisition);
+      }
+    }
+  });
+  if (usedApprovedLoaders.size !== approvedLoadersByIdentity.size) {
+    throw new Error("an approved module-loader source no longer contains a loader capability");
+  }
+  return sortAcquisitions(result);
+}
+
+function exactModuleSurface(filePath: string, root: string): readonly ModuleAcquisition[] {
+  let result: readonly ModuleAcquisition[] | undefined;
+  withParsedFiles([filePath], (_path, sourceFile) => {
+    result = moduleAcquisitionsFromAst(sourceFile, normalizedRelative(root, filePath));
+  });
+  if (result === undefined) throw new Error(`module surface was not inspected for ${filePath}`);
+  return result;
+}
+
+const EXPECTED_WEB_BUNDLE_SOURCES = Object.freeze([
+  "platform/agent-config-v1.ts",
+  "platform/registry-admin-policy-v12.ts",
+  "platform/registry-configuration-v2.ts",
+  "platform/registry-model-only-message-preview-v12.ts",
+  "platform/sqlite-control-plane.ts",
+  "registry-web-bounded-responses-provider.ts",
+  "registry-web-message-adapter.ts",
+  "registry-web-message-service.ts",
+  "registry-web-model-runner.ts",
+  "registry-web-wire-limits.ts",
+  "sqlite-schema-sql.ts",
+]);
+
+const EXPECTED_WEB_BUNDLE_EXTERNALS = Object.freeze([
+  "@earendil-works/pi-ai",
+  "@earendil-works/pi-ai/api/openai-prompt-cache",
+  "@earendil-works/pi-ai/api/openai-responses-shared",
+  "@earendil-works/pi-ai/api/simple-options",
+  "node:buffer",
+  "node:crypto",
+  "node:fs",
+  "node:path",
+  "node:sqlite",
+  "node:url",
+  "node:util",
+  "openai",
+]);
+
+function webMessageBuildOptions(overrides: BuildOptions = {}): BuildOptions {
+  return {
+    absWorkingDir: SOURCE_ROOT,
+    entryPoints: [WEB_MESSAGE_SOURCE],
+    bundle: true,
+    format: "esm",
+    logLevel: "silent",
+    metafile: true,
+    packages: "external",
+    platform: "node",
+    tsconfig: RUNTIME_TSCONFIG,
+    write: false,
+    ...overrides,
+  };
+}
+
+function buildWebMessageService(overrides: BuildOptions = {}): BuildResult {
+  return buildSync(webMessageBuildOptions(overrides));
+}
+
+function assertWebMessageBundleInventory(result: BuildResult): void {
+  const metafile = result.metafile;
+  if (metafile === undefined) throw new Error("Web message bundle omitted its requested metafile");
+  assert.deepEqual(Object.keys(metafile.inputs).sort(), EXPECTED_WEB_BUNDLE_SOURCES);
+  assert.deepEqual(
+    [...new Set(Object.values(metafile.outputs).flatMap((output) =>
+      output.imports.filter((dependency) => dependency.external).map((dependency) => dependency.path)))].sort(),
+    EXPECTED_WEB_BUNDLE_EXTERNALS,
+  );
+}
+
+function withCodecFixture(
+  files: Readonly<Record<string, string>>,
+  run: (root: string) => void,
+): void {
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "s0-05-codec-owner-"));
+  try {
+    for (const [relativePath, source] of Object.entries(files)) {
+      const filePath = path.join(temporary, relativePath);
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      fs.writeFileSync(filePath, source, { encoding: "utf8", flag: "wx" });
+    }
+    run(temporary);
+  } finally {
+    fs.rmSync(temporary, { force: true, recursive: true });
+  }
+}
 
 interface SemanticConfiguration {
   readonly prompt: string;
@@ -233,43 +823,389 @@ function resolveVector(vector: IndependentVector) {
   });
 }
 
-test("the pure module exposes only the exact runtime API and has only the exact publication owner", () => {
+test("the pure module exposes only the exact runtime API and has only the exact publication owner", async () => {
+  assertImporterAwareImportMetaResolve();
   assert.deepEqual(Object.keys(codecSurface).sort(), [
     "RegistryConfigurationV2Error",
     "canonicalAgentConfigurationV2",
     "canonicalResolvedAgentConfigurationV2",
     "parseCanonicalResolvedAgentConfigurationV2",
   ]);
-  const source = readFileSync(
-    new URL("./registry-configuration-v2.ts", import.meta.url),
-    "utf8",
-  );
-  const importSpecifiers = [...source.matchAll(/from\s+"([^"]+)"/g)]
-    .map((match) => match[1]);
-  assert.deepEqual(importSpecifiers, [
-    "node:crypto",
-    "node:util",
-    "./agent-config-v1.ts",
-  ]);
-  assert.equal(source.includes("import("), false);
+  const acquisition = (
+    form: ModuleAcquisitionForm,
+    importer: string,
+    specifier: string,
+    imported: string,
+    local: string,
+    typeOnly = false,
+  ): ModuleAcquisition => Object.freeze({ form, importer, specifier, imported, local, typeOnly });
 
-  const sourceRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-  const sourceFiles = (directory: string): readonly string[] =>
-    readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-      const path = join(directory, entry.name);
-      return entry.isDirectory() ? sourceFiles(path) : [path];
-    });
-  const productionImporters = sourceFiles(sourceRoot)
-    .filter((path) => path.endsWith(".ts"))
-    .filter((path) => !path.endsWith(".test.ts"))
-    .filter((path) => path !== fileURLToPath(new URL(
+  assert.deepEqual(exactModuleSurface(CODEC_SOURCE, SOURCE_ROOT), sortAcquisitions([
+    acquisition("import", "platform/registry-configuration-v2.ts", "node:crypto", "createHash", "createHash"),
+    acquisition("import", "platform/registry-configuration-v2.ts", "node:util", "TextDecoder", "TextDecoder"),
+    acquisition("import", "platform/registry-configuration-v2.ts", "node:util", "TextEncoder", "TextEncoder"),
+    acquisition("import", "platform/registry-configuration-v2.ts", "node:util", "types", "utilTypes"),
+    acquisition(
+      "import",
+      "platform/registry-configuration-v2.ts",
+      "./agent-config-v1.ts",
+      "AgentConfigurationValidationError",
+      "AgentConfigurationValidationError",
+    ),
+    acquisition(
+      "import",
+      "platform/registry-configuration-v2.ts",
+      "./agent-config-v1.ts",
+      "validateAgentConfigurationV1",
+      "validateAgentConfigurationV1",
+    ),
+    acquisition(
+      "import",
+      "platform/registry-configuration-v2.ts",
+      "./agent-config-v1.ts",
+      "AgentConfigurationV1",
+      "AgentConfigurationV1",
+      true,
+    ),
+  ]));
+
+  const expectedConsumers = sortAcquisitions([
+    acquisition(
+      "import",
+      "platform/registry-agent-configuration-v12-operations.ts",
       "./registry-configuration-v2.ts",
-      import.meta.url,
-    )))
-    .filter((path) => readFileSync(path, "utf8").includes("registry-configuration-v2"));
+      "canonicalAgentConfigurationV2",
+      "canonicalAgentConfigurationV2",
+    ),
+    acquisition(
+      "import",
+      "platform/registry-agent-configuration-v12-operations.ts",
+      "./registry-configuration-v2.ts",
+      "canonicalResolvedAgentConfigurationV2",
+      "canonicalResolvedAgentConfigurationV2",
+    ),
+    acquisition(
+      "import",
+      "platform/registry-agent-configuration-v12-operations.ts",
+      "./registry-configuration-v2.ts",
+      "parseCanonicalResolvedAgentConfigurationV2",
+      "parseCanonicalResolvedAgentConfigurationV2",
+    ),
+    acquisition(
+      "import",
+      "platform/registry-agent-configuration-v12-operations.ts",
+      "./registry-configuration-v2.ts",
+      "RegistryConfigurationV2Error",
+      "RegistryConfigurationV2Error",
+    ),
+    acquisition(
+      "import",
+      "platform/registry-agent-configuration-v12-operations.ts",
+      "./registry-configuration-v2.ts",
+      "CanonicalAgentConfigurationV2",
+      "CanonicalAgentConfigurationV2",
+      true,
+    ),
+    acquisition(
+      "import",
+      "platform/registry-agent-configuration-v12-operations.ts",
+      "./registry-configuration-v2.ts",
+      "CanonicalResolvedAgentConfigurationV2",
+      "CanonicalResolvedAgentConfigurationV2",
+      true,
+    ),
+    acquisition(
+      "import",
+      "platform/registry-agent-configuration-v12-operations.ts",
+      "./registry-configuration-v2.ts",
+      "RegistryConfigurationV2Reference",
+      "RegistryConfigurationV2Reference",
+      true,
+    ),
+    acquisition(
+      "import",
+      "registry-web-message-service.ts",
+      "./platform/registry-configuration-v2.ts",
+      "parseCanonicalResolvedAgentConfigurationV2",
+      "parseCanonicalResolvedAgentConfigurationV2",
+    ),
+  ]);
   assert.deepEqual(
-    productionImporters.map((path) => path.slice(sourceRoot.length + 1)),
-    ["platform/registry-agent-configuration-v12-operations.ts"],
+    codecConsumerAcquisitions(
+      SOURCE_ROOT,
+      CODEC_SOURCE,
+      [WEB_INSTALLED_ROOT],
+      { [GATE_2_NON_PRODUCT_LOADER]: GATE_2_NON_PRODUCT_LOADER_SHA256 },
+    ),
+    expectedConsumers,
+  );
+  // This is the Web module's static runtime closure. Injected runtime objects retain their
+  // separately reviewed authorities; this inventory does not narrow those object capabilities.
+  assertWebMessageBundleInventory(buildWebMessageService());
+
+  const fixtureCodec = "export const parser = 1; export const construct = 2; export interface Token {}\n";
+  const fixtureConsumers = (files: Readonly<Record<string, string>>): readonly ModuleAcquisition[] => {
+    let result: readonly ModuleAcquisition[] | undefined;
+    withCodecFixture({ "codec.ts": fixtureCodec, ...files }, (root) => {
+      result = codecConsumerAcquisitions(root, path.join(root, "codec.ts"), []);
+    });
+    if (result === undefined) throw new Error("fixture consumer inventory was not inspected");
+    return result;
+  };
+
+  assert.deepEqual(fixtureConsumers({
+    "inert.ts": "// import { parser } from './codec.ts';\nexport const text = `require('./codec.ts')`;\n",
+  }), []);
+  assert.deepEqual(fixtureConsumers({
+    "view.tsx": "import { parser as localParser } from './codec.ts'; export const view = <div />;\n",
+  }), [acquisition("import", "view.tsx", "./codec.ts", "parser", "localParser")]);
+  assert.deepEqual(fixtureConsumers({
+    "alias.ts": "import { parser as hidden } from './codec.ts'; void hidden;\n",
+    "barrel.ts": "export { parser as hidden } from './codec.ts';\n",
+  }), sortAcquisitions([
+    acquisition("import", "alias.ts", "./codec.ts", "parser", "hidden"),
+    acquisition("export", "barrel.ts", "./codec.ts", "parser", "hidden"),
+  ]));
+  assert.deepEqual(fixtureConsumers({
+    "default.ts": "import Codec from './codec.ts'; void Codec;\n",
+    "namespace.ts": "import * as Codec from './codec.ts'; void Codec;\n",
+    "namespace-export.ts": "export * as Codec from './codec.ts';\n",
+    "star.ts": "export * from './codec.ts';\n",
+  }), sortAcquisitions([
+    acquisition("import", "default.ts", "./codec.ts", "default", "Codec"),
+    acquisition("import", "namespace.ts", "./codec.ts", "*", "Codec"),
+    acquisition("export", "namespace-export.ts", "./codec.ts", "*", "Codec"),
+    acquisition("export", "star.ts", "./codec.ts", "*", "*"),
+  ]));
+  withCodecFixture({
+    "loaders.cts": [
+      "import Codec = require('./codec.ts');",
+      "const required = require('./codec.ts');",
+      "const dynamic = import('./codec.ts');",
+      "type Imported = import('./codec.ts').Token;",
+      "void Codec; void required; void dynamic;",
+    ].join("\n"),
+  }, (root) => {
+    assert.deepEqual(exactModuleSurface(path.join(root, "loaders.cts"), root), sortAcquisitions([
+      acquisition("import-equals", "loaders.cts", "./codec.ts", "*", "Codec"),
+      acquisition("require", "loaders.cts", "./codec.ts", "*", "*"),
+      acquisition("dynamic-import", "loaders.cts", "./codec.ts", "*", "*"),
+      acquisition("import-type", "loaders.cts", "./codec.ts", "*", "*", true),
+    ]));
+  });
+  assert.deepEqual(fixtureConsumers({
+    "import-equals.cts": "import Codec = require('./codec.ts'); void Codec;\n",
+  }), [acquisition("import-equals", "import-equals.cts", "./codec.ts", "*", "Codec")]);
+  assert.throws(
+    () => fixtureConsumers({
+      "dynamic.ts": "const target = './codec.ts'; void import(target);\n",
+    }),
+    /unapproved module-loader capability cannot prove codec exclusion/u,
+  );
+  assert.throws(
+    () => fixtureConsumers({
+      "create-require.ts": [
+        "import { createRequire } from 'node:module';",
+        "const load = createRequire(import.meta.url);",
+        "void load('./codec.ts');",
+      ].join("\n"),
+    }),
+    /unapproved module-loader capability cannot prove codec exclusion/u,
+  );
+  assert.throws(
+    () => fixtureConsumers({
+      "aliased-require.cts": "const load = require; void load('./codec.ts');\n",
+    }),
+    /unapproved module-loader capability cannot prove codec exclusion/u,
+  );
+  assert.throws(
+    () => fixtureConsumers({
+      "custom-loader.ts": "declare const load: (path: string) => unknown; void load('./codec.ts');\n",
+    }),
+    /codec source literal appears outside a recognized acquisition/u,
+  );
+  assert.throws(
+    () => fixtureConsumers({
+      "accepted-and-hidden.ts": [
+        "import { parser } from './codec.ts';",
+        "declare const load: (path: string) => unknown;",
+        "void parser; void load('./codec.ts');",
+      ].join("\n"),
+    }),
+    /codec source literal appears outside a recognized acquisition/u,
+  );
+  assert.throws(
+    () => fixtureConsumers({
+      "ambient.ts": [
+        "declare module 'ambient-owner-control' {",
+        "  export { parser } from './codec.ts';",
+        "}",
+      ].join("\n"),
+    }),
+    /codec source literal appears outside a recognized acquisition/u,
+  );
+  for (const [name, source] of Object.entries({
+    "eval-identifier.ts": "void eval('1');\n",
+    "node-vm-import.ts": "import { runInThisContext } from 'node:vm'; void runInThisContext('1');\n",
+    "reflected-eval.ts": "void Reflect.get(globalThis, 'eval')('1');\n",
+    "reflected-node-vm.ts": "void Reflect.get(process, 'getBuiltinModule')('node:vm');\n",
+    "reflected-run-in-context.ts": "void Reflect.get({}, 'runInContext');\n",
+    "reflected-run-in-this-context.ts": "void Reflect.get({}, 'runInThisContext');\n",
+    "reflected-underscore-load.ts": "void Reflect.get({}, '_load');\n",
+    "vm-import.ts": "import 'vm';\n",
+  })) {
+    assert.throws(
+      () => fixtureConsumers({ [name]: source }),
+      /unapproved module-loader capability cannot prove codec exclusion/u,
+    );
+  }
+  assert.throws(
+    () => assert.deepEqual(fixtureConsumers({
+      "third.ts": "import { parser } from './codec.ts'; void parser;\n",
+    }), []),
+    /Expected values to be strictly deep-equal/u,
+  );
+  assert.throws(
+    () => assert.deepEqual(fixtureConsumers({
+      "third.ts": "import type { Token } from './codec.ts'; export type Hidden = Token;\n",
+    }), []),
+    /Expected values to be strictly deep-equal/u,
+  );
+  assert.throws(
+    () => assert.deepEqual(fixtureConsumers({
+      "web.ts": "import { parser, construct } from './codec.ts'; void parser; void construct;\n",
+    }), [acquisition("import", "web.ts", "./codec.ts", "parser", "parser")]),
+    /Expected values to be strictly deep-equal/u,
+  );
+  withCodecFixture({
+    "package.json": JSON.stringify({ imports: { "#codec": "./codec.ts" } }),
+    "codec.ts": fixtureCodec,
+    "package-alias.ts": "import { parser } from '#codec'; void parser;\n",
+  }, (root) => {
+    assert.deepEqual(codecConsumerAcquisitions(root, path.join(root, "codec.ts"), []), [
+      acquisition("import", "package-alias.ts", "#codec", "parser", "parser"),
+    ]);
+  });
+  withCodecFixture({
+    "codec.ts": fixtureCodec,
+    "nested/consumer.ts": "import { parser } from 'codec-file'; void parser;\n",
+  }, (root) => {
+    const installedRoot = path.join(root, "nested/node_modules");
+    const packageRoot = path.join(installedRoot, "codec-file");
+    fs.mkdirSync(packageRoot, { recursive: true });
+    fs.writeFileSync(
+      path.join(packageRoot, "package.json"),
+      JSON.stringify({ main: "../../../codec.ts" }),
+      "utf8",
+    );
+    assert.deepEqual(codecConsumerAcquisitions(
+      root,
+      path.join(root, "codec.ts"),
+      [installedRoot],
+    ), [acquisition("import", "nested/consumer.ts", "codec-file", "parser", "parser")]);
+  });
+  withCodecFixture({
+    "codec.ts": fixtureCodec,
+    "hidden.test.ts": "import type { Token } from './codec.ts'; export type Hidden = Token;\n",
+    "production.ts": "import type { Hidden } from './hidden.test.ts'; export type Public = Hidden;\n",
+  }, (root) => {
+    assert.throws(
+      () => codecConsumerAcquisitions(root, path.join(root, "codec.ts"), []),
+      /production source acquires excluded test source/u,
+    );
+  });
+  withCodecFixture({ "codec.ts": fixtureCodec }, (root) => {
+    const installedRoot = path.join(root, "node_modules");
+    const installedFile = path.join(installedRoot, "codec-package/index.ts");
+    fs.mkdirSync(path.dirname(installedFile), { recursive: true });
+    fs.writeFileSync(installedFile, fixtureCodec, "utf8");
+    fs.symlinkSync(installedFile, path.join(root, "codec-alias.ts"));
+    assert.throws(
+      () => identityAwareSourceFiles(root, [installedRoot]),
+      /source alias reaches installed tree/u,
+    );
+  });
+  withCodecFixture({ "codec.ts": fixtureCodec }, (root) => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "s0-05-source-escape-"));
+    try {
+      const outsideFile = path.join(outside, "escape.ts");
+      fs.writeFileSync(outsideFile, fixtureCodec, "utf8");
+      fs.symlinkSync(outsideFile, path.join(root, "escape.ts"));
+      assert.throws(() => identityAwareSourceFiles(root, []), /source alias escapes root/u);
+    } finally {
+      fs.rmSync(outside, { force: true, recursive: true });
+    }
+  });
+  withCodecFixture({ "codec.ts": fixtureCodec }, (root) => {
+    fs.linkSync(path.join(root, "codec.ts"), path.join(root, "hardlink.ts"));
+    assert.throws(() => identityAwareSourceFiles(root, []), /duplicate source file identity/u);
+  });
+  withCodecFixture({ "codec.ts": fixtureCodec, "real/source.ts": "export const value = 1;\n" }, (root) => {
+    fs.symlinkSync(path.join(root, "real"), path.join(root, "directory-alias"), "dir");
+    assert.throws(
+      () => identityAwareSourceFiles(root, []),
+      /duplicate source directory identity/u,
+    );
+  });
+  withCodecFixture({
+    "package.json": JSON.stringify({
+      imports: { "#codec": { default: "./codec.ts", development: "./other.ts" } },
+    }),
+    "codec.ts": fixtureCodec,
+    "consumer.ts": "import { parser } from '#codec'; void parser;\n",
+    "other.ts": "export const parser = 2;\n",
+  }, (root) => {
+    assert.throws(
+      () => codecConsumerAcquisitions(root, path.join(root, "codec.ts"), []),
+      /module specifier resolves to multiple source identities/u,
+    );
+  });
+
+  const appendToWebEntry = async (
+    suffix: string,
+    plugins: BuildOptions["plugins"] = [],
+  ): Promise<BuildResult> =>
+    build(webMessageBuildOptions({
+      plugins: [{
+        name: "s0-05-mutated-web-entry",
+        setup(context) {
+          context.onLoad({ filter: /registry-web-message-service\.ts$/ }, (args) => ({
+            contents: `${fs.readFileSync(args.path, "utf8")}\n${suffix}\n`,
+            loader: "ts",
+          }));
+        },
+      }, ...plugins],
+    }));
+  await assert.rejects(
+    async () => assertWebMessageBundleInventory(await appendToWebEntry(
+      "import './platform/registry-agent-configuration-v12-operations.ts';",
+    )),
+    /Expected values to be strictly deep-equal/u,
+  );
+  await assert.rejects(
+    async () => assertWebMessageBundleInventory(
+      await appendToWebEntry("import 's0-05-unlisted-package';"),
+    ),
+    /Expected values to be strictly deep-equal/u,
+  );
+  await assert.rejects(
+    async () => assertWebMessageBundleInventory(await appendToWebEntry(
+      "import 's0-05-virtual-source';",
+      [{
+        name: "s0-05-virtual-source",
+        setup(context) {
+          context.onResolve({ filter: /^s0-05-virtual-source$/ }, () => ({
+            namespace: "s0-05-control",
+            path: "virtual-source.ts",
+          }));
+          context.onLoad({ filter: /.*/, namespace: "s0-05-control" }, () => ({
+            contents: "throw new Error('S0-05 virtual source control');",
+            loader: "ts",
+          }));
+        },
+      }]),
+    ),
+    /Expected values to be strictly deep-equal/u,
   );
 });
 

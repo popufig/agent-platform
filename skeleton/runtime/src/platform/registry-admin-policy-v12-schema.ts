@@ -2739,9 +2739,12 @@ function schemaScopeQuery(
 FROM ${schemaTable}
 WHERE sql IS NOT NULL
   AND name NOT GLOB 'sqlite_*'
-  AND name COLLATE NOCASE IN (${placeholders})
+  AND (
+    name COLLATE NOCASE IN (${placeholders})
+    OR tbl_name COLLATE NOCASE IN (${placeholders})
+  )
 ORDER BY type COLLATE BINARY, name COLLATE BINARY`,
-    bindings: Object.freeze([...names]),
+    bindings: Object.freeze([...names, ...names]),
   });
 }
 
