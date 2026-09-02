@@ -3219,7 +3219,12 @@ publication foundation now passes 178/178 after explicitly admitting only the re
 closed addon allowlist. Its markerless secure-bootstrap portion proves secure path handling, eligible-empty
 classification, and WAL/FULL configured-connection handoff only; it installs no schema, seed, or marker and
 is not `initializeControlPlaneV12`. The PSE/codec exact corrective Opus 5/high slice review returned
-`SHIP — P0:0 P1:0 P2:0 P3:0` on the current byte-source and pooled-Buffer evidence. `[U]` The codec is not yet
+`SHIP — P0:0 P1:0 P2:0 P3:0` as supplementary evidence. Mandatory current-byte Fable 5/high session
+`78272889-9dde-40eb-8714-8a45f117d824`, full result `89c7449f-35f6-4f44-9495-312f9b5085b2`, returned
+`PSE_CONTEXT_CODE_REVIEW — P0:0 P1:0 P2:0 P3:1 — PASS`. After the sole better-sqlite3 negative-control gap
+was added to the cross-driver matrix, pinpoint result `bd589ca4-4924-484b-b2ad-c70c1fbe4b9d` returned
+`PSE_CONTEXT_PINPOINT — P0:0 P1:0 P2:0 P3:0 — PASS`; 72/72, 26/26, typecheck, and diff checks remain green.
+`[U]` The codec is not yet
 composed into every trusted writer, operational BLOB reader, or
 exact-complete reopen. Final parent schemas, route/reconciliation late guards, the binding completeness guard,
 complete Session writer, global manifest, initializer, operational cutover, crash/concurrency publication
@@ -3391,7 +3396,10 @@ the history failure. `[V]` The markerless exact eight-object installer/assertion
 static-shape, FK, mutation, rollback, real-PSE composition, safe/unsafe-PRAGMA, parent-collation,
 parent-action, DDL-boundary, and read-facade fail-closed matrix pass 37/37 locally. The final read-only Claude
 Opus 5/high review returned `SHIP_PROOF_LEDGER_LOCAL — P0:0 P1:0 P2:0 P3:0`, explicitly for this markerless
-local slice only. `[U]` The complete parent implementations; proof-birth, current-owner, entry-visibility,
+local slice only. Mandatory current-byte Fable 5/high session `78272889-9dde-40eb-8714-8a45f117d824`, result
+`89c7449f-35f6-4f44-9495-312f9b5085b2`, returned
+`PROOF_LEDGER_CODE_REVIEW — P0:0 P1:0 P2:0 P3:0 — PASS`; follow-up result
+`bd589ca4-4924-484b-b2ad-c70c1fbe4b9d` confirmed it unchanged at all zero. `[U]` The complete parent implementations; proof-birth, current-owner, entry-visibility,
 and candidate-`READY` guards; four-parent TEMP-shadow rejection in the final global manifest and
 fixed-statement readers; trusted writer/reader; marker, global publication, and final integrated review
 remain gates. This decision grants no Stage 4, O12, Session-creation, or product-usability credit.
@@ -4470,7 +4478,7 @@ Stage 4, O12, Session-usability, or production credit.
 
 ---
 
-## 46. Unified mutation roots have one closed Option-A semantic package — ACCEPTED
+## 46. Unified mutation roots have one closed semantic package — ACCEPTED
 
 **Context.** Decisions #43–#45 closed mutation identity/layout direction, purpose and attribution, surrounding
 configuration/event authority, and recovery ownership, but did not yet select one complete root projection.
@@ -4530,16 +4538,21 @@ current owner deployment epoch governs the new handle, while the mutation's firs
 unchanged.
 
 **Decision — purpose authority is parent-first, exclusive, and closed before COMMIT.** Every ADMIN has exactly
-one compatible retained purpose relation across the closed Decision-#44 topology arms; a TURN has none. The
-trusted named writer pre-mints the mutation id, inserts that exact purpose relation before root M, and uses a
-commit-deferred relation-to-future-M edge solely for this parent-first cycle. M birth must already see and
-exact-compare the one legal relation for kind, purpose, Session, immutable snapshots, and source C; every
-other arm must be absent, and the reverse exact guard makes both sides mandatory at COMMIT. A relation cannot
-be attached, changed, or replaced after M birth. The root adds no navigation, recovery, or transition
-operation-id selector and no target-C field; only the exact `CONFIG_RELOAD` or `ROUTE_REPLACE` purpose parent
-may carry target C. Decision #36's four-field scope-claim link remains required for claim-owned roots and is
-not replaced by this XOR. The sole permitted post-birth root attachment remains the route-less RUNNING TURN
-transition above; the root-first INGRESS cycle is event evidence, not an ADMIN purpose-parent exception.
+one compatible retained purpose parent across the closed Decision-#44 topology arms; a TURN has none. For an
+arm whose compatible ordinary or typed purpose parent is born in the same transaction, the trusted named
+writer pre-mints the mutation id, inserts that exact parent before root M, and uses a commit-deferred
+parent-to-future-M edge solely for this parent-first cycle. M birth must already see and exact-compare the one
+legal parent for kind, purpose, Session, immutable snapshots, and source C; every other arm must be absent,
+and the reverse exact guard makes both sides mandatory at COMMIT. A parent cannot be attached, changed, or
+replaced after M birth. A claim-owned ADMIN additionally references Decision #36's exact lifecycle child,
+which was committed before the mutation transaction and is reached through an immediate FK; that existing
+child is not the same-transaction purpose parent and has no deferred edge to future M. The claim-owned arm's
+purpose-specific retained secondary operation remains its compatible typed purpose parent. The root adds no
+navigation, recovery, or transition operation-id selector and no target-C field; only the exact
+`CONFIG_RELOAD` or `ROUTE_REPLACE` purpose parent may carry target C. Decision #36's four-field scope-claim
+link remains required for claim-owned roots and is not replaced by this XOR. The sole permitted post-birth
+root attachment remains the route-less RUNNING TURN transition above; the root-first INGRESS cycle is event
+evidence, not an ADMIN purpose-parent exception.
 
 The two recovery admissions preserve their distinct accepted statement orders. Lazy handoff is exactly
 `PSE/Admin selector CAS + child recovery-selector CAS -> recovery R -> Admin M -> COMMIT`: R is visible before
@@ -4601,9 +4614,9 @@ Fresh initialization, exact-complete reopen, and Runtime startup each recompute 
 source and byte-compare the result with the singleton before admitting work. Every TURN has an immediate exact
 foreign key from its non-null `model_profile_digest` to that singleton key; every ADMIN keeps the field null.
 The singleton value cannot be updated, replaced, or repaired in place. Fresh v12 implements no profile-change
-transition. Any future change must first accept Decision #46's separately fenced deployment/new-lineage
-transition and new deployment epoch; it cannot be smuggled in as an UPDATE. No profile catalog, second
-selector, compatibility row, or digest-only fallback is introduced.
+transition. Any future change must first be accepted as the separately fenced deployment/new-lineage
+transition and new deployment epoch that Decision #46 requires; it cannot be smuggled in as an UPDATE. No
+profile catalog, second selector, compatibility row, or digest-only fallback is introduced.
 
 **Decision — ordinary Admin work shares one narrow relation; privileged topologies keep typed parents.** The
 seven ordinary purposes are exactly `CONFIG_RELOAD | COMPACTION | RESUME_EVENT | HIBERNATE | RESTORE |
@@ -4788,7 +4801,7 @@ larger cross-topology graph.
 
 ## 49. The service-principal namespace has one exact markerless four-object local slice — ACCEPTED
 
-**Status.** **ACCEPTED / LOCAL FOUR-OBJECT SLICE IMPLEMENTED (46/46) / CURRENT-BYTE FABLE PENDING.**
+**Status.** **ACCEPTED / LOCAL FOUR-OBJECT SLICE IMPLEMENTED (46/46) / CURRENT-BYTE FABLE CODE REVIEW PASS.**
 
 **Context.** Decision #45 requires exactly one initializer-seeded deployment-global service-principal
 spelling, inserted before every Registry consumer and sealed by the exact `registry:7` publication marker.
@@ -4863,8 +4876,12 @@ relabel the predecessor verdict. Mandatory current-byte Fable remains pending.
 
 That 46/46 result proves only this exact markerless four-object local carrier. It supplies no exact-one seed,
 well-formed-UTF-8 codec, trusted writer/reader/reopen, consumer FK, initializer, marker write, canonical global
-manifest, Registry/product composition, O12, or Stage 04 credit. The mandatory current-byte Fable 5/high
-review remains pending.
+manifest, Registry/product composition, O12, or Stage 04 credit. Mandatory current-byte Fable 5/high session
+`c90dce40-1622-426a-aa4a-684d8f6c153e`, full result `cd5bd352-86c2-4605-bff3-40d976997245`, returned
+`DECISION_49_CODE_REVIEW — P0:0 P1:0 P2:0 P3:1 — PASS`. After both driver suites added explicit insertion
+and update conflict spellings under recursive triggers ON and OFF, pinpoint result
+`fc1cbd7e-d8cb-4341-9db6-dbb4721206f9` returned
+`DECISION_49_PINPOINT — P0:0 P1:0 P2:0 P3:0 — PASS`; typecheck and 46/46 remain green.
 
 **No compatibility path.** Fresh v12 has no second service spelling, organization-scoped service row,
 legacy service table/view, marker-first repair, normalization, migration, alias, fallback, dual read/write,
@@ -4879,7 +4896,7 @@ fragment to unresolved initializer and Registry composition.
 
 ## 50. The service-principal seed has one initializer-owned opaque local seam — ACCEPTED
 
-**Status.** **ACCEPTED / LOCAL ZERO-SCHEMA-OBJECT SEAM IMPLEMENTED (24/24) / CURRENT-BYTE FABLE PENDING.**
+**Status.** **ACCEPTED / LOCAL ZERO-SCHEMA-OBJECT SEAM IMPLEMENTED (25/25) / CURRENT-BYTE FABLE CODE REVIEW PASS.**
 
 **Context.** Decision #45 requires the deployment initializer to accept one trusted service-principal
 spelling, preserve its exact UTF-8 bytes across fresh publication and completed reopen, and reject malformed
@@ -4946,7 +4963,7 @@ existing-only openers do not accept a seed token. A local green gate may prove t
 insertion, and read/compare seam, but it cannot prove that publication inserts exactly one seed before every
 consumer or that a completed database is globally valid.
 
-`[V]` On 2026-08-12, `npm run --silent service-principal-seed-v1` passed 24/24. The checked-in
+`[V]` The current `npm run --silent service-principal-seed-v1` gate passes 25/25. The checked-in
 `service-principal-seed-v1.ts` exports only `PlatformServicePrincipalSeed`,
 `PlatformServicePrincipalSeedErrorCode`, `PlatformServicePrincipalSeedError`,
 `capturePlatformServicePrincipalSeed`, `assertExactPlatformServicePrincipalSeed`, and
@@ -4955,8 +4972,13 @@ provenance, primitive/domain boundaries, fixed INSERT -> immediate assertion ord
 exact-query/cardinality/row/byte shapes, malformed UTF-8/BOM/domain/mismatch classification, both SQLite
 drivers, repeated insert, and marker-first refusal. Kernel owner 110/110, publication foundation 178/178,
 namespace 46/46, ordinary purpose 58/58, fresh-v12 root 43/43, typecheck, and diff checks also passed.
-Independent adversarial review returned `SHIP_DECISION_50_LOCAL — P0:0 P1:0 P2:0 P3:0`; it is
-supplementary evidence only. Mandatory current-byte Fable 5/high review remains pending.
+Independent adversarial review returned `SHIP_DECISION_50_LOCAL — P0:0 P1:0 P2:0 P3:0`; it remains
+supplementary evidence only. Mandatory current-byte Fable 5/high session
+`2e04ddfb-8dc0-4c91-9ff3-5dcdb01721ac`, full result `918adab1-c89d-4bf2-b9fb-934c8e1607ce`, returned
+`DECISION_50_CODE_REVIEW — P0:0 P1:0 P2:0 P3:1 — PASS`. Its sole test-coverage finding was corrected by a
+direct fresh-writer forged-token test proving zero execute, assertion-query, and savepoint calls; same-session
+pinpoint result `11bfa1dc-7f38-4398-abaa-7e431519502b` returned
+`DECISION_50_PINPOINT — P0:0 P1:0 P2:0 P3:0 — PASS`. The 25/25 gate, typecheck, and diff checks remain green.
 
 **No compatibility path.** Fresh v12 does not accept a boxed/coerced seed, normalized alias, legacy spelling,
 second seed, fallback reader, dual read/write, repair insert, post-publication rotation, or marker-first
@@ -4971,7 +4993,7 @@ preserves the distinction between local byte correctness and completed control-p
 
 ## 51. Configuration C has one exact two-table, ten-object replacement local fragment — ACCEPTED
 
-**Status.** **ACCEPTED / LOCAL TEN-OBJECT SLICE IMPLEMENTED (55/55) / CURRENT-BYTE FABLE PENDING.**
+**Status.** **ACCEPTED / LOCAL TEN-OBJECT SLICE IMPLEMENTED (55/55) / CURRENT-BYTE FABLE CODE REVIEW PASS.**
 
 **Context.** Decision #45 makes
 `C = (org_id, agent_id, config_version, configuration_digest, resolved_bundle_digest)` indivisible and requires
@@ -5084,8 +5106,14 @@ positive per-kind completeness, gaps/extras/wrong-kind/count failures, late-chil
 history write forms with recursive triggers on and off, and local assertion tamper including TEMP, attached,
 and database-list-shadow attacks. Publication foundation 178/178 and fresh-v12 root 43/43 remain green as
 regression evidence. The independent current-byte internal verdict is exact
-`SHIP_DECISION_51_LOCAL — P0:0 P1:0 P2:0 P3:0`; it is supplementary, and mandatory current-byte Fable
-remains pending.
+`SHIP_DECISION_51_LOCAL — P0:0 P1:0 P2:0 P3:0`; it remains supplementary. Mandatory current-byte Fable
+5/high session `3da6f54c-844f-4278-904f-636be8da33e4`, full result
+`a3b963e4-5b77-42b0-94e3-fa517aff7b5a`, returned
+`DECISION_51_CODE_REVIEW — P0:0 P1:0 P2:0 P3:2 — PASS`. The assertion query was explicitly qualified to
+`main.sqlite_schema`, and both history matrices added `UPDATE OR IGNORE/ABORT/FAIL/ROLLBACK` under both
+drivers and recursive triggers ON/OFF. Same-session pinpoint result
+`33d83cee-b1d2-42fe-a071-6b8a16a1aa86` returned
+`DECISION_51_PINPOINT — P0:0 P1:0 P2:0 P3:0 — PASS`; 55/55, typecheck, and diff checks remain green.
 
 **Boundary.** This implementation closes only the local configuration DDL semantics and exact ten-object
 inventory. The 55/55 gate does not prove semantic digest reconstruction, the
@@ -5106,7 +5134,7 @@ structural closure computes the final semantic bundle digest or publishes the gl
 
 ## 52. Web identity/policy and configuration-v2 have one final-v12 semantic contract — ACCEPTED
 
-**Status.** **ACCEPTED / LOCAL CAPABILITY + PURE CODEC SLICES IMPLEMENTED / CURRENT-BYTE FABLE PENDING.**
+**Status.** **ACCEPTED / LOCAL CAPABILITY + PURE CODEC SLICES IMPLEMENTED / S0-05 CODEC-CONSUMER OWNER GATE AND FABLE REVIEW PASS; CAPABILITY REVIEW REMAINS SUPPLEMENTARY.**
 
 **Context and acceptance boundary.** The first usable final-v12 product slice needs one durable chain from
 verified login through an authorized, complete Session, but the current Web provenance wrappers are
@@ -5435,11 +5463,17 @@ provider tuple, installation, and event authority are server-derived. No marker 
 full final graph and exact global verification, and no UI route may exist before its final writer.
 
 **Executable local evidence.** `[V]` Choice A's immediate composition-private provenance replacement passes
-26/26, and Choice D's pure configuration-v2 codec passes 19/19. Independent current-byte internal verdicts
-are `SHIP_DECISION_52_CAPABILITY_LOCAL — P0:0 P1:0 P2:0 P3:0` and
-`SHIP_DECISION_52_CODEC_LOCAL — P0:0 P1:0 P2:0 P3:0`. `platform-registry` 93/93, publication foundation
-185/185, configuration-C 55/55, typecheck, and diff checks pass as regression evidence. Mandatory
-current-byte Fable review remains pending.
+26/26. S0-05 closes Choice D's current 19-case gate at 19/19 with an AST/file-identity exact-consumer oracle:
+Operations remains the sole production publication consumer and the audited non-product Web service receives
+only the exact parser. The earlier internal verdicts
+`SHIP_DECISION_52_CAPABILITY_LOCAL — P0:0 P1:0 P2:0 P3:0` and
+`SHIP_DECISION_52_CODEC_LOCAL — P0:0 P1:0 P2:0 P3:0` remain supplementary predecessor evidence. Exact-byte
+Opus 5/high result `7b728624-6a69-4fb5-bfbd-28267f233dc4` returned
+`S0_05_OPUS_SIGNOFF — P0:0 P1:0 P2:0 P3:1 — PASS`; fresh Fable 5/high session
+`4fe9644e-0d74-4a9d-b8d5-284ecf043434`, result `7cd41601-6d96-45c1-8acf-ccc9bd664c21`, returned
+`S0_05_FABLE_FINAL — P0:0 P1:0 P2:0 P3:4 — PASS` at test SHA `4f7c22...ebc5e`. The bounded P3 residuals are
+owned by the separately green S0-07 loader/package closure or later #54/runner work; the consumer boundary is
+no longer `[A]`.
 
 This implementation credit is limited to Choice A's immediate provenance replacement and Choice D's pure
 codec. Decision #53's separately accepted local fourteen-object schema and pure Tool/Skill codec slices now
@@ -5472,7 +5506,7 @@ closure can be reviewed as one unit.
 
 ## 53. Agent asset parent and Tool/Skill-v2 codecs have one exact local contract — ACCEPTED
 
-**Status.** **ACCEPTED / LOCAL FOURTEEN-OBJECT SCHEMA + PURE CODEC SLICES IMPLEMENTED / CURRENT-BYTE FABLE PENDING.**
+**Status.** **ACCEPTED / LOCAL FOURTEEN-OBJECT SCHEMA + PURE CODEC SLICES IMPLEMENTED / CURRENT-BYTE FABLE CODE REVIEW PASS.**
 
 **Acceptance authority and exact-byte boundary.** On 2026-08-13 Boss accepted the complete recommended
 branch in `docs/research/decision-53-exact-confirmation-packet.md`, SHA-256
@@ -5585,9 +5619,11 @@ driver import, writer capability, Runtime Tool import, legacy alias, v1 parser, 
 294/294 across Node `DatabaseSync` and `better-sqlite3`, and the named `registry-agent-assets-v2` pure-codec
 gate passes 73/73. Independent current-byte internal verdicts are exact
 `SHIP_DECISION_53_SCHEMA_LOCAL — P0:0 P1:0 P2:0 P3:0` and
-`SHIP_DECISION_53_CODEC_LOCAL — P0:0 P1:0 P2:0 P3:0`. Configuration-v2 19/19, `platform-registry` 93/93,
-publication foundation 185/185, typecheck, and diff checks pass as regressions. These verdicts are
-supplementary; mandatory current-byte Fable remains pending. At this decision's bounded-slice checkpoint,
+`SHIP_DECISION_53_CODEC_LOCAL — P0:0 P1:0 P2:0 P3:0`. Configuration-v2 19/19, current `platform-registry`
+100/100, publication foundation 205/205, typecheck, and diff checks pass as regressions. These verdicts remain
+supplementary. Mandatory current-byte Fable 5/high session `0070a859-6eb8-42e7-b7c3-4e95c298042b`, result
+`157bd1e2-e276-45c7-9530-d7661dc9d9ca`, independently reran both named gates, typecheck, and diff checks and
+returned `DECISION_53_CODE_REVIEW — P0:0 P1:0 P2:0 P3:0 — PASS`. At this decision's bounded-slice checkpoint,
 the work did **not** freeze or implement a fixed SQL asset reader/query, trusted publication writer,
 content-idempotency transaction, actor-audit carrier/reverse totality, authorization capability, identifier
 minting, database-time capture, global manifest, marker, initializer, completed reopen, configuration writer,
@@ -5615,7 +5651,7 @@ complete decisions.
 
 ## 54. Identity ingress has one exact local crypto/schema contract — ACCEPTED
 
-**Status.** **ACCEPTED / LOCAL FOUR-TABLE/EIGHTEEN-OBJECT IDENTITY SCHEMA + PURE CRYPTO SLICES IMPLEMENTED / CURRENT-BYTE FABLE PENDING.**
+**Status.** **ACCEPTED / LOCAL FOUR-TABLE/EIGHTEEN-OBJECT IDENTITY SCHEMA + PURE CRYPTO SLICES IMPLEMENTED / STEP-7 OWNER GATE + OPUS/FABLE CURRENT-BYTE REVIEW PASS.**
 
 **Acceptance authority and exact-byte boundary.** On 2026-08-14 Boss accepted the complete coupled
 recommended branch in `docs/research/decision-54-exact-confirmation-packet.md`, SHA-256
@@ -5709,14 +5745,19 @@ VM/module/data/programmatic loaders, or enable SQLite native extensions. These a
 not grep-only conventions.
 
 **Implementation and evidence boundary.** `[V]` The named markerless schema/local-assertion gate passes
-32/32 across Node `DatabaseSync` and `better-sqlite3`, the named pure-crypto gate passes 27/27, the exact
-source-owner/historical-replacement gate passes 21/21, and the publication foundation passes 199/199.
-Fresh-root 43/43, service namespace 46/46, seed seam 24/24, configuration-C 55/55, configuration-v2 19/19,
-Agent assets 294/294 + 73/73, Web capability 26/26, `platform-registry` 93/93, typecheck, and diff checks are
-green with zero skip/todo. Independent crypto, schema, and integrated code/test current-byte reviews report
-P0/P1/P2/P3 zero; the exact integrated verdict is
-`SHIP_DECISION_54_CODE_AND_TEST_BYTES — P0:0 P1:0 P2:0 P3:0`. These internal verdicts are supplementary;
-mandatory current-byte Fable remains pending.
+32/32 across Node `DatabaseSync` and `better-sqlite3`, and the named pure-crypto gate passes 27/27. The
+independent S0-07 sealed-source reachability and audited-preview semantic tests are green. Ordered step 7 now
+closes the former #54 `auditAllBareSpecifierResolution` package-root failure: the current combined owner/
+replacement gate passes 25/25 and publication foundation passes 205/205. Those totals are dated step-7
+observations, not stable authority; the exact current path identities and host/Linux receipts are recorded in
+`docs/reviews/internal-alpha/stage-0-step-7-node-package-gate2-20260901.md`.
+Configuration-v2 independently passes 19/19 on its direct-consumer oracle with current-byte Opus/Fable
+P0/P1/P2-zero review. Fresh-root 43/43, service namespace
+46/46, seed seam 25/25, configuration-C 55/55, Agent assets 294/294 + 73/73, Web capability 26/26,
+`platform-registry` 100/100, typecheck, and diff checks remain green. The earlier integrated verdict
+`SHIP_DECISION_54_CODE_AND_TEST_BYTES — P0:0 P1:0 P2:0 P3:0` remains supplementary snapshot evidence. S0-06
+now supplies the accepted exact package policy and executable enforcement; independent step-7 current-byte
+Opus/Fable review returns P0/P1/P2/P3-zero PASS.
 
 This decision does **not** freeze or authorize any SQL reader/writer, identifier/installation/Actor/session
 minting transaction, operational Registry integration, OIDC provider adapter, login transaction, callback,
@@ -5855,6 +5896,256 @@ provisional byte, concurrency limit, credential, and durability claim explicit a
 
 ---
 
+## 56. Stage-0 S0-00 through S0-12 freeze the next ordered authority and evidence boundaries — ACCEPTED
+
+**Status.** **ACCEPTED SELECTION / G1 HISTORICAL EFFORT REMAINS `[U]` / TOOL-OWNER 6/6 AND REQUIRED
+AGGREGATE 100/100 / NODE ENFORCEMENT IMPLEMENTED WITH STEP-7 REVIEW FOLLOW-UP IN PROGRESS / O8
+DOCUMENTATION-ONLY TODAY.**
+
+**Acceptance authority.** On 2026-08-30 Boss accepted S0-00 through S0-12 and the ordered sequence in
+`docs/research/stage-0-single-confirmation-packet-20260830.md`, exact SHA-256
+`2b45bbf3c1c8161d77f15d5e37da7d49e1647c4908142b7c758f4031d2b73331`. The immutable selection-only
+receipt is `docs/research/stage-0-single-confirmation-acceptance-receipt.md`. This decision records the three
+selected Gate-1/Node/O8 semantics; it does not pre-accept any future D0, step-2, A-local, Package-B or publisher
+literal postimage.
+
+**G1 — preserve the missing fact and accept the process/risk exception.** The original Gate 1 remains exactly
+`[U] HISTORICAL EFFORT UNRECOVERABLE`. The repository has no contemporaneous start, elapsed-time or engineer-
+count evidence for the July 30 `bash`/`read`/`write` port, so it receives neither PASS nor FAIL credit. The
+cheap early falsifier was missed, the estimated full coding-agent Tool-parity effort remains unretired, and
+the current wrappers plus declarative manifest Tools do not prove that full scope. Proceeding is an explicit
+Boss-accepted process/risk exception, not a reconstructed measurement or architectural PASS.
+
+The trusted Runtime execution surface is frozen at exactly three specialized TypeScript wrappers
+(`bash`/`read`/`write`), one generic manifest-to-`AgentTool` constructor (`toolFrom`), and three manifest binding
+kinds (`exec`/`read`/`write`). A required mechanical owner gate must become RED when product code adds another
+specialized or generic constructor, binding kind/handler, or non-test execution importer. Before such an
+expansion, Boss must accept the exact product Tool inventory, its declarative-versus-bespoke split, and a new
+prospective effort gate for that inventory. Full coding-agent Tool parity is either measured under that future
+gate or explicitly removed from scope; it is never inferred from the current four constructors.
+
+`[V]` The independent `skeleton/runtime/src/tool-execution-surface-owner.test.ts` gate now implements that
+source/identity boundary. Its pre-wiring run passed five inventory/negative-control tests and failed only the
+single package-wiring test; after the exact script and aggregate entry were added, the named gate passed 6/6,
+the required `platform-registry` aggregate passed 100/100, and typecheck passed, all with zero skip/todo.
+`tools.ts` and `manifest-tools.ts` retained their selected preimage identities. This evidence freezes current
+execution ownership; it does not reconstruct historical effort, prove full Tool parity or close Stage 0.
+
+The gate's syntax-authority fixed point is an invocation-local, monotone evaluator: a node may move only from
+false to true, nested symbol visits register dependency edges, and dependents are re-evaluated without recursive
+symbol-stack growth. Its cache must not be shared across `analyzeToolSource` calls, and an evaluator exception
+must continue to escape the analysis. Adding recovery/catch behavior or cross-analysis cache reuse would make
+provisional graph state observable and requires a new adversarial review. The transitive source-declaration
+scope is admitted only by `checkedTypeMentionsTool`; the narrow direct-container predicate remains separate.
+
+**N24 — one exact supported runtime.** The Runtime and committed Registry Web package roots support exactly
+Node `24.15.0` and exact `@types/node` `24.13.3`. Node `22.19.0` remains historical comparison evidence only,
+not a fallback or compatibility branch. Both package roots, their lockfile roots, the canonical
+`.node-version`, install-time assertions, host and Linux Gate 2, and a static agreement owner must enforce one
+identity. `[V]` Ordered step 7 now implements that target: the independent agreement gate first reported 27
+missing/drifted surfaces, then passes 2/2 with thirteen durable static mutation controls plus an executable
+host-runner wrong-version probe; both clean installs,
+typechecks, the Web build, host Gate 2 and clean-Linux Gate 2 pass on exact Node `24.15.0`. The bounded receipt
+and current identities are in
+`docs/reviews/internal-alpha/stage-0-step-7-node-package-gate2-20260901.md`; its independent Fable
+and Opus current-byte reviews return P0/P1/P2/P3-zero PASS.
+
+**O8 — product pressure never auto-enables direct host sharing.** A request for direct host-directory sharing
+never weakens Decision #17 and never auto-enables virtio-fs or a host-side guest-path resolver. If a named
+product request surface is later introduced, it refuses with a typed unsupported result before host/VMM
+mutation and offers only authenticated import/export, content-addressed transfer, or approved virtio-blk-backed
+workflows that actually exist. If those mechanisms cannot meet an explicit product requirement, that release
+path stops for a new Boss decision that explicitly supersedes Decision #17, plus a new threat model and
+executable adversarial evidence. There is no pre-approved fallback.
+
+No host-directory-sharing request surface or production Firecracker/storage builder currently exists, so O8
+adds no enum, flag, environment variable, parser, compatibility path, dormant refusal branch or present
+implementation PASS. When those surfaces exist, executable owner gates must structurally reject virtio-fs
+devices, `virtiofsd`, host-directory export and guest-controlled host path resolution, and must prove refusal
+before mutation plus every offered replacement workflow.
+
+**Remaining selected Stage-0 bundle.** The packet's exact S0-00 through S0-12 wording is normative; this index
+records its authority/status boundary without converting selection into implementation evidence:
+
+- S0-00 supersedes broader readings of the 2026-08-20/27 continuation instructions. Mechanical continuation
+  requires unchanged selected semantics/identity, intended-reason RED before GREEN, named gates, current-byte
+  Opus/Fable review and a stop for any changed digest, material fork or weakened invariant. D0, step-2 and
+  A-local retain unconditional future whole-SHA confirmation.
+- S0-01 accepts the current umbrella ledger only for dependent drafting order and evidence-risk disposition.
+  Its irrecoverable v7 preimage receives no fabricated credit. On 2026-09-01 packet section-4 step 9 repaired
+  the live durable-store wording from v3/V2-only to the accepted v4-only contract with explicit V3/V2
+  rejection and no compatibility reader. The refreshed successor ledger remains research-only and must pass
+  independent current-byte review before D0 drafting; neither ledger grants D0, annex, schema, publisher or
+  product implementation authority.
+- S0-05 freezes exactly one production configuration-v2 publication consumer
+  (`platform/registry-agent-configuration-v12-operations.ts`) and one audited non-product read-only consumer
+  (`registry-web-message-service.ts`), with the Web consumer limited to
+  `parseCanonicalResolvedAgentConfigurationV2`. The independent owner oracle must land before package
+  normalization.
+- S0-06 freezes exactly the Runtime and committed Registry Web package roots, their importer-to-installed-root
+  mapping, dependency categories, realpath containment, manifest/lock/installed checks and exact shared-version
+  equality. It combines with N24 for one final manifest/lock review; no nearest package, third root, wildcard
+  subpath or symlink escape is trusted.
+- S0-07 selects helper/seed Option A and its six packet semantics: reuse the existing transitive
+  closure/file-identity authority; keep fingerprint imports type-only; retain only the exact hash-sealed raw
+  reader and two fresh-only raw writers until cutover; apply S0-05 and S0-06 in order; and atomically track/review
+  the exact Gate-2 source plus all coupled paths. Only after packet section-4 step 7 passes may one dedicated
+  local, non-pushed evidence commit contain the authorized steps 2–7 postimages.
+- S0-08 selects only the uniform main/TEMP `name OR tbl_name` candidates:
+  `registry-admin-policy-v12-schema.ts` at
+  `36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f` and its test at
+  `11ae32340d8325e6cd12b9b4f2873d0b37ccc372e5fec1dcc429aa11aaab9812`. A different postimage digest stops.
+  On 2026-09-01 the independent current-source RED failed on both drivers only for the missing exception;
+  those exact postimages then passed 11/11, typecheck, R mainline 159/159 and current-byte Opus/Fable review
+  with no P0/P1. This closes only schema-row attachment/target ownership. It does not parse trigger bodies,
+  replace the 142-object global contribution assertion or grant S0-09 credit.
+- S0-09 selects current Registry-contribution global closure only at local-reopen source
+  `a38a43809d0321132f7f766f80eef66c9e2346b349c6e0f7883d0c2ce1c5ffd9` and test
+  `c32242eed042ae8e59a508f2b38aef0e1d5cd6cc4d8b672bb22c631d8f0b64c2`, reusing the existing 142-object
+  assertion. On 2026-09-01 the persisted-VIEW RED failed only because the old reopen returned without the
+  expected corruption exception; the exact selected postimages then passed the isolated GREEN, R-local 7/7,
+  publication 16/16, local-kernel 36/36, production assembly 7/7, runtime 15/15, aggregate reopen 4/4,
+  Registry mainline 160/160, typecheck and diff checks. Current-byte Opus 5/high returned
+  `P0:0 P1:0 P2:0 P3:2 — PASS`; independent Fable 5/high returned P0/P1/P2/P3-zero PASS. The two Opus P3s
+  are pre-existing fail-closed TEMP-materialization and duplicate route-map observations outside the selected
+  diff. This is not the future whole-control-plane manifest.
+- S0-10 authorizes drafting, not implementation, of a new current-byte D0 successor. D0, complete step-2 and
+  A-local always require independent review and later explicit whole-SHA Boss confirmation; stale D0
+  `604d4cf2...8d37` is never edited or accepted.
+- S0-11 accepts `HOLD-OP-01` and `HOLD-OP-04` as explicit external P2 stage boundaries whose real values are
+  recomputed only at accepted umbrella step 6. Step-2 still requires its independent whole-SHA confirmation.
+- S0-12 confirms B1/B2/B3 as the already accepted semantic package owners and rejects fixtures, historical
+  declarations and five-key stubs as final graph closure. It authorizes only later drafting of one coupled
+  Package-B parent-interface annex after D0/steps 1–4; that annex remains research-only until separately
+  reviewed and whole-SHA confirmed.
+
+**Why.** Inventing historical hours would turn absence into evidence; supporting two Node lines would create
+two SQLite/OpenSSL/runtime semantics for no product benefit; and a schedule-triggered host path server would
+restore the CVE class Decision #17 removed. The smallest honest path preserves the missing fact, freezes the
+current authority surface, selects one runtime identity and requires a new explicit security decision before
+the storage invariant can weaken.
+
+---
+
+## 57. Split the post-D0 execution order at the physical-owner/global-classifier boundary — ACCEPTED
+
+**Status.** **ACCEPTED PLANNING/ORDER SUPERSESSION / SO01–SO10 SELECTED / STAGE 0 COMPLETE /
+CORRECTED STAGE 1 NOT STARTED / NO SOURCE OR LITERAL-POSTIMAGE AUTHORITY.**
+
+**Acceptance authority.** On 2026-09-02 Boss explicitly confirmed
+`docs/research/stage-order-dependency-cycle-correction-confirmation-packet-20260902.md` at exact SHA-256
+`5db50e3388f6f85141260346dc4c6b20afbc4c1aba9e39bfae88ab4f53631d12`, 509 LF / 50,361 bytes, and selected
+SO01 through SO10 exactly as recommended. The immutable selection-only receipt is
+`docs/research/stage-order-dependency-cycle-correction-acceptance-receipt-20260902.md` at SHA-256
+`818b27479dea45de7eb4b9652919a9c5b8fc6ee5bacbe45ec72569672d91b11c`, 85 LF / 4,936 bytes. Terminal Opus
+5/high session `467ecc41-0bb2-491d-ba0a-7a9850acf897`, result
+`26449e97-67f3-456e-8f82-fced638de596`, and independent Fable 5/high session
+`a167d5f9-0239-434d-bfa9-210a6fefb04e`, result `6f78a392-35ec-4d92-8a72-5c218a165651`, each returned
+`PASS P0:0 P1:0 P2:0 P3:0` on the exact selected packet.
+
+**Dependency correction.** The prior Stage 1 was not executable as defined. It required an exhaustive ACTIVE
+physical manifest, F15 referral/evidence arity, atomic F18 owner-source/path/import vectors and a compilable
+PI-A-R declaration, but placed the A/P physical owner bytes in Stage 3 and B1/B2/B3 physical owner bytes in
+Stage 4. The existing eleven-route semantic lower bound cannot provide those missing physical signatures,
+factory paths, reverse positions or root inputs. Guessing them would create a false postimage rather than a
+dependency-complete Stage.
+
+The accepted correction preserves Stage 0 and D0 S01–S12, then selects this execution chain:
+
+```text
+Stage 0   authority/tooling/security baseline                         COMPLETE
+  -> Stage 1   R schema + canonical/pure authority API core
+  -> Stage 2   Operations + Configuration + Assets + cross-guards
+  -> Stage 3   P parent + A-local v4 durability
+  -> Stage 4   B1/B2/B3 physical parents and position manifest
+  -> Stage 5   joint session + configured provider + global classifier seam
+  -> Stage 6   core publisher/initializer/reopen + seed/root/shared/post-D closure
+  -> Stage 7   identity/OIDC/authorization/admin owner slice
+  -> Stage 8   Action + Transcript + Navigation + full Turn/O12 owner slice
+  -> Stage 9   Workspace + Fleet + lifecycle/resource owner slice
+  -> Stage 10  Web product + exact product composition + fresh root/shared/Docker integration
+  -> Stage 11  Firecracker/O10 Internal Alpha
+  -> Stage 12  production credential/egress/effect broker
+  -> Stage 13  production object CAS + physical GC
+  -> Stage 14  production/off-host backup + restore
+  -> Stage 15  Postgres O12 + cross-host recovery
+  -> Stage 16  measured scale + production promotion
+```
+
+The additional Stage is a real dependency cut, not a progress-report category. Corrected Stage 1 freezes only
+the complete R schema and canonical/pure API generation. Stage 2 owns Asset/Configuration/R aggregate reopen
+after the two foreign reopen ports exist. Stage 4 first closes the exhaustive physical position manifest and
+B1/B2/B3 parent/signature/predicate bytes while keeping root-bound B2 shared records absent. Stage 5 then owns
+the complete F01–F18 choice, API extension, publication contribution, assembly, seven SQLite providers,
+PI-A-R, configured static dispatch and D0's twelve RED gates. Stage 6 owns the sole complete core publisher,
+initializer, existing-only reopen and the separately confirmed root-catalog/RG closure.
+
+**Preserved reversal history.** This decision explicitly supersedes only the timing/bundle part of C2's
+accepted “one R annex / one acceptance boundary” selection, C3 §5.2's matching same-boundary aggregate-glue
+sentence and the literal-completion receipt's corresponding statement. Their source ownership, import DAG and
+complete raw UTF-8 literal-postimage requirements remain accepted. The replacement is three exact
+generations: Stage-1 schema/API, Stage-2 aggregate reopen and Stage-5 complete concrete R/classifier. A later
+change to any frozen input, export or direct-import rule requires its own explicit whole-SHA supersession and
+rerun of every affected earlier gate before the descendant change. No compatibility alias or silent drift is
+permitted.
+
+**Retained authority and stops.** Decision #56 S0-00–S0-12, D0 S01–S12, accepted R/B2 semantics,
+F04/F11/F12/B0 provenance and lifetime facts, C3 declaration ownership, physical owner boundaries and every
+no-compatibility constraint remain unchanged. The Stage-1 schema/API literal postimage, Stage 2, P/A-local,
+Package-B, Stage-5 classifier, Stage-6 RG1–RG7 and RG8 packets and all later material source/postimage choices
+still require their named independent reviews and explicit whole-SHA Boss confirmations. This decision grants
+no code, test, package, manifest, root, digest, spec or implementation credit.
+
+**Goal/session boundary (process portion superseded by Decision #58).** The old broad-roadmap goal remains
+blocked and unfinished; it is not relabelled complete. The protocol selected at this point used one bounded
+goal per Stage and a new conversation after each Stage or retained Boss stop. Decision #58 later supersedes
+only those process mechanics; the retained Boss stops and all other parts of this decision remain accepted.
+
+**Why.** A Stage is useful only when it ends in a falsifiable capability whose inputs already exist. Pulling
+the global classifier forward hid missing owner bytes; pushing the R schema/API core backward would delay a
+stable dependency that can be implemented and tested independently. The selected split is the smallest order
+that keeps the early R contract useful, makes every later gate honest and preserves one publisher and one
+fresh-only authority graph.
+
+---
+
+## 58. Use one new persistent goal to complete corrected Stages 1–16 — ACCEPTED
+
+**Status.** **ACCEPTED PROCESS SUPERSESSION / ONE NEW ROADMAP GOAL / STAGE BOUNDARIES AND RETAINED BOSS GATES
+UNCHANGED.**
+
+**Authority.** After confirming Decision #57's stage-order packet, Boss directed the current correction work
+to close, be committed and handed off, then directed a new conversation to start one new `/goal` that drives
+all remaining corrected Stages through Stage 16. Ordinary implementation and review issues are to be resolved
+using the documented recommendation without pausing for another choice. Only an already retained explicit
+Boss gate, a new material design fork or an external authority requirement may stop the goal for input.
+
+**Selected process.** The new goal is the roadmap execution owner for corrected Stages 1–16. A Stage still
+means one dependency-complete executable outcome and retains its exact exit evidence, completion receipt,
+updated plans and handoff. Completing a Stage does not complete or replace the roadmap goal; the goal advances
+to the next Stage only after the current Stage's exit conjunction is true. A handoff remains mandatory at each
+Stage boundary so exact state can be recovered after compaction, failure or an explicitly required fresh
+conversation, but the agent does not end the roadmap goal or wait for routine approval merely because a Stage
+ended.
+
+This supersedes only the per-Stage-goal and automatic-new-conversation mechanics in Decision #57, the post-D0
+execution documents and the immutable selection receipt's obsolete process-only instruction to create a new
+bounded goal. It preserves the new-session requirement at an explicit whole-SHA/material-choice checkpoint
+when Boss elects to continue in a fresh conversation, and it preserves every literal-postimage
+review/confirmation gate. It does not merge Stages, weaken dependency order, authorize future choices, or
+permit compatibility.
+
+**Goal reset boundary.** The previous broad roadmap goal remains blocked and unfinished and must not be
+falsely completed. Boss will open the new conversation and use the product-side `/goal` control to clear/reset
+the old record before creating the new persistent goal. The new objective must name Decision #57's corrected
+Stage 1–16 order, require per-Stage receipts/handoffs and keep every independent Boss whole-SHA stop intact.
+
+**Why.** Stage boundaries exist to order executable dependencies, not to force administrative goal churn. One
+persistent goal prevents the roadmap from stalling between otherwise mechanical Stages, while exact receipts,
+handoffs and retained Boss gates preserve auditability and authority separation.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |
@@ -5867,8 +6158,8 @@ provisional byte, concurrency limit, credential, and durability claim explicit a
 | **O7** | **May one host DAX/virtio-pmem-map a shared dependency backing file into all co-resident active microVMs, at a fleet peak of 5,000?** `[V]` Firecracker's own docs discourage sharing a pmem backing file across VMs as *"a side channel by an attacker inside the microVM"* — under exactly our threat model. But DAX is **the only escape from duplicated guest page cache**, which [specs/sandbox-engine.md](specs/sandbox-engine.md) §4.4 identifies as the dominant memory cost. Acceptable **if and only if** the layer is genuinely public content (public npm/PyPI). Must be an explicit written decision, and it breaks Tier-3 dev parity (no macOS equivalent). | the memory budget |
 | ~~O9~~ | ~~Should the RPC path deny pseudo-filesystems (`/proc`, `/sys`) now that the root is `/`?~~ | **closed by #23** — accepted (option a), but with the stated reasoning **corrected**: a tool-layer path policy cannot police `/proc`, because `bash` reaches it too. The controls that do the work are one-VM-per-session and the new rule that the guest holds nothing worth reading. |
 | **O10** | **Production AF_VSOCK topology may expose the daemon's root RPC endpoint to tenant code.** Historical `[V]`: the old TCP rig listener and a guest-local `AF_VSOCK` `VMADDR_CID_ANY` listener were both reachable as uid 65534. #29 now structurally blocks tenant-created **IP** connections in the rig with a fresh network namespace, while #24's per-Session token still gates every method. Neither result closes AF_VSOCK: authentication is depth, and an IP namespace does not establish vsock isolation. Decide between no in-guest listener (daemon dial-out over one inherited/boot connection) and a proved tenant seccomp denial of `AF_VSOCK`, then validate it through the real Firecracker `vsock://` transport. | the `vsock://` transport |
-| **O12** | **Production route authority and full-turn generation fencing.** #30 proves a historical local SQLite route/Turn slice and Stage 03 proves generation-owned local Workspace/Docker schedules. #36–#37 accept the durable-startup and fresh publisher targets; #45–#54 close service attribution, assertion consumption, event identity, configuration/route totality, FAILED-recovery ordering, the mutation-root semantic package, five required physical directions, the exact markerless ordinary-purpose table/local-object slice, the exact markerless four-object service-namespace carrier, the initializer-owned local seed codec/read/write seam, the implemented exact local ten-object configuration-C replacement slice, the final Web identity/policy plus configuration-v2 semantic contract, the exact Agent-asset schema/pure-codec contract, and the exact local identity-ingress schema/pure-crypto contract. None is final integrated implementation evidence: pre-#45 Registry-v7 bytes/tests, binding v3, and the mutation-link slice are historical; Decision #48 is not yet an integrated writer/reopen or root-XOR proof; Decision #49 proves neither an exact-one seed nor Registry consumers/marker/reopen; Decision #50 owns neither the initializer transaction nor COMPLETE/unknown-COMMIT/global-publication classification; Decision #51's local DDL gate neither computes the v2 resolved digest nor proves current pointer/audit, remaining Registry consumers, global manifest, marker, initializer, or reopen. Decision #52 proves only Choice A's local capability slice (26/26) and Choice D's pure-codec slice (19/19), with independent P0/P1/P2/P3-zero verdicts; it does not prove Choices B/C identity-policy/OIDC schema/writers/UI/routes, installation-aware payload, global manifest, marker, initializer, completed control-plane reopen, or product composition. Decision #53's original bounded credit remains its local fourteen-object schema gate (294/294) and pure Tool/Skill codec gate (73/73), with exact independent verdicts `SHIP_DECISION_53_SCHEMA_LOCAL — P0:0 P1:0 P2:0 P3:0` and `SHIP_DECISION_53_CODEC_LOCAL — P0:0 P1:0 P2:0 P3:0`. Subsequent markerless Registry-local mainline evidence now includes Tool/Skill and configuration writers plus existing-only local reopen, exercised by the non-product Web harness; the final actor-audit/publication graph, global manifest, marker, initializer, product API/UI, and Runtime surfaces remain `[U]`, so they provide no O12 credit. Decision #54 proves only its local four-table/eighteen-object schema gate (32/32), pure-crypto gate (27/27), and source-owner/replacement gate (21/21), with exact integrated verdict `SHIP_DECISION_54_CODE_AND_TEST_BYTES — P0:0 P1:0 P2:0 P3:0`; it proves no SQL reader/writer, minting transaction, OIDC/provider/login/callback/route/cookie, secret adapter, initializer/reopen/global manifest, policy/grant/allowlist graph, Admin UI, CLI/Connections/tokens, or Runtime path. Mandatory current-byte Fable reviews remain pending. M2 remains zero-DML until an effect parent exists, and the final publisher, binding v4, remaining mutation/typed-purpose/seal DDL and cross-topology guards, operational APIs/openers, global manifest, crash/race gates, and Fable review remain open. The 60/15-second pair is only an Internal Alpha policy; production timing and scale remain `[U]`. This is not Postgres, cross-host recovery, Firecracker route allocation, production object storage/CAS, an effect broker, or scale evidence. Complete the remaining exact-race, abort/idempotency, durable-startup, controller crash/ABA, distributed Workspace, and scale gates in `specs/route-turn-authority.md`; an already-running stale Turn must never publish current state. | control plane, Runtime routing, resume/migration |
+| **O12** | **Production route authority and full-turn generation fencing.** #30 proves a historical local SQLite route/Turn slice and Stage 03 proves generation-owned local Workspace/Docker schedules. #36–#37 accept the durable-startup and fresh publisher targets; #45–#54 close service attribution, assertion consumption, event identity, configuration/route totality, FAILED-recovery ordering, the mutation-root semantic package, five required physical directions, the exact markerless ordinary-purpose table/local-object slice, the exact markerless four-object service-namespace carrier, the initializer-owned local seed codec/read/write seam, the implemented exact local ten-object configuration-C replacement slice, the final Web identity/policy plus configuration-v2 semantic contract, the exact Agent-asset schema/pure-codec contract, and the exact local identity-ingress schema/pure-crypto contract. None is final integrated implementation evidence: pre-#45 Registry-v7 bytes/tests, binding v3, and the mutation-link slice are historical; Decision #48 is not yet an integrated writer/reopen or root-XOR proof; Decision #49 proves neither an exact-one seed nor Registry consumers/marker/reopen; Decision #50 owns neither the initializer transaction nor COMPLETE/unknown-COMMIT/global-publication classification; Decision #51's local DDL gate neither computes the v2 resolved digest nor proves current pointer/audit, remaining Registry consumers, global manifest, marker, initializer, or reopen. Decision #52 proves only Choice A's local capability slice (26/26) plus Choice D's pure codec and exact-consumer gate (19/19) with current-byte Opus/Fable P0/P1/P2-zero PASS; it does not prove Choices B/C identity-policy/OIDC schema/writers/UI/routes, installation-aware payload, global manifest, marker, initializer, completed control-plane reopen, or product composition. Decision #53's original bounded credit remains its local fourteen-object schema gate (294/294) and pure Tool/Skill codec gate (73/73), with exact independent verdicts `SHIP_DECISION_53_SCHEMA_LOCAL — P0:0 P1:0 P2:0 P3:0` and `SHIP_DECISION_53_CODEC_LOCAL — P0:0 P1:0 P2:0 P3:0`. All nineteen selected #39/#40/#49/#50/#51/#53 current paths now have an exact mandatory Fable bundle binding with P0/P1/P2 zero. Subsequent markerless Registry-local mainline evidence now includes Tool/Skill and configuration writers plus existing-only local reopen, exercised by the non-product Web harness; the final actor-audit/publication graph, global manifest, marker, initializer, product API/UI, and Runtime surfaces remain `[U]`, so they provide no O12 credit. Decision #54 proves only its local four-table/eighteen-object schema gate (32/32) and pure-crypto gate (27/27); the new independent S0-07 reachability/audited-preview controls are green, and ordered step 7 closes the former `auditAllBareSpecifierResolution` package-root failure; the current owner/replacement gate and publication foundation pass 25/25 and 205/205, while the earlier exact integrated verdict `SHIP_DECISION_54_CODE_AND_TEST_BYTES — P0:0 P1:0 P2:0 P3:0` is snapshot evidence; it proves no SQL reader/writer, minting transaction, OIDC/provider/login/callback/route/cookie, secret adapter, initializer/reopen/global manifest, policy/grant/allowlist graph, Admin UI, CLI/Connections/tokens, or Runtime path. The step-7 current-byte Opus/Fable review returns P0/P1/P2/P3-zero PASS. M2 remains zero-DML until an effect parent exists, and the final publisher, binding v4, remaining mutation/typed-purpose/seal DDL and cross-topology guards, operational APIs/openers, global manifest, crash/race gates, and Fable review remain open. The 60/15-second pair is only an Internal Alpha policy; production timing and scale remain `[U]`. This is not Postgres, cross-host recovery, Firecracker route allocation, production object storage/CAS, an effect broker, or scale evidence. Complete the remaining exact-race, abort/idempotency, durable-startup, controller crash/ABA, distributed Workspace, and scale gates in `specs/route-turn-authority.md`; an already-running stale Turn must never publish current state. | control plane, Runtime routing, resume/migration |
 | ~~O13~~ | ~~Durable tree-navigation request/result carrier.~~ | **closed by #42 and #45 — Option A, random trusted-adapter Request id, and same-origin-actor retry selected; physical source graph and implementation remain `[U]`** |
 | ~~O11~~ | ~~Reopen `hidepid=2` on its own~~ | **closed by #24** — adopted. Measured: `/proc/1/environ` becomes ENOENT for the tenant instead of EACCES, the tenant keeps its own process, and `/proc/{cpuinfo,meminfo,stat}` stay readable. The cost recorded when it was rejected belonged to `subset=pid`, which stays rejected on its own reason. |
-| **O8** | **The escalation path if "no virtio-fs, ever" (#17) breaks under product pressure for host-directory sharing.** Decide now — **there is no safe host-side path-resolution implementation available to copy.** | #17's durability |
+| ~~O8~~ | ~~The escalation path if "no virtio-fs, ever" (#17) breaks under product pressure for host-directory sharing.~~ | **closed by #56** — never auto-enable virtio-fs or a host-side guest-path resolver; any weakening must explicitly supersede #17 with a new threat model and executable adversarial evidence. |
 | ~~O6~~ | ~~skills single-file or multi-file~~ | **closed: multi-file with executable scripts — see the 5.4 revision** |
