@@ -1,13 +1,13 @@
-import type { DatabaseSync } from "node:sqlite";
+import type { AuthoritySchemaSqlV12 } from "./scope-command-authority-schema-v12.ts";
 
-import { assertDeploymentBindingAuthoritySchemaV12 } from "./deployment-binding-authority-schema-v12.ts";
+import { A_LOCAL_BINDING_V4_SCHEMA_FRAGMENT } from "./deployment-binding-authority-v4-schema.ts";
+import { SESSION_AUTHORITY_V12_CROSS_GUARD_OBJECTS } from "./platform/session-authority-v12-cross-guards.ts";
 import {
   assertScopeCommandAuthoritySchemaV12,
   installScopeCommandAuthoritySchemaV12,
 } from "./scope-command-authority-schema-v12.ts";
 import { ROTATE_SCOPE_COMMAND_AUXILIARY_OBJECT } from "./scope-command-rotate-composition-schema-v12.ts";
 import {
-  assertNoTemporaryAuthorityObjects,
   compactSqlStructure,
   normalizeSqlStructure,
 } from "./sqlite-schema-sql.ts";
@@ -126,6 +126,18 @@ const ROTATE_OPERATION_TABLE_SQL = `
     created_at_ms INTEGER NOT NULL CHECK (created_at_ms >= 0),
     completed_at_ms INTEGER
       CHECK (completed_at_ms IS NULL OR completed_at_ms >= created_at_ms),
+    recovery_executor_epoch INTEGER GENERATED ALWAYS AS
+      (CASE WHEN executor_epoch > 1 THEN executor_epoch END) VIRTUAL,
+    terminal_recovery_executor_epoch INTEGER GENERATED ALWAYS AS
+      (CASE WHEN executor_epoch > 1 AND state IN ('SUCCEEDED', 'FAILED') THEN executor_epoch END) VIRTUAL,
+    UNIQUE (operation_id, recovery_executor_epoch),
+    UNIQUE (operation_id, terminal_recovery_executor_epoch),
+    FOREIGN KEY (operation_id, recovery_executor_epoch)
+      REFERENCES fleet_rotate_recovery(rotate_operation_id, eligible_executor_epoch)
+      DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY (operation_id, terminal_recovery_executor_epoch)
+      REFERENCES fleet_rotate_recovery(rotate_operation_id, completed_executor_epoch)
+      DEFERRABLE INITIALLY DEFERRED,
     UNIQUE (scope_claim_id),
     UNIQUE (
       operation_id, scope_claim_id, scope_claim_epoch, scope_id, scope_claim_kind,
@@ -362,6 +374,20 @@ const ROTATE_RECOVERY_TABLE_SQL = `
     created_at_ms INTEGER NOT NULL CHECK (created_at_ms >= 0),
     completed_at_ms INTEGER
       CHECK (completed_at_ms IS NULL OR completed_at_ms >= created_at_ms),
+    eligible_executor_epoch INTEGER GENERATED ALWAYS AS
+      (CASE WHEN state IN ('CLAIMED', 'COMPLETED') THEN claimed_executor_epoch END) VIRTUAL,
+    pending_executor_epoch INTEGER GENERATED ALWAYS AS
+      (CASE WHEN state = 'CLAIMED' THEN claimed_executor_epoch END) VIRTUAL,
+    completed_executor_epoch INTEGER GENERATED ALWAYS AS
+      (CASE WHEN state = 'COMPLETED' THEN claimed_executor_epoch END) VIRTUAL,
+    UNIQUE (rotate_operation_id, eligible_executor_epoch),
+    UNIQUE (rotate_operation_id, completed_executor_epoch),
+    FOREIGN KEY (rotate_operation_id, pending_executor_epoch)
+      REFERENCES fleet_rotate_operation(operation_id, recovery_executor_epoch)
+      DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY (rotate_operation_id, completed_executor_epoch)
+      REFERENCES fleet_rotate_operation(operation_id, terminal_recovery_executor_epoch)
+      DEFERRABLE INITIALLY DEFERRED,
     UNIQUE (rotate_operation_id, expected_executor_epoch),
     CHECK (
       (state = 'CLAIMED' AND completed_at_ms IS NULL)
@@ -408,6 +434,40 @@ const ROTATE_RECOVERY_TABLE_SQL = `
 `;
 
 const BASE_TRIGGER_SQL = Object.freeze({
+  fleet_rotate_operation_key_no_replace: `
+    CREATE TRIGGER fleet_rotate_operation_key_no_replace
+    BEFORE INSERT ON fleet_rotate_operation_key
+    WHEN EXISTS (
+      SELECT 1 FROM fleet_rotate_operation_key retained
+      WHERE retained.rowid IS NEW.rowid OR retained.operation_id IS NEW.operation_id
+    )
+    BEGIN
+      SELECT RAISE(ABORT, 'rotate operation key replacement is forbidden');
+    END
+  `,
+  fleet_rotate_operation_no_replace: `
+    CREATE TRIGGER fleet_rotate_operation_no_replace
+    BEFORE INSERT ON fleet_rotate_operation
+    WHEN EXISTS (
+      SELECT 1 FROM fleet_rotate_operation retained
+      WHERE retained.rowid IS NEW.rowid OR retained.operation_id IS NEW.operation_id
+        OR retained.scope_claim_id IS NEW.scope_claim_id
+    )
+    BEGIN
+      SELECT RAISE(ABORT, 'rotate operation replacement is forbidden');
+    END
+  `,
+  fleet_rotate_preflight_no_replace: `
+    CREATE TRIGGER fleet_rotate_preflight_no_replace
+    BEFORE INSERT ON fleet_rotate_preflight_filesystem
+    WHEN EXISTS (
+      SELECT 1 FROM fleet_rotate_preflight_filesystem retained
+      WHERE retained.rowid IS NEW.rowid OR retained.preflight_id IS NEW.preflight_id
+    )
+    BEGIN
+      SELECT RAISE(ABORT, 'rotate preflight replacement is forbidden');
+    END
+  `,
   fleet_rotate_operation_key_immutable: `
     CREATE TRIGGER fleet_rotate_operation_key_immutable
     BEFORE UPDATE ON fleet_rotate_operation_key
@@ -420,6 +480,20 @@ const BASE_TRIGGER_SQL = Object.freeze({
     BEFORE DELETE ON fleet_rotate_operation_key
     BEGIN
       SELECT RAISE(ABORT, 'rotate operation key is retained');
+    END
+  `,
+  fleet_rotate_recovery_no_replace: `
+    CREATE TRIGGER fleet_rotate_recovery_no_replace
+    BEFORE INSERT ON fleet_rotate_recovery
+    WHEN EXISTS (
+      SELECT 1 FROM fleet_rotate_recovery AS retained
+      WHERE retained.rowid IS NEW.rowid
+        OR retained.recovery_operation_id IS NEW.recovery_operation_id
+        OR (retained.rotate_operation_id IS NEW.rotate_operation_id
+          AND retained.expected_executor_epoch IS NEW.expected_executor_epoch)
+    )
+    BEGIN
+      SELECT RAISE(ABORT, 'rotate recovery replacement is forbidden');
     END
   `,
   fleet_rotate_recovery_snapshot_exact: `
@@ -613,7 +687,8 @@ const BASE_TRIGGER_SQL = Object.freeze({
   fleet_rotate_recovery_transition: `
     CREATE TRIGGER fleet_rotate_recovery_transition
     BEFORE UPDATE ON fleet_rotate_recovery
-    WHEN NEW.recovery_operation_id IS NOT OLD.recovery_operation_id
+    WHEN NEW.rowid IS NOT OLD.rowid
+      OR NEW.recovery_operation_id IS NOT OLD.recovery_operation_id
       OR NEW.rotate_operation_id IS NOT OLD.rotate_operation_id
       OR NEW.service_principal_id IS NOT OLD.service_principal_id
       OR NEW.trace_id IS NOT OLD.trace_id
@@ -681,7 +756,8 @@ const BASE_TRIGGER_SQL = Object.freeze({
   fleet_rotate_operation_identity_immutable: `
     CREATE TRIGGER fleet_rotate_operation_identity_immutable
     BEFORE UPDATE ON fleet_rotate_operation
-    WHEN NEW.operation_id IS NOT OLD.operation_id
+    WHEN NEW.rowid IS NOT OLD.rowid
+      OR NEW.operation_id IS NOT OLD.operation_id
       OR NEW.service_principal_id IS NOT OLD.service_principal_id
       OR NEW.actor_assertion_id IS NOT OLD.actor_assertion_id
       OR NEW.trace_id IS NOT OLD.trace_id
@@ -733,7 +809,7 @@ const BASE_TRIGGER_SQL = Object.freeze({
              OR json_type(CAST(NEW.terminal_result_bytes AS TEXT),
                           '$.schema_version') IS NOT 'integer'
              OR json_extract(CAST(NEW.terminal_result_bytes AS TEXT),
-                             '$.schema_version') IS NOT 1
+                             '$.schema_version') IS NOT 2
              OR json_type(CAST(NEW.terminal_result_bytes AS TEXT),
                           '$.operation_id') IS NOT 'text'
              OR json_extract(CAST(NEW.terminal_result_bytes AS TEXT),
@@ -756,6 +832,41 @@ const BASE_TRIGGER_SQL = Object.freeze({
                           '$.scope') IS NOT 'object'
              OR json_type(CAST(NEW.terminal_result_bytes AS TEXT),
                           '$.routes') IS NOT 'array'
+             OR (SELECT count(*) FROM json_each(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope')) <> 4
+             OR (SELECT count(DISTINCT key) FROM json_each(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope')) <> 4
+             OR EXISTS (SELECT 1 FROM json_each(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope') WHERE key NOT IN ('batch_id', 'scope_epoch', 'scope_id', 'state'))
+             OR json_type(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope.scope_id') IS NOT 'text'
+             OR json_type(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope.scope_epoch') IS NOT 'integer'
+             OR json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope.scope_epoch') NOT BETWEEN 0 AND 9007199254740991
+             OR json_type(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope.state') IS NOT 'text'
+             OR json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope.state') NOT IN ('ACTIVE','IDLE')
+             OR (json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope.state') = 'ACTIVE' AND (json_type(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope.batch_id') IS NOT 'text' OR json_array_length(CAST(NEW.terminal_result_bytes AS TEXT), '$.routes') = 0))
+             OR (json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope.state') = 'IDLE' AND (json_type(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope.batch_id') IS NOT 'null' OR json_array_length(CAST(NEW.terminal_result_bytes AS TEXT), '$.routes') <> 0))
+             OR (NEW.state = 'SUCCEEDED' AND json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope.state') IS NOT 'ACTIVE')
+             OR (NEW.state = 'FAILED' AND ((SELECT count(*) FROM json_each(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure')) <> 2
+             OR (SELECT count(DISTINCT key) FROM json_each(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure')) <> 2
+             OR EXISTS (SELECT 1 FROM json_each(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure') WHERE key NOT IN ('code', 'phase'))
+             OR json_type(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure.code') IS NOT 'text' OR json_type(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure.phase') IS NOT 'text'
+             OR NOT ((json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure.code') IS 'PREFLIGHT_FAILED' AND json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure.phase') IS 'PREFLIGHT') OR (json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure.code') IS 'OLD_FLEET_RETIRED_NO_REPLACEMENT' AND json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure.phase') IS 'OLD_FLEET') OR (json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure.code') IS 'NEW_FLEET_START_FAILED' AND json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure.phase') IS 'NEW_FLEET') OR (json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure.code') IS 'RECOVERY_RECONCILED_FAILURE' AND json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure.phase') IS 'RECOVERY') )
+             OR (json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure.code') IS 'PREFLIGHT_FAILED' AND json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope.state') IS NOT 'ACTIVE')
+             OR (json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.failure.code') IN ('OLD_FLEET_RETIRED_NO_REPLACEMENT','NEW_FLEET_START_FAILED') AND json_extract(CAST(NEW.terminal_result_bytes AS TEXT), '$.scope.state') IS NOT 'IDLE')))
+             OR EXISTS (SELECT 1 FROM json_each(CAST(NEW.terminal_result_bytes AS TEXT), '$.routes') AS route WHERE CASE WHEN route.type IS NOT 'object' THEN 1 ELSE
+             (SELECT count(*) FROM json_each(route.value, '$')) <> 12
+             OR (SELECT count(DISTINCT key) FROM json_each(route.value, '$')) <> 12
+             OR EXISTS (SELECT 1 FROM json_each(route.value, '$') WHERE key NOT IN ('agent_id', 'configuration_digest', 'container_id', 'image_digest', 'org_id', 'resolved_bundle_digest', 'route_id', 'sandbox_instance_id', 'session_id', 'config_version', 'generation', 'ordinal'))
+             OR json_type(route.value, '$.agent_id') IS NOT 'text'
+             OR json_type(route.value, '$.configuration_digest') IS NOT 'text'
+             OR json_type(route.value, '$.container_id') IS NOT 'text'
+             OR json_type(route.value, '$.image_digest') IS NOT 'text'
+             OR json_type(route.value, '$.org_id') IS NOT 'text'
+             OR json_type(route.value, '$.resolved_bundle_digest') IS NOT 'text'
+             OR json_type(route.value, '$.route_id') IS NOT 'text'
+             OR json_type(route.value, '$.sandbox_instance_id') IS NOT 'text'
+             OR json_type(route.value, '$.session_id') IS NOT 'text'
+             OR json_type(route.value, '$.config_version') IS NOT 'integer' OR json_extract(route.value, '$.config_version') NOT BETWEEN 1 AND 9007199254740991
+             OR json_type(route.value, '$.generation') IS NOT 'integer' OR json_extract(route.value, '$.generation') NOT BETWEEN 1 AND 9007199254740991
+             OR json_type(route.value, '$.ordinal') IS NOT 'integer' OR json_extract(route.value, '$.ordinal') NOT BETWEEN 0 AND 9007199254740991
+             OR json_extract(route.value, '$.ordinal') IS NOT route.key END)
          END
     BEGIN
       SELECT RAISE(ABORT, 'rotate terminal result schema/identity mismatch');
@@ -863,7 +974,8 @@ const BASE_TRIGGER_SQL = Object.freeze({
   fleet_rotate_preflight_transition: `
     CREATE TRIGGER fleet_rotate_preflight_transition
     BEFORE UPDATE ON fleet_rotate_preflight_filesystem
-    WHEN NEW.preflight_id IS NOT OLD.preflight_id
+    WHEN NEW.rowid IS NOT OLD.rowid
+      OR NEW.preflight_id IS NOT OLD.preflight_id
       OR NEW.deployment_binding_digest IS NOT OLD.deployment_binding_digest
       OR NEW.canonical_roots_and_projections_json IS NOT
           OLD.canonical_roots_and_projections_json
@@ -1305,7 +1417,24 @@ const PROTECTED_TEMP_TABLE_NAMES = Object.freeze([
   ...SHARED_CONCRETE_SPECS.map((spec) => spec.tableName),
 ]);
 
-function pragmaInteger(database: DatabaseSync, pragma: string): number {
+function assertNoTemporaryAuthorityObjects(
+  database: AuthoritySchemaSqlV12,
+  protectedTableNames: readonly string[],
+  authorityName: string,
+): void {
+  if (protectedTableNames.length === 0) throw new Error(authorityName + " has no protected names");
+  // The complete authority composition permits neither an auxiliary database nor any TEMP object.
+  const databases = database.prepare("PRAGMA database_list").all();
+  if (databases.some((row) => row.name !== "main" && row.name !== "temp") ||
+      databases.filter((row) => row.name === "main").length !== 1) {
+    throw new Error(authorityName + " rejects attached databases");
+  }
+  if (database.prepare("SELECT 1 FROM sqlite_temp_schema LIMIT 1").get() !== undefined) {
+    throw new Error(authorityName + " rejects TEMP objects");
+  }
+}
+
+function pragmaInteger(database: AuthoritySchemaSqlV12, pragma: string): number {
   const row = database.prepare(`PRAGMA ${pragma}`).get() as SqlRow | undefined;
   const value = row?.[pragma];
   if (typeof value !== "number" || !Number.isSafeInteger(value)) {
@@ -1314,7 +1443,7 @@ function pragmaInteger(database: DatabaseSync, pragma: string): number {
   return value;
 }
 
-function assertAuthorityConnection(database: DatabaseSync, requireWriter: boolean): void {
+function assertAuthorityConnection(database: AuthoritySchemaSqlV12, requireWriter: boolean): void {
   if (pragmaInteger(database, "foreign_keys") !== 1) {
     throw new Error("schema-v12 rotate authority requires PRAGMA foreign_keys = 1");
   }
@@ -1324,12 +1453,33 @@ function assertAuthorityConnection(database: DatabaseSync, requireWriter: boolea
   if (pragmaInteger(database, "ignore_check_constraints") !== 0) {
     throw new Error("schema-v12 rotate authority requires PRAGMA ignore_check_constraints = 0");
   }
+  if (pragmaInteger(database, "defer_foreign_keys") !== 0) {
+    throw new Error("schema-v12 authority requires PRAGMA defer_foreign_keys = 0");
+  }
+  if (pragmaInteger(database, "trusted_schema") !== 0) {
+    throw new Error("schema-v12 authority requires PRAGMA trusted_schema = 0");
+  }
   if (requireWriter && pragmaInteger(database, "query_only") !== 0) {
     throw new Error("schema-v12 rotate authority installer requires a writer connection");
   }
 }
 
-function tableSchemaSql(database: DatabaseSync, tableName: string): string {
+function assertFrozenALocalBindingV4(database: AuthoritySchemaSqlV12): void {
+  for (const expected of A_LOCAL_BINDING_V4_SCHEMA_FRAGMENT) {
+    const match = /^CREATE (TABLE|TRIGGER) ([a-z0-9_]+)/u.exec(expected);
+    if (match === null) throw new Error("invalid frozen v4 schema inventory");
+    const row = database.prepare(
+      "SELECT type, sql FROM main.sqlite_schema WHERE name = ?",
+    ).get(match[2]!);
+    if (row === undefined || row.type !== match[1]!.toLowerCase() ||
+        typeof row.sql !== "string" ||
+        normalizeSqlStructure(row.sql) !== normalizeSqlStructure(expected)) {
+      throw new Error("schema-v12 rotate authority requires exact frozen A-local v4: " + match[2]);
+    }
+  }
+}
+
+function tableSchemaSql(database: AuthoritySchemaSqlV12, tableName: string): string {
   const row = database.prepare(
     "SELECT sql FROM sqlite_schema WHERE type = 'table' AND name = ?",
   ).get(tableName) as { readonly sql?: unknown } | undefined;
@@ -1340,7 +1490,7 @@ function tableSchemaSql(database: DatabaseSync, tableName: string): string {
 }
 
 function assertRequiredColumns(
-  database: DatabaseSync,
+  database: AuthoritySchemaSqlV12,
   tableName: string,
   required: readonly RequiredColumn[],
 ): void {
@@ -1372,7 +1522,7 @@ function assertRequiredColumns(
 }
 
 function assertExactForeignKey(
-  database: DatabaseSync,
+  database: AuthoritySchemaSqlV12,
   tableName: string,
   parentTable: string,
   mappings: readonly (readonly [from: string, to: string])[],
@@ -1442,7 +1592,7 @@ const CONCRETE_CHILD_FK_MAPPINGS = Object.freeze([
   ["rotate_immutable_child_digest", "immutable_child_digest"],
 ] as const);
 
-function assertSharedConcreteFragments(database: DatabaseSync): void {
+function assertSharedConcreteFragments(database: AuthoritySchemaSqlV12): void {
   const fkFrom = CONCRETE_CHILD_FK_MAPPINGS.map(([from]) => from).join(",");
   const fkTo = CONCRETE_CHILD_FK_MAPPINGS.map(([, to]) => to).join(",");
   const deferredForeignKey = compactSqlStructure(
@@ -1471,22 +1621,22 @@ function assertSharedConcreteFragments(database: DatabaseSync): void {
   }
 }
 
-function assertSchemaObjects(database: DatabaseSync): void {
+function assertSchemaObjects(database: AuthoritySchemaSqlV12, sessionComposition: boolean): void {
   const triggerObjects = SCHEMA_OBJECTS.filter((object) => object.type === "trigger");
   const triggerCount = triggerObjects.length;
-  if (SCHEMA_OBJECTS.length !== 48 || triggerCount !== 42) {
-    throw new Error("schema-v12 rotate authority internal object taxonomy is not 5+1+42");
+  if (SCHEMA_OBJECTS.length !== 52 || triggerCount !== 46) {
+    throw new Error("schema-v12 rotate authority internal object taxonomy is not 5+1+46");
   }
   const triggerTargetCounts = new Map<string, number>();
   for (const object of triggerObjects) {
     triggerTargetCounts.set(object.tableName, (triggerTargetCounts.get(object.tableName) ?? 0) + 1);
   }
   const expectedTriggerTargetCounts = new Map<string, number>([
-    ["fleet_rotate_operation_key", 2],
-    ["fleet_rotate_operation", 9],
-    ["fleet_rotate_preflight_filesystem", 4],
+    ["fleet_rotate_operation_key", 3],
+    ["fleet_rotate_operation", 10],
+    ["fleet_rotate_preflight_filesystem", 5],
     ["fleet_rotate_child_ref", 5],
-    ["fleet_rotate_recovery", 5],
+    ["fleet_rotate_recovery", 6],
     ["fleet_scope_command_claim", 1],
     ...SHARED_CONCRETE_SPECS.map((spec) => [spec.tableName, 2] as const),
   ]);
@@ -1495,16 +1645,26 @@ function assertSchemaObjects(database: DatabaseSync): void {
     [...expectedTriggerTargetCounts].some(([tableName, count]) =>
       triggerTargetCounts.get(tableName) !== count)
   ) {
-    throw new Error("schema-v12 rotate authority internal trigger taxonomy is not 2+9+4+5+5+1+16");
+    throw new Error("schema-v12 rotate authority internal trigger taxonomy is not 3+10+5+5+6+1+16");
   }
-  const names = SCHEMA_OBJECTS.map((object) => object.name);
+  // The local rotate/recovery subassembly precedes cross-owner installation. A completed
+  // Session composition must include every exact cross-owner guard targeting this owner;
+  // neither presence-based optionality nor a caller-supplied auxiliary allowlist is accepted.
+  const ownedTableNames = Object.keys(OWNED_TABLE_SQL);
+  const expectedObjects: readonly SchemaObject[] = sessionComposition ? [
+    ...SCHEMA_OBJECTS,
+    ...SESSION_AUTHORITY_V12_CROSS_GUARD_OBJECTS
+      .filter(object => [...ownedTableNames, "fleet_rotate_concrete_child"].includes(object.table))
+      .map(object => ({ type: object.type, name: object.name, tableName: object.table, sql: object.sql })),
+  ] : SCHEMA_OBJECTS;
+  const names = expectedObjects.map((object) => object.name);
   if (new Set(names).size !== names.length) {
     throw new Error("schema-v12 rotate authority internal object names are not unique");
   }
   const rows = database.prepare(
     `SELECT type, name, tbl_name, sql
      FROM sqlite_schema
-     WHERE name IN (${SCHEMA_OBJECTS.map(() => "?").join(", ")})
+     WHERE name IN (${expectedObjects.map(() => "?").join(", ")})
      ORDER BY name`,
   ).all(...names) as Array<{
     readonly type: string;
@@ -1512,11 +1672,11 @@ function assertSchemaObjects(database: DatabaseSync): void {
     readonly tbl_name: string;
     readonly sql: string | null;
   }>;
-  if (rows.length !== SCHEMA_OBJECTS.length) {
+  if (rows.length !== expectedObjects.length) {
     throw new Error("schema-v12 rotate authority objects are missing");
   }
   const actual = new Map(rows.map((row) => [row.name, row]));
-  for (const expected of SCHEMA_OBJECTS) {
+  for (const expected of expectedObjects) {
     const row = actual.get(expected.name);
     if (
       row === undefined ||
@@ -1529,7 +1689,6 @@ function assertSchemaObjects(database: DatabaseSync): void {
     }
   }
 
-  const ownedTableNames = Object.keys(OWNED_TABLE_SQL);
   const auxiliary = database.prepare(
     `SELECT type, name, tbl_name
      FROM sqlite_schema
@@ -1544,7 +1703,7 @@ function assertSchemaObjects(database: DatabaseSync): void {
     readonly name: string;
     readonly tbl_name: string;
   }>;
-  const expectedAuxiliary = SCHEMA_OBJECTS
+  const expectedAuxiliary = expectedObjects
     .filter((object) => object.type === "view" ||
       (object.type === "trigger" && ownedTableNames.includes(object.tableName)))
     .map((object) => `${object.type}:${object.name}:${object.tableName}`)
@@ -1565,18 +1724,18 @@ function assertSchemaObjects(database: DatabaseSync): void {
  * database. The caller owns the deployment-binding/platform authority and all
  * eight final shared concrete tables. This installer deliberately creates the
  * five forward-FK rotate tables before invoking the scope-command fragment in a
- * nested savepoint, then installs the view and exactly 42 rotate-owned triggers.
+ * nested savepoint, then installs the view and exactly 46 rotate-owned triggers.
  * It does not publish a v12 migration marker and does not implement a controller,
  * CLI, recovery command, or compatibility migration.
  */
-export function installRotateAuthoritySchemaV12(database: DatabaseSync): void {
+export function installRotateAuthoritySchemaV12(database: AuthoritySchemaSqlV12): void {
   assertAuthorityConnection(database, true);
   assertNoTemporaryAuthorityObjects(
     database,
     PROTECTED_TEMP_TABLE_NAMES,
     "schema-v12 rotate authority",
   );
-  assertDeploymentBindingAuthoritySchemaV12(database);
+  assertFrozenALocalBindingV4(database);
   assertSharedConcreteFragments(database);
 
   database.exec("SAVEPOINT install_rotate_authority_schema_v12");
@@ -1600,10 +1759,11 @@ export function installRotateAuthoritySchemaV12(database: DatabaseSync): void {
   }
 }
 
-/** Fails closed on connection drift, parent-fragment drift, or any changed owned object. */
+/** Exact local rotate objects; session additionally requires the existing rotate-targeted
+ * cross-owner guards. This is not the Stage-6 global publication/reopen classifier. */
 export function assertRotateAuthoritySchemaV12(
-  database: DatabaseSync,
-  composition: "rotate" | "full" = "rotate",
+  database: AuthoritySchemaSqlV12,
+  composition: "rotate" | "full" | "session" = "rotate",
 ): void {
   assertAuthorityConnection(database, false);
   assertNoTemporaryAuthorityObjects(
@@ -1611,10 +1771,10 @@ export function assertRotateAuthoritySchemaV12(
     PROTECTED_TEMP_TABLE_NAMES,
     "schema-v12 rotate authority",
   );
-  assertDeploymentBindingAuthoritySchemaV12(database);
+  assertFrozenALocalBindingV4(database);
   assertSharedConcreteFragments(database);
-  assertScopeCommandAuthoritySchemaV12(database, composition);
-  assertSchemaObjects(database);
+  assertScopeCommandAuthoritySchemaV12(database, composition === "session" ? "full" : composition);
+  assertSchemaObjects(database, composition === "session");
   const violations = database.prepare("PRAGMA foreign_key_check").all();
   if (violations.length !== 0) {
     throw new Error("schema-v12 rotate authority has foreign key violations");

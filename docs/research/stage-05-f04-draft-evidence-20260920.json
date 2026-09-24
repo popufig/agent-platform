@@ -1,0 +1,80 @@
+{
+  "status": "PASS isolated F04 literal-draft checks; not runtime, full R generation or formal Stage5 gate",
+  "inputs": [
+    {
+      "path": "docs/research/.stage-05-f04-draft-evidence-20260920.mjs",
+      "sha256": "d90cbdd67b049f87ce6ce9710d4b024a223ce6ebb04d2769a9de27e4af8ec7a1"
+    },
+    {
+      "path": "docs/research/.stage-05-f04-literal-draft-20260920.ts",
+      "sha256": "cfdd57dfb099dd5e27af9fb87d6012e2dbf56b1ea72487aa05832945ac55d854"
+    },
+    {
+      "path": "docs/research/.stage-05-f04-literal-draft-20260920.test.mjs",
+      "sha256": "46a04f4b2411ee6d963ef8c054586afe6a268e159f12f809f2db3750d5492a29"
+    },
+    {
+      "path": "docs/research/final-v12-t1-r-configured-frame-seam-confirmation-packet.md",
+      "sha256": "948e467c554540a09e62da81a563cb002f5dda171db3a7da742d0d45286bf08d"
+    },
+    {
+      "path": "docs/research/.stage-05-fleet-component-source-audit-20260920.mjs",
+      "sha256": "e644ecffa7f3c914a93d16967d051b33ac31ef2cac684737fa239b38d1dce232"
+    }
+  ],
+  "before": {
+    "status": "PASS source audit only; no native tests, Stage5 implementation or review credit",
+    "sourceCuts": 16,
+    "locators": 11,
+    "normativeBlocks": 2,
+    "inputs": 11,
+    "frozenRuntimeFiles": 345,
+    "sha256": "d3d628f0cb40d9107ad01bdb78640ed0ba777399a5a28be417abcea899889e8a"
+  },
+  "after": {
+    "status": "PASS source audit only; no native tests, Stage5 implementation or review credit",
+    "sourceCuts": 16,
+    "locators": 11,
+    "normativeBlocks": 2,
+    "inputs": 11,
+    "frozenRuntimeFiles": 345,
+    "sha256": "d3d628f0cb40d9107ad01bdb78640ed0ba777399a5a28be417abcea899889e8a"
+  },
+  "run": {
+    "node": "v24.15.0",
+    "command": [
+      "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+      "--import",
+      "./skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+      "--test",
+      "--test-reporter=spec",
+      "docs/research/.stage-05-f04-literal-draft-20260920.test.mjs"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "stdout": "✔ public declaration shape matches the accepted F04 block, without an ambient implementation (7.049542ms)\n✔ the complete isolated draft typechecks without ambient replacements or emit (107.468542ms)\n✔ exact frozen surfaces, no extra visible state or symbol brand (0.136667ms)\n✔ active assertions repeat without consuming authority (0.181834ms)\n✔ every half is fresh and the acceptor rejects a genuine different active pair (0.077583ms)\n✔ copied/proxied pair containers retain exact halves but confer no extra authority (0.067541ms)\n✔ fake, copied and proxied lifetime identities reject before traps or methods (0.09575ms)\n✔ acceptor receiver forgery, wrong half and detached use reject (0.068333ms)\n✔ invalidator forgery and detached use cannot change the shared state (0.066917ms)\n✔ first valid invalidation is irreversible and repeated use performs no recovery (0.109875ms)\n✔ invalidating one pair leaves a different pair active (0.0615ms)\n✔ independent evaluation of the exact draft cannot authenticate in the original maps (7.117958ms)\nℹ tests 12\nℹ suites 0\nℹ pass 12\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 349.012541\n",
+    "stderr": "",
+    "tests": 12,
+    "pass": 12,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "priorAttempt": {
+    "tests": 12,
+    "pass": 11,
+    "fail": 1,
+    "cause": "Query-suffixed tsx import under docs returned an unexpected CJS namespace shape; the test failed before its authentication assertion.",
+    "correction": "Independent evaluation of the exact draft ES module output, not a change to lifetime logic.",
+    "isIntendedRed": false,
+    "priorAttemptIsNotIncludedInRecordedCount": true
+  },
+  "limits": [
+    "Pure draft with no database opening or native-driver coverage.",
+    "The record includes one isolated typecheck and one AST signature check; not twelve database cases.",
+    "F04 caller/import ownership, joint cleanup, all owner uses and A0/F11/F12 integration remain unproved.",
+    "No runtime postimage, complete source/test annex, independent review or formal RED/GREEN claim.",
+    "Research module is not a second production owner; the sole final value owner remains the accepted R API."
+  ]
+}

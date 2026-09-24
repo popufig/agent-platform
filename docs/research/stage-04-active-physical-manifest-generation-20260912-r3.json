@@ -1,0 +1,78 @@
+{
+  "positions": 790,
+  "physicalObjects": 563,
+  "schemaContracts": 38,
+  "ownerContracts": 84,
+  "fixedMethods": 50,
+  "groupCounts": [
+    [
+      "P_PROFILE",
+      6
+    ],
+    [
+      "P_MODEL",
+      6
+    ],
+    [
+      "P_SERVICE",
+      6
+    ],
+    [
+      "R_SESSION_WEB_C_ASSET",
+      69
+    ],
+    [
+      "R_ASSERTION_ACTION_OPERATION_AUDIT",
+      96
+    ],
+    [
+      "R_OPERATIONS",
+      6
+    ],
+    [
+      "R_OPERATIONS_CROSS_GUARDS",
+      6
+    ],
+    [
+      "A_LOCAL",
+      29
+    ],
+    [
+      "IMPORTED_PSE",
+      12
+    ],
+    [
+      "IMPORTED_PROOF",
+      14
+    ],
+    [
+      "IMPORTED_ORDINARY",
+      10
+    ],
+    [
+      "B0_SESSION_SOURCE_PARENTS",
+      357
+    ],
+    [
+      "B2_ASSERTION_CONSUMPTION",
+      22
+    ],
+    [
+      "B1",
+      36
+    ],
+    [
+      "B3",
+      114
+    ],
+    [
+      "TEMPORAL_CARRIER",
+      1
+    ]
+  ],
+  "bytes": 3310570,
+  "sha256": "4bdbac3262607ab4665dc67f3cd0ec902063073e1c989e0a3a1e1790ea0a9ed9",
+  "checkOnly": true,
+  "status": "SELECTED PHYSICAL GROUPS ISOLATED DRAFT; REMAINING GROUP AUDITS AND FULL ANNEX STILL REQUIRED",
+  "sourceUnchanged": true
+}

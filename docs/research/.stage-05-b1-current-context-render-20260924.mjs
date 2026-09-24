@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import {readFileSync,existsSync} from 'node:fs';import {createHash} from 'node:crypto';import {execFileSync} from 'node:child_process';
+const root='docs/research/',hash=b=>createHash('sha256').update(b).digest('hex');let text=readFileSync(root+'.stage-05-b1-context-draft-20260924.ts','utf8');assert.equal(hash(text),'bcfb1a635a7eb8ed3968532bcf46141dbbaa1a66d7dbb448f8f9a09ed1e3dac4');
+assert.equal(hash(readFileSync(root+'.stage-05-frame-auth-literal-draft-20260921.ts')),'fe1f347dd95055667353523766fdc5f31f95485c4791415907a61057ee20d940');
+assert.equal(hash(readFileSync('skeleton/runtime/src/platform/session-execution-v12-schema.ts')),'95d22f8fa5212d55ab79a2a26645f85a9737a139648da3250287639d1d469505');
+const fields=['org_id','agent_id','session_id','cwd','agent_env_json'];
+const query='SELECT\n'+fields.map(c=>'  typeof('+c+') AS '+c+'_storage,\n  CAST('+c+' AS BLOB) AS '+c+'_value').join(',\n')+'\nFROM main.platform_session_execution\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB)';
+text+='\nconst B1_CURRENT_CONTEXT_SQL_CANDIDATE='+JSON.stringify(query)+';\nconst B1_CURRENT_CONTEXT_KEYS_CANDIDATE=Object.freeze('+JSON.stringify(fields.flatMap(c=>[c+'_storage',c+'_value']),null,2)+');\n';
+text+='\n'+readFileSync(root+'.stage-05-b1-current-context-body-20260924.ts','utf8');const path=root+'.stage-05-b1-current-context-draft-20260924.ts';
+if(process.argv.includes('--check')||existsSync(path))assert.equal(readFileSync(path,'utf8'),text);else execFileSync('apply_patch',[],{input:'*** Begin Patch\n*** Add File: '+path+'\n'+text.trimEnd().split('\n').map(s=>'+'+s).join('\n')+'\n*** End Patch'});
+console.log(JSON.stringify({path,sha256:hash(text),fields}));

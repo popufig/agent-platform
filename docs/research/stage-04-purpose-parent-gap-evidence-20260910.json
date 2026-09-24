@@ -1,0 +1,1672 @@
+{
+  "status": "VERIFIED PHYSICAL PURPOSE-PARENT GAP; no new mechanism selected or implemented",
+  "evidence": {
+    "path": "docs/research/stage-04-mutation-birth-authority-verified-drafting-evidence-20260910.json",
+    "sha256": "eacb7719857700d5f8ea721af76b1ba69d89846d50ff543a13b48b0ce1705bd5"
+  },
+  "rawInventory": {
+    "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/inventory-mutation-birth-authority.json",
+    "sha256": "237f51c9f062919d32459dd364a3f381ab1085f48a150c9629eb93a599c5bbea"
+  },
+  "sources": [
+    {
+      "path": "src/platform/registry-admin-policy-v12-publication-contribution.ts",
+      "sha256": "70256936c48bfc167ad8b5fd585368928376075da2e3ca5c80ed70b5b5d9564c"
+    },
+    {
+      "path": "src/platform/sandbox-profile-v1.ts",
+      "sha256": "7c124cfabcc1ebc46dfb54e824cdb3f52115b4c42cd4efa0acacf89ea728293e"
+    },
+    {
+      "path": "src/platform/canonical-final-v12-model-profile.ts",
+      "sha256": "7b7cbaaf7d5918be7e5e7de39212fef3fbd25b06dc46eab3161f9ff31119fad7"
+    },
+    {
+      "path": "src/deployment-binding-authority-v4-schema.ts",
+      "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema.ts",
+      "sha256": "52ad5c07e1dc5e86b8797064ee99d1e68a9e6b41ddd108117f6a3b43bdc94efc"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema.ts",
+      "sha256": "953c2c53188afaedf4ebf64a49dcc817324c8f6fb0ed3a81e1f38a41ca91d470"
+    },
+    {
+      "path": "src/platform/session-genesis-v12.ts",
+      "sha256": "6fd31f5a78e582e474d759459ca75c578be89b9d0886042c37d49834779d25a8"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-schema.ts",
+      "sha256": "006c07f2ffa462c8a7d9e0b82e8b115b89afba4e7d870fe068cecb19db9ab299"
+    },
+    {
+      "path": "src/platform/session-interaction-event-v12-schema.ts",
+      "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8"
+    },
+    {
+      "path": "src/platform/session-tree-navigation-v12-schema.ts",
+      "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-schema.ts",
+      "sha256": "3426d2375ec698b83d57671ed14933e063163d0b0ef0cb55e037d0a3f28b8d14"
+    },
+    {
+      "path": "src/platform/assertion-consumption-v12.ts",
+      "sha256": "dd4e0a6b1923b3f3b1ecf7bb283ccc5c441929593288ee76a3367a88e0208ceb"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema.ts",
+      "sha256": "f33b6a46f4feb4da26519597b281fc1dea1c026ad7d6b87582f48d25e390ddab"
+    },
+    {
+      "path": "src/platform/session-route-v12-schema.ts",
+      "sha256": "c9c1dc75692f204a1cc48517c2facdd049ff7adf32d60a68d43ee11763fe77b6"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-schema.ts",
+      "sha256": "672e26272e829ec08b1f44914c2a64d749b198965decdfe99df8137eb27fdf75"
+    },
+    {
+      "path": "src/platform/session-startup-v12-schema.ts",
+      "sha256": "7a824c9be9354b9ede65a1ab4fed7f7a5bf823a25b22ac7ea8a507e9bba3a1bb"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-schema.ts",
+      "sha256": "280545f5ceeee91886ddcdf127816f747e07b58b27ccd1cdc5de937c4c2e6d9a"
+    },
+    {
+      "path": "src/platform/session-retirement-v12-schema.ts",
+      "sha256": "95c54316ff6fda6f19dac989e431653d86bce32416c62ddba4b7bc867258d60f"
+    },
+    {
+      "path": "src/rotate-authority-schema-v12.ts",
+      "sha256": "499ed575004854f93d783a8f01ff6948a0ff2e64c8bcf3237ac50a3d4f76ddf2"
+    },
+    {
+      "path": "src/scope-claim-recovery-authority-schema-v12.ts",
+      "sha256": "065b5deb08b67a35a7e9dbd8e4f8781b45ddde06f0b37e9d0fab9d224a213b28"
+    },
+    {
+      "path": "src/scope-command-authority-schema-v12.ts",
+      "sha256": "211c068cfb4d92223c85440c43dd5e30069686771d5d335aad7ed613e0b45e8f"
+    },
+    {
+      "path": "src/scope-command-rotate-composition-schema-v12.ts",
+      "sha256": "20c8109da98f21d6f882566a518856bf1280d2b9cccb017c408eeae120b50be9"
+    },
+    {
+      "path": "src/platform/session-authority-v12-cross-guards.ts",
+      "sha256": "47ce8910b672ddac36733b590268509b66a5b65807b40d76686f5263d6590d83"
+    }
+  ],
+  "engines": [
+    {
+      "driver": "node:sqlite",
+      "sqlite": "3.51.3",
+      "objectCount": 503,
+      "tableCount": 76
+    },
+    {
+      "driver": "better-sqlite3",
+      "sqlite": "3.53.4",
+      "objectCount": 503,
+      "tableCount": 76
+    }
+  ],
+  "allMutationReferencingTables": [
+    {
+      "table": "platform_actor_assertion_consumptions",
+      "mutationForeignKeys": [
+        {
+          "id": 1,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 3,
+          "table": "mutations",
+          "from": "consumer_mutation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_effect_intents",
+      "mutationForeignKeys": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 0,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 0,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 0,
+          "seq": 3,
+          "table": "mutations",
+          "from": "owner_mutation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_interaction_events",
+      "mutationForeignKeys": [
+        {
+          "id": 1,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 3,
+          "table": "mutations",
+          "from": "accepted_owner_mutation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_ordinary_admin_mutation_purposes",
+      "mutationForeignKeys": [
+        {
+          "id": 4,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 4,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 4,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 4,
+          "seq": 3,
+          "table": "mutations",
+          "from": "admin_operation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_session_execution",
+      "mutationForeignKeys": [
+        {
+          "id": 5,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 5,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 5,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 5,
+          "seq": 3,
+          "table": "mutations",
+          "from": "current_admin_operation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 6,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 6,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 6,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 6,
+          "seq": 3,
+          "table": "mutations",
+          "from": "current_turn_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_session_lazy_startup_recoveries",
+      "mutationForeignKeys": [
+        {
+          "id": 2,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 2,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 2,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 2,
+          "seq": 3,
+          "table": "mutations",
+          "from": "source_turn_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 3,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 3,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 3,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 3,
+          "seq": 3,
+          "table": "mutations",
+          "from": "admin_operation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_session_lazy_startups",
+      "mutationForeignKeys": [
+        {
+          "id": 7,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 7,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 7,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 7,
+          "seq": 3,
+          "table": "mutations",
+          "from": "turn_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_session_lifecycle_reconciliations",
+      "mutationForeignKeys": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 0,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 0,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 0,
+          "seq": 3,
+          "table": "mutations",
+          "from": "reconciliation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 0,
+          "seq": 4,
+          "table": "mutations",
+          "from": "source_lifecycle_state",
+          "to": "expected_lifecycle_state",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 0,
+          "seq": 5,
+          "table": "mutations",
+          "from": "source_row_version",
+          "to": "expected_row_version",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_session_lifecycle_recovery_operations",
+      "mutationForeignKeys": [
+        {
+          "id": 5,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 5,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 5,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 5,
+          "seq": 3,
+          "table": "mutations",
+          "from": "admin_operation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_session_transcript_versions",
+      "mutationForeignKeys": [
+        {
+          "id": 1,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 3,
+          "table": "mutations",
+          "from": "publication_mutation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_session_workspace_versions",
+      "mutationForeignKeys": [
+        {
+          "id": 1,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 3,
+          "table": "mutations",
+          "from": "publication_mutation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_transcript_action_attempts",
+      "mutationForeignKeys": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 0,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 0,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 0,
+          "seq": 3,
+          "table": "mutations",
+          "from": "owner_mutation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_tree_navigation_attempt_bindings",
+      "mutationForeignKeys": [
+        {
+          "id": 1,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 3,
+          "table": "mutations",
+          "from": "admin_mutation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_workspace_manifest_candidates",
+      "mutationForeignKeys": [
+        {
+          "id": 4,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 4,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 4,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 4,
+          "seq": 3,
+          "table": "mutations",
+          "from": "mutation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "workspace_operations",
+      "mutationForeignKeys": [
+        {
+          "id": 10,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 10,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 10,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 10,
+          "seq": 3,
+          "table": "mutations",
+          "from": "mutation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "table": "scope_drains",
+      "columns": [
+        "drain_id",
+        "scope_id",
+        "scope_kind",
+        "scope_epoch",
+        "batch_id",
+        "deployment_epoch",
+        "state",
+        "service_principal_id",
+        "trace_id",
+        "lease_verifier",
+        "lease_deadline_at_ms",
+        "started_at_ms",
+        "finished_at_ms",
+        "scope_claim_id",
+        "scope_claim_epoch",
+        "scope_claim_kind",
+        "scope_claim_shape",
+        "scope_claim_child_ordinal",
+        "scope_claim_child_kind",
+        "rotate_operation_id",
+        "rotate_step_ordinal",
+        "rotate_scope_claim_id",
+        "rotate_scope_claim_epoch",
+        "rotate_scope_id",
+        "rotate_scope_claim_kind",
+        "rotate_scope_claim_shape",
+        "rotate_immutable_request_digest",
+        "rotate_child_kind",
+        "rotate_child_authority_id",
+        "rotate_creator_executor_epoch",
+        "rotate_creator_deployment_epoch",
+        "rotate_immutable_child_digest"
+      ],
+      "mutationForeignKeys": []
+    },
+    {
+      "table": "route_retirements",
+      "columns": [
+        "retirement_id",
+        "drain_id",
+        "scope_id",
+        "scope_epoch",
+        "batch_id",
+        "deployment_epoch",
+        "route_id",
+        "org_id",
+        "agent_id",
+        "session_id",
+        "generation",
+        "sandbox_instance_id",
+        "route_deployment_epoch",
+        "config_version",
+        "configuration_digest",
+        "resolved_bundle_digest",
+        "state",
+        "expected_manifest_id",
+        "expected_workspace_revision",
+        "service_principal_id",
+        "trace_id",
+        "lease_verifier",
+        "lease_deadline_at_ms",
+        "container_id",
+        "workspace_root",
+        "base_image_digest",
+        "captured_manifest_id",
+        "captured_workspace_revision",
+        "capture_operation_id",
+        "outcome",
+        "compute_lost_operation_id",
+        "compute_lost_service_principal_id",
+        "compute_lost_trace_id",
+        "compute_lost_reason",
+        "compute_lost_input_digest",
+        "compute_lost_at_ms",
+        "created_at_ms",
+        "updated_at_ms",
+        "rotate_operation_id",
+        "rotate_step_ordinal",
+        "rotate_scope_claim_id",
+        "rotate_scope_claim_epoch",
+        "rotate_scope_id",
+        "rotate_scope_claim_kind",
+        "rotate_scope_claim_shape",
+        "rotate_immutable_request_digest",
+        "rotate_child_kind",
+        "rotate_child_authority_id",
+        "rotate_creator_executor_epoch",
+        "rotate_creator_deployment_epoch",
+        "rotate_immutable_child_digest"
+      ],
+      "mutationForeignKeys": []
+    },
+    {
+      "table": "prepared_route_startups",
+      "columns": [
+        "route_id",
+        "org_id",
+        "agent_id",
+        "session_id",
+        "scope_kind",
+        "batch_kind",
+        "scope_id",
+        "scope_epoch",
+        "batch_id",
+        "batch_member_ordinal",
+        "session_lazy_startup_id",
+        "failed_recovery_operation_id",
+        "generation",
+        "sandbox_instance_id",
+        "config_version",
+        "configuration_digest",
+        "resolved_bundle_digest",
+        "deployment_epoch",
+        "phase",
+        "bootstrap_mount_source",
+        "bootstrap_mount_destination",
+        "bootstrap_mount_rw",
+        "skills_mount_source",
+        "skills_mount_destination",
+        "skills_mount_rw",
+        "workspace_mount_source",
+        "workspace_mount_destination",
+        "workspace_mount_rw",
+        "workspace_manifest_id",
+        "workspace_revision",
+        "container_name",
+        "container_id",
+        "image_digest",
+        "sandbox_profile_id",
+        "sandbox_profile_digest",
+        "label_set_digest",
+        "label_set_json",
+        "mount_set_digest",
+        "host_ip",
+        "host_port",
+        "guest_port",
+        "transport",
+        "health_policy_ttl_ms",
+        "immutable_input_digest",
+        "allocation_observed_at_ms",
+        "allocation_running",
+        "allocation_paused",
+        "allocation_binding_digest",
+        "health_observed_at_ms",
+        "health_deadline_at_ms",
+        "health_binding_digest",
+        "health_authenticated",
+        "health_observation_json",
+        "health_observation_digest",
+        "health_running",
+        "health_paused",
+        "cleanup_reason",
+        "created_at_ms",
+        "updated_at_ms",
+        "rotate_operation_id",
+        "rotate_step_ordinal",
+        "rotate_scope_claim_id",
+        "rotate_scope_claim_epoch",
+        "rotate_scope_id",
+        "rotate_scope_claim_kind",
+        "rotate_scope_claim_shape",
+        "rotate_immutable_request_digest",
+        "rotate_child_kind",
+        "rotate_child_authority_id",
+        "rotate_creator_executor_epoch",
+        "rotate_creator_deployment_epoch",
+        "rotate_immutable_child_digest"
+      ],
+      "mutationForeignKeys": []
+    },
+    {
+      "table": "prepared_route_startup_cleanup_operations",
+      "columns": [
+        "recovery_operation_id",
+        "service_principal_id",
+        "trace_id",
+        "reason",
+        "cause",
+        "scope_id",
+        "scope_epoch",
+        "batch_id",
+        "terminal_restore_set_digest",
+        "immutable_input_digest",
+        "state",
+        "created_at_ms",
+        "updated_at_ms",
+        "completed_at_ms",
+        "terminal_scope_epoch",
+        "terminal_result_digest",
+        "rotate_operation_id",
+        "rotate_step_ordinal",
+        "rotate_scope_claim_id",
+        "rotate_scope_claim_epoch",
+        "rotate_scope_id",
+        "rotate_scope_claim_kind",
+        "rotate_scope_claim_shape",
+        "rotate_immutable_request_digest",
+        "rotate_child_kind",
+        "rotate_child_authority_id",
+        "rotate_creator_executor_epoch",
+        "rotate_creator_deployment_epoch",
+        "rotate_immutable_child_digest"
+      ],
+      "mutationForeignKeys": []
+    },
+    {
+      "table": "prepared_route_startup_cleanup_routes",
+      "columns": [
+        "recovery_operation_id",
+        "ordinal",
+        "org_id",
+        "agent_id",
+        "session_id",
+        "scope_id",
+        "scope_epoch",
+        "batch_id",
+        "batch_member_ordinal",
+        "deployment_epoch",
+        "route_id",
+        "generation",
+        "sandbox_instance_id",
+        "config_version",
+        "configuration_digest",
+        "resolved_bundle_digest",
+        "workspace_manifest_id",
+        "workspace_revision",
+        "restore_operation_id",
+        "restore_recovery_operation_id",
+        "restore_terminal_result",
+        "image_digest",
+        "label_set_digest",
+        "label_set_json",
+        "mount_set_digest",
+        "transport",
+        "endpoint_ref",
+        "bootstrap_mount_source",
+        "bootstrap_mount_destination",
+        "bootstrap_mount_rw",
+        "skills_mount_source",
+        "skills_mount_destination",
+        "skills_mount_rw",
+        "workspace_mount_source",
+        "workspace_mount_destination",
+        "workspace_mount_rw",
+        "known_container_id",
+        "known_container_name",
+        "known_host_ip",
+        "known_host_port",
+        "known_guest_port",
+        "observed_running",
+        "observed_paused",
+        "observed_container_binding_digest",
+        "state",
+        "created_at_ms",
+        "updated_at_ms",
+        "compute_removed_at_ms",
+        "residue_removed_at_ms",
+        "completed_at_ms"
+      ],
+      "mutationForeignKeys": []
+    },
+    {
+      "table": "workspace_operations",
+      "columns": [
+        "operation_id",
+        "mutation_id",
+        "org_id",
+        "agent_id",
+        "session_id",
+        "kind",
+        "state",
+        "candidate_generation",
+        "expected_manifest_id",
+        "expected_workspace_revision",
+        "principal_kind",
+        "principal_id",
+        "trace_id",
+        "target_route_id",
+        "retirement_id",
+        "restore_destination_root",
+        "restore_staging_root",
+        "scope_kind",
+        "batch_kind",
+        "scope_id",
+        "scope_epoch",
+        "batch_id",
+        "batch_member_ordinal",
+        "route_generation",
+        "sandbox_instance_id",
+        "config_version",
+        "configuration_digest",
+        "resolved_bundle_digest",
+        "startup_deployment_epoch",
+        "session_lazy_startup_id",
+        "failed_recovery_operation_id",
+        "immutable_input_digest",
+        "error_code",
+        "error_detail",
+        "started_at_ms",
+        "finished_at_ms",
+        "rotate_operation_id",
+        "rotate_step_ordinal",
+        "rotate_scope_claim_id",
+        "rotate_scope_claim_epoch",
+        "rotate_scope_id",
+        "rotate_scope_claim_kind",
+        "rotate_scope_claim_shape",
+        "rotate_immutable_request_digest",
+        "rotate_child_kind",
+        "rotate_child_authority_id",
+        "rotate_creator_executor_epoch",
+        "rotate_creator_deployment_epoch",
+        "rotate_immutable_child_digest"
+      ],
+      "mutationForeignKeys": [
+        {
+          "id": 10,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 10,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 10,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 10,
+          "seq": 3,
+          "table": "mutations",
+          "from": "mutation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_workspace_manifest_candidates",
+      "columns": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "manifest_generation",
+        "manifest_id",
+        "mutation_id",
+        "capture_operation_id",
+        "deployment_epoch",
+        "route_id",
+        "route_generation",
+        "sandbox_instance_id",
+        "route_deployment_epoch",
+        "config_version",
+        "configuration_digest",
+        "resolved_bundle_digest",
+        "base_manifest_id",
+        "base_workspace_version",
+        "object_key",
+        "bundle_digest",
+        "bundle_byte_size",
+        "file_count",
+        "directory_count",
+        "base_image_digest",
+        "state",
+        "claim_secret_hash",
+        "claim_expires_at_ms",
+        "deletion_secret_hash",
+        "deletion_claim_expires_at_ms",
+        "created_at_ms",
+        "ready_at_ms",
+        "orphaned_at_ms",
+        "deleting_at_ms",
+        "deleted_at_ms"
+      ],
+      "mutationForeignKeys": [
+        {
+          "id": 4,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 4,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 4,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 4,
+          "seq": 3,
+          "table": "mutations",
+          "from": "mutation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_ordinary_admin_mutation_purposes",
+      "columns": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "admin_operation_id",
+        "purpose",
+        "admission_deployment_epoch",
+        "expected_lifecycle_state",
+        "expected_row_version",
+        "expected_previous_reconciliation_id",
+        "config_version",
+        "configuration_digest",
+        "resolved_bundle_digest",
+        "route_id",
+        "generation",
+        "sandbox_instance_id",
+        "route_deployment_epoch",
+        "target_config_version",
+        "target_configuration_digest",
+        "target_resolved_bundle_digest"
+      ],
+      "mutationForeignKeys": [
+        {
+          "id": 4,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 4,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 4,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 4,
+          "seq": 3,
+          "table": "mutations",
+          "from": "admin_operation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_tree_navigation_attempt_bindings",
+      "columns": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "navigation_request_id",
+        "attempt_ordinal",
+        "admin_mutation_id",
+        "actor_assertion_id",
+        "origin_trace_id",
+        "bound_at_ms"
+      ],
+      "mutationForeignKeys": [
+        {
+          "id": 1,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 1,
+          "seq": 3,
+          "table": "mutations",
+          "from": "admin_mutation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_session_lazy_startup_recoveries",
+      "columns": [
+        "recovery_operation_id",
+        "org_id",
+        "agent_id",
+        "session_id",
+        "lazy_startup_id",
+        "source_turn_id",
+        "admin_operation_id",
+        "expected_restoring_row_version",
+        "expected_prepared_route_id",
+        "expected_route_generation",
+        "expected_batch_id",
+        "service_principal_id",
+        "trace_id",
+        "reason",
+        "owner_epoch",
+        "owner_deployment_epoch",
+        "lease_owner_id",
+        "lease_verifier",
+        "lease_deadline_at_ms",
+        "immutable_input_digest",
+        "state",
+        "outcome",
+        "created_at_ms",
+        "completed_at_ms"
+      ],
+      "mutationForeignKeys": [
+        {
+          "id": 2,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 2,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 2,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 2,
+          "seq": 3,
+          "table": "mutations",
+          "from": "source_turn_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 3,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 3,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 3,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 3,
+          "seq": 3,
+          "table": "mutations",
+          "from": "admin_operation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    },
+    {
+      "table": "platform_session_lifecycle_recovery_operations",
+      "columns": [
+        "recovery_operation_id",
+        "org_id",
+        "agent_id",
+        "session_id",
+        "admin_operation_id",
+        "expected_failed_row_version",
+        "expected_previous_reconciliation_id",
+        "source_workspace_version",
+        "source_workspace_manifest_id",
+        "source_cwd",
+        "source_agent_env_json",
+        "source_context_digest",
+        "config_version",
+        "configuration_digest",
+        "resolved_bundle_digest",
+        "sandbox_profile_id",
+        "sandbox_profile_digest",
+        "base_image_digest",
+        "scope_kind",
+        "scope_id",
+        "scope_epoch",
+        "batch_kind",
+        "batch_id",
+        "declared_member_count",
+        "batch_member_ordinal",
+        "prepared_route_id",
+        "route_generation",
+        "sandbox_instance_id",
+        "startup_deployment_epoch",
+        "workspace_restore_operation_id",
+        "service_principal_id",
+        "trace_id",
+        "reason",
+        "owner_epoch",
+        "owner_deployment_epoch",
+        "lease_owner_id",
+        "lease_verifier",
+        "lease_deadline_at_ms",
+        "immutable_input_digest",
+        "state",
+        "outcome",
+        "created_at_ms",
+        "completed_at_ms"
+      ],
+      "mutationForeignKeys": [
+        {
+          "id": 5,
+          "seq": 0,
+          "table": "mutations",
+          "from": "org_id",
+          "to": "org_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 5,
+          "seq": 1,
+          "table": "mutations",
+          "from": "agent_id",
+          "to": "agent_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 5,
+          "seq": 2,
+          "table": "mutations",
+          "from": "session_id",
+          "to": "session_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        },
+        {
+          "id": 5,
+          "seq": 3,
+          "table": "mutations",
+          "from": "admin_operation_id",
+          "to": "turn_id",
+          "on_update": "NO ACTION",
+          "on_delete": "NO ACTION",
+          "match": "NONE"
+        }
+      ]
+    }
+  ],
+  "workspaceImmediateEdge": {
+    "path": "src/platform/session-workspace-v12-schema.ts",
+    "sha256": "280545f5ceeee91886ddcdf127816f747e07b58b27ccd1cdc5de937c4c2e6d9a",
+    "sql": "FOREIGN KEY (org_id, agent_id, session_id, mutation_id)\n    REFERENCES mutations(org_id, agent_id, session_id, turn_id),"
+  },
+  "limits": [
+    "A direct FK inventory proves physical edges, not semantic eligibility as an Admin purpose parent.",
+    "Ordinary/navigation/recovery relations have distinct accepted topologies; they are not claim-purpose substitutes.",
+    "Existing common lifecycle children cannot replace a same-transaction purpose parent (Decision 46).",
+    "No table addition, mutation-id alias, generic parent, or FK timing change is authorized by this diagnostic."
+  ]
+}

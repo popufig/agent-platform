@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const root='docs/research/',hash=b=>createHash('sha256').update(b).digest('hex');
+const original=readFileSync(root+'.stage-05-a-standard-20260922.test.mjs','utf8');assert.equal(hash(original),'56b28e7b497294952a0fcc3a83d7d131d7d8f12d2a4c5590ebf8dc387441875b');
+const text='// The fourteen unchanged standard-A checks applied to the factored U13 successor.\n'+original.replaceAll('.stage-05-a-standard-draft-20260922.ts','.stage-05-a-u13-database-draft-20260922.ts').replaceAll('.stage-05-a-standard-render-20260922.mjs','.stage-05-a-u13-database-render-20260922.mjs').replace("text=text.replace(\"'../../skeleton/runtime/src/deployment-binding-v4.ts'\"","text=text.replaceAll(\"'../../skeleton/runtime/src/deployment-binding-v4.ts'\"");
+const path=root+'.stage-05-a-u13-inherited-20260922.test.mjs';
+if(process.argv.includes('--check')||existsSync(path))assert.equal(readFileSync(path,'utf8'),text);
+else execFileSync('apply_patch',[],{input:'*** Begin Patch\n*** Add File: '+path+'\n'+text.trimEnd().split('\n').map(s=>'+'+s).join('\n')+'\n*** End Patch'});
+console.log(JSON.stringify({path,sha256:hash(text),sourceSha256:hash(original)}));

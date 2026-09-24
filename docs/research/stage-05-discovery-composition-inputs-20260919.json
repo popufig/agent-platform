@@ -1,0 +1,97 @@
+{
+  "status": "Preparation composition-input audit; not a new authority grant or proof that every implementation is impossible",
+  "authority": {
+    "decision71": "## 71. Add fixed owner-local dependency discovery with minimum AST/CFG locator access — ACCEPTED\n\n**Authority.** `[V]` On 2026-09-18 Boss accepted the fixed dependency-discovery\nphase and AST/CFG minimum locator access for the complete Stage5 package,\nexpressly preserving semantic order and provider/root opacity and directing\ncontinuation of the original goal. Exact wording and accepted scope hash:\n`research/stage-05-dependency-discovery-acceptance-receipt-20260918.md`.\n\n**Why.** `[V]` The complete-parent two-driver B2-only trace diagnostic selects\ntwo C relations that R/C direct seed queries do not find. Exact restored schema,\nempty foreign-key check and quick_check `ok` do not establish canonical C JSON.\nKnown-row locators require discovery; late B results cannot silently be used by\nearlier AST/CFG, and copying all peer semantics would change ownership.\n\n**Selected narrow adjustment.** `[V]` Add explicit fixed operation-scoped\nowner-local dependency discovery in the SAME admitted read snapshot, after the\nglobal structural role and before the unchanged ACTIVE semantic sequence.\nPermit only authenticated minimum AST/CFG locator reads from fixed named\ndiscovery issuers. Source owners retain locator SQL, raw observations and private\nprovenance; discovery produces no current/foreign/corrupt/durable verdict.\nSupersede the earlier blanket recipient restriction only at this additional\nlocator cut. Preserve #69's PSE/R and #70's CFG summary rights independently.\n\n**Unchanged boundaries.** `[V]` PS → PP → A → AST → CFG → B1 → B2 → B3 → PSE →\nR-local/final join remains the semantic sequence. Provider/root/configured/\ntemporal/product remain unreadable. Retain recipient/factory/operation/phase/\nF04 binding, one shared invalidation and independent later evidence use. No\nraw/SQL/whole-row/content disclosure, generic resolver or fixed-point scanner,\nsecond opener, unrestricted peer rescan, all-store ACTIVE success cache,\nduplicate full semantic pass, compatibility route or later-stage behavior.\nDo not infer a completed-phase reorder or move business predicates into the\nstructural role/construction. No core principle change is required.\n\n**Required exact closure.** `[V]` The full packet must print the finite fixed\nroute discovery sequence and prove totality, including serialized A references,\nminimum locator fields, malformed/missing dependencies, new early read-failure\nordering and every exact affected-clause/source/import disposition. F15/F16/F18,\nfull literal source/test review and all implementation gates remain mandatory.\nThe single applicable Claude review and delegated byte selection precede formal\nRED/GREEN/runtime implementation. This scope acceptance is neither source\napproval, review PASS nor Stage5 completion; other material gates remain held.\n\n**Continuation.** `[V]` The discovery scope question is CLOSED. Continue the\nsame complete Stage1–16 goal without routine SHA or repeat scope questions.\nKeep prior blocked records and missing historical evidence as history. Product\ngoal status still returned BLOCKED at acceptance; do not equate user authority\nwith an unobserved product-state transition or create a replacement goal.\n\n---\n",
+    "baselineRecipientLedger": "docs/research/stage-05-recipient-evidence-closure-20260917.md"
+  },
+  "sources": [
+    {
+      "path": "docs/decisions.md",
+      "sha256": "8033faeb9a71bc2da0848707ac234d7bd4c9df4df1feedfad30bcc04c6731725",
+      "bytes": 560122
+    },
+    {
+      "path": "docs/research/stage-05-recipient-evidence-closure-20260917.md",
+      "sha256": "d38026344f604f3e92322905b0878259b36daf6ee67d5ac9d1a90778b7b8bd68",
+      "bytes": 10562
+    },
+    {
+      "path": "docs/research/final-v12-cross-owner-carrier-order-and-terminal-semantics-confirmation-packet.md",
+      "sha256": "99ae57ca91013bca789a96c40a319d6288449fb96185e2209aa381a2cf2bd92e",
+      "bytes": 62421
+    },
+    {
+      "path": "docs/research/stage-05-b3-discovery-chain-disposition-20260918.md",
+      "sha256": "fce4f1e4e30ea493837d71b6a298c998f25dc86620c76d992cf172cdb4255fbc",
+      "bytes": 7917
+    },
+    {
+      "path": "docs/research/.stage-05-b3-discovery-checks-20260918.ts",
+      "sha256": "466f6a9199184cddeb5db6055dbb749e633fb66fe255b0a8b280bd2d4ad36242",
+      "bytes": 7334
+    },
+    {
+      "path": "docs/research/.stage-05-b1-route-discovery-20260919.test.ts",
+      "sha256": "c14244c564f7e79cf8373af3dd8333323a6f51427d62cfaa709a7f76990942f7",
+      "bytes": 15850
+    }
+  ],
+  "demonstrated": [
+    {
+      "sourceOwner": "B1",
+      "sourceTable": "fleet_rotate_operation",
+      "seed": "trace_id = real-rotate-graph",
+      "targetOwner": "A",
+      "targetTable": "fleet_deployment_binding_members",
+      "inputFields": [
+        "binding_id",
+        "binding_digest",
+        "publication_epoch"
+      ],
+      "test": "B1 trace selection supplies an A binding key not selected by the A trace query",
+      "scope": "Actual complete frozen Fleet prefix, zero asset references, synthetic physical observations; A direct trace selector returns zero."
+    },
+    {
+      "sourceOwner": "B2",
+      "sourceTable": "mutations",
+      "seed": "actual capture Admin trace",
+      "targetOwner": "B3",
+      "targetTables": [
+        "platform_workspace_manifest_candidates",
+        "platform_session_workspace_versions"
+      ],
+      "inputFields": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "mutation_id"
+      ],
+      "test": "B2 capture-owner trace supplies B3 proof/candidate keys absent from Action-origin selection",
+      "scope": "Actual complete frozen published proof graph; B3 Action-origin selector returns zero while candidate and proof publisher lookups each return one."
+    }
+  ],
+  "remainingCompositionEdges": [
+    {
+      "sourceOwner": "B3",
+      "targetOwner": "B2",
+      "input": "scoped owner/first-owner mutation, interaction event or navigation Request key",
+      "source": "docs/research/stage-05-b3-discovery-chain-disposition-20260918.md",
+      "status": "Printed research program calls B2-owned paths; no new peer recipient is selected here."
+    },
+    {
+      "sourceOwner": "B1",
+      "targetOwner": "B2",
+      "input": "scoped original/replacement lifecycle Admin key",
+      "source": "docs/research/.stage-05-b1-route-discovery-20260919.test.ts",
+      "status": "Root research test owns both queries, not production authority."
+    },
+    {
+      "sourceOwner": "B1",
+      "targetOwner": "B3",
+      "input": "scoped Workspace/Transcript proof coordinates",
+      "source": "docs/research/.stage-05-b1-route-discovery-20260919.test.ts",
+      "status": "Root research test owns both queries, not production authority."
+    }
+  ],
+  "safeNext": "Prepare one complete finite owner-local selection/handoff proposal and explicit clause supersessions alongside existing Fleet/domain/protocol material questions. No runtime role/reader or standalone scope acceptance is inferred."
+}

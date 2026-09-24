@@ -1,0 +1,102 @@
+{
+  "status": "PASS diagnostic/source/proposal preservation; no new accepted mechanism or Stage5 completion",
+  "createdAt": "2026-09-17T03:02:54.579Z",
+  "preservation": {
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "runtimePins": 345,
+    "runtimeStatusCount": 140,
+    "runtimeStatusSha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d"
+  },
+  "inputs": [
+    {
+      "path": "docs/research/stage-05-fleet-attribution-probe-20260917.json",
+      "sha256": "8fc822fae85a178e2eef7f6dd37dda84606198c24b130a764a36c7f337a94733",
+      "bytes": 4658
+    },
+    {
+      "path": "docs/research/stage-05-effect-audit-domain-probe-20260917.json",
+      "sha256": "59ac04cbc22400e6a156c4d0b0f878ae54515ee3dd74d828d2e5e5869aa44eeb",
+      "bytes": 24607
+    }
+  ],
+  "checks": {
+    "fleetPhysicalDiagnostic": {
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "exactCopiedHelperRegeneration": true,
+    "helperInputReplacements": 2,
+    "rebasedImports": 2,
+    "priorEffectOverlapDiagnostic": {
+      "tests": 92,
+      "pass": 92,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "proposedFutureCases": 9,
+    "unclassifiedTypedBlobWorklist": 51,
+    "scriptSyntax": 2,
+    "gitDiffCheck": "PASS",
+    "newTextWhitespace": "PASS"
+  },
+  "context": [
+    {
+      "path": "docs/research/stage-05-f15-domain-disposition-proposal-20260917.md",
+      "sha256": "b84d09cc4251358d305be1fd6d9803604bd1c4799c05403d32c49e90b98feca1",
+      "bytes": 10334
+    },
+    {
+      "path": "docs/handoffs/stage-05-f15-domain-proposal-checkpoint-20260917.md",
+      "sha256": "fa5fbaad4bff43494e791c3b5faa9808a99f66c1fa13f90e5f40173ed89148fb",
+      "bytes": 3006
+    },
+    {
+      "path": "docs/falsified.md",
+      "sha256": "3951603fe8103020a660f8c046d944720ebc33bdaef551acc2f8e47f81854caf",
+      "bytes": 174614
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "sha256": "7a7c2ca07000909decae6cf5a5c931ed8046e0e83daa1ede9f2891fc2920ec6b",
+      "bytes": 111849
+    },
+    {
+      "path": "docs/remaining-implementation-plan.md",
+      "sha256": "693adbcf2beb61f882747277dd1a407cf5293d338c9a780681d6340526948762",
+      "bytes": 118005
+    },
+    {
+      "path": "docs/remaining-plan-handoff.md",
+      "sha256": "fbbf67f4cf86704b51ac8009a4b5ea4c5c9aea105ba4d5f563fff7347a9ad89f",
+      "bytes": 146049
+    },
+    {
+      "path": "docs/research/stage-05-frozen-entry-and-choice-ledger-20260916.md",
+      "sha256": "e98c8a8533dcd45f0c18ad1042d44946e77b2f1ed6388170e5a8454a41ae093b",
+      "bytes": 12084
+    }
+  ],
+  "scripts": [
+    {
+      "path": "docs/research/.stage-05-fleet-attribution-probe-20260917.mjs",
+      "sha256": "7cbc471edc00dfa04a80b4d7f68b2093a0ce86d9df5a3deff2cc81c99a21e90f",
+      "bytes": 6628
+    },
+    {
+      "path": "docs/research/.stage-05-f15-domain-proposal-verify-20260917.mjs",
+      "sha256": "9b357bacc293faaf724ec5628551d390992187749a6342e29d81c2d2403fa5c9",
+      "bytes": 6238
+    }
+  ],
+  "limitations": [
+    "Eight successes demonstrate physical admission only, including semantically questionable attribution.",
+    "The nine proposed classifier cases are NOT executed formal tests.",
+    "Fleet semantic owner allocation and full F15/F18/C3 remain incomplete. Goal ACTIVE."
+  ]
+}

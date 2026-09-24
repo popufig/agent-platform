@@ -1,0 +1,163 @@
+{
+  "status": "PASS concrete B3 proof-state and R expiry-publication relation drafts; NOT full Stage5",
+  "inputs": [
+    {
+      "path": "docs/research/.stage-05-expiry-publication-draft-evidence-20260920.mjs",
+      "sha256": "e9d91ef975168a07bda18f255e416816878d06b3dff88324a9cb301b2b14c7fb"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-b3-literal-draft-20260920.ts",
+      "sha256": "17345c2c6c9fae16a70329700c8f50cf6a8f477cdcc2e6e8525bae66eb9513f5"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-r-literal-draft-20260920.ts",
+      "sha256": "85ab6120cc9e0674113b8fcf0b822fcabe899890aa13319dc506178169b48482"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-publication-literal-draft-20260920.test.mjs",
+      "sha256": "5d4c527d540ab6147db5756db677a9882ee769cad81bfea59ba3a9eef2269e89"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-relations-draft-evidence-20260920.mjs",
+      "sha256": "cdc4e0d14cf4b4adc36c11f06ec42326001c004e6762fd9e7a35d9da3a23f14f"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-b2-literal-draft-20260920.test.mjs",
+      "sha256": "7b0e6b48048d57887b0d95ec28313cb68e60581393850bf7993ff5e4fedc3715"
+    },
+    {
+      "path": "docs/research/.stage-05-recovery-b1-literal-draft-20260920.test.mjs",
+      "sha256": "cfd21e9d53c89d3c0cdd904abd611a0a4c1e4631573bc11b1b5a7e25e50dd4ae"
+    },
+    {
+      "path": "docs/research/.stage-05-restore-relations-literal-draft-20260920.test.mjs",
+      "sha256": "04e6cd036cc08731b66241a6496979f9448cd550173dab10d6ff4190f8c140c9"
+    },
+    {
+      "path": "docs/research/.stage-05-navigation-relations-literal-draft-20260920.test.mjs",
+      "sha256": "e7e97d5e52049c4a4447f39ff3bcf91b24613e9faf57cc29a33c6efca2a7eeb4"
+    },
+    {
+      "path": "docs/research/.stage-05-interaction-relations-literal-draft-20260920.test.mjs",
+      "sha256": "6bcdeb152e073f0669b7d8cca564abdd8ed7e25db8896700fbf8785a8d32b690"
+    },
+    {
+      "path": "docs/research/.stage-05-capture-relations-literal-draft-20260920.test.mjs",
+      "sha256": "1994fca82ddc752ce7ad984a8d059cc1c44d0958416d42190ce7add1c80c96cc"
+    },
+    {
+      "path": "docs/research/.stage-05-proof-relations-literal-draft-20260920.test.mjs",
+      "sha256": "31f1dac1b45296d2ab87365edfe7a23a6814fd116c3da083ae5f22e071b8bd96"
+    },
+    {
+      "path": "docs/research/.stage-05-fleet-relations-literal-draft-20260920.test.mjs",
+      "sha256": "305f6fa2de57537c1af05befed9c85eef46f167b5e76ac37f3be44a012af64e4"
+    },
+    {
+      "path": "docs/research/.stage-05-temporal-literal-draft-20260920.test.mjs",
+      "sha256": "3ef0a1ca383a294cdcf5ccac57614cb30c357f3eccbbcc5015aa2b8857031861"
+    },
+    {
+      "path": "docs/research/.stage-05-frame-literal-draft-20260920.test.mjs",
+      "sha256": "f033da41380844d988dbb4282556daac71033cf7d910f14d5c1a700223ffe444"
+    },
+    {
+      "path": "docs/research/.stage-05-f04-literal-draft-20260920.test.mjs",
+      "sha256": "46a04f4b2411ee6d963ef8c054586afe6a268e159f12f809f2db3750d5492a29"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-proof-ledger-v12-schema.ts",
+      "sha256": "4ecc2e1f1bbf06b26776fc12d1bf355779acdce1b10c1f44243b1ffbb6b04d23"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-mutation-v12-schema.ts",
+      "sha256": "4fa78d1682db3e3f52534a3abd267dbc51b9e7cf397e0759d16d9b82535bd224"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-authority-v12-cross-guards.ts",
+      "sha256": "6ed2198572dca00244bc03e0740d698b71250988807926732f87d623eee9e1f6"
+    },
+    {
+      "path": "docs/research/.stage-05-proof-relations-literal-draft-20260920.ts",
+      "sha256": "b0af7edc50da4ceca067950d8418e50f98962b8bc3d25884fec2b51fb873d625"
+    },
+    {
+      "path": "docs/research/final-v12-cross-owner-native-snapshot-topology-confirmation-packet.md",
+      "sha256": "dfd2a2d6e4a03f783492d0cf385dadd5645d8a6951a2219a7b8a7b62c8f682b1"
+    },
+    {
+      "path": "docs/research/stage-05-f07-f08-acquisition-proposal-20260917.md",
+      "sha256": "47350f23a975f71ec476fd6f62755d8559a1e328a04b55c82dd7507ec619cf29"
+    },
+    {
+      "path": "docs/specs/durable-store.md",
+      "sha256": "ae6746fb092c4930c929d6fc6578b12fc6f66ff615f33006147fa639f651ad5d"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sha256": "de4cae1e0d51d0a6adcfb2b902b6fbda001ac0f23bde2fb8d950dcbde910fcbd"
+    }
+  ],
+  "before": {
+    "status": "PASS hashes/preservation; expiry/adjacent tests NOT rerun",
+    "frozenRuntimeFiles": 345,
+    "sha256": "ba64ff8df6812c74c598d810ce87a6acca5df2728a697d2b7582d366ec383642"
+  },
+  "after": {
+    "status": "PASS hashes/preservation; expiry/adjacent tests NOT rerun",
+    "frozenRuntimeFiles": 345,
+    "sha256": "ba64ff8df6812c74c598d810ce87a6acca5df2728a697d2b7582d366ec383642"
+  },
+  "run": {
+    "node": "v24.15.0",
+    "command": [
+      "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+      "--import",
+      "./skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+      "--test",
+      "--test-reporter=spec",
+      "docs/research/.stage-05-expiry-publication-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-expiry-b2-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-recovery-b1-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-restore-relations-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-navigation-relations-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-interaction-relations-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-capture-relations-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-proof-relations-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-fleet-relations-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-temporal-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-frame-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-f04-literal-draft-20260920.test.mjs"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "stdout": "✔ two private owner bodies typecheck independently without imports or exported API (539.277625ms)\n✔ all local operands map to actual native columns and R uses precisely six fields (17.999667ms)\n✔ exact successful capture produces only frozen agreed base operands; nullable base is preserved (0.501333ms)\n✔ historical ORPHANED DELETING DELETED candidates retain once-READY evidence (0.208083ms)\n✔ ABSENT EXPIRED and genesis-shaped null proofs invent no capture, even without candidate rows (0.158375ms)\n✔ candidate and operation each independently preserve org Agent and Session scope (0.131958ms)\n✔ missing duplicate wrong-manifest wrong-operation and substituted publishers do not choose a winner (0.170792ms)\n✔ RESTORE or unsuccessful capture never proves a PRESENT publication (0.092917ms)\n✔ generation and expected base are independent exact bigint and nullable-pointer domains (0.135167ms)\n✔ R independently compares all scoped publisher base fields without importing B3 local rows (0.238458ms)\n✔ a late malformed component yields no partial projection and leaves input unchanged (0.262458ms)\n✔ eleven local comparison omissions each admit an independently mismatching component (33.377666ms)\n✔ five R comparison omissions each admit a cross-owner mismatch after B3 local success (3.039ms)\n✔ same Session spelling under a different Agent remains distinct with exact global identities (0.081166ms)\n✔ actual frozen proof-base draft composes with local capture agreement and the R base join (2.619125ms)\n✔ source guards preserve the exact component and once-READY history rather than current READY forever (1.9355ms)\n✔ private seven/seven-field body strictly typechecks without imports or exports (387.366375ms)\n✔ expiry admission and immutable start use the same authority SQL clock, not the source clock (1.547333ms)\n✔ all operands map to the retained native columns without a synthesized event flag (0.329625ms)\n✔ exact thirty-day boundary and later expiry admission match (0.124583ms)\n✔ one millisecond early and a clock earlier than the retained pair reject (0.06975ms)\n✔ bigint relation retains precision through the maximum SQLite integer (0.052584ms)\n✔ both-null, half-null and negative expiry snapshots reject (0.063208ms)\n✔ non-expiry purposes retain null/null even after Session use (0.053083ms)\n✔ owner is exact same-S Admin with the exact purpose (0.074375ms)\n✔ last-use source is independently present and exact-S, never the expiry itself (0.095833ms)\n✔ duplicates cannot substitute for complete source selection (0.055333ms)\n✔ source mutation start is not the retained use timestamp or a safe lower bound (0.036541ms)\n✔ partial relation success does not claim qualifying use or current Session equality (0.040084ms)\n✔ each scope, due and self-parent omission is detected by its negative fixture (45.348375ms)\n✔ both private units strictly typecheck without imports, readers or exported DTOs (463.338125ms)\n✔ 7 local, 7 expiry and 6 proof operands retain exact native column sources (1.153584ms)\n✔ frozen birth guard narrows positive non-PRESENT to exact expiry and terminal closure is bidirectional (0.336417ms)\n✔ existing snapshot contract excludes a writer intermediate proof before COMMITTED (0.139417ms)\n✔ genesis, PRESENT and EXPIRED are the selected proof state shapes (0.162709ms)\n✔ genesis cannot carry manifest, publisher or EXPIRED state (0.059916ms)\n✔ positive ABSENT and unknown state reject even though ABSENT is in the table CHECK (0.0465ms)\n✔ positive publisher and state/manifest pairing are mandatory (0.050875ms)\n✔ positive null-manifest proof cannot borrow a non-expiry or missing publisher (0.060459ms)\n✔ publisher must be committed, exact scoped and next-version (0.123459ms)\n✔ every committed expiry needs its publication, unlike a generic committed no-op (0.063375ms)\n✔ expiry cannot publish a PRESENT proof or reuse its old base as publication (0.048792ms)\n✔ expiry base requires exact retained PRESENT pair, never W0 or a repeated expired base (0.050333ms)\n✔ duplicates and multiple Workspace publications by one mutation reject (0.043708ms)\n✔ maximum next version is lossless but expiry cannot begin with maximum base (0.046041ms)\n✔ historical expiry permits later PRESENT publication without pinning current state (0.081084ms)\n✔ distinct Agents with the same Session spelling retain independent expiry histories (0.045083ms)\n✔ empty expiry subset with only genesis/PRESENT is allowed, not arbitrary positive ABSENT (0.032458ms)\n✔ composition with existing proof/base relations retains both forward and reverse expiry duties (0.157083ms)\n✔ targeted omission mutants expose missing purpose subset, state and reverse requirements (18.643875ms)\n✔ public declaration shape matches the accepted F04 block, without an ambient implementation (42.551375ms)\n✔ the complete isolated draft typechecks without ambient replacements or emit (380.678292ms)\n✔ exact frozen surfaces, no extra visible state or symbol brand (0.1385ms)\n✔ active assertions repeat without consuming authority (0.185417ms)\n✔ every half is fresh and the acceptor rejects a genuine different active pair (0.078375ms)\n✔ copied/proxied pair containers retain exact halves but confer no extra authority (0.06375ms)\n✔ fake, copied and proxied lifetime identities reject before traps or methods (0.090875ms)\n✔ acceptor receiver forgery, wrong half and detached use reject (0.067125ms)\n✔ invalidator forgery and detached use cannot change the shared state (0.067584ms)\n✔ first valid invalidation is irreversible and repeated use performs no recovery (0.115125ms)\n✔ invalidating one pair leaves a different pair active (0.060083ms)\n✔ independent evaluation of the exact draft cannot authenticate in the original maps (23.203458ms)\n✔ private isolated body typechecks and has no exported API or cross-owner imports (391.603625ms)\n✔ all four projection field sets map exactly to actual retained table columns (4.993833ms)\n✔ exact independent batch/binding and route/member observations match (0.141875ms)\n✔ structural FK key lookup does not encode the independent trigger-only equality operands (0.821917ms)\n✔ every one of the ten independent route/member coordinates matters (0.100875ms)\n✔ every one of the five independent batch/binding coordinates matters (0.057042ms)\n✔ missing parent, missing member, duplicate parent and duplicate member do not choose a winner (0.055917ms)\n✔ the same member may legitimately be required by several retained batches/routes (0.045875ms)\n✔ unreferenced valid retained binding members are not falsely required to have a route (0.058375ms)\n✔ same Session under different retained member C values is not replaced by a current/birth C assumption (0.096541ms)\n✔ integer coordinates above Number precision remain distinct exact bigint keys (0.064625ms)\n✔ text tuple boundaries and byte-sensitive spelling are not concatenated or normalized (0.05125ms)\n✔ independently omitting any of eight non-key comparisons admits a concrete mismatch (45.956167ms)\n✔ complete supplied arrays are examined without arbitrary truncation or input mutation (40.223208ms)\n✔ isolated source typechecks without placeholder or ambient implementation (412.483667ms)\n✔ accepted exported declarations and contiguous frame/bridge anchors are exact (13.778625ms)\n✔ bridge is frozen/methodless and one per exact genuine frame acceptor (0.42675ms)\n✔ missing bridge or unclaimed route rejects before target reservation (0.071959ms)\n✔ reservation failure preserves exact error and installs no invocation assignment (0.089917ms)\n✔ second issue rejects before reservation, even after retirement (0.093292ms)\n✔ assigned but unbound invocation cannot mint writer and can retire (0.131541ms)\n✔ private binding rejects wrong route, invocation, half pair, proxies and invalid lifetime before mutation (0.129584ms)\n✔ one F04 session cannot bind two invocations; failed cross-bind consumes neither fresh invocation nor fresh session (0.087209ms)\n✔ F04 invalidation before accept fences writer mint but permits first retirement (0.105667ms)\n✔ F04 invalidation after accept fences every target command; another session remains usable (0.157209ms)\n✔ writeExactCurrentCompletion dispatches only its exact target command once (0.109334ms)\n✔ writeCleanAbsence dispatches only its exact target command once (0.052583ms)\n✔ writeForeignCollision dispatches only its exact target command once (0.052125ms)\n✔ writeCorruptStoredState dispatches only its exact target command once (0.0525ms)\n✔ target throw preserves exact identity, COMMAND_FAILED forbids retry and remains retirable (0.080084ms)\n✔ nested command rejects in COMMANDING before a second target dispatch (0.051417ms)\n✔ fake/copy/proxy/detached/cross writer receivers cannot dispatch or change either invocation (0.130917ms)\n✔ issuer/acceptor misuse and foreign invocation fail without consuming genuine invocation (0.128708ms)\n✔ retiring an accepted unused writer is irreversible and invalidation does not revive it (0.067917ms)\n✔ even a test-only reentrant target cannot undo retirement from COMMANDING (0.108708ms)\n✔ test-only fault immediately after RETIRED cannot revive accept, write, issue or bind (1.0495ms)\n✔ isolated interaction source typechecks with no imports or exported authority surface (282.222417ms)\n✔ 14/13/5 fields map to real source columns; consumed is the exact owner-derived state predicate (3.925375ms)\n✔ ingress and steering use their exact retained event attribution and first accepting owner (0.194208ms)\n✔ all seven independent source coordinates matter without normalizing provider spelling (0.115708ms)\n✔ same provider tuple may be accepted in distinct Sessions without platform-wide deduplication (0.089166ms)\n✔ provider component boundaries cannot collide as a concatenated domain (0.073583ms)\n✔ event kind consumed predicate and all attribution coordinates are independent checks (0.06675ms)\n✔ digest equality compares all bytes and never treats a length mismatch as equality (0.2145ms)\n✔ physical attempt scope and first accepting owner cannot be borrowed or rebound (0.095542ms)\n✔ accepted or undelivered source may lack Action but consumed source cannot (0.084334ms)\n✔ duplicates missing parents and a second Action claiming the same source fail (0.085917ms)\n✔ ten comparison omissions each admit a concrete independent mismatch (93.30075ms)\n✔ omitting consumed-source reverse closure wrongly accepts a claimed event without any Action (20.179125ms)\n✔ one owner may have different ingress and steering actors without owner-level attribution collapse (0.240792ms)\n✔ pure comparison preserves every input byte and does not inspect publication status (0.399708ms)\n✔ private source strictly typechecks without imports or public reader/DTO declarations (363.549125ms)\n✔ 8/5/9/5 operand fields map exactly to four frozen table projections (4.647875ms)\n✔ one exact Request Action and physical owner matches with independently allocated digest bytes (0.180833ms)\n✔ binding before Action birth is preserved and the first physical owner can be a later Admin (0.060833ms)\n✔ all retained physical owners are checked without assuming one attempt per Action (0.073167ms)\n✔ Action source keeps each original attribution coordinate exactly (0.073834ms)\n✔ all 32 digest bytes matter and malformed lengths never compare as success (0.163458ms)\n✔ bindings and Actions independently preserve every Request scope coordinate (0.060458ms)\n✔ physical attempts preserve Action scope and require the owner bound to that exact Request (0.065584ms)\n✔ missing Request binding Action or complete absence of physical attempts fails (0.087084ms)\n✔ duplicate identities and two Actions for one Request never select a winner (0.061375ms)\n✔ unpublished root Requests or bindings do not manufacture Action attempts (0.040583ms)\n✔ identical Session spelling in two Agents remains isolated (0.079833ms)\n✔ fourteen independent comparison omissions admit the named mismatching relation (124.706042ms)\n✔ retained source is immutable under the pure comparison including its last attempt (0.1645ms)\n✔ source guards confirm attribution/digest correlation but cannot replace full retained byte semantics (0.669459ms)\n✔ isolated unit strictly typechecks and exports neither a reader nor relation DTO (383.323625ms)\n✔ 9/6/6 fields have exact native-column sources; committed is the one explicit status predicate (30.408417ms)\n✔ proof FK identifies scoped publisher but not its base; mutation DDL has no base-proof FK (2.407458ms)\n✔ independent T and W history with co-publication and one-sided publication matches (0.217083ms)\n✔ genesis needs no publisher and neither running nor committed no-op owner must publish (0.065875ms)\n✔ both base pointers require exact nullable equality, not key existence or NULL bypass (0.090666ms)\n✔ base versions select exact historical proofs, never latest or the other proof family (0.066709ms)\n✔ each independently scoped publisher rejects cross-org, cross-Agent and cross-Session substitution (0.077916ms)\n✔ positive proofs require an observed committed publisher and exact next version (0.100583ms)\n✔ missing historical bases and duplicate keys reject rather than picking a row (0.09775ms)\n✔ same Session spelling under another Agent does not share proofs or mutation identity (0.106625ms)\n✔ proof version arithmetic uses bigint and cannot round a huge wrong successor into success (0.04725ms)\n✔ eight independent removed comparisons demonstrably admit their exact mismatch (77.420917ms)\n✔ long independent proof history is checked iteratively through its last row (14.5835ms)\n✔ mixed T/W publisher dependency cycle is not validated by separate next-version checks (0.1315ms)\n✔ each cross-axis bound independently rejects an acyclic but impossible mixed admission cut (7.329542ms)\n✔ complete private B1 bodies typecheck without imports exported readers or generic dispatch (127.048458ms)\n✔ 8/11/9/12/9 local fields map to the actual five retained table declarations (10.86575ms)\n✔ complete unordered startup chain matches original then immediate previous abandoned owners (0.161ms)\n✔ retirement chooses capture versus terminal first owner from the exact retained source state (0.197666ms)\n✔ unrecovered parents have exactly zero rows and null selection history (0.095416ms)\n✔ each family rejects missing prefix suffix epoch gap duplicate id duplicate epoch or unselected latest row (0.189833ms)\n✔ each family rejects wrong source scope and absent or duplicated parent (0.087458ms)\n✔ a later recovery requires exact previous id epoch owner and ABORTED/EXPIRED terminal state (0.086791ms)\n✔ startup original abandoned status and retirement source state are retained independently (0.055208ms)\n✔ recovery cannot reuse its abandoned original or previous recovery Admin (0.09825ms)\n✔ two same-Session-spelling parents in separate Agents may each use epoch one and two (0.126208ms)\n✔ reconciliation follows same-Session row-version boundaries without requiring adjacent general updates (0.149708ms)\n✔ reconciliation rejects skipped FAILED boundary wrong scope absent parents cycles and equal FAILED predecessor version (0.269792ms)\n✔ recovery epoch cardinality and reconciliation arithmetic retain bigint precision (0.056375ms)\n✔ ten independent chain omissions expose missing source scope owner state or selection evidence (39.983708ms)\n✔ source guards pin exact next epochs initial abandoned owner branches and immutable reconciliation selector (2.359208ms)\n✔ concrete bodies preserve inputs and terminal tail states are not required to stay RUNNING (0.174791ms)\n✔ one Session cannot have two independent genesis reconciliations (0.034666ms)\n✔ one retained reconciliation cannot be the immediate predecessor of two later boundaries (0.026166ms)\n✔ independent Sessions and Agents keep independent genesis chains (0.048ms)\n✔ B1 and R private units typecheck separately without imports or public authority (184.036375ms)\n✔ local ancestry fields map to exact startup/retirement columns, with one derived completed predicate (4.59225ms)\n✔ both ten-field restore projections and both eight-field target projections have exact sources (4.373542ms)\n✔ capture-success replacement consumes the actual captured pair, not the older still-valid base (0.124167ms)\n✔ compute-loss source uses the unchanged base, including an honestly empty durable checkpoint (0.056792ms)\n✔ half-present captured coordinates cannot fall back independently (0.056083ms)\n✔ replacement preserves exact scope completed purpose Transcript and context, not merely C (0.0735ms)\n✔ ordinary RESTORE has no replacement parent; missing and duplicate required identities fail (0.058542ms)\n✔ Session-local restore compares every independent non-key coordinate and keeps exact nulls (0.118417ms)\n✔ restore/startup relation is bidirectionally complete without a second operation per startup (0.087625ms)\n✔ both replacement purpose parents must name exact target C, independently of old/source C (0.135916ms)\n✔ missing and duplicate ordinary targets reject without a converse replacement requirement (0.057ms)\n✔ bigint versions never collapse adjacent large values through Number (0.039417ms)\n✔ eleven ancestry comparison omissions admit their exact independent mismatch (17.28875ms)\n✔ nine restore and seven target comparison omissions admit their exact cross-owner mismatch (15.8385ms)\n✔ frozen native source retains exact pair CASE and 17-column restore parent key (2.821125ms)\n✔ the three actual bodies compose while restore preserves the selected checkpoint version (0.150042ms)\n✔ replacement startup cannot reuse the retained retirement capture Admin as a fresh owner (0.027208ms)\n✔ two Agent histories with identical Session spelling and version values remain disjoint (0.067959ms)\n✔ actual isolated source and its real imported declaration unit typecheck (131.896333ms)\n✔ one exact public factory, only explicit relative type imports, no R factory re-export (3.788417ms)\n✔ construction returns distinct frozen halves and exposes no state or classifier result (0.411ms)\n✔ valid completion/activation/run delivers the exact object once with genuine operation receiver (0.338459ms)\n✔ all 12,288 six-event traces agree with the accepted state table in three operation modes (152.731209ms)\n✔ invalid completion shapes are terminal and do not invoke getters (0.315083ms)\n✔ throwing descriptor trap freezes its exact error without another property read (0.0885ms)\n✔ caught completion reentry from descriptor trap cannot replace the captured operation (0.079792ms)\n✔ early activation inside input inspection is terminal even if the proxy catches it (0.079208ms)\n✔ early classifier use inside operation inspection cannot be overwritten by successful completion (0.102792ms)\n✔ completion captures method and receiver once, not a later replacement or getter (0.071042ms)\n✔ caught IN_FLIGHT reentry leaves the outer operation live and invokes nothing twice (0.056792ms)\n✔ uncaught IN_FLIGHT reentry becomes the exact frozen terminal primary (0.057042ms)\n✔ caught late activation leaves IN_FLIGHT live; an escaping rejection is primary (0.118708ms)\n✔ late completion during dispatch cannot replace the operation; escaping rejection is primary (0.09975ms)\n✔ every non-undefined result, including Promise and hostile thenable, fails without then access (0.248917ms)\n✔ throwing undefined/null/primitives/objects preserves exact primary rather than sentinel truthiness (0.250167ms)\n✔ wrong, copied, proxied, detached and cross-factory receivers never consume genuine state (0.189459ms)\n✔ forged receiver after FAILED cannot replace the original primary (0.071834ms)\n✔ invocation stays opaque to temporal code: no field, proxy trap or class inspection (0.064625ms)\n✔ temporal transport composes with actual draft invocation, F04 fence and one retirement (7.233792ms)\nℹ tests 205\nℹ suites 0\nℹ pass 205\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1469.212083\n",
+    "stderr": "",
+    "tests": 205,
+    "targeted": 20,
+    "adjacent": 185,
+    "pass": 205,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "omissionMutantsWithinOneTargetedRecord": 8
+  },
+  "fieldProof": {
+    "b3LocalProof": 7,
+    "b2ExpiryForR": 7,
+    "b3ProofForR": 6,
+    "workspaceStateStaysB3Local": true,
+    "proofProjectionReusesPriorSixOperands": true,
+    "integerDomain": "bigint"
+  },
+  "limits": [
+    "These are private necessary relations over decoded partial fixtures; complete scalar decoding, native source selection and semantic owner validation are separate.",
+    "The purpose-free expiry projection is valid only from the authenticated B2 WORKSPACE_EXPIRE subset; callers cannot assert membership or committed.",
+    "Read-only snapshot scope is a source requirement, not executed production opener or F04/recipient authentication evidence.",
+    "No current PSE, current candidate readiness, expiry due/use-event authority, candidate/capture proof or Transcript publication eligibility is implemented here.",
+    "The local state check narrows the table-only positive ABSENT arm using the frozen expiry birth guard, not a new publisher or compatibility path.",
+    "No new peer reader, selected public signature, full F15/F16/F18, native history, external review or formal RED/GREEN.",
+    "All runtime345 and repository pins remain unchanged. Stage5 remains incomplete and the original goal remains active."
+  ]
+}

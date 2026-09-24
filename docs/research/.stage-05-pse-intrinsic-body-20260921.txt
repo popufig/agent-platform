@@ -1,0 +1,88 @@
+// PSE-local candidate intrinsic checks. B-owned canonical/lifecycle/proof
+// predicates and the joint structural prerequisite are deliberately separate.
+class PSEStoredCorruptionCandidate extends Error {
+ constructor(){super('candidate PSE stored intrinsic corruption');}
+}
+function storedPSECorruption():never{throw new PSEStoredCorruptionCandidate();}
+const utf8Decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+const typedArrayPrototype=Object.getPrototypeOf(Uint8Array.prototype);
+const bufferGetter=Object.getOwnPropertyDescriptor(typedArrayPrototype,'buffer')!.get!;
+const offsetGetter=Object.getOwnPropertyDescriptor(typedArrayPrototype,'byteOffset')!.get!;
+const lengthGetter=Object.getOwnPropertyDescriptor(typedArrayPrototype,'byteLength')!.get!;
+const resizableGetter=Object.getOwnPropertyDescriptor(ArrayBuffer.prototype,'resizable')?.get;
+function ownNativeBytes(value:unknown):Uint8Array {
+ if(typeof value!=='object'||value===null||nativeTypes.isProxy(value)||!nativeTypes.isUint8Array(value)||
+  ![Uint8Array.prototype,Buffer.prototype].includes(Object.getPrototypeOf(value)))throw new TypeError('PSE native byte projection contract');
+ const buffer=Reflect.apply(bufferGetter,value,[]);
+ if(!nativeTypes.isArrayBuffer(buffer)||nativeTypes.isSharedArrayBuffer(buffer)||
+  resizableGetter&&Reflect.apply(resizableGetter,buffer,[]))throw new TypeError('PSE fixed byte backing contract');
+ return new Uint8Array(new Uint8Array(buffer,Reflect.apply(offsetGetter,value,[]),Reflect.apply(lengthGetter,value,[])));
+}
+function projectionRecord(input:unknown):Record<string,unknown>{
+ if(typeof input!=='object'||input===null||nativeTypes.isProxy(input)||
+  ![Object.prototype,null].includes(Object.getPrototypeOf(input)))throw new TypeError('PSE native row projection contract');
+ const keys=Reflect.ownKeys(input);
+ if(keys.length!==PSE_PROJECTION_KEYS.length||keys.some((k,i)=>k!==PSE_PROJECTION_KEYS[i]))throw new TypeError('PSE exact projection columns');
+ for(const key of keys){const d=Object.getOwnPropertyDescriptor(input,key)!;if(!('value'in d)||!d.enumerable)throw new TypeError('PSE projection accessor');}
+ return input as Record<string,unknown>;
+}
+function nativeCell(row:Record<string,unknown>,name:string):readonly [string,unknown]{
+ const kind=row[name+'_storage'];
+ if(kind!=='null'&&kind!=='integer'&&kind!=='real'&&kind!=='text'&&kind!=='blob')throw new TypeError('PSE storage observation contract');
+ return [kind,row[name+'_value']];
+}
+function textCell(row:Record<string,unknown>,name:string,minimum=0,maximum=Number.MAX_SAFE_INTEGER):string {
+ const [kind,value]=nativeCell(row,name);if(kind!=='text')storedPSECorruption();
+ const bytes=ownNativeBytes(value);
+ if(bytes.length<minimum||bytes.length>maximum)storedPSECorruption();
+ let text:string;try{text=utf8Decoder.decode(bytes);}catch(error){if(error instanceof TypeError)storedPSECorruption();throw error;}
+ if(!Buffer.from(text,'utf8').equals(bytes)||text.includes('\0'))storedPSECorruption();return text;
+}
+function nullableTextCell(row:Record<string,unknown>,name:string):string|null {
+ const [kind,value]=nativeCell(row,name);if(kind==='null'){if(value!==null)throw new TypeError('PSE null projection contract');return null;}
+ return textCell(row,name);
+}
+function integerCell(row:Record<string,unknown>,name:string):bigint {
+ const [kind,value]=nativeCell(row,name);if(kind!=='integer')storedPSECorruption();
+ if(typeof value!=='bigint'||value<-(1n<<63n)||value>=(1n<<63n))throw new TypeError('PSE lossless signed-64 projection contract');return value;
+}
+function nullableIntegerCell(row:Record<string,unknown>,name:string):bigint|null {
+ const [kind,value]=nativeCell(row,name);if(kind==='null'){if(value!==null)throw new TypeError('PSE null projection contract');return null;}
+ return integerCell(row,name);
+}
+// decodePSENativeCandidate is rendered with all 23 named coordinates above.
+function validatePSEIntrinsicCandidate(input:unknown):ReturnType<typeof decodePSENativeCandidate>{
+ const row=decodePSENativeCandidate(input);
+ if(row.row_version<0n||row.updated_at_ms<0n)storedPSECorruption();
+ const ownerless=row.lifecycle_state==='RESTORING'&&row.current_turn_id===null&&
+  row.current_admin_operation_id===null&&row.admission_state==='OPEN'?row.session_id:null;
+ if(row.ownerless_restoring_session_id!==ownerless)storedPSECorruption();
+ if(row.workspace_last_used_at_ms===null){if(row.workspace_last_use_mutation_id!==null)storedPSECorruption();}
+ else if(row.workspace_last_used_at_ms<0n||row.workspace_last_use_mutation_id===null||
+  !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(row.workspace_last_use_mutation_id))storedPSECorruption();
+ return row;
+}
+// Both bodies exhaust every required supplied observation after stored corruption.
+// A later native/iteration/projection-contract failure escapes unchanged instead
+// of manufacturing a successful CORRUPT verdict from an incomplete observation.
+function validatePSEAllIntrinsicCandidate(rows:Iterable<unknown>):void {
+ const identities=new Map<string,Map<string,Set<string>>>();let corrupt=false;
+ for(const input of rows){
+  try{
+   const row=validatePSEIntrinsicCandidate(input);
+   let agents=identities.get(row.org_id);if(!agents){agents=new Map();identities.set(row.org_id,agents);}
+   let sessions=agents.get(row.agent_id);if(!sessions){sessions=new Set();agents.set(row.agent_id,sessions);}
+   if(sessions.has(row.session_id))storedPSECorruption();sessions.add(row.session_id);
+  }catch(error){if(error instanceof PSEStoredCorruptionCandidate)corrupt=true;else throw error;}
+ }
+ if(corrupt)storedPSECorruption();
+}
+function validatePSEScopedIntrinsicCandidate(rows:Iterable<unknown>,scope:Readonly<{orgId:string;agentId:string;sessionId:string}>):void {
+ let seen=false,corrupt=false;
+ for(const input of rows){
+  if(seen)corrupt=true;seen=true;
+  try{const row=validatePSEIntrinsicCandidate(input);if(row.org_id!==scope.orgId||row.agent_id!==scope.agentId||row.session_id!==scope.sessionId)corrupt=true;}
+  catch(error){if(error instanceof PSEStoredCorruptionCandidate)corrupt=true;else throw error;}
+ }
+ if(!seen||corrupt)storedPSECorruption();
+}

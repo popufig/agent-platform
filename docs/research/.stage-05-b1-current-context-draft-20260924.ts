@@ -1,0 +1,813 @@
+// B1-local completed coverage candidate, not a production role or PSE reader.
+import { types as nativeTypes } from 'node:util';
+
+// B1 owns Session genesis and the allocator. Structural verification separately
+// proves allocator -> PSE -> Session exact FKs in this same snapshot. This query
+// supplies the missing Session -> allocator totality, not a second PSE scan.
+const B1_SESSION_ALLOCATOR_GAPS_SQL = `SELECT 1 AS missing_allocator
+FROM main.platform_sessions AS s
+WHERE NOT EXISTS (
+  SELECT 1 FROM main.platform_workspace_generation_allocators AS a
+  WHERE CAST(a.org_id AS BLOB) = CAST(s.org_id AS BLOB)
+    AND CAST(a.agent_id AS BLOB) = CAST(s.agent_id AS BLOB)
+    AND CAST(a.session_id AS BLOB) = CAST(s.session_id AS BLOB)
+)
+ORDER BY CAST(s.org_id AS BLOB), CAST(s.agent_id AS BLOB), CAST(s.session_id AS BLOB)`;
+
+class B1SessionAllocatorGapCandidate extends Error {
+  constructor() { super('candidate B1 Session has no exact allocator'); }
+}
+
+// The iterable is the private fixed prepared statement's result, not an API
+// parameter or callback given to provider/root. Consume it completely: a known
+// gap cannot hide a later operational/native contract failure.
+function assertB1SessionAllocatorCoverageCandidate(rows: Iterable<unknown>): void {
+  let gap = false;
+  for (const row of rows) {
+    if (typeof row !== 'object' || row === null || nativeTypes.isProxy(row) ||
+        ![Object.prototype, null].includes(Object.getPrototypeOf(row))) {
+      throw new TypeError('B1 coverage native row contract');
+    }
+    const keys = Reflect.ownKeys(row);
+    const descriptor = Object.getOwnPropertyDescriptor(row, 'missing_allocator');
+    if (keys.length !== 1 || keys[0] !== 'missing_allocator' || !descriptor ||
+        !('value' in descriptor) || !descriptor.enumerable || descriptor.value !== 1n) {
+      throw new TypeError('B1 coverage fixed projection contract');
+    }
+    gap = true;
+  }
+  if (gap) throw new B1SessionAllocatorGapCandidate();
+}
+
+const B1_WORKSPACE_ALLOCATOR_SQL_CANDIDATE="SELECT\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(next_manifest_generation) AS next_manifest_generation_storage,\n  next_manifest_generation AS next_manifest_generation_value,\n  typeof(created_at_ms) AS created_at_ms_storage,\n  created_at_ms AS created_at_ms_value\nFROM main.platform_workspace_generation_allocators\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB)";
+const B1_WORKSPACE_ALLOCATOR_KEYS_CANDIDATE=Object.freeze([
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "next_manifest_generation_storage",
+  "next_manifest_generation_value",
+  "created_at_ms_storage",
+  "created_at_ms_value"
+]);
+
+const B1_WORKSPACE_CANDIDATE_SQL_CANDIDATE="SELECT\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(manifest_generation) AS manifest_generation_storage,\n  manifest_generation AS manifest_generation_value,\n  typeof(manifest_id) AS manifest_id_storage,\n  CAST(manifest_id AS BLOB) AS manifest_id_value,\n  typeof(mutation_id) AS mutation_id_storage,\n  CAST(mutation_id AS BLOB) AS mutation_id_value,\n  typeof(capture_operation_id) AS capture_operation_id_storage,\n  CAST(capture_operation_id AS BLOB) AS capture_operation_id_value,\n  typeof(deployment_epoch) AS deployment_epoch_storage,\n  deployment_epoch AS deployment_epoch_value,\n  typeof(route_id) AS route_id_storage,\n  CAST(route_id AS BLOB) AS route_id_value,\n  typeof(route_generation) AS route_generation_storage,\n  route_generation AS route_generation_value,\n  typeof(sandbox_instance_id) AS sandbox_instance_id_storage,\n  CAST(sandbox_instance_id AS BLOB) AS sandbox_instance_id_value,\n  typeof(route_deployment_epoch) AS route_deployment_epoch_storage,\n  route_deployment_epoch AS route_deployment_epoch_value,\n  typeof(config_version) AS config_version_storage,\n  config_version AS config_version_value,\n  typeof(configuration_digest) AS configuration_digest_storage,\n  CAST(configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value,\n  typeof(base_manifest_id) AS base_manifest_id_storage,\n  CAST(base_manifest_id AS BLOB) AS base_manifest_id_value,\n  typeof(base_workspace_version) AS base_workspace_version_storage,\n  base_workspace_version AS base_workspace_version_value,\n  typeof(object_key) AS object_key_storage,\n  CAST(object_key AS BLOB) AS object_key_value,\n  typeof(bundle_digest) AS bundle_digest_storage,\n  CAST(bundle_digest AS BLOB) AS bundle_digest_value,\n  typeof(bundle_byte_size) AS bundle_byte_size_storage,\n  bundle_byte_size AS bundle_byte_size_value,\n  typeof(file_count) AS file_count_storage,\n  file_count AS file_count_value,\n  typeof(directory_count) AS directory_count_storage,\n  directory_count AS directory_count_value,\n  typeof(base_image_digest) AS base_image_digest_storage,\n  CAST(base_image_digest AS BLOB) AS base_image_digest_value,\n  typeof(state) AS state_storage,\n  CAST(state AS BLOB) AS state_value,\n  typeof(claim_secret_hash) AS claim_secret_hash_storage,\n  CAST(claim_secret_hash AS BLOB) AS claim_secret_hash_value,\n  typeof(claim_expires_at_ms) AS claim_expires_at_ms_storage,\n  claim_expires_at_ms AS claim_expires_at_ms_value,\n  typeof(deletion_secret_hash) AS deletion_secret_hash_storage,\n  CAST(deletion_secret_hash AS BLOB) AS deletion_secret_hash_value,\n  typeof(deletion_claim_expires_at_ms) AS deletion_claim_expires_at_ms_storage,\n  deletion_claim_expires_at_ms AS deletion_claim_expires_at_ms_value,\n  typeof(created_at_ms) AS created_at_ms_storage,\n  created_at_ms AS created_at_ms_value,\n  typeof(ready_at_ms) AS ready_at_ms_storage,\n  ready_at_ms AS ready_at_ms_value,\n  typeof(orphaned_at_ms) AS orphaned_at_ms_storage,\n  orphaned_at_ms AS orphaned_at_ms_value,\n  typeof(deleting_at_ms) AS deleting_at_ms_storage,\n  deleting_at_ms AS deleting_at_ms_value,\n  typeof(deleted_at_ms) AS deleted_at_ms_storage,\n  deleted_at_ms AS deleted_at_ms_value,\n  typeof(recoverable_manifest_generation) AS recoverable_manifest_generation_storage,\n  recoverable_manifest_generation AS recoverable_manifest_generation_value\nFROM main.platform_workspace_manifest_candidates\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB), manifest_generation";
+const B1_WORKSPACE_CANDIDATE_KEYS_CANDIDATE=Object.freeze([
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "manifest_generation_storage",
+  "manifest_generation_value",
+  "manifest_id_storage",
+  "manifest_id_value",
+  "mutation_id_storage",
+  "mutation_id_value",
+  "capture_operation_id_storage",
+  "capture_operation_id_value",
+  "deployment_epoch_storage",
+  "deployment_epoch_value",
+  "route_id_storage",
+  "route_id_value",
+  "route_generation_storage",
+  "route_generation_value",
+  "sandbox_instance_id_storage",
+  "sandbox_instance_id_value",
+  "route_deployment_epoch_storage",
+  "route_deployment_epoch_value",
+  "config_version_storage",
+  "config_version_value",
+  "configuration_digest_storage",
+  "configuration_digest_value",
+  "resolved_bundle_digest_storage",
+  "resolved_bundle_digest_value",
+  "base_manifest_id_storage",
+  "base_manifest_id_value",
+  "base_workspace_version_storage",
+  "base_workspace_version_value",
+  "object_key_storage",
+  "object_key_value",
+  "bundle_digest_storage",
+  "bundle_digest_value",
+  "bundle_byte_size_storage",
+  "bundle_byte_size_value",
+  "file_count_storage",
+  "file_count_value",
+  "directory_count_storage",
+  "directory_count_value",
+  "base_image_digest_storage",
+  "base_image_digest_value",
+  "state_storage",
+  "state_value",
+  "claim_secret_hash_storage",
+  "claim_secret_hash_value",
+  "claim_expires_at_ms_storage",
+  "claim_expires_at_ms_value",
+  "deletion_secret_hash_storage",
+  "deletion_secret_hash_value",
+  "deletion_claim_expires_at_ms_storage",
+  "deletion_claim_expires_at_ms_value",
+  "created_at_ms_storage",
+  "created_at_ms_value",
+  "ready_at_ms_storage",
+  "ready_at_ms_value",
+  "orphaned_at_ms_storage",
+  "orphaned_at_ms_value",
+  "deleting_at_ms_storage",
+  "deleting_at_ms_value",
+  "deleted_at_ms_storage",
+  "deleted_at_ms_value",
+  "recoverable_manifest_generation_storage",
+  "recoverable_manifest_generation_value"
+]);
+
+import { TextDecoder,types as b1WorkspaceUtil } from 'node:util';
+class B1WorkspaceStoredCorruptionCandidate extends Error {
+  constructor(){super('candidate stored B1 Workspace allocator/candidate corruption');}
+}
+function b1WorkspaceCorrupt():never {throw new B1WorkspaceStoredCorruptionCandidate();}
+const b1WorkspaceTypedPrototype=Object.getPrototypeOf(Uint8Array.prototype);
+const b1WorkspaceBufferGetter=Object.getOwnPropertyDescriptor(b1WorkspaceTypedPrototype,'buffer')!.get!;
+const b1WorkspaceOffsetGetter=Object.getOwnPropertyDescriptor(b1WorkspaceTypedPrototype,'byteOffset')!.get!;
+const b1WorkspaceLengthGetter=Object.getOwnPropertyDescriptor(b1WorkspaceTypedPrototype,'byteLength')!.get!;
+const b1WorkspaceResizableGetter=Object.getOwnPropertyDescriptor(ArrayBuffer.prototype,'resizable')!.get!;
+const b1WorkspaceDecoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+const B1_WORKSPACE_MAX_I64=(1n<<63n)-1n;
+function b1WorkspaceBytes(value:unknown,maximum:number):Uint8Array {
+  if(typeof value!=='object'||value===null||b1WorkspaceUtil.isProxy(value)||!b1WorkspaceUtil.isUint8Array(value)||![Uint8Array.prototype,Buffer.prototype].includes(Object.getPrototypeOf(value)))throw new TypeError('B1 native bytes contract');
+  const backing=Reflect.apply(b1WorkspaceBufferGetter,value,[]);
+  if(!b1WorkspaceUtil.isArrayBuffer(backing)||Reflect.apply(b1WorkspaceResizableGetter,backing,[])!==false)throw new TypeError('B1 fixed byte backing contract');
+  const length=Reflect.apply(b1WorkspaceLengthGetter,value,[]) as number;if(length<1||length>maximum)b1WorkspaceCorrupt();
+  return new Uint8Array(new Uint8Array(backing,Reflect.apply(b1WorkspaceOffsetGetter,value,[]),length));
+}
+function b1WorkspaceRow(value:unknown,keys:readonly string[]):Record<string,unknown> {
+  if(typeof value!=='object'||value===null||b1WorkspaceUtil.isProxy(value)||![Object.prototype,null].includes(Object.getPrototypeOf(value)))throw new TypeError('B1 native row contract');
+  const own=Reflect.ownKeys(value);if(own.length!==keys.length||own.some((k,i)=>k!==keys[i]))throw new TypeError('B1 projection columns');
+  for(const key of own){const d=Object.getOwnPropertyDescriptor(value,key)!;if(!('value'in d)||!d.enumerable)throw new TypeError('B1 projection accessor');}
+  return value as Record<string,unknown>;
+}
+function b1WorkspaceStorage(row:Record<string,unknown>,column:string,required:string):unknown {
+  const kind=row[column+'_storage'];if(!['null','integer','real','text','blob'].includes(kind as string))throw new TypeError('B1 storage observation contract');
+  if(kind!==required)b1WorkspaceCorrupt();return row[column+'_value'];
+}
+function b1WorkspaceNull(row:Record<string,unknown>,column:string):boolean {
+  if(row[column+'_storage']!=='null')return false;
+  if(b1WorkspaceStorage(row,column,'null')!==null)throw new TypeError('B1 native null contract');return true;
+}
+function b1WorkspaceText(row:Record<string,unknown>,column:string,maximum=16384):string {
+  const bytes=b1WorkspaceBytes(b1WorkspaceStorage(row,column,'text'),maximum);let text:string;
+  try{text=b1WorkspaceDecoder.decode(bytes);}catch(error){if(error instanceof TypeError)b1WorkspaceCorrupt();throw error;}
+  if(text.includes('\0')||!Buffer.from(text,'utf8').equals(bytes))b1WorkspaceCorrupt();return text;
+}
+function b1WorkspaceInteger(row:Record<string,unknown>,column:string,min:bigint,max=B1_WORKSPACE_MAX_I64):bigint {
+  const value=b1WorkspaceStorage(row,column,'integer');if(typeof value!=='bigint'||value<-(1n<<63n)||value>B1_WORKSPACE_MAX_I64)throw new TypeError('B1 lossless signed-64 contract');
+  if(value<min||value>max)b1WorkspaceCorrupt();return value;
+}
+function b1WorkspaceDigest(row:Record<string,unknown>,column:string):string {const s=b1WorkspaceText(row,column,64);if(!/^[0-9a-f]{64}$/u.test(s))b1WorkspaceCorrupt();return s;}
+function b1WorkspaceNullableInteger(row:Record<string,unknown>,column:string,min:bigint):bigint|null {return b1WorkspaceNull(row,column)?null:b1WorkspaceInteger(row,column,min);}
+function b1WorkspaceNullableText(row:Record<string,unknown>,column:string):string|null {return b1WorkspaceNull(row,column)?null:b1WorkspaceText(row,column);}
+function b1WorkspaceScope(row:Record<string,unknown>):readonly string[] {return [b1WorkspaceText(row,'org_id'),b1WorkspaceText(row,'agent_id'),b1WorkspaceText(row,'session_id')];}
+function assertCompletedB1WorkspaceRowsCandidate(allocatorRows:readonly unknown[],candidateRows:readonly unknown[]):void {
+  const allocators=new Map<string,{next:bigint;generations:Set<bigint>}>();
+  for(const value of allocatorRows){const row=b1WorkspaceRow(value,B1_WORKSPACE_ALLOCATOR_KEYS_CANDIDATE),key=JSON.stringify(b1WorkspaceScope(row));if(allocators.has(key))b1WorkspaceCorrupt();const next=b1WorkspaceInteger(row,'next_manifest_generation',1n);b1WorkspaceInteger(row,'created_at_ms',0n);allocators.set(key,{next,generations:new Set()});}
+  const manifests=new Set<string>(),objects=new Set<string>(),mutations=new Set<string>(),captures=new Set<string>();
+  for(const value of candidateRows){
+    const row=b1WorkspaceRow(value,B1_WORKSPACE_CANDIDATE_KEYS_CANDIDATE),scope=b1WorkspaceScope(row),owner=allocators.get(JSON.stringify(scope));if(owner===undefined)b1WorkspaceCorrupt();
+    const generation=b1WorkspaceInteger(row,'manifest_generation',1n,B1_WORKSPACE_MAX_I64-1n);
+    if(generation>=owner.next||owner.generations.has(generation))b1WorkspaceCorrupt();owner.generations.add(generation);
+    const manifest=b1WorkspaceText(row,'manifest_id',1024),mutation=b1WorkspaceText(row,'mutation_id'),capture=b1WorkspaceText(row,'capture_operation_id');
+    const object=b1WorkspaceText(row,'object_key',16384),digest=b1WorkspaceDigest(row,'bundle_digest');
+    for(const [set,key]of [[manifests,manifest],[objects,object],[mutations,mutation],[captures,capture]] as const){if(set.has(key))b1WorkspaceCorrupt();set.add(key);}
+    const [org,agent,session]=scope.map(s=>Buffer.from(s,'utf8').toString('hex'));
+    if(object!=='org/'+org+'/agent/'+agent+'/session/'+session+'/manifest-generation/'+generation.toString()+'/'+digest)b1WorkspaceCorrupt();
+    b1WorkspaceInteger(row,'deployment_epoch',1n);b1WorkspaceInteger(row,'config_version',1n);b1WorkspaceDigest(row,'configuration_digest');b1WorkspaceDigest(row,'resolved_bundle_digest');b1WorkspaceDigest(row,'base_image_digest');
+    b1WorkspaceNullableText(row,'base_manifest_id');b1WorkspaceInteger(row,'base_workspace_version',0n);
+    const route=b1WorkspaceNullableText(row,'route_id'),routeGeneration=b1WorkspaceNullableInteger(row,'route_generation',1n),sandbox=b1WorkspaceNullableText(row,'sandbox_instance_id'),routeEpoch=b1WorkspaceNullableInteger(row,'route_deployment_epoch',1n);
+    const routeNulls=[route,routeGeneration,sandbox,routeEpoch].filter(v=>v===null).length;if(routeNulls!==0&&routeNulls!==4)b1WorkspaceCorrupt();
+    b1WorkspaceInteger(row,'bundle_byte_size',0n,1073741824n);const files=b1WorkspaceInteger(row,'file_count',0n,1000000n),directories=b1WorkspaceInteger(row,'directory_count',0n,1000000n);if(files+directories>1000000n)b1WorkspaceCorrupt();
+    const state=b1WorkspaceText(row,'state',8);if(!['BUILDING','READY','ORPHANED','DELETING','DELETED'].includes(state))b1WorkspaceCorrupt();
+    const secret=(column:string):boolean=>{if(b1WorkspaceNull(row,column))return false;if(b1WorkspaceBytes(b1WorkspaceStorage(row,column,'blob'),32).length!==32)b1WorkspaceCorrupt();return true;};
+    const claim=secret('claim_secret_hash'),deletion=secret('deletion_secret_hash'),claimExpires=b1WorkspaceNullableInteger(row,'claim_expires_at_ms',0n),deletionExpires=b1WorkspaceNullableInteger(row,'deletion_claim_expires_at_ms',0n);
+    const created=b1WorkspaceInteger(row,'created_at_ms',0n),ready=b1WorkspaceNullableInteger(row,'ready_at_ms',0n),orphaned=b1WorkspaceNullableInteger(row,'orphaned_at_ms',0n),deleting=b1WorkspaceNullableInteger(row,'deleting_at_ms',0n),deleted=b1WorkspaceNullableInteger(row,'deleted_at_ms',0n);
+    if((ready!==null&&ready<created)||(orphaned!==null&&orphaned<created)||(deleting!==null&&(orphaned===null||deleting<orphaned))||(deleted!==null&&(deleting===null||deleted<deleting)))b1WorkspaceCorrupt();
+    if(state==='BUILDING'){if(!claim||claimExpires===null||claimExpires<=created||ready!==null||orphaned!==null||deleting!==null||deleted!==null)b1WorkspaceCorrupt();}
+    else {
+      if(claim||claimExpires!==null)b1WorkspaceCorrupt();
+      if(state==='READY'){if(ready===null||orphaned!==null||deleting!==null||deleted!==null)b1WorkspaceCorrupt();}
+      else if(orphaned===null||(state==='ORPHANED'&&(deleting!==null||deleted!==null))||(state==='DELETING'&&(deleting===null||deleted!==null))||(state==='DELETED'&&(deleting===null||deleted===null)))b1WorkspaceCorrupt();
+    }
+    if(state==='DELETING'){if(!deletion||deletionExpires===null||deleting===null||deletionExpires<=deleting)b1WorkspaceCorrupt();}
+    else if(deletion||deletionExpires!==null)b1WorkspaceCorrupt();
+    const recoverable=b1WorkspaceNullableInteger(row,'recoverable_manifest_generation',1n);if(recoverable!==(['BUILDING','READY'].includes(state)?generation:null))b1WorkspaceCorrupt();
+  }
+  for(const owner of allocators.values())if(BigInt(owner.generations.size)!==owner.next-1n)b1WorkspaceCorrupt();
+}
+
+const B1_WORKSPACE_OPERATION_SQL_CANDIDATE="SELECT\n  typeof(rowid) AS rowid_storage,\n  rowid AS rowid_value,\n  typeof(operation_id) AS operation_id_storage,\n  CAST(operation_id AS BLOB) AS operation_id_value,\n  typeof(mutation_id) AS mutation_id_storage,\n  CAST(mutation_id AS BLOB) AS mutation_id_value,\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(kind) AS kind_storage,\n  CAST(kind AS BLOB) AS kind_value,\n  typeof(state) AS state_storage,\n  CAST(state AS BLOB) AS state_value,\n  typeof(candidate_generation) AS candidate_generation_storage,\n  candidate_generation AS candidate_generation_value,\n  typeof(expected_manifest_id) AS expected_manifest_id_storage,\n  CAST(expected_manifest_id AS BLOB) AS expected_manifest_id_value,\n  typeof(expected_workspace_revision) AS expected_workspace_revision_storage,\n  expected_workspace_revision AS expected_workspace_revision_value,\n  typeof(principal_kind) AS principal_kind_storage,\n  CAST(principal_kind AS BLOB) AS principal_kind_value,\n  typeof(principal_id) AS principal_id_storage,\n  CAST(principal_id AS BLOB) AS principal_id_value,\n  typeof(trace_id) AS trace_id_storage,\n  CAST(trace_id AS BLOB) AS trace_id_value,\n  typeof(target_route_id) AS target_route_id_storage,\n  CAST(target_route_id AS BLOB) AS target_route_id_value,\n  typeof(retirement_id) AS retirement_id_storage,\n  CAST(retirement_id AS BLOB) AS retirement_id_value,\n  typeof(restore_destination_root) AS restore_destination_root_storage,\n  CAST(restore_destination_root AS BLOB) AS restore_destination_root_value,\n  typeof(restore_staging_root) AS restore_staging_root_storage,\n  CAST(restore_staging_root AS BLOB) AS restore_staging_root_value,\n  typeof(scope_kind) AS scope_kind_storage,\n  CAST(scope_kind AS BLOB) AS scope_kind_value,\n  typeof(batch_kind) AS batch_kind_storage,\n  CAST(batch_kind AS BLOB) AS batch_kind_value,\n  typeof(scope_id) AS scope_id_storage,\n  CAST(scope_id AS BLOB) AS scope_id_value,\n  typeof(scope_epoch) AS scope_epoch_storage,\n  scope_epoch AS scope_epoch_value,\n  typeof(batch_id) AS batch_id_storage,\n  CAST(batch_id AS BLOB) AS batch_id_value,\n  typeof(batch_member_ordinal) AS batch_member_ordinal_storage,\n  batch_member_ordinal AS batch_member_ordinal_value,\n  typeof(route_generation) AS route_generation_storage,\n  route_generation AS route_generation_value,\n  typeof(sandbox_instance_id) AS sandbox_instance_id_storage,\n  CAST(sandbox_instance_id AS BLOB) AS sandbox_instance_id_value,\n  typeof(config_version) AS config_version_storage,\n  config_version AS config_version_value,\n  typeof(configuration_digest) AS configuration_digest_storage,\n  CAST(configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value,\n  typeof(startup_deployment_epoch) AS startup_deployment_epoch_storage,\n  startup_deployment_epoch AS startup_deployment_epoch_value,\n  typeof(session_lazy_startup_id) AS session_lazy_startup_id_storage,\n  CAST(session_lazy_startup_id AS BLOB) AS session_lazy_startup_id_value,\n  typeof(failed_recovery_operation_id) AS failed_recovery_operation_id_storage,\n  CAST(failed_recovery_operation_id AS BLOB) AS failed_recovery_operation_id_value,\n  typeof(session_admin_startup_id) AS session_admin_startup_id_storage,\n  CAST(session_admin_startup_id AS BLOB) AS session_admin_startup_id_value,\n  typeof(immutable_input_digest) AS immutable_input_digest_storage,\n  CAST(immutable_input_digest AS BLOB) AS immutable_input_digest_value,\n  typeof(error_code) AS error_code_storage,\n  CAST(error_code AS BLOB) AS error_code_value,\n  typeof(error_detail) AS error_detail_storage,\n  CAST(error_detail AS BLOB) AS error_detail_value,\n  typeof(started_at_ms) AS started_at_ms_storage,\n  started_at_ms AS started_at_ms_value,\n  typeof(finished_at_ms) AS finished_at_ms_storage,\n  finished_at_ms AS finished_at_ms_value,\n  typeof(rotate_operation_id) AS rotate_operation_id_storage,\n  CAST(rotate_operation_id AS BLOB) AS rotate_operation_id_value,\n  typeof(rotate_step_ordinal) AS rotate_step_ordinal_storage,\n  rotate_step_ordinal AS rotate_step_ordinal_value,\n  typeof(rotate_scope_claim_id) AS rotate_scope_claim_id_storage,\n  CAST(rotate_scope_claim_id AS BLOB) AS rotate_scope_claim_id_value,\n  typeof(rotate_scope_claim_epoch) AS rotate_scope_claim_epoch_storage,\n  rotate_scope_claim_epoch AS rotate_scope_claim_epoch_value,\n  typeof(rotate_scope_id) AS rotate_scope_id_storage,\n  CAST(rotate_scope_id AS BLOB) AS rotate_scope_id_value,\n  typeof(rotate_scope_claim_kind) AS rotate_scope_claim_kind_storage,\n  CAST(rotate_scope_claim_kind AS BLOB) AS rotate_scope_claim_kind_value,\n  typeof(rotate_scope_claim_shape) AS rotate_scope_claim_shape_storage,\n  CAST(rotate_scope_claim_shape AS BLOB) AS rotate_scope_claim_shape_value,\n  typeof(rotate_immutable_request_digest) AS rotate_immutable_request_digest_storage,\n  CAST(rotate_immutable_request_digest AS BLOB) AS rotate_immutable_request_digest_value,\n  typeof(rotate_child_kind) AS rotate_child_kind_storage,\n  CAST(rotate_child_kind AS BLOB) AS rotate_child_kind_value,\n  typeof(rotate_child_authority_id) AS rotate_child_authority_id_storage,\n  CAST(rotate_child_authority_id AS BLOB) AS rotate_child_authority_id_value,\n  typeof(rotate_creator_executor_epoch) AS rotate_creator_executor_epoch_storage,\n  rotate_creator_executor_epoch AS rotate_creator_executor_epoch_value,\n  typeof(rotate_creator_deployment_epoch) AS rotate_creator_deployment_epoch_storage,\n  rotate_creator_deployment_epoch AS rotate_creator_deployment_epoch_value,\n  typeof(rotate_immutable_child_digest) AS rotate_immutable_child_digest_storage,\n  CAST(rotate_immutable_child_digest AS BLOB) AS rotate_immutable_child_digest_value\nFROM main.workspace_operations\nORDER BY CAST(operation_id AS BLOB)";
+const B1_WORKSPACE_OPERATION_KEYS_CANDIDATE=Object.freeze([
+  "rowid_storage",
+  "rowid_value",
+  "operation_id_storage",
+  "operation_id_value",
+  "mutation_id_storage",
+  "mutation_id_value",
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "kind_storage",
+  "kind_value",
+  "state_storage",
+  "state_value",
+  "candidate_generation_storage",
+  "candidate_generation_value",
+  "expected_manifest_id_storage",
+  "expected_manifest_id_value",
+  "expected_workspace_revision_storage",
+  "expected_workspace_revision_value",
+  "principal_kind_storage",
+  "principal_kind_value",
+  "principal_id_storage",
+  "principal_id_value",
+  "trace_id_storage",
+  "trace_id_value",
+  "target_route_id_storage",
+  "target_route_id_value",
+  "retirement_id_storage",
+  "retirement_id_value",
+  "restore_destination_root_storage",
+  "restore_destination_root_value",
+  "restore_staging_root_storage",
+  "restore_staging_root_value",
+  "scope_kind_storage",
+  "scope_kind_value",
+  "batch_kind_storage",
+  "batch_kind_value",
+  "scope_id_storage",
+  "scope_id_value",
+  "scope_epoch_storage",
+  "scope_epoch_value",
+  "batch_id_storage",
+  "batch_id_value",
+  "batch_member_ordinal_storage",
+  "batch_member_ordinal_value",
+  "route_generation_storage",
+  "route_generation_value",
+  "sandbox_instance_id_storage",
+  "sandbox_instance_id_value",
+  "config_version_storage",
+  "config_version_value",
+  "configuration_digest_storage",
+  "configuration_digest_value",
+  "resolved_bundle_digest_storage",
+  "resolved_bundle_digest_value",
+  "startup_deployment_epoch_storage",
+  "startup_deployment_epoch_value",
+  "session_lazy_startup_id_storage",
+  "session_lazy_startup_id_value",
+  "failed_recovery_operation_id_storage",
+  "failed_recovery_operation_id_value",
+  "session_admin_startup_id_storage",
+  "session_admin_startup_id_value",
+  "immutable_input_digest_storage",
+  "immutable_input_digest_value",
+  "error_code_storage",
+  "error_code_value",
+  "error_detail_storage",
+  "error_detail_value",
+  "started_at_ms_storage",
+  "started_at_ms_value",
+  "finished_at_ms_storage",
+  "finished_at_ms_value",
+  "rotate_operation_id_storage",
+  "rotate_operation_id_value",
+  "rotate_step_ordinal_storage",
+  "rotate_step_ordinal_value",
+  "rotate_scope_claim_id_storage",
+  "rotate_scope_claim_id_value",
+  "rotate_scope_claim_epoch_storage",
+  "rotate_scope_claim_epoch_value",
+  "rotate_scope_id_storage",
+  "rotate_scope_id_value",
+  "rotate_scope_claim_kind_storage",
+  "rotate_scope_claim_kind_value",
+  "rotate_scope_claim_shape_storage",
+  "rotate_scope_claim_shape_value",
+  "rotate_immutable_request_digest_storage",
+  "rotate_immutable_request_digest_value",
+  "rotate_child_kind_storage",
+  "rotate_child_kind_value",
+  "rotate_child_authority_id_storage",
+  "rotate_child_authority_id_value",
+  "rotate_creator_executor_epoch_storage",
+  "rotate_creator_executor_epoch_value",
+  "rotate_creator_deployment_epoch_storage",
+  "rotate_creator_deployment_epoch_value",
+  "rotate_immutable_child_digest_storage",
+  "rotate_immutable_child_digest_value"
+]);
+
+interface B1WorkspaceOperationLinkCandidate {
+  readonly id:string;readonly mutation:string;readonly scope:string;
+  readonly kind:string;readonly generation:bigint|null;
+  readonly baseManifest:string|null;readonly baseVersion:bigint;
+}
+function b1WorkspaceOperationOptionalText(row:Record<string,unknown>,column:string,max=16384):string|null {return b1WorkspaceNull(row,column)?null:b1WorkspaceText(row,column,max);}
+function b1WorkspaceOperationOptionalDigest(row:Record<string,unknown>,column:string):string|null {return b1WorkspaceNull(row,column)?null:b1WorkspaceDigest(row,column);}
+function assertCompletedB1WorkspaceOperationRowsCandidate(operationRows:readonly unknown[],candidateRows:readonly unknown[]):void {
+  const operations=new Map<string,B1WorkspaceOperationLinkCandidate>(),rowids=new Set<bigint>(),mutations=new Set<string>();
+  for(const value of operationRows){
+    const row=b1WorkspaceRow(value,B1_WORKSPACE_OPERATION_KEYS_CANDIDATE),rowid=b1WorkspaceInteger(row,'rowid',1n),id=b1WorkspaceText(row,'operation_id',1024),mutation=b1WorkspaceText(row,'mutation_id'),scope=JSON.stringify(b1WorkspaceScope(row));
+    if(rowids.has(rowid)||operations.has(id)||mutations.has(mutation))b1WorkspaceCorrupt();rowids.add(rowid);mutations.add(mutation);
+    const kind=b1WorkspaceText(row,'kind',7),state=b1WorkspaceText(row,'state',9),principal=b1WorkspaceText(row,'principal_kind',7);
+    if(!['CAPTURE','RESTORE'].includes(kind)||!['RUNNING','SUCCEEDED','FAILED','EXPIRED','ABORTED'].includes(state)||!['ACTOR','SERVICE'].includes(principal))b1WorkspaceCorrupt();
+    b1WorkspaceText(row,'principal_id');b1WorkspaceText(row,'trace_id',1024);b1WorkspaceDigest(row,'immutable_input_digest');
+    const generation=b1WorkspaceNullableInteger(row,'candidate_generation',1n),baseManifest=b1WorkspaceOperationOptionalText(row,'expected_manifest_id'),baseVersion=b1WorkspaceInteger(row,'expected_workspace_revision',0n);
+    const targetRoute=b1WorkspaceOperationOptionalText(row,'target_route_id'),retirement=b1WorkspaceOperationOptionalText(row,'retirement_id'),destination=b1WorkspaceOperationOptionalText(row,'restore_destination_root',4096),staging=b1WorkspaceOperationOptionalText(row,'restore_staging_root',4096);
+    const scopeKind=b1WorkspaceOperationOptionalText(row,'scope_kind'),batchKind=b1WorkspaceOperationOptionalText(row,'batch_kind'),scopeId=b1WorkspaceOperationOptionalText(row,'scope_id'),scopeEpoch=b1WorkspaceNullableInteger(row,'scope_epoch',1n),batchId=b1WorkspaceOperationOptionalText(row,'batch_id'),ordinal=b1WorkspaceNullableInteger(row,'batch_member_ordinal',0n);
+    const routeGeneration=b1WorkspaceNullableInteger(row,'route_generation',1n),sandbox=b1WorkspaceOperationOptionalText(row,'sandbox_instance_id'),configVersion=b1WorkspaceNullableInteger(row,'config_version',1n),configDigest=b1WorkspaceOperationOptionalDigest(row,'configuration_digest'),bundleDigest=b1WorkspaceOperationOptionalDigest(row,'resolved_bundle_digest'),startupEpoch=b1WorkspaceNullableInteger(row,'startup_deployment_epoch',1n);
+    const lazy=b1WorkspaceOperationOptionalText(row,'session_lazy_startup_id'),recovery=b1WorkspaceOperationOptionalText(row,'failed_recovery_operation_id'),admin=b1WorkspaceOperationOptionalText(row,'session_admin_startup_id');
+    const started=b1WorkspaceInteger(row,'started_at_ms',0n),finished=b1WorkspaceNullableInteger(row,'finished_at_ms',0n),errorCode=b1WorkspaceOperationOptionalText(row,'error_code',1024),errorDetail=b1WorkspaceOperationOptionalText(row,'error_detail',65536);
+    if((finished!==null&&finished<started)||(state==='RUNNING'&&(finished!==null||errorCode!==null||errorDetail!==null))||(state==='SUCCEEDED'&&(finished===null||errorCode!==null||errorDetail!==null))||(['FAILED','EXPIRED','ABORTED'].includes(state)&&finished===null))b1WorkspaceCorrupt();
+    const rotateId=b1WorkspaceOperationOptionalText(row,'rotate_operation_id'),step=b1WorkspaceNullableInteger(row,'rotate_step_ordinal',1n),claim=b1WorkspaceOperationOptionalText(row,'rotate_scope_claim_id'),claimEpoch=b1WorkspaceNullableInteger(row,'rotate_scope_claim_epoch',1n),rotateScope=b1WorkspaceOperationOptionalText(row,'rotate_scope_id'),claimKind=b1WorkspaceOperationOptionalText(row,'rotate_scope_claim_kind'),claimShape=b1WorkspaceOperationOptionalText(row,'rotate_scope_claim_shape'),request=b1WorkspaceOperationOptionalDigest(row,'rotate_immutable_request_digest'),childKind=b1WorkspaceOperationOptionalText(row,'rotate_child_kind'),child=b1WorkspaceOperationOptionalText(row,'rotate_child_authority_id'),executor=b1WorkspaceNullableInteger(row,'rotate_creator_executor_epoch',1n),deployment=b1WorkspaceNullableInteger(row,'rotate_creator_deployment_epoch',1n),childDigest=b1WorkspaceOperationOptionalDigest(row,'rotate_immutable_child_digest');
+    const rotate=[rotateId,step,claim,claimEpoch,rotateScope,claimKind,claimShape,request,childKind,child,executor,deployment,childDigest],rotateNulls=rotate.filter(v=>v===null).length;
+    if(rotateNulls!==0&&rotateNulls!==13)b1WorkspaceCorrupt();
+    if(rotateNulls===0&&(claimKind!=='ROTATE'||claimShape!=='ROTATE_ACTIVE'||child!==id||childKind!==(kind==='CAPTURE'?'WORKSPACE_CAPTURE':'WORKSPACE_RESTORE')))b1WorkspaceCorrupt();
+    if(batchKind==='SESSION_ADMIN'){if(admin===null||lazy!==null||recovery!==null)b1WorkspaceCorrupt();}else if(admin!==null)b1WorkspaceCorrupt();
+    const route=[scopeKind,scopeId,scopeEpoch,batchKind,batchId,ordinal,targetRoute,routeGeneration,sandbox,configVersion,configDigest,bundleDigest,startupEpoch];
+    if(kind==='CAPTURE'){
+      if(generation===null||[...route,lazy,recovery,admin,destination,staging].some(v=>v!==null))b1WorkspaceCorrupt();
+    }else {
+      if(generation!==null||retirement!==null||destination===null||staging===null||destination===staging||route.some(v=>v===null))b1WorkspaceCorrupt();
+      const fleet=scopeKind==='FLEET'&&batchKind==='FLEET'&&lazy===null&&recovery===null&&admin===null;
+      const session=scopeKind==='SESSION_LAZY'&&rotateId===null&&((batchKind==='SESSION_LAZY'&&lazy!==null&&recovery===null&&admin===null)||(batchKind==='FAILED_RECOVERY'&&lazy===null&&recovery!==null&&admin===null)||(batchKind==='SESSION_ADMIN'&&lazy===null&&recovery===null&&admin!==null));
+      if(!fleet&&!session)b1WorkspaceCorrupt();
+    }
+    operations.set(id,{id,mutation,scope,kind,generation,baseManifest,baseVersion});
+  }
+  const consumed=new Set<string>();
+  for(const value of candidateRows){
+    const row=b1WorkspaceRow(value,B1_WORKSPACE_CANDIDATE_KEYS_CANDIDATE),id=b1WorkspaceText(row,'capture_operation_id'),operation=operations.get(id);
+    if(operation===undefined||operation.kind!=='CAPTURE'||consumed.has(id))b1WorkspaceCorrupt();
+    if(operation.scope!==JSON.stringify(b1WorkspaceScope(row))||operation.mutation!==b1WorkspaceText(row,'mutation_id')||operation.generation!==b1WorkspaceInteger(row,'manifest_generation',1n)||operation.baseVersion!==b1WorkspaceInteger(row,'base_workspace_version',0n)||operation.baseManifest!==b1WorkspaceNullableText(row,'base_manifest_id'))b1WorkspaceCorrupt();
+    consumed.add(id);
+  }
+  for(const operation of operations.values())if(operation.kind==='CAPTURE'&&!consumed.has(operation.id))b1WorkspaceCorrupt();
+}
+function assertCompletedB1WorkspaceFamilyCandidate(allocatorRows:readonly unknown[],candidateRows:readonly unknown[],operationRows:readonly unknown[]):void {
+  assertCompletedB1WorkspaceRowsCandidate(allocatorRows,candidateRows);
+  assertCompletedB1WorkspaceOperationRowsCandidate(operationRows,candidateRows);
+}
+
+const B1_WORKSPACE_CAPTURE_PURPOSE_SQL_CANDIDATE="SELECT\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(admin_operation_id) AS admin_operation_id_storage,\n  CAST(admin_operation_id AS BLOB) AS admin_operation_id_value,\n  typeof(admission_deployment_epoch) AS admission_deployment_epoch_storage,\n  admission_deployment_epoch AS admission_deployment_epoch_value,\n  typeof(expected_lifecycle_state) AS expected_lifecycle_state_storage,\n  CAST(expected_lifecycle_state AS BLOB) AS expected_lifecycle_state_value,\n  typeof(expected_row_version) AS expected_row_version_storage,\n  expected_row_version AS expected_row_version_value,\n  typeof(expected_previous_reconciliation_id) AS expected_previous_reconciliation_id_storage,\n  CAST(expected_previous_reconciliation_id AS BLOB) AS expected_previous_reconciliation_id_value,\n  typeof(config_version) AS config_version_storage,\n  config_version AS config_version_value,\n  typeof(configuration_digest) AS configuration_digest_storage,\n  CAST(configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value,\n  typeof(route_id) AS route_id_storage,\n  CAST(route_id AS BLOB) AS route_id_value,\n  typeof(generation) AS generation_storage,\n  generation AS generation_value,\n  typeof(sandbox_instance_id) AS sandbox_instance_id_storage,\n  CAST(sandbox_instance_id AS BLOB) AS sandbox_instance_id_value,\n  typeof(route_deployment_epoch) AS route_deployment_epoch_storage,\n  route_deployment_epoch AS route_deployment_epoch_value,\n  typeof(base_transcript_version) AS base_transcript_version_storage,\n  base_transcript_version AS base_transcript_version_value,\n  typeof(base_transcript_head_entry_id) AS base_transcript_head_entry_id_storage,\n  CAST(base_transcript_head_entry_id AS BLOB) AS base_transcript_head_entry_id_value,\n  typeof(base_workspace_version) AS base_workspace_version_storage,\n  base_workspace_version AS base_workspace_version_value,\n  typeof(base_workspace_manifest_id) AS base_workspace_manifest_id_storage,\n  CAST(base_workspace_manifest_id AS BLOB) AS base_workspace_manifest_id_value,\n  typeof(retirement_id) AS retirement_id_storage,\n  CAST(retirement_id AS BLOB) AS retirement_id_value,\n  typeof(workspace_operation_id) AS workspace_operation_id_storage,\n  CAST(workspace_operation_id AS BLOB) AS workspace_operation_id_value\nFROM main.platform_claim_workspace_capture_mutation_purposes\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB), CAST(admin_operation_id AS BLOB)";
+const B1_WORKSPACE_CAPTURE_PURPOSE_KEYS_CANDIDATE=Object.freeze([
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "admin_operation_id_storage",
+  "admin_operation_id_value",
+  "admission_deployment_epoch_storage",
+  "admission_deployment_epoch_value",
+  "expected_lifecycle_state_storage",
+  "expected_lifecycle_state_value",
+  "expected_row_version_storage",
+  "expected_row_version_value",
+  "expected_previous_reconciliation_id_storage",
+  "expected_previous_reconciliation_id_value",
+  "config_version_storage",
+  "config_version_value",
+  "configuration_digest_storage",
+  "configuration_digest_value",
+  "resolved_bundle_digest_storage",
+  "resolved_bundle_digest_value",
+  "route_id_storage",
+  "route_id_value",
+  "generation_storage",
+  "generation_value",
+  "sandbox_instance_id_storage",
+  "sandbox_instance_id_value",
+  "route_deployment_epoch_storage",
+  "route_deployment_epoch_value",
+  "base_transcript_version_storage",
+  "base_transcript_version_value",
+  "base_transcript_head_entry_id_storage",
+  "base_transcript_head_entry_id_value",
+  "base_workspace_version_storage",
+  "base_workspace_version_value",
+  "base_workspace_manifest_id_storage",
+  "base_workspace_manifest_id_value",
+  "retirement_id_storage",
+  "retirement_id_value",
+  "workspace_operation_id_storage",
+  "workspace_operation_id_value"
+]);
+
+const B1_WORKSPACE_RESTORE_PURPOSE_SQL_CANDIDATE="SELECT\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(admin_operation_id) AS admin_operation_id_storage,\n  CAST(admin_operation_id AS BLOB) AS admin_operation_id_value,\n  typeof(admission_deployment_epoch) AS admission_deployment_epoch_storage,\n  admission_deployment_epoch AS admission_deployment_epoch_value,\n  typeof(expected_lifecycle_state) AS expected_lifecycle_state_storage,\n  CAST(expected_lifecycle_state AS BLOB) AS expected_lifecycle_state_value,\n  typeof(expected_row_version) AS expected_row_version_storage,\n  expected_row_version AS expected_row_version_value,\n  typeof(expected_previous_reconciliation_id) AS expected_previous_reconciliation_id_storage,\n  CAST(expected_previous_reconciliation_id AS BLOB) AS expected_previous_reconciliation_id_value,\n  typeof(config_version) AS config_version_storage,\n  config_version AS config_version_value,\n  typeof(configuration_digest) AS configuration_digest_storage,\n  CAST(configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value,\n  typeof(route_id) AS route_id_storage,\n  CAST(route_id AS BLOB) AS route_id_value,\n  typeof(generation) AS generation_storage,\n  generation AS generation_value,\n  typeof(sandbox_instance_id) AS sandbox_instance_id_storage,\n  CAST(sandbox_instance_id AS BLOB) AS sandbox_instance_id_value,\n  typeof(route_deployment_epoch) AS route_deployment_epoch_storage,\n  route_deployment_epoch AS route_deployment_epoch_value,\n  typeof(base_transcript_version) AS base_transcript_version_storage,\n  base_transcript_version AS base_transcript_version_value,\n  typeof(base_transcript_head_entry_id) AS base_transcript_head_entry_id_storage,\n  CAST(base_transcript_head_entry_id AS BLOB) AS base_transcript_head_entry_id_value,\n  typeof(base_workspace_version) AS base_workspace_version_storage,\n  base_workspace_version AS base_workspace_version_value,\n  typeof(base_workspace_manifest_id) AS base_workspace_manifest_id_storage,\n  CAST(base_workspace_manifest_id AS BLOB) AS base_workspace_manifest_id_value,\n  typeof(workspace_operation_id) AS workspace_operation_id_storage,\n  CAST(workspace_operation_id AS BLOB) AS workspace_operation_id_value\nFROM main.platform_claim_restore_mutation_purposes\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB), CAST(admin_operation_id AS BLOB)";
+const B1_WORKSPACE_RESTORE_PURPOSE_KEYS_CANDIDATE=Object.freeze([
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "admin_operation_id_storage",
+  "admin_operation_id_value",
+  "admission_deployment_epoch_storage",
+  "admission_deployment_epoch_value",
+  "expected_lifecycle_state_storage",
+  "expected_lifecycle_state_value",
+  "expected_row_version_storage",
+  "expected_row_version_value",
+  "expected_previous_reconciliation_id_storage",
+  "expected_previous_reconciliation_id_value",
+  "config_version_storage",
+  "config_version_value",
+  "configuration_digest_storage",
+  "configuration_digest_value",
+  "resolved_bundle_digest_storage",
+  "resolved_bundle_digest_value",
+  "route_id_storage",
+  "route_id_value",
+  "generation_storage",
+  "generation_value",
+  "sandbox_instance_id_storage",
+  "sandbox_instance_id_value",
+  "route_deployment_epoch_storage",
+  "route_deployment_epoch_value",
+  "base_transcript_version_storage",
+  "base_transcript_version_value",
+  "base_transcript_head_entry_id_storage",
+  "base_transcript_head_entry_id_value",
+  "base_workspace_version_storage",
+  "base_workspace_version_value",
+  "base_workspace_manifest_id_storage",
+  "base_workspace_manifest_id_value",
+  "workspace_operation_id_storage",
+  "workspace_operation_id_value"
+]);
+
+function assertCompletedB1WorkspacePurposeRowsCandidate(capturePurposeRows:readonly unknown[],restorePurposeRows:readonly unknown[],operationRows:readonly unknown[],candidateRows:readonly unknown[]):void {
+  const operations=new Map<string,Record<string,unknown>>(),candidates=new Map<string,Record<string,unknown>>();
+  for(const value of operationRows){const row=b1WorkspaceRow(value,B1_WORKSPACE_OPERATION_KEYS_CANDIDATE),id=b1WorkspaceText(row,'operation_id');if(operations.has(id))b1WorkspaceCorrupt();operations.set(id,row);}
+  for(const value of candidateRows){const row=b1WorkspaceRow(value,B1_WORKSPACE_CANDIDATE_KEYS_CANDIDATE),id=b1WorkspaceText(row,'capture_operation_id');if(candidates.has(id))b1WorkspaceCorrupt();candidates.set(id,row);}
+  const seen=new Set<string>(),selected=new Set<string>();
+  for(const [kind,values,keys] of [
+    ['CAPTURE',capturePurposeRows,B1_WORKSPACE_CAPTURE_PURPOSE_KEYS_CANDIDATE],
+    ['RESTORE',restorePurposeRows,B1_WORKSPACE_RESTORE_PURPOSE_KEYS_CANDIDATE],
+  ] as const){
+    for(const value of values){
+      const row=b1WorkspaceRow(value,keys),scope=JSON.stringify(b1WorkspaceScope(row)),admin=b1WorkspaceText(row,'admin_operation_id',36),id=b1WorkspaceText(row,'workspace_operation_id'),operation=operations.get(id);
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(admin)||seen.has(admin)||selected.has(id))b1WorkspaceCorrupt();seen.add(admin);selected.add(id);
+      const epoch=b1WorkspaceInteger(row,'admission_deployment_epoch',1n),lifecycle=b1WorkspaceText(row,'expected_lifecycle_state');
+      if(lifecycle!==(kind==='CAPTURE'?'CAPTURING':'RESTORING'))b1WorkspaceCorrupt();
+      b1WorkspaceInteger(row,'expected_row_version',1n);b1WorkspaceNullableText(row,'expected_previous_reconciliation_id');
+      b1WorkspaceInteger(row,'base_transcript_version',0n);b1WorkspaceNullableText(row,'base_transcript_head_entry_id');
+      const baseVersion=b1WorkspaceInteger(row,'base_workspace_version',0n),baseManifest=b1WorkspaceNullableText(row,'base_workspace_manifest_id');
+      const config=b1WorkspaceInteger(row,'config_version',1n),configDigest=b1WorkspaceDigest(row,'configuration_digest'),bundleDigest=b1WorkspaceDigest(row,'resolved_bundle_digest');
+      const route=b1WorkspaceText(row,'route_id'),generation=b1WorkspaceInteger(row,'generation',1n),sandbox=b1WorkspaceText(row,'sandbox_instance_id'),routeEpoch=b1WorkspaceInteger(row,'route_deployment_epoch',1n);
+      if(operation===undefined||b1WorkspaceText(operation,'kind')!==kind||JSON.stringify(b1WorkspaceScope(operation))!==scope||b1WorkspaceText(operation,'mutation_id')!==admin)b1WorkspaceCorrupt();
+      if(b1WorkspaceInteger(operation,'expected_workspace_revision',0n)!==baseVersion||b1WorkspaceNullableText(operation,'expected_manifest_id')!==baseManifest)b1WorkspaceCorrupt();
+      if(kind==='CAPTURE'){
+        const retirement=b1WorkspaceText(row,'retirement_id'),candidate=candidates.get(id);
+        if(b1WorkspaceNullableText(operation,'retirement_id')!==retirement||candidate===undefined)b1WorkspaceCorrupt();
+        if(JSON.stringify(b1WorkspaceScope(candidate))!==scope||b1WorkspaceText(candidate,'mutation_id')!==admin||b1WorkspaceInteger(candidate,'deployment_epoch',1n)!==epoch)b1WorkspaceCorrupt();
+        if(b1WorkspaceText(candidate,'route_id')!==route||b1WorkspaceInteger(candidate,'route_generation',1n)!==generation||b1WorkspaceText(candidate,'sandbox_instance_id')!==sandbox||b1WorkspaceInteger(candidate,'route_deployment_epoch',1n)!==routeEpoch)b1WorkspaceCorrupt();
+        if(b1WorkspaceInteger(candidate,'config_version',1n)!==config||b1WorkspaceDigest(candidate,'configuration_digest')!==configDigest||b1WorkspaceDigest(candidate,'resolved_bundle_digest')!==bundleDigest)b1WorkspaceCorrupt();
+      }else {
+        if(b1WorkspaceText(operation,'scope_kind')!=='FLEET'||b1WorkspaceText(operation,'batch_kind')!=='FLEET')b1WorkspaceCorrupt();
+        if(b1WorkspaceText(operation,'target_route_id')!==route||b1WorkspaceInteger(operation,'route_generation',1n)!==generation||b1WorkspaceText(operation,'sandbox_instance_id')!==sandbox||b1WorkspaceInteger(operation,'startup_deployment_epoch',1n)!==routeEpoch)b1WorkspaceCorrupt();
+        if(b1WorkspaceInteger(operation,'config_version',1n)!==config||b1WorkspaceDigest(operation,'configuration_digest')!==configDigest||b1WorkspaceDigest(operation,'resolved_bundle_digest')!==bundleDigest)b1WorkspaceCorrupt();
+      }
+    }
+  }
+}
+function assertCompletedB1WorkspaceWithPurposesCandidate(allocatorRows:readonly unknown[],candidateRows:readonly unknown[],operationRows:readonly unknown[],capturePurposeRows:readonly unknown[],restorePurposeRows:readonly unknown[]):void {
+  assertCompletedB1WorkspaceFamilyCandidate(allocatorRows,candidateRows,operationRows);
+  assertCompletedB1WorkspacePurposeRowsCandidate(capturePurposeRows,restorePurposeRows,operationRows,candidateRows);
+}
+
+const B1_CAPTURE_RECOVERY_SQL_CANDIDATE="SELECT\n  typeof(recovery_operation_id) AS recovery_operation_id_storage,\n  CAST(recovery_operation_id AS BLOB) AS recovery_operation_id_value,\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(capture_operation_id) AS capture_operation_id_storage,\n  CAST(capture_operation_id AS BLOB) AS capture_operation_id_value,\n  typeof(capture_admin_operation_id) AS capture_admin_operation_id_storage,\n  CAST(capture_admin_operation_id AS BLOB) AS capture_admin_operation_id_value,\n  typeof(retirement_id) AS retirement_id_storage,\n  CAST(retirement_id AS BLOB) AS retirement_id_value,\n  typeof(candidate_generation) AS candidate_generation_storage,\n  candidate_generation AS candidate_generation_value,\n  typeof(base_workspace_version) AS base_workspace_version_storage,\n  base_workspace_version AS base_workspace_version_value,\n  typeof(base_workspace_manifest_id) AS base_workspace_manifest_id_storage,\n  CAST(base_workspace_manifest_id AS BLOB) AS base_workspace_manifest_id_value,\n  typeof(source_cwd) AS source_cwd_storage,\n  CAST(source_cwd AS BLOB) AS source_cwd_value,\n  typeof(source_agent_env_json) AS source_agent_env_json_storage,\n  CAST(source_agent_env_json AS BLOB) AS source_agent_env_json_value,\n  typeof(source_context_digest) AS source_context_digest_storage,\n  CAST(source_context_digest AS BLOB) AS source_context_digest_value,\n  typeof(service_principal_id) AS service_principal_id_storage,\n  CAST(service_principal_id AS BLOB) AS service_principal_id_value,\n  typeof(trace_id) AS trace_id_storage,\n  CAST(trace_id AS BLOB) AS trace_id_value,\n  typeof(reason) AS reason_storage,\n  CAST(reason AS BLOB) AS reason_value,\n  typeof(creator_deployment_epoch) AS creator_deployment_epoch_storage,\n  creator_deployment_epoch AS creator_deployment_epoch_value,\n  typeof(state) AS state_storage,\n  CAST(state AS BLOB) AS state_value,\n  typeof(terminal_capture_result) AS terminal_capture_result_storage,\n  CAST(terminal_capture_result AS BLOB) AS terminal_capture_result_value,\n  typeof(terminal_lifecycle_state) AS terminal_lifecycle_state_storage,\n  CAST(terminal_lifecycle_state AS BLOB) AS terminal_lifecycle_state_value,\n  typeof(created_at_ms) AS created_at_ms_storage,\n  created_at_ms AS created_at_ms_value,\n  typeof(completed_at_ms) AS completed_at_ms_storage,\n  completed_at_ms AS completed_at_ms_value,\n  typeof(source_mutation_status) AS source_mutation_status_storage,\n  CAST(source_mutation_status AS BLOB) AS source_mutation_status_value,\n  typeof(required_running_workspace_state) AS required_running_workspace_state_storage,\n  CAST(required_running_workspace_state AS BLOB) AS required_running_workspace_state_value,\n  typeof(required_unsettled_candidate_generation) AS required_unsettled_candidate_generation_storage,\n  required_unsettled_candidate_generation AS required_unsettled_candidate_generation_value,\n  typeof(required_capturing_lifecycle_state) AS required_capturing_lifecycle_state_storage,\n  CAST(required_capturing_lifecycle_state AS BLOB) AS required_capturing_lifecycle_state_value,\n  typeof(required_unsettled_mutation_status) AS required_unsettled_mutation_status_storage,\n  CAST(required_unsettled_mutation_status AS BLOB) AS required_unsettled_mutation_status_value\nFROM main.platform_workspace_capture_recoveries\nORDER BY CAST(recovery_operation_id AS BLOB)";
+const B1_CAPTURE_RECOVERY_KEYS_CANDIDATE=Object.freeze([
+  "recovery_operation_id_storage",
+  "recovery_operation_id_value",
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "capture_operation_id_storage",
+  "capture_operation_id_value",
+  "capture_admin_operation_id_storage",
+  "capture_admin_operation_id_value",
+  "retirement_id_storage",
+  "retirement_id_value",
+  "candidate_generation_storage",
+  "candidate_generation_value",
+  "base_workspace_version_storage",
+  "base_workspace_version_value",
+  "base_workspace_manifest_id_storage",
+  "base_workspace_manifest_id_value",
+  "source_cwd_storage",
+  "source_cwd_value",
+  "source_agent_env_json_storage",
+  "source_agent_env_json_value",
+  "source_context_digest_storage",
+  "source_context_digest_value",
+  "service_principal_id_storage",
+  "service_principal_id_value",
+  "trace_id_storage",
+  "trace_id_value",
+  "reason_storage",
+  "reason_value",
+  "creator_deployment_epoch_storage",
+  "creator_deployment_epoch_value",
+  "state_storage",
+  "state_value",
+  "terminal_capture_result_storage",
+  "terminal_capture_result_value",
+  "terminal_lifecycle_state_storage",
+  "terminal_lifecycle_state_value",
+  "created_at_ms_storage",
+  "created_at_ms_value",
+  "completed_at_ms_storage",
+  "completed_at_ms_value",
+  "source_mutation_status_storage",
+  "source_mutation_status_value",
+  "required_running_workspace_state_storage",
+  "required_running_workspace_state_value",
+  "required_unsettled_candidate_generation_storage",
+  "required_unsettled_candidate_generation_value",
+  "required_capturing_lifecycle_state_storage",
+  "required_capturing_lifecycle_state_value",
+  "required_unsettled_mutation_status_storage",
+  "required_unsettled_mutation_status_value"
+]);
+
+function b1CaptureRecoveryEnvironmentShapeCandidate(raw:string):void {
+  let offset=0;
+  const token=/"(?:[^"\\\u0000-\u001f]|\\["\\/bfnrt]|\\u[0-9a-fA-F]{4})*"/y;
+  const space=():void=>{while(/[ \t\r\n]/.test(raw.charAt(offset)))offset++;};
+  const string=():void=>{space();token.lastIndex=offset;const match=token.exec(raw);if(match===null)b1WorkspaceCorrupt();offset=token.lastIndex;const value:unknown=JSON.parse(match[0]);if(typeof value!=='string'||value.includes('\0'))b1WorkspaceCorrupt();};
+  space();if(raw.charAt(offset++)!=='{')b1WorkspaceCorrupt();space();
+  if(raw.charAt(offset)!=='}')for(;;){string();space();if(raw.charAt(offset++)!==':')b1WorkspaceCorrupt();string();space();if(raw.charAt(offset)!==',')break;offset++;}
+  if(raw.charAt(offset++)!=='}')b1WorkspaceCorrupt();space();if(offset!==raw.length)b1WorkspaceCorrupt();
+}
+function assertCompletedB1CaptureRecoveryRowsCandidate(recoveryRows:readonly unknown[],operationRows:readonly unknown[],candidateRows:readonly unknown[],capturePurposeRows:readonly unknown[]):void {
+  const operations=new Map<string,Record<string,unknown>>(),candidates=new Map<string,Record<string,unknown>>(),purposes=new Map<string,Record<string,unknown>>();
+  for(const [values,keys,column,map]of [[operationRows,B1_WORKSPACE_OPERATION_KEYS_CANDIDATE,'operation_id',operations],[candidateRows,B1_WORKSPACE_CANDIDATE_KEYS_CANDIDATE,'capture_operation_id',candidates],[capturePurposeRows,B1_WORKSPACE_CAPTURE_PURPOSE_KEYS_CANDIDATE,'workspace_operation_id',purposes]] as const){for(const value of values){const row=b1WorkspaceRow(value,keys),id=b1WorkspaceText(row,column);if(map.has(id))b1WorkspaceCorrupt();map.set(id,row);}}
+  const ids=new Set<string>(),captures=new Set<string>();
+  for(const value of recoveryRows){
+    const row=b1WorkspaceRow(value,B1_CAPTURE_RECOVERY_KEYS_CANDIDATE),id=b1WorkspaceText(row,'recovery_operation_id',36),scope=JSON.stringify(b1WorkspaceScope(row)),capture=b1WorkspaceText(row,'capture_operation_id'),admin=b1WorkspaceText(row,'capture_admin_operation_id'),retirement=b1WorkspaceText(row,'retirement_id');
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)||ids.has(id)||captures.has(capture))b1WorkspaceCorrupt();ids.add(id);captures.add(capture);
+    const generation=b1WorkspaceInteger(row,'candidate_generation',1n),baseVersion=b1WorkspaceInteger(row,'base_workspace_version',0n),baseManifest=b1WorkspaceNullableText(row,'base_workspace_manifest_id');
+    b1WorkspaceText(row,'source_cwd',4096);b1CaptureRecoveryEnvironmentShapeCandidate(b1WorkspaceText(row,'source_agent_env_json',65536));b1WorkspaceDigest(row,'source_context_digest');b1WorkspaceText(row,'service_principal_id');b1WorkspaceText(row,'trace_id',1024);
+    const reason=b1WorkspaceText(row,'reason'),epoch=b1WorkspaceInteger(row,'creator_deployment_epoch',1n),state=b1WorkspaceText(row,'state'),result=b1WorkspaceNullableText(row,'terminal_capture_result'),lifecycle=b1WorkspaceNullableText(row,'terminal_lifecycle_state'),source=b1WorkspaceText(row,'source_mutation_status');
+    const created=b1WorkspaceInteger(row,'created_at_ms',0n),completed=b1WorkspaceNullableInteger(row,'completed_at_ms',0n);
+    if(!['CAPTURE_OWNER_FAILURE','CAPTURE_DB_EXPIRY','DEPLOYMENT_RESTORED'].includes(reason)||!['CLAIMED','COMPLETED'].includes(state)||!['RUNNING','ABORTED','EXPIRED'].includes(source))b1WorkspaceCorrupt();
+    if(state==='CLAIMED'?(result!==null||lifecycle!==null||completed!==null):(result===null||!['ABORTED','EXPIRED'].includes(result)||lifecycle===null||!['HOT','COLD'].includes(lifecycle)||completed===null||completed<created))b1WorkspaceCorrupt();
+    const claimed=state==='CLAIMED';
+    if(b1WorkspaceNullableText(row,'required_running_workspace_state')!==(claimed?'RUNNING':null)||b1WorkspaceNullableInteger(row,'required_unsettled_candidate_generation',1n)!==(claimed?generation:null)||b1WorkspaceNullableText(row,'required_capturing_lifecycle_state')!==(claimed?'CAPTURING':null)||b1WorkspaceNullableText(row,'required_unsettled_mutation_status')!==(claimed?source:null))b1WorkspaceCorrupt();
+    const operation=operations.get(capture),candidate=candidates.get(capture),purpose=purposes.get(capture);
+    if(operation===undefined||candidate===undefined||purpose===undefined)b1WorkspaceCorrupt();
+    if(b1WorkspaceText(operation,'kind')!=='CAPTURE'||JSON.stringify(b1WorkspaceScope(operation))!==scope||b1WorkspaceText(operation,'mutation_id')!==admin||b1WorkspaceNullableText(operation,'retirement_id')!==retirement||b1WorkspaceInteger(operation,'candidate_generation',1n)!==generation)b1WorkspaceCorrupt();
+    if(b1WorkspaceInteger(operation,'expected_workspace_revision',0n)!==baseVersion||b1WorkspaceNullableText(operation,'expected_manifest_id')!==baseManifest)b1WorkspaceCorrupt();
+    if(JSON.stringify(b1WorkspaceScope(candidate))!==scope||b1WorkspaceText(candidate,'mutation_id')!==admin||b1WorkspaceInteger(candidate,'manifest_generation',1n)!==generation||b1WorkspaceInteger(candidate,'base_workspace_version',0n)!==baseVersion||b1WorkspaceNullableText(candidate,'base_manifest_id')!==baseManifest)b1WorkspaceCorrupt();
+    if(JSON.stringify(b1WorkspaceScope(purpose))!==scope||b1WorkspaceText(purpose,'admin_operation_id')!==admin||b1WorkspaceText(purpose,'retirement_id')!==retirement)b1WorkspaceCorrupt();
+    const admission=b1WorkspaceInteger(purpose,'admission_deployment_epoch',1n);
+    if(reason==='DEPLOYMENT_RESTORED'?epoch<=admission:epoch!==admission)b1WorkspaceCorrupt();
+    if(reason==='CAPTURE_OWNER_FAILURE'&&source!=='ABORTED')b1WorkspaceCorrupt();
+    const operationState=b1WorkspaceText(operation,'state'),candidateState=b1WorkspaceText(candidate,'state');
+    if(claimed?(operationState!=='RUNNING'||!['BUILDING','READY'].includes(candidateState)):(operationState!==result||!['ORPHANED','DELETING','DELETED'].includes(candidateState)))b1WorkspaceCorrupt();
+  }
+}
+function assertCompletedB1WorkspaceWithRecoveryCandidate(allocatorRows:readonly unknown[],candidateRows:readonly unknown[],operationRows:readonly unknown[],capturePurposeRows:readonly unknown[],restorePurposeRows:readonly unknown[],recoveryRows:readonly unknown[]):void {
+  assertCompletedB1WorkspaceWithPurposesCandidate(allocatorRows,candidateRows,operationRows,capturePurposeRows,restorePurposeRows);
+  const selected=new Set([...capturePurposeRows,...restorePurposeRows].map(value=>b1WorkspaceText(value as Record<string,unknown>,'workspace_operation_id')));
+  for(const value of operationRows){const row=value as Record<string,unknown>;if(selected.has(b1WorkspaceText(row,'operation_id'))&&b1WorkspaceText(row,'principal_kind')!=='SERVICE')b1WorkspaceCorrupt();}
+  assertCompletedB1CaptureRecoveryRowsCandidate(recoveryRows,operationRows,candidateRows,capturePurposeRows);
+}
+
+const B1_CONTEXT_STARTUP_SQL_CANDIDATE="SELECT\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(startup_id) AS startup_id_storage,\n  CAST(startup_id AS BLOB) AS startup_id_value,\n  typeof(source_cwd) AS source_cwd_storage,\n  CAST(source_cwd AS BLOB) AS source_cwd_value,\n  typeof(source_agent_env_json) AS source_agent_env_json_storage,\n  CAST(source_agent_env_json AS BLOB) AS source_agent_env_json_value,\n  typeof(source_context_digest) AS source_context_digest_storage,\n  CAST(source_context_digest AS BLOB) AS source_context_digest_value\nFROM main.platform_session_route_startups\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB), CAST(startup_id AS BLOB)";
+const B1_CONTEXT_STARTUP_KEYS_CANDIDATE=Object.freeze([
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "startup_id_storage",
+  "startup_id_value",
+  "source_cwd_storage",
+  "source_cwd_value",
+  "source_agent_env_json_storage",
+  "source_agent_env_json_value",
+  "source_context_digest_storage",
+  "source_context_digest_value"
+]);
+
+const B1_CONTEXT_RETIREMENT_SQL_CANDIDATE="SELECT\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(retirement_id) AS retirement_id_storage,\n  CAST(retirement_id AS BLOB) AS retirement_id_value,\n  typeof(source_cwd) AS source_cwd_storage,\n  CAST(source_cwd AS BLOB) AS source_cwd_value,\n  typeof(source_agent_env_json) AS source_agent_env_json_storage,\n  CAST(source_agent_env_json AS BLOB) AS source_agent_env_json_value,\n  typeof(source_context_digest) AS source_context_digest_storage,\n  CAST(source_context_digest AS BLOB) AS source_context_digest_value\nFROM main.platform_session_route_retirements\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB), CAST(retirement_id AS BLOB)";
+const B1_CONTEXT_RETIREMENT_KEYS_CANDIDATE=Object.freeze([
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "retirement_id_storage",
+  "retirement_id_value",
+  "source_cwd_storage",
+  "source_cwd_value",
+  "source_agent_env_json_storage",
+  "source_agent_env_json_value",
+  "source_context_digest_storage",
+  "source_context_digest_value"
+]);
+
+const B1_CONTEXT_FLEET_RETIREMENT_SQL_CANDIDATE="SELECT\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(retirement_id) AS retirement_id_storage,\n  CAST(retirement_id AS BLOB) AS retirement_id_value,\n  typeof(source_cwd) AS source_cwd_storage,\n  CAST(source_cwd AS BLOB) AS source_cwd_value,\n  typeof(source_agent_env_json) AS source_agent_env_json_storage,\n  CAST(source_agent_env_json AS BLOB) AS source_agent_env_json_value\nFROM main.route_retirements\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB), CAST(retirement_id AS BLOB)";
+const B1_CONTEXT_FLEET_RETIREMENT_KEYS_CANDIDATE=Object.freeze([
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "retirement_id_storage",
+  "retirement_id_value",
+  "source_cwd_storage",
+  "source_cwd_value",
+  "source_agent_env_json_storage",
+  "source_agent_env_json_value"
+]);
+
+const B1_CONTEXT_LAZY_SQL_CANDIDATE="SELECT\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(lazy_startup_id) AS lazy_startup_id_storage,\n  CAST(lazy_startup_id AS BLOB) AS lazy_startup_id_value,\n  typeof(source_cwd) AS source_cwd_storage,\n  CAST(source_cwd AS BLOB) AS source_cwd_value,\n  typeof(source_agent_env_json) AS source_agent_env_json_storage,\n  CAST(source_agent_env_json AS BLOB) AS source_agent_env_json_value,\n  typeof(source_context_digest) AS source_context_digest_storage,\n  CAST(source_context_digest AS BLOB) AS source_context_digest_value\nFROM main.platform_session_lazy_startups\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB), CAST(lazy_startup_id AS BLOB)";
+const B1_CONTEXT_LAZY_KEYS_CANDIDATE=Object.freeze([
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "lazy_startup_id_storage",
+  "lazy_startup_id_value",
+  "source_cwd_storage",
+  "source_cwd_value",
+  "source_agent_env_json_storage",
+  "source_agent_env_json_value",
+  "source_context_digest_storage",
+  "source_context_digest_value"
+]);
+
+const B1_CONTEXT_FAILED_SQL_CANDIDATE="SELECT\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(recovery_operation_id) AS recovery_operation_id_storage,\n  CAST(recovery_operation_id AS BLOB) AS recovery_operation_id_value,\n  typeof(source_cwd) AS source_cwd_storage,\n  CAST(source_cwd AS BLOB) AS source_cwd_value,\n  typeof(source_agent_env_json) AS source_agent_env_json_storage,\n  CAST(source_agent_env_json AS BLOB) AS source_agent_env_json_value,\n  typeof(source_context_digest) AS source_context_digest_storage,\n  CAST(source_context_digest AS BLOB) AS source_context_digest_value\nFROM main.platform_session_lifecycle_recovery_operations\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB), CAST(recovery_operation_id AS BLOB)";
+const B1_CONTEXT_FAILED_KEYS_CANDIDATE=Object.freeze([
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "recovery_operation_id_storage",
+  "recovery_operation_id_value",
+  "source_cwd_storage",
+  "source_cwd_value",
+  "source_agent_env_json_storage",
+  "source_agent_env_json_value",
+  "source_context_digest_storage",
+  "source_context_digest_value"
+]);
+
+const B1_CONTEXT_ROUTE_SQL_CANDIDATE="SELECT\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(route_id) AS route_id_storage,\n  CAST(route_id AS BLOB) AS route_id_value,\n  typeof(scope_kind) AS scope_kind_storage,\n  CAST(scope_kind AS BLOB) AS scope_kind_value,\n  typeof(fleet_source_lifecycle_state) AS fleet_source_lifecycle_state_storage,\n  CAST(fleet_source_lifecycle_state AS BLOB) AS fleet_source_lifecycle_state_value,\n  typeof(fleet_source_cwd) AS fleet_source_cwd_storage,\n  CAST(fleet_source_cwd AS BLOB) AS fleet_source_cwd_value,\n  typeof(fleet_source_agent_env_json) AS fleet_source_agent_env_json_storage,\n  CAST(fleet_source_agent_env_json AS BLOB) AS fleet_source_agent_env_json_value\nFROM main.route_generations\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB), CAST(route_id AS BLOB)";
+const B1_CONTEXT_ROUTE_KEYS_CANDIDATE=Object.freeze([
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "route_id_storage",
+  "route_id_value",
+  "scope_kind_storage",
+  "scope_kind_value",
+  "fleet_source_lifecycle_state_storage",
+  "fleet_source_lifecycle_state_value",
+  "fleet_source_cwd_storage",
+  "fleet_source_cwd_value",
+  "fleet_source_agent_env_json_storage",
+  "fleet_source_agent_env_json_value"
+]);
+
+import {parseCanonicalSessionContextV1,SessionContextV1ValidationError} from '../../skeleton/runtime/src/platform/session-context-v1.ts';
+function assertB1CanonicalContextCandidate(row:Record<string,unknown>,cwdColumn:string,envColumn:string,digestColumn:string|null):void {
+  const cwdBytes=b1WorkspaceBytes(b1WorkspaceStorage(row,cwdColumn,'text'),4096),agentEnvJsonBytes=b1WorkspaceBytes(b1WorkspaceStorage(row,envColumn,'text'),65536);
+  const expected=digestColumn===null?null:b1WorkspaceDigest(row,digestColumn);
+  try {
+    const context=parseCanonicalSessionContextV1({cwdBytes,agentEnvJsonBytes});
+    if(expected!==null&&context.contextDigest!==expected)b1WorkspaceCorrupt();
+  }catch(error){if(error instanceof SessionContextV1ValidationError)b1WorkspaceCorrupt();throw error;}
+}
+function assertCompletedB1RetainedContextsCandidate(startupRows:readonly unknown[],retirementRows:readonly unknown[],fleetRetirementRows:readonly unknown[],lazyRows:readonly unknown[],failedRows:readonly unknown[],routeRows:readonly unknown[],captureRecoveryRows:readonly unknown[]):void {
+  for(const [values,keys,idColumn,digestColumn]of [
+    [startupRows,B1_CONTEXT_STARTUP_KEYS_CANDIDATE,'startup_id','source_context_digest'],
+    [retirementRows,B1_CONTEXT_RETIREMENT_KEYS_CANDIDATE,'retirement_id','source_context_digest'],
+    [fleetRetirementRows,B1_CONTEXT_FLEET_RETIREMENT_KEYS_CANDIDATE,'retirement_id',null],
+    [lazyRows,B1_CONTEXT_LAZY_KEYS_CANDIDATE,'lazy_startup_id','source_context_digest'],
+    [failedRows,B1_CONTEXT_FAILED_KEYS_CANDIDATE,'recovery_operation_id','source_context_digest'],
+    [captureRecoveryRows,B1_CAPTURE_RECOVERY_KEYS_CANDIDATE,'recovery_operation_id','source_context_digest'],
+  ] as const){
+    const seen=new Set<string>();
+    for(const value of values){const row=b1WorkspaceRow(value,keys),identity=JSON.stringify([...b1WorkspaceScope(row),b1WorkspaceText(row,idColumn)]);if(seen.has(identity))b1WorkspaceCorrupt();seen.add(identity);assertB1CanonicalContextCandidate(row,'source_cwd','source_agent_env_json',digestColumn);}
+  }
+  const routes=new Set<string>();
+  for(const value of routeRows){
+    const row=b1WorkspaceRow(value,B1_CONTEXT_ROUTE_KEYS_CANDIDATE),identity=JSON.stringify([...b1WorkspaceScope(row),b1WorkspaceText(row,'route_id')]);if(routes.has(identity))b1WorkspaceCorrupt();routes.add(identity);
+    const kind=b1WorkspaceText(row,'scope_kind'),lifecycle=b1WorkspaceNullableText(row,'fleet_source_lifecycle_state');
+    if(kind==='FLEET'){
+      if(lifecycle===null||!['NEW','WARM','COLD','EXPIRED'].includes(lifecycle))b1WorkspaceCorrupt();
+      assertB1CanonicalContextCandidate(row,'fleet_source_cwd','fleet_source_agent_env_json',null);
+    }else if(kind!=='SESSION_LAZY'||lifecycle!==null||!b1WorkspaceNull(row,'fleet_source_cwd')||!b1WorkspaceNull(row,'fleet_source_agent_env_json'))b1WorkspaceCorrupt();
+  }
+}
+
+const B1_CURRENT_CONTEXT_SQL_CANDIDATE="SELECT\n  typeof(org_id) AS org_id_storage,\n  CAST(org_id AS BLOB) AS org_id_value,\n  typeof(agent_id) AS agent_id_storage,\n  CAST(agent_id AS BLOB) AS agent_id_value,\n  typeof(session_id) AS session_id_storage,\n  CAST(session_id AS BLOB) AS session_id_value,\n  typeof(cwd) AS cwd_storage,\n  CAST(cwd AS BLOB) AS cwd_value,\n  typeof(agent_env_json) AS agent_env_json_storage,\n  CAST(agent_env_json AS BLOB) AS agent_env_json_value\nFROM main.platform_session_execution\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB)";
+const B1_CURRENT_CONTEXT_KEYS_CANDIDATE=Object.freeze([
+  "org_id_storage",
+  "org_id_value",
+  "agent_id_storage",
+  "agent_id_value",
+  "session_id_storage",
+  "session_id_value",
+  "cwd_storage",
+  "cwd_value",
+  "agent_env_json_storage",
+  "agent_env_json_value"
+]);
+
+import {createRequire as b1ContextCreateRequire} from 'node:module';
+import type B1ContextBetter from '../../skeleton/runtime/node_modules/@types/better-sqlite3/index.d.ts';
+import {assertRegistryJointDatabaseSessionLifetimePairActiveV12} from './.stage-05-frame-auth-literal-draft-20260921.ts';
+import type {RegistryJointDatabaseSessionLifetimeV12,RegistryJointDatabaseSessionLifetimeAcceptorV12} from './.stage-05-frame-auth-literal-draft-20260921.ts';
+// Research spelling only; complete F18 must retain the one fixed production driver edge.
+const B1ContextBetterDriverCandidate=b1ContextCreateRequire(import.meta.url)('../../skeleton/runtime/node_modules/better-sqlite3') as typeof B1ContextBetter;
+const b1ContextPrepareCandidate=B1ContextBetterDriverCandidate.prototype.prepare;
+function assertCompletedB1CurrentContextRowsCandidate(rows:readonly unknown[]):void {
+  for(const value of rows){const row=b1WorkspaceRow(value,B1_CURRENT_CONTEXT_KEYS_CANDIDATE);b1WorkspaceScope(row);assertB1CanonicalContextCandidate(row,'cwd','agent_env_json',null);}
+}
+// Private prototype for the X05 component of C05, not an additional provider position.
+interface CompletedB1CurrentContextRoleCandidate {assertCompletedB1CurrentContexts():void;}
+interface CompletedB1CurrentContextFactoryCandidate {
+  createCompletedB1CurrentContext(lifetime:RegistryJointDatabaseSessionLifetimeV12,acceptor:RegistryJointDatabaseSessionLifetimeAcceptorV12,raw:B1ContextBetter.Database):CompletedB1CurrentContextRoleCandidate;
+  assertCompletedB1CurrentContextRole(role:CompletedB1CurrentContextRoleCandidate,lifetime:RegistryJointDatabaseSessionLifetimeV12,acceptor:RegistryJointDatabaseSessionLifetimeAcceptorV12):void;
+}
+interface CompletedB1CurrentContextRecordCandidate {
+  readonly factory:CompletedB1CurrentContextFactoryCandidate;
+  readonly phase:'COMPLETED';
+  readonly lifetime:RegistryJointDatabaseSessionLifetimeV12;
+  readonly acceptor:RegistryJointDatabaseSessionLifetimeAcceptorV12;
+  readonly statement:B1ContextBetter.Statement;
+}
+const completedB1CurrentContextRolesCandidate=new WeakMap<object,CompletedB1CurrentContextRecordCandidate>();
+function requireCompletedB1CurrentContextCandidate(role:CompletedB1CurrentContextRoleCandidate):CompletedB1CurrentContextRecordCandidate {
+  const record=completedB1CurrentContextRolesCandidate.get(role);
+  if(record===undefined||record.phase!=='COMPLETED')throw new TypeError('B1 current-context role is not genuine');
+  assertRegistryJointDatabaseSessionLifetimePairActiveV12(record.lifetime,record.acceptor);
+  return record;
+}
+function publishCompletedB1CurrentContextCandidate(record:CompletedB1CurrentContextRecordCandidate):CompletedB1CurrentContextRoleCandidate {
+  const role:CompletedB1CurrentContextRoleCandidate=Object.freeze({
+    assertCompletedB1CurrentContexts(this:CompletedB1CurrentContextRoleCandidate):void {
+      const own=requireCompletedB1CurrentContextCandidate(this);
+      if(this!==role||own!==record)throw new TypeError('B1 current-context method receiver');
+      const rows=own.statement.all();
+      assertRegistryJointDatabaseSessionLifetimePairActiveV12(own.lifetime,own.acceptor);
+      assertCompletedB1CurrentContextRowsCandidate(rows);
+      assertRegistryJointDatabaseSessionLifetimePairActiveV12(own.lifetime,own.acceptor);
+    },
+  });
+  completedB1CurrentContextRolesCandidate.set(role,record);return role;
+}
+function createCompletedB1CurrentContextFactoryCandidate():CompletedB1CurrentContextFactoryCandidate {
+  const factory:CompletedB1CurrentContextFactoryCandidate=Object.freeze({
+    createCompletedB1CurrentContext(this:CompletedB1CurrentContextFactoryCandidate,lifetime:RegistryJointDatabaseSessionLifetimeV12,acceptor:RegistryJointDatabaseSessionLifetimeAcceptorV12,raw:B1ContextBetter.Database):CompletedB1CurrentContextRoleCandidate {
+      if(this!==factory)throw new TypeError('B1 current-context factory receiver');
+      assertRegistryJointDatabaseSessionLifetimePairActiveV12(lifetime,acceptor);
+      if(typeof raw!=='object'||raw===null||b1WorkspaceUtil.isProxy(raw)||!(raw instanceof B1ContextBetterDriverCandidate))throw new TypeError('B1 current-context native driver');
+      const statement=Reflect.apply(b1ContextPrepareCandidate,raw,[B1_CURRENT_CONTEXT_SQL_CANDIDATE]) as B1ContextBetter.Statement;
+      assertRegistryJointDatabaseSessionLifetimePairActiveV12(lifetime,acceptor);
+      return publishCompletedB1CurrentContextCandidate(Object.freeze({factory,phase:'COMPLETED',lifetime,acceptor,statement}));
+    },
+    assertCompletedB1CurrentContextRole(this:CompletedB1CurrentContextFactoryCandidate,role:CompletedB1CurrentContextRoleCandidate,lifetime:RegistryJointDatabaseSessionLifetimeV12,acceptor:RegistryJointDatabaseSessionLifetimeAcceptorV12):void {
+      if(this!==factory)throw new TypeError('B1 current-context factory receiver');
+      const record=requireCompletedB1CurrentContextCandidate(role);
+      if(record.factory!==factory||record.lifetime!==lifetime||record.acceptor!==acceptor)throw new TypeError('B1 current-context expected factory/session mismatch');
+    },
+  });return factory;
+}

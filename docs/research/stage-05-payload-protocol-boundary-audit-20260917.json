@@ -1,0 +1,128 @@
+{
+  "status": "SOURCE/EXECUTED EVIDENCE OF DEFERRED PAYLOAD PROTOCOL AND FIXTURE SEMANTIC LIMITS; NOT NEW AUTHORITY",
+  "createdAt": "2026-09-17T03:19:46.926Z",
+  "generator": {
+    "path": "docs/research/.stage-05-payload-protocol-boundary-audit-20260917.mjs",
+    "sha256": "501e189c8f64d3637426a40e03cd03fbf75b5b61f479d95e3aa4a793c520fa28"
+  },
+  "sources": [
+    {
+      "path": "docs/decisions.md",
+      "sha256": "5145039a9b35fae9684fa469dbbc45060c74264d72b69773f14a7a1d59059761"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sha256": "de4cae1e0d51d0a6adcfb2b902b6fbda001ac0f23bde2fb8d950dcbde910fcbd"
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "sha256": "463badb9597b6668f35a09dc7b3fde8c5733dddc924113540dbdd4a796e5fc83"
+    },
+    {
+      "path": "docs/research/final-v12-b3-transcript-action-plan-fixed-semantics-independent-oracle-gap-preparation.md",
+      "sha256": "9623fe5268c95d5c874a77906b70784f62e02682574c3d56e57f48bc2f3843f3"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-interaction-v12-real-parent-test-support.ts",
+      "sha256": "ecb41ec59658637689fcf8fb3a617ef4cca0719f15d2c154dcf51337cd39f1ff"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-admin-policy-v12.ts",
+      "sha256": "590d8e5a7e38b7032d0dfe2a2d5c774e719044b28e82158e65206c67c75a5ae8"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-tree-navigation-v12-schema.ts",
+      "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "sha256": "3cec219fc8c90d440a4b30f363be3dfb947ce7a343cb0bb4b3dcd5a98b7c2f79"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-effect-outbox-v12-operations.ts",
+      "sha256": "8fed5c462d01a204425ad91cff2d90a806d8e5d1b7b01b15e580f959b209a342"
+    }
+  ],
+  "anchors": [
+    {
+      "path": "docs/decisions.md",
+      "line": 5267,
+      "text": "Before message delivery is enabled, a separate decision must freeze the request\ncodec/domain and one-use opaque server handle."
+    },
+    {
+      "path": "docs/decisions.md",
+      "line": 3875,
+      "text": "The typed target/options/summary must reconstruct exactly from the same canonical bytes;"
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "line": 1185,
+      "text": "**Retained Boss gates:** exact per-action authorization matrices; product message codec/domain and one-use\ndelivery handle;"
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "line": 1278,
+      "text": "**Retained Boss gates:** effect parent, synchronous/deferred effect classification, credential projection,"
+    },
+    {
+      "path": "docs/research/final-v12-b3-transcript-action-plan-fixed-semantics-independent-oracle-gap-preparation.md",
+      "line": 461,
+      "text": "It does not\nfreeze the still-open per-kind `action_input_digest` JCS schemas or domains."
+    }
+  ],
+  "helperDiagnostic": {
+    "helper": {
+      "path": "skeleton/runtime/src/platform/session-interaction-v12-real-parent-test-support.ts",
+      "sha256": "ecb41ec59658637689fcf8fb3a617ef4cca0719f15d2c154dcf51337cd39f1ff"
+    },
+    "scope": "Same JSON expression and three action variants with pure representative identifiers; no database created or full helper invoked.",
+    "rejections": [
+      {
+        "action": "SESSION_MESSAGE",
+        "bytesSha256": "ee7ed19e16b598a9be87cde6f80e09dc9e6c441d5d15b73cf9779140d9cf4c04",
+        "error": {
+          "name": "RegistryWriterErrorV12",
+          "code": "INVALID_INPUT",
+          "message": "request domain is outside the closed route set"
+        }
+      },
+      {
+        "action": "SESSION_RESUME",
+        "bytesSha256": "1b0b583a78c8165470f2c751bb58b9ab7cad556f6b68da6e79720b0ef5363e4a",
+        "error": {
+          "name": "RegistryWriterErrorV12",
+          "code": "INVALID_INPUT",
+          "message": "request domain is outside the closed route set"
+        }
+      },
+      {
+        "action": "SESSION_TREE_NAVIGATION",
+        "bytesSha256": "887a9f40b4719cf217f2e63c33148c3fd7c3f4c2457b8346119f243a3f612b9b",
+        "error": {
+          "name": "RegistryWriterErrorV12",
+          "code": "INVALID_INPUT",
+          "message": "request domain is outside the closed route set"
+        }
+      }
+    ]
+  },
+  "effectDiagnostic": {
+    "path": "docs/research/stage-05-effect-byte-boundary-probe-20260917.json",
+    "sha256": "7e55b3001258ff4bdd04eefd2e8e37e9f9743de981a65dfff3a0b28454af50d0"
+  },
+  "preservation": {
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "runtimePins": 345,
+    "runtimeStatusEntries": 140,
+    "runtimeStatusSha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d",
+    "diffCheck": "PASS"
+  },
+  "limits": [
+    "Quoted source deferral is positive evidence; an absent grep result is not used as proof no codec exists anywhere.",
+    "Helper rejection establishes incompatible retained request framing, not complete corruption enumeration or loss of prior physical constraint evidence.",
+    "No future product request schema, domain, delivery handle, provider protocol or classifier disposition selected.",
+    "Complete F15 foreign semantic closure cannot be credited from shape-only or arbitrary-byte forwarding observations."
+  ]
+}

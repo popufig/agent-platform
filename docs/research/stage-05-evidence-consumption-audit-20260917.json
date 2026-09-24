@@ -1,0 +1,296 @@
+{
+  "status": "BOUNDED CURRENT-SOURCE CONSUMPTION AUDIT; NOT STAGE5 RED/GREEN OR SEMANTIC PROOF",
+  "parser": "5.9.3",
+  "baseline": {
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "frozenFiles": 345
+  },
+  "inventory": {
+    "path": "docs/research/stage-05-source-contract-inventory-20260917.json",
+    "sha256": "1dd38ced9c16220bddfcaa360aa5aabeeab1ceb8ed1592c38082588c9ec82fdf"
+  },
+  "carrier": {
+    "path": "skeleton/runtime/src/platform/final-v12-unknown-commit-temporal-carrier.ts",
+    "sha256": "ba0b29cf6c2d0ff3d07eb1ff868cbd2e24d8d50ee4a644daff83cdd6b57f005b"
+  },
+  "owners": [
+    {
+      "path": "skeleton/runtime/src/platform/session-genesis-v12.ts",
+      "sha256": "37c7786bca1bb7a7e8fa4004868d573002db7675a2695380efa3f38871d052ca",
+      "observation": {
+        "declarations": 1,
+        "uses": [
+          {
+            "line": 482,
+            "parentKind": "VariableDeclaration",
+            "expression": "contributions = new WeakMap<object, unknown>()"
+          },
+          {
+            "line": 510,
+            "parentKind": "PropertyAccessExpression",
+            "expression": "contributions.set"
+          },
+          {
+            "line": 514,
+            "parentKind": "PropertyAccessExpression",
+            "expression": "contributions.has"
+          }
+        ],
+        "calls": [
+          {
+            "line": 510,
+            "method": "set",
+            "arguments": [
+              "contribution",
+              "observation"
+            ]
+          },
+          {
+            "line": 514,
+            "method": "has",
+            "arguments": [
+              "contribution"
+            ]
+          }
+        ],
+        "escapes": []
+      }
+    },
+    {
+      "path": "skeleton/runtime/src/platform/assertion-consumption-v12.ts",
+      "sha256": "e42a2f2d217affa91864e5ac67ae16ae9209adec758015d42292323c4baff139",
+      "observation": {
+        "declarations": 1,
+        "uses": [
+          {
+            "line": 320,
+            "parentKind": "VariableDeclaration",
+            "expression": "contributions = new WeakMap<object, unknown>()"
+          },
+          {
+            "line": 348,
+            "parentKind": "PropertyAccessExpression",
+            "expression": "contributions.set"
+          },
+          {
+            "line": 352,
+            "parentKind": "PropertyAccessExpression",
+            "expression": "contributions.has"
+          }
+        ],
+        "calls": [
+          {
+            "line": 348,
+            "method": "set",
+            "arguments": [
+              "contribution",
+              "observation"
+            ]
+          },
+          {
+            "line": 352,
+            "method": "has",
+            "arguments": [
+              "contribution"
+            ]
+          }
+        ],
+        "escapes": []
+      }
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "sha256": "3cec219fc8c90d440a4b30f363be3dfb947ce7a343cb0bb4b3dcd5a98b7c2f79",
+      "observation": {
+        "declarations": 1,
+        "uses": [
+          {
+            "line": 1005,
+            "parentKind": "VariableDeclaration",
+            "expression": "contributions = new WeakMap<object, unknown>()"
+          },
+          {
+            "line": 1033,
+            "parentKind": "PropertyAccessExpression",
+            "expression": "contributions.set"
+          },
+          {
+            "line": 1037,
+            "parentKind": "PropertyAccessExpression",
+            "expression": "contributions.has"
+          }
+        ],
+        "calls": [
+          {
+            "line": 1033,
+            "method": "set",
+            "arguments": [
+              "contribution",
+              "observation"
+            ]
+          },
+          {
+            "line": 1037,
+            "method": "has",
+            "arguments": [
+              "contribution"
+            ]
+          }
+        ],
+        "escapes": []
+      }
+    }
+  ],
+  "controls": [
+    {
+      "path": "skeleton/runtime/src/platform/session-genesis-v12.ts",
+      "insertedReadDetected": true,
+      "insertedMapEscapeDetected": true
+    },
+    {
+      "path": "skeleton/runtime/src/platform/assertion-consumption-v12.ts",
+      "insertedReadDetected": true,
+      "insertedMapEscapeDetected": true
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "insertedReadDetected": true,
+      "insertedMapEscapeDetected": true
+    }
+  ],
+  "importers": [
+    {
+      "importer": "skeleton/runtime/src/platform/assertion-consumption-v12.ts",
+      "kind": "import",
+      "line": 2,
+      "specifier": "./final-v12-unknown-commit-temporal-carrier.ts",
+      "typeOnly": true,
+      "bindings": [
+        {
+          "imported": "FinalV12CapturedTemporalOwner",
+          "local": "FinalV12CapturedTemporalOwner",
+          "typeOnly": true
+        },
+        {
+          "imported": "FinalV12TemporalOwnerReferralAcceptor",
+          "local": "FinalV12TemporalOwnerReferralAcceptor",
+          "typeOnly": true
+        },
+        {
+          "imported": "FinalV12TemporalSnapshotGuard",
+          "local": "FinalV12TemporalSnapshotGuard",
+          "typeOnly": true
+        }
+      ],
+      "resolved": "skeleton/runtime/src/platform/final-v12-unknown-commit-temporal-carrier.ts"
+    },
+    {
+      "importer": "skeleton/runtime/src/platform/final-v12-temporal-owner-real-parent.test.ts",
+      "kind": "import",
+      "line": 9,
+      "specifier": "./final-v12-unknown-commit-temporal-carrier.ts",
+      "typeOnly": false,
+      "bindings": [
+        {
+          "imported": "createFinalV12UnknownCommitTemporalCarrier",
+          "local": "createFinalV12UnknownCommitTemporalCarrier",
+          "typeOnly": false
+        },
+        {
+          "imported": "FinalV12TemporalFrameSink",
+          "local": "FinalV12TemporalFrameSink",
+          "typeOnly": true
+        }
+      ],
+      "resolved": "skeleton/runtime/src/platform/final-v12-unknown-commit-temporal-carrier.ts"
+    },
+    {
+      "importer": "skeleton/runtime/src/platform/final-v12-unknown-commit-temporal-carrier.test.ts",
+      "kind": "import",
+      "line": 4,
+      "specifier": "./final-v12-unknown-commit-temporal-carrier.ts",
+      "typeOnly": false,
+      "bindings": [
+        {
+          "imported": "createFinalV12UnknownCommitTemporalCarrier",
+          "local": "createFinalV12UnknownCommitTemporalCarrier",
+          "typeOnly": false
+        },
+        {
+          "imported": "FinalV12TemporalFrameSink",
+          "local": "FinalV12TemporalFrameSink",
+          "typeOnly": true
+        },
+        {
+          "imported": "FinalV12TemporalOwnerReferralAcceptor",
+          "local": "FinalV12TemporalOwnerReferralAcceptor",
+          "typeOnly": true
+        }
+      ],
+      "resolved": "skeleton/runtime/src/platform/final-v12-unknown-commit-temporal-carrier.ts"
+    },
+    {
+      "importer": "skeleton/runtime/src/platform/session-genesis-v12.ts",
+      "kind": "import",
+      "line": 9,
+      "specifier": "./final-v12-unknown-commit-temporal-carrier.ts",
+      "typeOnly": true,
+      "bindings": [
+        {
+          "imported": "FinalV12CapturedTemporalOwner",
+          "local": "FinalV12CapturedTemporalOwner",
+          "typeOnly": true
+        },
+        {
+          "imported": "FinalV12TemporalOwnerReferralAcceptor",
+          "local": "FinalV12TemporalOwnerReferralAcceptor",
+          "typeOnly": true
+        },
+        {
+          "imported": "FinalV12TemporalSnapshotGuard",
+          "local": "FinalV12TemporalSnapshotGuard",
+          "typeOnly": true
+        }
+      ],
+      "resolved": "skeleton/runtime/src/platform/final-v12-unknown-commit-temporal-carrier.ts"
+    },
+    {
+      "importer": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "kind": "import",
+      "line": 2,
+      "specifier": "./final-v12-unknown-commit-temporal-carrier.ts",
+      "typeOnly": true,
+      "bindings": [
+        {
+          "imported": "FinalV12CapturedTemporalOwner",
+          "local": "FinalV12CapturedTemporalOwner",
+          "typeOnly": true
+        },
+        {
+          "imported": "FinalV12TemporalOwnerReferralAcceptor",
+          "local": "FinalV12TemporalOwnerReferralAcceptor",
+          "typeOnly": true
+        },
+        {
+          "imported": "FinalV12TemporalSnapshotGuard",
+          "local": "FinalV12TemporalSnapshotGuard",
+          "typeOnly": true
+        }
+      ],
+      "resolved": "skeleton/runtime/src/platform/final-v12-unknown-commit-temporal-carrier.ts"
+    }
+  ],
+  "concreteStaticImporters": [
+    "skeleton/runtime/src/platform/final-v12-temporal-owner-real-parent.test.ts",
+    "skeleton/runtime/src/platform/final-v12-unknown-commit-temporal-carrier.test.ts"
+  ],
+  "limitations": [
+    "Three exact owner-local contribution maps are audited, not every owner-private map or every possible program.",
+    "set plus has records/checks identity but does not read the stored observation through these maps. This does not prove all alternative evidence mechanisms impossible.",
+    "Concrete static imports are from the pinned src inventory; computed imports and external launch roots are not closed.",
+    "In-memory inserted-read/escape controls test the parser census only, not product behavior or intended Stage5 RED.",
+    "No application module, database or review process executed; existing Stage4 temporal tests keep only their stated transport/provenance coverage."
+  ]
+}

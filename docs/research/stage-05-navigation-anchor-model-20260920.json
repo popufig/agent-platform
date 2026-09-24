@@ -1,0 +1,98 @@
+{
+  "status": "PASS six abstract navigation-anchor records; not native histories or formal Stage5 gates",
+  "node": "v24.15.0",
+  "command": [
+    "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+    "--test",
+    "--test-reporter=spec",
+    "docs/research/.stage-05-navigation-anchor-model-20260920.test.mjs"
+  ],
+  "counts": {
+    "tests": 6,
+    "pass": 6,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "inputs": [
+    {
+      "path": "docs/research/.stage-05-navigation-anchor-model-20260920.test.mjs",
+      "sha256": "ec39846f34b35dedb647822c320b6f96e81fa480d638cc09f143e982777ebddd"
+    },
+    {
+      "path": "docs/research/.stage-05-a-b1-boundary-audit-20260920.mjs",
+      "sha256": "fbd7f98639cbe16df828a2468e62ff8687afd6f891415563aa5bdca6745c8040"
+    },
+    {
+      "path": "docs/research/stage-05-a-b1-boundary-audit-20260920.json",
+      "sha256": "0b3d68f5a64092b607931b1f0354bdd95061a62a37134c657bb3dab50acc27ff"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-codec.ts",
+      "sha256": "ab9704629a6ae7a4eb26dc9a1ae7340a94a1ea976f915a38a7096b8512f713b2"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "sha256": "3cec219fc8c90d440a4b30f363be3dfb947ce7a343cb0bb4b3dcd5a98b7c2f79"
+    },
+    {
+      "path": "docs/research/stage-05-proof-descent-model-20260920.json",
+      "sha256": "472cae86d1f038ec4070fb07fd97d50079282082792acd41462afc3eeefcf297"
+    }
+  ],
+  "normative": [
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 6727,
+      "source": "Every `ADMIN + EXCLUSIVE + TREE_NAVIGATION` mutation has exactly one immutable retained same-Session binding\nto one Request. A binding has a positive contiguous attempt ordinal; `(Request, ordinal)` and Admin identity\nare each unique. The unique ordinal-one binding derives the first accepting Admin, so Request does not store a\nduplicate first-owner field. Mutation/PSE state remains the sole current lease/lifecycle authority.",
+      "sha256": "7f6139735767a96d5ec7dce3093cdabd722dee75fba0309e4051d731287dc8c4"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 6925,
+      "source": "- Action reuse compares every caller-defined immutable Action field and returns the original database time.\n  It reloads one complete prior sealed attempt and byte-compares every attempt-invariant entry field; either\n  seal or digest equality alone is insufficient and mismatch is `ACTION_CONFLICT`.\n- The stable Session-scoped source tuple alone is UNIQUE; exact bytes/digest are conflict checks. An ingress\n  source with no Action may be claimed atomically only by its first accepting owner. A navigation Request may\n  use its separately closed eligible later-attempt protocol. Once an Action exists, a different proposed id\n  resolves to that Action or conflicts.\n- `(Session, action_id, owner_mutation_id, action_entry_ordinal)` identifies an entry in one attempt. Exact\n  same-attempt replay requires and returns the already complete attempt seal/range plus those rows; mismatch,\n  a missing seal, or a partial set is `ENTRY_CONFLICT`/fatal corruption rather than permission to repair.\n  A new eligible owner mints new physical entry ids and authority times but copies the retained invariant plan\n  byte-for-byte and receives its own seal/range.\n- `(Session, owner_mutation_id, mutation_sequence)` is mutation staging/order identity, never external Action\n  idempotency.\n- Cross-owner reuse is limited to navigation, only after every prior attempt is fully ABORTED,\n  every prior owner is in an explicitly retry-eligible nonpublishing terminal state, current authority is fresh, and the retained\n  source base is unchanged by exact version, physical proof head, and semantic leaf. Runtime output is nondeterministic\n  and gets a new ownerless Action plus a fresh physical attempt bound to the new owner mutation. Steering\n  returns its retained aborted/UNDELIVERED outcome and requires a new source event for a new Turn.\n- If any attempt COMMITTED, replay returns that retained result. No different owner may publish the same\n  Action.",
+      "sha256": "e091477ee0760bdf06dcaee9b2ee617286267f5201cf5b42c6038d2253cef5a3"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 6713,
+      "source": "The Request retains a stable Session-scoped identity; exact canonical request bytes/digest; typed requested\ntarget where null means root, options, and optional caller summary that reconstruct exactly from those bytes;\noriginal actor/assertion/trace; authority acceptance time; and the accepted Transcript version, physical proof\nhead, and replay-derived semantic leaf. Every field is immutable and retained. Conflict equality requires\ncomplete canonical request bytes plus the stable origin actor, not only a digest; retained first\nassertion/trace are audit history, not retry-equality inputs. Retry compares all three base values and never\nrebases.",
+      "sha256": "efba46ce463b8e68227424ac15ac6bdf440a26960ef2292bb109773ef5802341"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 6785,
+      "source": "After an attempt aborts atomically and its exact PSE owner is cleared, a later binding is eligible only when\nthere is no Result, every older owner is terminal in an explicitly retry-eligible nonpublishing outcome, every\nolder physical attempt is fully `ABORTED`, no\nattempt committed, and the frozen base triple is still current. An existing Action forces byte-exact frozen-\nplan reuse without Harness/provider. If the first attempt crashed before creating any Action, an eligible\nlater attempt may create the first Action/plan from the retained Request through the capability-free clone.\nSame-owner PENDING resumes publication. A base mismatch fails closed and never rebases; a `STALE_BASE` result,\nexplicit cancellation/expiry, permanent-unsealed retention rule, and any additional\nterminal outcome remain `[U]`. Before one is accepted, physical implementation cannot claim a stale-base\nretention, GC, or terminal disposition.",
+      "sha256": "f433a9e5087974ff526104ee298c68074cf20517206652eb795e2e88ee6d23fa"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 6996,
+      "source": "The COMMITTED arm requires the exact current owner, absence of proof V at statement time, an empty\n`(Session,V,mutation_sequence)` slot, and no COMMITTED different-owner attempt for the same Action. Proof V is\ninserted only after the complete selected action attempts have transitioned; the deferred entry-to-proof FK\nand immediate proof-to-physical-head FK preserve the existing PSE/proof cycle. The final guard validates one\nowner, exact Action-level and per-attempt seals, counts/ordinals/plans, contiguous mutation sequences, legal\nreferences and the last physical entry event as proof head. Retained ABORTED attempts and their retained\nseals are excluded from proof membership.",
+      "sha256": "66ad6d49f8608b8989a5ceedaf985b3f54da78336b03bff5690db37e28f6b0c7"
+    }
+  ],
+  "before": {
+    "status": "PASS source-only A/B1 boundary audit; not parent-closure, native-test or formal Stage5 credit",
+    "functions": 5,
+    "tablesAndGuards": 4,
+    "authorityBlocks": 2,
+    "frozenRuntimeFiles": 345,
+    "sha256": "0b3d68f5a64092b607931b1f0354bdd95061a62a37134c657bb3dab50acc27ff"
+  },
+  "after": {
+    "status": "PASS source-only A/B1 boundary audit; not parent-closure, native-test or formal Stage5 credit",
+    "functions": 5,
+    "tablesAndGuards": 4,
+    "authorityBlocks": 2,
+    "frozenRuntimeFiles": 345,
+    "sha256": "0b3d68f5a64092b607931b1f0354bdd95061a62a37134c657bb3dab50acc27ff"
+  },
+  "stdout": "✔ committed navigation anchors at its publishing version, not first owner Workspace (0.610584ms)\n✔ unpublished Request retains every binding before any Action attempt exists (0.079292ms)\n✔ published external Action dependencies strictly lower the Transcript budget (1.288542ms)\n✔ rebasing, duplicate publication and missing binding cannot gain an anchor (0.255917ms)\n✔ plan-local and same-owner preceding Action ranks are distinct from publication (0.064333ms)\n✔ ghost root budget uses exact bigint and never becomes an invented proof (0.148667ms)\nℹ tests 6\nℹ suites 0\nℹ pass 6\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 35.891541\n",
+  "limits": [
+    "Necessary arithmetic and finite-component premises only; no complete native classifier or retry-eligible Admin matrix.",
+    "The interactive run and this recorded run are not summed.",
+    "No recipient authorization, runtime implementation, external review or all-owner termination claim."
+  ]
+}

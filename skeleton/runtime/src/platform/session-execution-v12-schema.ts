@@ -78,6 +78,8 @@ const PAYLOAD_COMPARISONS = Object.freeze([
   ["workspace_version", "integer"],
   ["cwd", "text"],
   ["agent_env_json", "text"],
+  ["workspace_last_used_at_ms", "integer"],
+  ["workspace_last_use_mutation_id", "text"],
 ] as const);
 
 const payloadUnchangedSql = PAYLOAD_COMPARISONS.map(([column, type]) =>
@@ -108,6 +110,9 @@ const selectedWorkspaceProofMatchesNewSql = `EXISTS (
       AND proof.workspace_version IS NEW.workspace_version
       AND proof.workspace_manifest_id COLLATE BINARY
             IS NEW.workspace_manifest_id COLLATE BINARY
+      AND (proof.workspace_state <> 'PRESENT'
+        OR (NEW.workspace_last_used_at_ms IS NOT NULL AND NEW.workspace_last_use_mutation_id IS NOT NULL))
+      AND (NEW.lifecycle_state <> 'EXPIRED' OR proof.workspace_state = 'EXPIRED')
   )`;
 
 const TABLE_OBJECTS: readonly SessionExecutionV12SchemaObject[] = Object.freeze([
@@ -160,7 +165,20 @@ const TABLE_OBJECTS: readonly SessionExecutionV12SchemaObject[] = Object.freeze(
   ),
   row_version INTEGER NOT NULL CHECK (row_version >= 0),
   updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= 0),
+  ownerless_restoring_session_id TEXT COLLATE BINARY GENERATED ALWAYS AS (
+    CASE WHEN lifecycle_state='RESTORING' AND current_turn_id IS NULL AND current_admin_operation_id IS NULL
+      AND admission_state='OPEN' THEN session_id END
+  ) VIRTUAL,
+  workspace_last_used_at_ms INTEGER,
+  workspace_last_use_mutation_id TEXT COLLATE BINARY,
   PRIMARY KEY (org_id, agent_id, session_id),
+  UNIQUE (org_id, agent_id, session_id, current_turn_id),
+  UNIQUE (org_id, agent_id, session_id, ownerless_restoring_session_id),
+  UNIQUE (org_id, agent_id, session_id, current_admin_operation_id),
+  UNIQUE (org_id, agent_id, session_id, row_version),
+  UNIQUE (org_id, agent_id, session_id, prepared_route_id),
+  UNIQUE (org_id, agent_id, session_id, current_route_id),
+  UNIQUE (org_id, agent_id, session_id, lifecycle_state),
   FOREIGN KEY (org_id, agent_id, session_id)
     REFERENCES platform_sessions(org_id, agent_id, session_id),
   FOREIGN KEY (org_id, agent_id, session_id, prepared_route_id)
@@ -171,7 +189,7 @@ const TABLE_OBJECTS: readonly SessionExecutionV12SchemaObject[] = Object.freeze(
     REFERENCES mutations(org_id, agent_id, session_id, turn_id)
     DEFERRABLE INITIALLY DEFERRED,
   FOREIGN KEY (org_id, agent_id, session_id, current_admin_operation_id)
-    REFERENCES mutations(org_id, agent_id, session_id, turn_id)
+    REFERENCES mutations(org_id, agent_id, session_id, running_admin_operation_id)
     DEFERRABLE INITIALLY DEFERRED,
   FOREIGN KEY (org_id, agent_id, session_id, transcript_version)
     REFERENCES platform_session_transcript_versions(org_id, agent_id, session_id, transcript_version),
@@ -189,6 +207,23 @@ const TABLE_OBJECTS: readonly SessionExecutionV12SchemaObject[] = Object.freeze(
     REFERENCES platform_session_lifecycle_reconciliations(
       org_id, agent_id, session_id, reconciliation_id
     ) DEFERRABLE INITIALLY DEFERRED,
+  FOREIGN KEY (org_id, agent_id, session_id, workspace_last_use_mutation_id)
+    REFERENCES mutations(org_id, agent_id, session_id, turn_id)
+    DEFERRABLE INITIALLY DEFERRED,
+  CHECK (
+    (workspace_last_used_at_ms IS NULL AND workspace_last_use_mutation_id IS NULL)
+    OR (typeof(workspace_last_used_at_ms) = 'integer' AND workspace_last_used_at_ms >= 0
+      AND workspace_last_use_mutation_id IS NOT NULL
+      AND length(CAST(workspace_last_use_mutation_id AS BLOB)) = 36
+      AND substr(workspace_last_use_mutation_id, 9, 1) = '-'
+      AND substr(workspace_last_use_mutation_id, 14, 1) = '-'
+      AND substr(workspace_last_use_mutation_id, 19, 1) = '-'
+      AND substr(workspace_last_use_mutation_id, 24, 1) = '-'
+      AND substr(workspace_last_use_mutation_id, 15, 1) = '4'
+      AND substr(workspace_last_use_mutation_id, 20, 1) GLOB '[89ab]'
+      AND length(replace(workspace_last_use_mutation_id, '-', '')) = 32
+      AND replace(workspace_last_use_mutation_id, '-', '') NOT GLOB '*[^0-9a-f]*')
+  ),
   CHECK (
     (
       lifecycle_state IN ('NEW', 'WARM', 'COLD', 'EXPIRED', 'FAILED')
@@ -253,6 +288,8 @@ WHEN NOT (
   AND ${selectedTranscriptProofMatchesNewSql}
   AND NEW.workspace_manifest_id IS NULL
   AND NEW.workspace_version IS 0
+  AND NEW.workspace_last_used_at_ms IS NULL
+  AND NEW.workspace_last_use_mutation_id IS NULL
   AND ${selectedWorkspaceProofMatchesNewSql}
   AND NEW.cwd COLLATE BINARY IS '/workspace'
   AND NEW.agent_env_json COLLATE BINARY IS '{}'
@@ -279,6 +316,8 @@ WHEN NOT (
   AND NEW.next_generation >= OLD.next_generation
   AND NEW.transcript_version >= OLD.transcript_version
   AND NEW.workspace_version >= OLD.workspace_version
+  AND (OLD.workspace_last_used_at_ms IS NULL
+    OR (NEW.workspace_last_used_at_ms IS NOT NULL AND NEW.workspace_last_used_at_ms >= OLD.workspace_last_used_at_ms))
   AND (
     (
       (

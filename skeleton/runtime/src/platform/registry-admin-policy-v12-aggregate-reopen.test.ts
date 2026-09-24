@@ -123,3 +123,21 @@ test("aggregate factory captures exact own data dependencies without invoking ge
     /property set or order/,
   );
 });
+
+test("aggregate factory fails closed when either owner reopen port is absent", () => {
+  const complete = input([]);
+  assert.throws(
+    () => createRegistryStoredActorFactAggregateReopenPortV12({
+      configurationReopen: complete.configurationReopen,
+      registryAdminPolicyReopen: complete.registryAdminPolicyReopen,
+    } as unknown as Parameters<typeof createRegistryStoredActorFactAggregateReopenPortV12>[0]),
+    /property set or order/,
+  );
+  assert.throws(
+    () => createRegistryStoredActorFactAggregateReopenPortV12({
+      assetReopen: complete.assetReopen,
+      registryAdminPolicyReopen: complete.registryAdminPolicyReopen,
+    } as unknown as Parameters<typeof createRegistryStoredActorFactAggregateReopenPortV12>[0]),
+    /property set or order/,
+  );
+});

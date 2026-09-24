@@ -126,7 +126,11 @@ const WORKSPACE_TABLE = schemaObject(
   workspace_manifest_id TEXT COLLATE BINARY,
   workspace_state TEXT COLLATE BINARY NOT NULL,
   publication_mutation_id TEXT COLLATE BINARY,
+  required_publication_status TEXT COLLATE BINARY GENERATED ALWAYS AS (
+    CASE WHEN workspace_version > 0 THEN 'COMMITTED' END
+  ) VIRTUAL,
   PRIMARY KEY (org_id, agent_id, session_id, workspace_version),
+  UNIQUE (org_id, agent_id, session_id, workspace_version, publication_mutation_id, workspace_state),
   UNIQUE (
     org_id, agent_id, session_id, workspace_version, workspace_manifest_id
   ),
@@ -136,6 +140,8 @@ const WORKSPACE_TABLE = schemaObject(
     REFERENCES mutations(org_id, agent_id, session_id, turn_id),
   FOREIGN KEY (org_id, agent_id, session_id, workspace_manifest_id)
     REFERENCES platform_workspace_manifest_candidates(org_id, agent_id, session_id, manifest_id),
+  FOREIGN KEY (publication_mutation_id, required_publication_status)
+    REFERENCES mutations(turn_id, status) DEFERRABLE INITIALLY DEFERRED,
   CHECK (
     (
       workspace_version = 0

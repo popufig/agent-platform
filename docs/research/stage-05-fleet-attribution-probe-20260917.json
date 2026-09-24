@@ -1,0 +1,61 @@
+{
+  "status": "PASS physical admission observations; NOT semantic acceptance",
+  "startedAt": "2026-09-17T02:58:15.466Z",
+  "endedAt": "2026-09-17T02:58:18.538Z",
+  "original": {
+    "path": "skeleton/runtime/src/platform/session-fleet-rotate-v12-test-support.ts",
+    "sha256": "438f92286b5655e22921b6cd67cdfc6bc211faf3d75c83d7b43b1d839e1ea422"
+  },
+  "helper": {
+    "path": "docs/research/.stage-05-fleet-attribution-helper-20260917.ts",
+    "sha256": "4db17f2a7e9b04ff79785be0877f85bbccc1c2e3e1c17d7f2cd204d82c0224b6"
+  },
+  "test": {
+    "path": "docs/research/.stage-05-fleet-attribution-diagnostic-20260917.test.ts",
+    "sha256": "0c9dd7584ba7aad632ee5fe382ed79f9c93ec5f7afd559a4555730057db33255"
+  },
+  "generator": {
+    "path": "docs/research/.stage-05-fleet-attribution-probe-20260917.mjs",
+    "sha256": "7cbc471edc00dfa04a80b4d7f68b2093a0ce86d9df5a3deff2cc81c99a21e90f"
+  },
+  "replacements": [
+    {
+      "before": "orderedRequestByteLength?:number) {",
+      "after": "orderedRequestByteLength?:number,diagnostic: \"null\"|\"retained-assertion\"|\"missing-assertion\"|\"unseeded-service\"=\"null\") {"
+    },
+    {
+      "before": "const operation:Row={operation_id:op,service_principal_id:c.servicePrincipalId,actor_assertion_id:null,",
+      "after": "const operation:Row={operation_id:op,service_principal_id:diagnostic===\"unseeded-service\"?\"unseeded-fleet-diagnostic\":c.servicePrincipalId,actor_assertion_id:diagnostic===\"retained-assertion\"?h.r.operation.assertionId:diagnostic===\"missing-assertion\"?\"asn_ZZZZZZZZZZZZZZZZZZZZZZ\":null,"
+    }
+  ],
+  "importRebases": 2,
+  "command": {
+    "binary": "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+    "args": [
+      "--import",
+      "/Users/simon/Documents/code/agent-platform/skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+      "--test",
+      "--test-reporter=tap",
+      "/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-fleet-attribution-diagnostic-20260917.test.ts"
+    ]
+  },
+  "exitCode": 0,
+  "signal": null,
+  "error": null,
+  "counts": {
+    "tests": 8,
+    "pass": 8,
+    "fail": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "stdout": "TAP version 13\n# Subtest: node:sqlite: frozen Fleet attribution physical admission null\nok 1 - node:sqlite: frozen Fleet attribution physical admission null\n  ---\n  duration_ms: 383.833375\n  type: 'test'\n  ...\n# Subtest: node:sqlite: frozen Fleet attribution physical admission retained-assertion\nok 2 - node:sqlite: frozen Fleet attribution physical admission retained-assertion\n  ---\n  duration_ms: 356.228375\n  type: 'test'\n  ...\n# Subtest: node:sqlite: frozen Fleet attribution physical admission missing-assertion\nok 3 - node:sqlite: frozen Fleet attribution physical admission missing-assertion\n  ---\n  duration_ms: 358.8615\n  type: 'test'\n  ...\n# Subtest: node:sqlite: frozen Fleet attribution physical admission unseeded-service\nok 4 - node:sqlite: frozen Fleet attribution physical admission unseeded-service\n  ---\n  duration_ms: 357.588541\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: frozen Fleet attribution physical admission null\nok 5 - better-sqlite3: frozen Fleet attribution physical admission null\n  ---\n  duration_ms: 352.100042\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: frozen Fleet attribution physical admission retained-assertion\nok 6 - better-sqlite3: frozen Fleet attribution physical admission retained-assertion\n  ---\n  duration_ms: 334.504167\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: frozen Fleet attribution physical admission missing-assertion\nok 7 - better-sqlite3: frozen Fleet attribution physical admission missing-assertion\n  ---\n  duration_ms: 333.524042\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: frozen Fleet attribution physical admission unseeded-service\nok 8 - better-sqlite3: frozen Fleet attribution physical admission unseeded-service\n  ---\n  duration_ms: 335.474959\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3009.774\n",
+  "stderr": "",
+  "runtimePinsUnchanged": 345,
+  "limitations": [
+    "Only frozen physical committed operation/claim/preflight prefixes with real parents are exercised; not a complete terminal rotation or externally authenticated operation.",
+    "Non-NULL assertion and unseeded-service admission do not grant authority or establish a valid completed-store semantic graph.",
+    "No production schema changes, Stage8/9 behavior, formal Stage5 RED/GREEN, namespace selection or independent review.",
+    "Legacy abbreviated rotate schema fixtures are not used."
+  ]
+}

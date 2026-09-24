@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const root='docs/research/',hash=b=>createHash('sha256').update(b).digest('hex');
+const prefix=readFileSync(root+'.stage-05-a-acquisition-provider-20260922.ts','utf8');assert.equal(hash(prefix),'590638f1a896e7bb4c9b52e6f4e2838ab46d38b997690c19956e6bd9f9e44131');
+const text=prefix+'\n'+readFileSync(root+'.stage-05-a-u13-acquisition-body-20260922.ts','utf8'),path=root+'.stage-05-a-u13-acquisition-provider-20260922.ts';
+if(process.argv.includes('--check')||existsSync(path))assert.equal(readFileSync(path,'utf8'),text);
+else execFileSync('apply_patch',[],{input:'*** Begin Patch\n*** Add File: '+path+'\n'+text.trimEnd().split('\n').map(s=>'+'+s).join('\n')+'\n*** End Patch'});
+console.log(JSON.stringify({path,sha256:hash(text)}));

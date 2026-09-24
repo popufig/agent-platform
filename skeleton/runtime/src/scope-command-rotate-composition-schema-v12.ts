@@ -52,6 +52,11 @@ export const SCOPE_CLAIM_RECOVERY_SCOPE_COMMAND_AUXILIARY_OBJECTS = Object.freez
              AND NEW.lease_verifier = OLD.lease_verifier
              AND NEW.lease_deadline_at_ms >= OLD.lease_deadline_at_ms
              AND OLD.state = 'RUNNING'
+             AND OLD.owner_deployment_epoch = (
+               SELECT deployment_epoch FROM platform_authority_state WHERE singleton = 1
+             )
+             AND OLD.lease_deadline_at_ms >
+               CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
            )
        AND NOT EXISTS (
              SELECT 1 FROM fleet_scope_claim_recovery r

@@ -1,0 +1,107 @@
+{
+  "status": "PASS bounded source/research preservation; not complete semantic or Stage5 gate closure",
+  "createdAt": "2026-09-17T02:29:31.860Z",
+  "preservation": {
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "runtimePins": 345,
+    "runtimeStatusCount": 140,
+    "runtimeStatusSha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d"
+  },
+  "inputs": [
+    {
+      "path": "docs/research/stage-05-column-ddl-extract-20260917.json",
+      "sha256": "43c47f712957612d31e03850dde32ab4d49f68660804dc95507fa229df6b7bb2",
+      "bytes": 1224487
+    },
+    {
+      "path": "docs/research/stage-05-session-projection-probe-20260917.json",
+      "sha256": "48f973d9eee327a524d47dab48fc8df504325b5ea7190d55be5a1bde0df9a23b",
+      "bytes": 141930
+    },
+    {
+      "path": "docs/research/stage-05-binding-embedded-id-probe-20260917.json",
+      "sha256": "3064f90fa4e6a928b24b1db99b089b956646540e66ea6718eb3bd9c340d668f3",
+      "bytes": 3444
+    }
+  ],
+  "checks": {
+    "columnLiteralMembership": 1908,
+    "tableConstraintLiteralMembership": 976,
+    "generatedExpressions": 87,
+    "explicitPrefixCandidates": 16,
+    "conditionalSessionProjections": 3,
+    "remainingContextCandidates": 47,
+    "projectionChecks": 296,
+    "projectionMutantsDetected": 12,
+    "pureCodecChecks": 7,
+    "scriptSyntax": 4,
+    "gitDiffCheck": "PASS",
+    "newTextWhitespace": "PASS"
+  },
+  "context": [
+    {
+      "path": "docs/research/stage-05-non-fk-source-disposition-20260917.md",
+      "sha256": "751ad27efb699a034ee47f724cb9aaa5244aff98ef3f867acfe05f9bc83ea7e3",
+      "bytes": 8836
+    },
+    {
+      "path": "docs/handoffs/stage-05-non-fk-source-checkpoint-20260917.md",
+      "sha256": "1f608e0dc90ee0ba22dd69ae9337bdee7915055d4e0a63c969dae71815703121",
+      "bytes": 3690
+    },
+    {
+      "path": "docs/falsified.md",
+      "sha256": "906b9517481fced57a349c614302c11417e219d355f8bc0513b37eb21cd1ebdd",
+      "bytes": 171753
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "sha256": "ecacd86fe69eaa134b770ce0f562a4f7abc6e1ec134a1fbda24bfa793ee12c2d",
+      "bytes": 110651
+    },
+    {
+      "path": "docs/remaining-implementation-plan.md",
+      "sha256": "8799f7cb3855a21df44172fc76694525ee4b418dc5a6f5192faa0ff75d88e5e5",
+      "bytes": 117029
+    },
+    {
+      "path": "docs/remaining-plan-handoff.md",
+      "sha256": "acdc1bc80b4c56c8d8c35fbece08587c339b4c858a6bea5ec5dd2cad0b9bddf7",
+      "bytes": 145021
+    },
+    {
+      "path": "docs/research/stage-05-frozen-entry-and-choice-ledger-20260916.md",
+      "sha256": "e115ae0c02d951b65db0d164f15a40d00f75e36522dbb3f6b3f262346abe6ce1",
+      "bytes": 10979
+    }
+  ],
+  "scripts": [
+    {
+      "path": "docs/research/.stage-05-column-ddl-extract-20260917.mjs",
+      "sha256": "1fce7c33543ea5cb4106319dcb3f52542b31a7744fdf963d735ecde68d0c260f",
+      "bytes": 6967
+    },
+    {
+      "path": "docs/research/.stage-05-session-projection-probe-20260917.mjs",
+      "sha256": "54a6892bbf8c8db072897d5727ac640c063c3eb9e5ba0df4c064c1bbc71616b1",
+      "bytes": 6927
+    },
+    {
+      "path": "docs/research/.stage-05-binding-embedded-id-probe-20260917.mjs",
+      "sha256": "4da686bbc9e890ce2b2c850d6dc6b285c2dbffa4d1711a88b285b22c7dc0b5d4",
+      "bytes": 6136
+    },
+    {
+      "path": "docs/research/.stage-05-non-fk-source-verify-20260917.mjs",
+      "sha256": "1d8e2947b7ad4a0c23d69b767718d15ab772705b534acf14c5b5a551de2cbe75",
+      "bytes": 6947
+    }
+  ],
+  "limitations": [
+    "Literal membership verification is not an independent full SQL parser or semantic proof.",
+    "Expression and codec diagnostics are not formal Stage5 RED/GREEN, whole-store validation or native admission.",
+    "No F15/F18 mechanism, role or literal implementation is selected. Goal remains ACTIVE."
+  ]
+}

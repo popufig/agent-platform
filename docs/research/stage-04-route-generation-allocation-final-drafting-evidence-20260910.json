@@ -1,0 +1,3013 @@
+{
+  "status": "ISOLATED DRAFTING ONLY; complete-annex review unused; repository runtime unapplied",
+  "runtime": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime",
+  "tests": {
+    "command": "npm",
+    "args": [
+      "exec",
+      "--yes",
+      "--package=node@24.15.0",
+      "--",
+      "node",
+      "--import",
+      "tsx",
+      "--test",
+      "--test-reporter=tap",
+      "src/platform/session-route-v12-scope-declaration.test.ts",
+      "src/platform/session-route-v12-member-declaration.test.ts",
+      "src/platform/session-lifecycle-v12-declaration.test.ts",
+      "src/platform/session-startup-v12-declaration.test.ts",
+      "src/platform/session-workspace-v12-declaration.test.ts",
+      "src/platform/session-retirement-v12-declaration.test.ts",
+      "src/platform/session-authority-composition-v12-draft.test.ts",
+      "src/platform/session-authority-schema-facade-v12.test.ts",
+      "src/platform/session-genesis-v12.test.ts",
+      "src/platform/session-genesis-v12-binding-last.test.ts",
+      "src/platform/session-workspace-v12-allocation-guards.test.ts",
+      "src/platform/session-scope-claim-v12-birth.test.ts",
+      "src/platform/session-fleet-up-v12-first-graph.test.ts",
+      "src/platform/session-route-v12-currentness-predicates.test.ts"
+    ],
+    "status": 0,
+    "stdout": "TAP version 13\n# Subtest: node:sqlite: complete composition none\nok 1 - node:sqlite: complete composition none\n  ---\n  duration_ms: 442.548625\n  type: 'test'\n  ...\n# Subtest: node:sqlite: complete composition blanket-claim\nok 2 - node:sqlite: complete composition blanket-claim\n  ---\n  duration_ms: 50.282208\n  type: 'test'\n  ...\n# Subtest: node:sqlite: complete composition branch-bypass\nok 3 - node:sqlite: complete composition branch-bypass\n  ---\n  duration_ms: 48.410042\n  type: 'test'\n  ...\n# Subtest: node:sqlite: complete composition nonbinary\nok 4 - node:sqlite: complete composition nonbinary\n  ---\n  duration_ms: 59.610167\n  type: 'test'\n  ...\n# Subtest: node:sqlite: complete composition local-claim\nok 5 - node:sqlite: complete composition local-claim\n  ---\n  duration_ms: 39.219958\n  type: 'test'\n  ...\n# Subtest: node:sqlite: complete composition missing-lazy-owner\nok 6 - node:sqlite: complete composition missing-lazy-owner\n  ---\n  duration_ms: 41.381666\n  type: 'test'\n  ...\n# Subtest: node:sqlite: complete composition missing-failed-owner\nok 7 - node:sqlite: complete composition missing-failed-owner\n  ---\n  duration_ms: 36.748625\n  type: 'test'\n  ...\n# Subtest: node:sqlite: complete composition nullable-fleet-claim\nok 8 - node:sqlite: complete composition nullable-fleet-claim\n  ---\n  duration_ms: 42.63025\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: complete composition none\nok 9 - better-sqlite3: complete composition none\n  ---\n  duration_ms: 162.747541\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: complete composition blanket-claim\nok 10 - better-sqlite3: complete composition blanket-claim\n  ---\n  duration_ms: 45.520708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: complete composition branch-bypass\nok 11 - better-sqlite3: complete composition branch-bypass\n  ---\n  duration_ms: 46.741083\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: complete composition nonbinary\nok 12 - better-sqlite3: complete composition nonbinary\n  ---\n  duration_ms: 40.68725\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: complete composition local-claim\nok 13 - better-sqlite3: complete composition local-claim\n  ---\n  duration_ms: 39.528334\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: complete composition missing-lazy-owner\nok 14 - better-sqlite3: complete composition missing-lazy-owner\n  ---\n  duration_ms: 42.090417\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: complete composition missing-failed-owner\nok 15 - better-sqlite3: complete composition missing-failed-owner\n  ---\n  duration_ms: 47.388042\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: complete composition nullable-fleet-claim\nok 16 - better-sqlite3: complete composition nullable-fleet-claim\n  ---\n  duration_ms: 38.341292\n  type: 'test'\n  ...\n# Subtest: node:sqlite scope: safe facade reaches the genuinely missing parent without writing\nok 17 - node:sqlite scope: safe facade reaches the genuinely missing parent without writing\n  ---\n  duration_ms: 1.389459\n  type: 'test'\n  ...\n# Subtest: node:sqlite scope: foreign_keys=0 rejects before parent inspection\nok 18 - node:sqlite scope: foreign_keys=0 rejects before parent inspection\n  ---\n  duration_ms: 0.136291\n  type: 'test'\n  ...\n# Subtest: node:sqlite scope: recursive_triggers=0 rejects before parent inspection\nok 19 - node:sqlite scope: recursive_triggers=0 rejects before parent inspection\n  ---\n  duration_ms: 0.081\n  type: 'test'\n  ...\n# Subtest: node:sqlite scope: ignore_check_constraints=1 rejects before parent inspection\nok 20 - node:sqlite scope: ignore_check_constraints=1 rejects before parent inspection\n  ---\n  duration_ms: 0.076083\n  type: 'test'\n  ...\n# Subtest: node:sqlite scope: defer_foreign_keys=1 rejects before parent inspection\nok 21 - node:sqlite scope: defer_foreign_keys=1 rejects before parent inspection\n  ---\n  duration_ms: 0.067625\n  type: 'test'\n  ...\n# Subtest: node:sqlite scope: trusted_schema=1 rejects before parent inspection\nok 22 - node:sqlite scope: trusted_schema=1 rejects before parent inspection\n  ---\n  duration_ms: 0.072459\n  type: 'test'\n  ...\n# Subtest: node:sqlite scope: query_only=1 rejects before parent inspection\nok 23 - node:sqlite scope: query_only=1 rejects before parent inspection\n  ---\n  duration_ms: 0.153958\n  type: 'test'\n  ...\n# Subtest: node:sqlite scope: TEMP rejects before missing parent\nok 24 - node:sqlite scope: TEMP rejects before missing parent\n  ---\n  duration_ms: 0.6115\n  type: 'test'\n  ...\n# Subtest: node:sqlite scope: attached rejects before missing parent\nok 25 - node:sqlite scope: attached rejects before missing parent\n  ---\n  duration_ms: 0.355792\n  type: 'test'\n  ...\n# Subtest: node:sqlite scope: driver INTEGER represented as text is not coerced\nok 26 - node:sqlite scope: driver INTEGER represented as text is not coerced\n  ---\n  duration_ms: 0.524334\n  type: 'test'\n  ...\n# Subtest: node:sqlite rotate: safe facade reaches the genuinely missing parent without writing\nok 27 - node:sqlite rotate: safe facade reaches the genuinely missing parent without writing\n  ---\n  duration_ms: 0.385083\n  type: 'test'\n  ...\n# Subtest: node:sqlite rotate: foreign_keys=0 rejects before parent inspection\nok 28 - node:sqlite rotate: foreign_keys=0 rejects before parent inspection\n  ---\n  duration_ms: 0.082834\n  type: 'test'\n  ...\n# Subtest: node:sqlite rotate: recursive_triggers=0 rejects before parent inspection\nok 29 - node:sqlite rotate: recursive_triggers=0 rejects before parent inspection\n  ---\n  duration_ms: 0.064083\n  type: 'test'\n  ...\n# Subtest: node:sqlite rotate: ignore_check_constraints=1 rejects before parent inspection\nok 30 - node:sqlite rotate: ignore_check_constraints=1 rejects before parent inspection\n  ---\n  duration_ms: 0.05925\n  type: 'test'\n  ...\n# Subtest: node:sqlite rotate: defer_foreign_keys=1 rejects before parent inspection\nok 31 - node:sqlite rotate: defer_foreign_keys=1 rejects before parent inspection\n  ---\n  duration_ms: 0.056292\n  type: 'test'\n  ...\n# Subtest: node:sqlite rotate: trusted_schema=1 rejects before parent inspection\nok 32 - node:sqlite rotate: trusted_schema=1 rejects before parent inspection\n  ---\n  duration_ms: 0.054792\n  type: 'test'\n  ...\n# Subtest: node:sqlite rotate: query_only=1 rejects before parent inspection\nok 33 - node:sqlite rotate: query_only=1 rejects before parent inspection\n  ---\n  duration_ms: 0.059125\n  type: 'test'\n  ...\n# Subtest: node:sqlite rotate: TEMP rejects before missing parent\nok 34 - node:sqlite rotate: TEMP rejects before missing parent\n  ---\n  duration_ms: 0.0885\n  type: 'test'\n  ...\n# Subtest: node:sqlite rotate: attached rejects before missing parent\nok 35 - node:sqlite rotate: attached rejects before missing parent\n  ---\n  duration_ms: 0.06\n  type: 'test'\n  ...\n# Subtest: node:sqlite rotate: driver INTEGER represented as text is not coerced\nok 36 - node:sqlite rotate: driver INTEGER represented as text is not coerced\n  ---\n  duration_ms: 0.045\n  type: 'test'\n  ...\n# Subtest: node:sqlite recovery: safe facade reaches the genuinely missing parent without writing\nok 37 - node:sqlite recovery: safe facade reaches the genuinely missing parent without writing\n  ---\n  duration_ms: 0.16825\n  type: 'test'\n  ...\n# Subtest: node:sqlite recovery: foreign_keys=0 rejects before parent inspection\nok 38 - node:sqlite recovery: foreign_keys=0 rejects before parent inspection\n  ---\n  duration_ms: 0.047042\n  type: 'test'\n  ...\n# Subtest: node:sqlite recovery: recursive_triggers=0 rejects before parent inspection\nok 39 - node:sqlite recovery: recursive_triggers=0 rejects before parent inspection\n  ---\n  duration_ms: 0.044708\n  type: 'test'\n  ...\n# Subtest: node:sqlite recovery: ignore_check_constraints=1 rejects before parent inspection\nok 40 - node:sqlite recovery: ignore_check_constraints=1 rejects before parent inspection\n  ---\n  duration_ms: 0.048125\n  type: 'test'\n  ...\n# Subtest: node:sqlite recovery: defer_foreign_keys=1 rejects before parent inspection\nok 41 - node:sqlite recovery: defer_foreign_keys=1 rejects before parent inspection\n  ---\n  duration_ms: 0.0515\n  type: 'test'\n  ...\n# Subtest: node:sqlite recovery: trusted_schema=1 rejects before parent inspection\nok 42 - node:sqlite recovery: trusted_schema=1 rejects before parent inspection\n  ---\n  duration_ms: 0.046458\n  type: 'test'\n  ...\n# Subtest: node:sqlite recovery: query_only=1 rejects before parent inspection\nok 43 - node:sqlite recovery: query_only=1 rejects before parent inspection\n  ---\n  duration_ms: 0.047542\n  type: 'test'\n  ...\n# Subtest: node:sqlite recovery: TEMP rejects before missing parent\nok 44 - node:sqlite recovery: TEMP rejects before missing parent\n  ---\n  duration_ms: 0.087833\n  type: 'test'\n  ...\n# Subtest: node:sqlite recovery: attached rejects before missing parent\nok 45 - node:sqlite recovery: attached rejects before missing parent\n  ---\n  duration_ms: 0.055958\n  type: 'test'\n  ...\n# Subtest: node:sqlite recovery: driver INTEGER represented as text is not coerced\nok 46 - node:sqlite recovery: driver INTEGER represented as text is not coerced\n  ---\n  duration_ms: 0.040917\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 scope: safe facade reaches the genuinely missing parent without writing\nok 47 - better-sqlite3 scope: safe facade reaches the genuinely missing parent without writing\n  ---\n  duration_ms: 1.580209\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 scope: foreign_keys=0 rejects before parent inspection\nok 48 - better-sqlite3 scope: foreign_keys=0 rejects before parent inspection\n  ---\n  duration_ms: 0.141417\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 scope: recursive_triggers=0 rejects before parent inspection\nok 49 - better-sqlite3 scope: recursive_triggers=0 rejects before parent inspection\n  ---\n  duration_ms: 0.106708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 scope: ignore_check_constraints=1 rejects before parent inspection\nok 50 - better-sqlite3 scope: ignore_check_constraints=1 rejects before parent inspection\n  ---\n  duration_ms: 0.093791\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 scope: defer_foreign_keys=1 rejects before parent inspection\nok 51 - better-sqlite3 scope: defer_foreign_keys=1 rejects before parent inspection\n  ---\n  duration_ms: 0.100416\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 scope: trusted_schema=1 rejects before parent inspection\nok 52 - better-sqlite3 scope: trusted_schema=1 rejects before parent inspection\n  ---\n  duration_ms: 0.106209\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 scope: query_only=1 rejects before parent inspection\nok 53 - better-sqlite3 scope: query_only=1 rejects before parent inspection\n  ---\n  duration_ms: 0.099458\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 scope: TEMP rejects before missing parent\nok 54 - better-sqlite3 scope: TEMP rejects before missing parent\n  ---\n  duration_ms: 0.3705\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 scope: attached rejects before missing parent\nok 55 - better-sqlite3 scope: attached rejects before missing parent\n  ---\n  duration_ms: 0.479\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 scope: driver INTEGER represented as text is not coerced\nok 56 - better-sqlite3 scope: driver INTEGER represented as text is not coerced\n  ---\n  duration_ms: 0.233375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 rotate: safe facade reaches the genuinely missing parent without writing\nok 57 - better-sqlite3 rotate: safe facade reaches the genuinely missing parent without writing\n  ---\n  duration_ms: 0.440542\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 rotate: foreign_keys=0 rejects before parent inspection\nok 58 - better-sqlite3 rotate: foreign_keys=0 rejects before parent inspection\n  ---\n  duration_ms: 0.461167\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 rotate: recursive_triggers=0 rejects before parent inspection\nok 59 - better-sqlite3 rotate: recursive_triggers=0 rejects before parent inspection\n  ---\n  duration_ms: 0.578\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 rotate: ignore_check_constraints=1 rejects before parent inspection\nok 60 - better-sqlite3 rotate: ignore_check_constraints=1 rejects before parent inspection\n  ---\n  duration_ms: 0.546917\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 rotate: defer_foreign_keys=1 rejects before parent inspection\nok 61 - better-sqlite3 rotate: defer_foreign_keys=1 rejects before parent inspection\n  ---\n  duration_ms: 0.409667\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 rotate: trusted_schema=1 rejects before parent inspection\nok 62 - better-sqlite3 rotate: trusted_schema=1 rejects before parent inspection\n  ---\n  duration_ms: 0.309209\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 rotate: query_only=1 rejects before parent inspection\nok 63 - better-sqlite3 rotate: query_only=1 rejects before parent inspection\n  ---\n  duration_ms: 0.330167\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 rotate: TEMP rejects before missing parent\nok 64 - better-sqlite3 rotate: TEMP rejects before missing parent\n  ---\n  duration_ms: 0.468291\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 rotate: attached rejects before missing parent\nok 65 - better-sqlite3 rotate: attached rejects before missing parent\n  ---\n  duration_ms: 0.371042\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 rotate: driver INTEGER represented as text is not coerced\nok 66 - better-sqlite3 rotate: driver INTEGER represented as text is not coerced\n  ---\n  duration_ms: 0.174208\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 recovery: safe facade reaches the genuinely missing parent without writing\nok 67 - better-sqlite3 recovery: safe facade reaches the genuinely missing parent without writing\n  ---\n  duration_ms: 0.459291\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 recovery: foreign_keys=0 rejects before parent inspection\nok 68 - better-sqlite3 recovery: foreign_keys=0 rejects before parent inspection\n  ---\n  duration_ms: 0.206833\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 recovery: recursive_triggers=0 rejects before parent inspection\nok 69 - better-sqlite3 recovery: recursive_triggers=0 rejects before parent inspection\n  ---\n  duration_ms: 0.191334\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 recovery: ignore_check_constraints=1 rejects before parent inspection\nok 70 - better-sqlite3 recovery: ignore_check_constraints=1 rejects before parent inspection\n  ---\n  duration_ms: 0.203959\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 recovery: defer_foreign_keys=1 rejects before parent inspection\nok 71 - better-sqlite3 recovery: defer_foreign_keys=1 rejects before parent inspection\n  ---\n  duration_ms: 0.186459\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 recovery: trusted_schema=1 rejects before parent inspection\nok 72 - better-sqlite3 recovery: trusted_schema=1 rejects before parent inspection\n  ---\n  duration_ms: 0.205834\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 recovery: query_only=1 rejects before parent inspection\nok 73 - better-sqlite3 recovery: query_only=1 rejects before parent inspection\n  ---\n  duration_ms: 0.278708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 recovery: TEMP rejects before missing parent\nok 74 - better-sqlite3 recovery: TEMP rejects before missing parent\n  ---\n  duration_ms: 0.32975\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 recovery: attached rejects before missing parent\nok 75 - better-sqlite3 recovery: attached rejects before missing parent\n  ---\n  duration_ms: 0.276459\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 recovery: driver INTEGER represented as text is not coerced\nok 76 - better-sqlite3 recovery: driver INTEGER represented as text is not coerced\n  ---\n  duration_ms: 0.211167\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph complete\nok 77 - node:sqlite: first UP graph complete\n  ---\n  duration_ms: 381.09275\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph missing-startup\nok 78 - node:sqlite: first UP graph missing-startup\n  ---\n  duration_ms: 243.845042\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph wrong-startup-ordinal\nok 79 - node:sqlite: first UP graph wrong-startup-ordinal\n  ---\n  duration_ms: 219.811792\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph generation-ahead\nok 80 - node:sqlite: first UP graph generation-ahead\n  ---\n  duration_ms: 206.5335\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph generation-skipped-reuse\nok 81 - node:sqlite: first UP graph generation-skipped-reuse\n  ---\n  duration_ms: 193.714916\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph safe-generation-gap\nok 82 - node:sqlite: first UP graph safe-generation-gap\n  ---\n  duration_ms: 194.31825\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph wrong-deployment\nok 83 - node:sqlite: first UP graph wrong-deployment\n  ---\n  duration_ms: 187.499333\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph stale-config\nok 84 - node:sqlite: first UP graph stale-config\n  ---\n  duration_ms: 198.923667\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph missing-claim\nok 85 - node:sqlite: first UP graph missing-claim\n  ---\n  duration_ms: 191.672334\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph wrong-up-child\nok 86 - node:sqlite: first UP graph wrong-up-child\n  ---\n  duration_ms: 187.205625\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph expired-before-route\nok 87 - node:sqlite: first UP graph expired-before-route\n  ---\n  duration_ms: 693.040917\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph expired-before-batch\nok 88 - node:sqlite: first UP graph expired-before-batch\n  ---\n  duration_ms: 685.416166\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph activation-complete\nok 89 - node:sqlite: first UP graph activation-complete\n  ---\n  duration_ms: 180.143333\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph route-early-active\nok 90 - node:sqlite: first UP graph route-early-active\n  ---\n  duration_ms: 178.797667\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph batch-early-active\nok 91 - node:sqlite: first UP graph batch-early-active\n  ---\n  duration_ms: 181.319334\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph scope-early-active\nok 92 - node:sqlite: first UP graph scope-early-active\n  ---\n  duration_ms: 176.477417\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph startup-early-active\nok 93 - node:sqlite: first UP graph startup-early-active\n  ---\n  duration_ms: 174.001709\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph activation-fault-after-route\nok 94 - node:sqlite: first UP graph activation-fault-after-route\n  ---\n  duration_ms: 175.451834\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph activation-fault-after-session\nok 95 - node:sqlite: first UP graph activation-fault-after-session\n  ---\n  duration_ms: 175.740959\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph activation-fault-after-startup\nok 96 - node:sqlite: first UP graph activation-fault-after-startup\n  ---\n  duration_ms: 177.228417\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph activation-fault-after-batch\nok 97 - node:sqlite: first UP graph activation-fault-after-batch\n  ---\n  duration_ms: 175.592917\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph activation-fault-after-scope\nok 98 - node:sqlite: first UP graph activation-fault-after-scope\n  ---\n  duration_ms: 176.90925\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph activation-fault-after-claim-release\nok 99 - node:sqlite: first UP graph activation-fault-after-claim-release\n  ---\n  duration_ms: 175.4315\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph allocation-forged-time\nok 100 - node:sqlite: first UP graph allocation-forged-time\n  ---\n  duration_ms: 174.013541\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph allocation-forged-deadline\nok 101 - node:sqlite: first UP graph allocation-forged-deadline\n  ---\n  duration_ms: 173.330125\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph health-after-deadline\nok 102 - node:sqlite: first UP graph health-after-deadline\n  ---\n  duration_ms: 683.368041\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph startup-wrong-image\nok 103 - node:sqlite: first UP graph startup-wrong-image\n  ---\n  duration_ms: 190.435875\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph startup-wrong-workspace\nok 104 - node:sqlite: first UP graph startup-wrong-workspace\n  ---\n  duration_ms: 174.477833\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph fault-after-claim\nok 105 - node:sqlite: first UP graph fault-after-claim\n  ---\n  duration_ms: 186.064209\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph fault-after-ref\nok 106 - node:sqlite: first UP graph fault-after-ref\n  ---\n  duration_ms: 172.096791\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph fault-after-route\nok 107 - node:sqlite: first UP graph fault-after-route\n  ---\n  duration_ms: 173.18075\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph fault-after-batch\nok 108 - node:sqlite: first UP graph fault-after-batch\n  ---\n  duration_ms: 177.815417\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph fault-after-startup\nok 109 - node:sqlite: first UP graph fault-after-startup\n  ---\n  duration_ms: 172.4805\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph complete\nok 110 - better-sqlite3: first UP graph complete\n  ---\n  duration_ms: 174.522834\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph missing-startup\nok 111 - better-sqlite3: first UP graph missing-startup\n  ---\n  duration_ms: 163.802875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph wrong-startup-ordinal\nok 112 - better-sqlite3: first UP graph wrong-startup-ordinal\n  ---\n  duration_ms: 163.373792\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph generation-ahead\nok 113 - better-sqlite3: first UP graph generation-ahead\n  ---\n  duration_ms: 161.677083\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph generation-skipped-reuse\nok 114 - better-sqlite3: first UP graph generation-skipped-reuse\n  ---\n  duration_ms: 162.8845\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph safe-generation-gap\nok 115 - better-sqlite3: first UP graph safe-generation-gap\n  ---\n  duration_ms: 173.074\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph wrong-deployment\nok 116 - better-sqlite3: first UP graph wrong-deployment\n  ---\n  duration_ms: 162.560833\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph stale-config\nok 117 - better-sqlite3: first UP graph stale-config\n  ---\n  duration_ms: 169.342334\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph missing-claim\nok 118 - better-sqlite3: first UP graph missing-claim\n  ---\n  duration_ms: 162.247625\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph wrong-up-child\nok 119 - better-sqlite3: first UP graph wrong-up-child\n  ---\n  duration_ms: 162.276583\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph expired-before-route\nok 120 - better-sqlite3: first UP graph expired-before-route\n  ---\n  duration_ms: 666.724792\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph expired-before-batch\nok 121 - better-sqlite3: first UP graph expired-before-batch\n  ---\n  duration_ms: 682.26425\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph activation-complete\nok 122 - better-sqlite3: first UP graph activation-complete\n  ---\n  duration_ms: 177.495834\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph route-early-active\nok 123 - better-sqlite3: first UP graph route-early-active\n  ---\n  duration_ms: 167.392417\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph batch-early-active\nok 124 - better-sqlite3: first UP graph batch-early-active\n  ---\n  duration_ms: 163.681167\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph scope-early-active\nok 125 - better-sqlite3: first UP graph scope-early-active\n  ---\n  duration_ms: 164.956875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph startup-early-active\nok 126 - better-sqlite3: first UP graph startup-early-active\n  ---\n  duration_ms: 164.359458\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph activation-fault-after-route\nok 127 - better-sqlite3: first UP graph activation-fault-after-route\n  ---\n  duration_ms: 167.73275\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph activation-fault-after-session\nok 128 - better-sqlite3: first UP graph activation-fault-after-session\n  ---\n  duration_ms: 165.95925\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph activation-fault-after-startup\nok 129 - better-sqlite3: first UP graph activation-fault-after-startup\n  ---\n  duration_ms: 164.943791\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph activation-fault-after-batch\nok 130 - better-sqlite3: first UP graph activation-fault-after-batch\n  ---\n  duration_ms: 166.118583\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph activation-fault-after-scope\nok 131 - better-sqlite3: first UP graph activation-fault-after-scope\n  ---\n  duration_ms: 165.240042\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph activation-fault-after-claim-release\nok 132 - better-sqlite3: first UP graph activation-fault-after-claim-release\n  ---\n  duration_ms: 165.335209\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph allocation-forged-time\nok 133 - better-sqlite3: first UP graph allocation-forged-time\n  ---\n  duration_ms: 165.575375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph allocation-forged-deadline\nok 134 - better-sqlite3: first UP graph allocation-forged-deadline\n  ---\n  duration_ms: 164.55175\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph health-after-deadline\nok 135 - better-sqlite3: first UP graph health-after-deadline\n  ---\n  duration_ms: 668.18375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph startup-wrong-image\nok 136 - better-sqlite3: first UP graph startup-wrong-image\n  ---\n  duration_ms: 176.1325\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph startup-wrong-workspace\nok 137 - better-sqlite3: first UP graph startup-wrong-workspace\n  ---\n  duration_ms: 164.707125\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph fault-after-claim\nok 138 - better-sqlite3: first UP graph fault-after-claim\n  ---\n  duration_ms: 162.168\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph fault-after-ref\nok 139 - better-sqlite3: first UP graph fault-after-ref\n  ---\n  duration_ms: 162.345125\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph fault-after-route\nok 140 - better-sqlite3: first UP graph fault-after-route\n  ---\n  duration_ms: 162.019833\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph fault-after-batch\nok 141 - better-sqlite3: first UP graph fault-after-batch\n  ---\n  duration_ms: 163.514875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph fault-after-startup\nok 142 - better-sqlite3: first UP graph fault-after-startup\n  ---\n  duration_ms: 163.446667\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual B1 binding-last none\nok 143 - node:sqlite: actual B1 binding-last none\n  ---\n  duration_ms: 406.637709\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual B1 binding-last transcript\nok 144 - node:sqlite: actual B1 binding-last transcript\n  ---\n  duration_ms: 227.433334\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual B1 binding-last workspace\nok 145 - node:sqlite: actual B1 binding-last workspace\n  ---\n  duration_ms: 197.86925\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual B1 binding-last execution\nok 146 - node:sqlite: actual B1 binding-last execution\n  ---\n  duration_ms: 194.792834\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual B1 binding-last lazy\nok 147 - node:sqlite: actual B1 binding-last lazy\n  ---\n  duration_ms: 195.920583\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual B1 binding-last allocator\nok 148 - node:sqlite: actual B1 binding-last allocator\n  ---\n  duration_ms: 187.521458\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual B1 binding-last audit\nok 149 - node:sqlite: actual B1 binding-last audit\n  ---\n  duration_ms: 185.414666\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual B1 binding-last binding\nok 150 - node:sqlite: actual B1 binding-last binding\n  ---\n  duration_ms: 178.992584\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual B1 binding-last scope-time\nok 151 - node:sqlite: actual B1 binding-last scope-time\n  ---\n  duration_ms: 185.529042\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual B1 binding-last allocator-time\nok 152 - node:sqlite: actual B1 binding-last allocator-time\n  ---\n  duration_ms: 190.013667\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual B1 binding-last execution-cwd\nok 153 - node:sqlite: actual B1 binding-last execution-cwd\n  ---\n  duration_ms: 186.222209\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual B1 binding-last none\nok 154 - better-sqlite3: actual B1 binding-last none\n  ---\n  duration_ms: 178.568292\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual B1 binding-last transcript\nok 155 - better-sqlite3: actual B1 binding-last transcript\n  ---\n  duration_ms: 168.054292\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual B1 binding-last workspace\nok 156 - better-sqlite3: actual B1 binding-last workspace\n  ---\n  duration_ms: 171.228708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual B1 binding-last execution\nok 157 - better-sqlite3: actual B1 binding-last execution\n  ---\n  duration_ms: 169.263042\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual B1 binding-last lazy\nok 158 - better-sqlite3: actual B1 binding-last lazy\n  ---\n  duration_ms: 171.1365\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual B1 binding-last allocator\nok 159 - better-sqlite3: actual B1 binding-last allocator\n  ---\n  duration_ms: 169.52125\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual B1 binding-last audit\nok 160 - better-sqlite3: actual B1 binding-last audit\n  ---\n  duration_ms: 161.0845\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual B1 binding-last binding\nok 161 - better-sqlite3: actual B1 binding-last binding\n  ---\n  duration_ms: 153.919083\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual B1 binding-last scope-time\nok 162 - better-sqlite3: actual B1 binding-last scope-time\n  ---\n  duration_ms: 165.007333\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual B1 binding-last allocator-time\nok 163 - better-sqlite3: actual B1 binding-last allocator-time\n  ---\n  duration_ms: 167.666584\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual B1 binding-last execution-cwd\nok 164 - better-sqlite3: actual B1 binding-last execution-cwd\n  ---\n  duration_ms: 168.402834\n  type: 'test'\n  ...\n# Subtest: B1 L0 requires every real scope birth field and the byte-framed Session identity\nok 165 - B1 L0 requires every real scope birth field and the byte-framed Session identity\n  ---\n  duration_ms: 29.834\n  type: 'test'\n  ...\n# Subtest: B1 PSE time is database-owned, not a false cross-statement millisecond equality\nok 166 - B1 PSE time is database-owned, not a false cross-statement millisecond equality\n  ---\n  duration_ms: 1.208583\n  type: 'test'\n  ...\n# Subtest: B1 internally matching executor or policy substitution cannot replace the frozen R fact\n    # Subtest: executor\n    ok 1 - executor\n      ---\n      duration_ms: 0.226125\n      type: 'test'\n      ...\n    # Subtest: policy revision\n    ok 2 - policy revision\n      ---\n      duration_ms: 34.351666\n      type: 'test'\n      ...\n    1..2\nok 167 - B1 internally matching executor or policy substitution cannot replace the frozen R fact\n  ---\n  duration_ms: 35.178917\n  type: 'test'\n  ...\n# Subtest: B1 complete raw graphs reject all 1,022 cross-splices and every native-class mutation\nok 168 - B1 complete raw graphs reject all 1,022 cross-splices and every native-class mutation\n  ---\n  duration_ms: 337.763208\n  type: 'test'\n  ...\n# Subtest: B1 raw fixtures enumerate every real owner column without abbreviated projections\nok 169 - B1 raw fixtures enumerate every real owner column without abbreviated projections\n  ---\n  duration_ms: 1.531208\n  type: 'test'\n  ...\n# Subtest: B1 raw snapshot rejects hostile containers without running accessors\nok 170 - B1 raw snapshot rejects hostile containers without running accessors\n  ---\n  duration_ms: 0.538792\n  type: 'test'\n  ...\n# Subtest: B1 sealed replay result is stored-derived, request-bound and performs no writes\nok 171 - B1 sealed replay result is stored-derived, request-bound and performs no writes\n  ---\n  duration_ms: 2.213083\n  type: 'test'\n  ...\n# Subtest: B1 owns only the allocator and consumes the sole complete scope declaration on node:sqlite\nok 172 - B1 owns only the allocator and consumes the sole complete scope declaration on node:sqlite\n  ---\n  duration_ms: 2.397083\n  type: 'test'\n  ...\n# Subtest: B1 owns only the allocator and consumes the sole complete scope declaration on better-sqlite3\nok 173 - B1 owns only the allocator and consumes the sole complete scope declaration on better-sqlite3\n  ---\n  duration_ms: 2.422959\n  type: 'test'\n  ...\n# Subtest: B1 classifier exhausts all 1,024 masks and the writer keeps binding last\nok 174 - B1 classifier exhausts all 1,024 masks and the writer keeps binding last\n  ---\n  duration_ms: 141.184\n  type: 'test'\n  ...\n# Subtest: B1 replay, corrupt graph and all three closed COMMIT outcomes are explicit\nok 175 - B1 replay, corrupt graph and all three closed COMMIT outcomes are explicit\n  ---\n  duration_ms: 2.621625\n  type: 'test'\n  ...\n# Subtest: node:sqlite: platform_session_lazy_startups complete strict shape and Session-scoped parent\nok 176 - node:sqlite: platform_session_lazy_startups complete strict shape and Session-scoped parent\n  ---\n  duration_ms: 8.450667\n  type: 'test'\n  ...\n# Subtest: node:sqlite: platform_session_lazy_startup_recoveries complete strict shape and Session-scoped parent\nok 177 - node:sqlite: platform_session_lazy_startup_recoveries complete strict shape and Session-scoped parent\n  ---\n  duration_ms: 20.753125\n  type: 'test'\n  ...\n# Subtest: node:sqlite: platform_session_lifecycle_reconciliations complete strict shape and Session-scoped parent\nok 178 - node:sqlite: platform_session_lifecycle_reconciliations complete strict shape and Session-scoped parent\n  ---\n  duration_ms: 2.525917\n  type: 'test'\n  ...\n# Subtest: node:sqlite: platform_session_lifecycle_reconciliation_refs complete strict shape and Session-scoped parent\nok 179 - node:sqlite: platform_session_lifecycle_reconciliation_refs complete strict shape and Session-scoped parent\n  ---\n  duration_ms: 2.220166\n  type: 'test'\n  ...\n# Subtest: node:sqlite: platform_session_lifecycle_recovery_operations complete strict shape and Session-scoped parent\nok 180 - node:sqlite: platform_session_lifecycle_recovery_operations complete strict shape and Session-scoped parent\n  ---\n  duration_ms: 4.453166\n  type: 'test'\n  ...\n# Subtest: node:sqlite: both complete typed batch/member cycles match actual route parent keys\nok 181 - node:sqlite: both complete typed batch/member cycles match actual route parent keys\n  ---\n  duration_ms: 3.2105\n  type: 'test'\n  ...\n# Subtest: node:sqlite: reconciliation refs expose every one of nine concrete arms, never a generic id parent\nok 182 - node:sqlite: reconciliation refs expose every one of nine concrete arms, never a generic id parent\n  ---\n  duration_ms: 2.333542\n  type: 'test'\n  ...\n# Subtest: node:sqlite: reconciliation exact nine-arm CHECK rejects every partial or extra selector\nok 183 - node:sqlite: reconciliation exact nine-arm CHECK rejects every partial or extra selector\n  ---\n  duration_ms: 43.291708\n  type: 'test'\n  ...\n# Subtest: node:sqlite: recovery terminal CHECK cannot pass through SQL NULL and version arithmetic cannot overflow\nok 184 - node:sqlite: recovery terminal CHECK cannot pass through SQL NULL and version arithmetic cannot overflow\n  ---\n  duration_ms: 6.028084\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: platform_session_lazy_startups complete strict shape and Session-scoped parent\nok 185 - better-sqlite3: platform_session_lazy_startups complete strict shape and Session-scoped parent\n  ---\n  duration_ms: 3.937709\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: platform_session_lazy_startup_recoveries complete strict shape and Session-scoped parent\nok 186 - better-sqlite3: platform_session_lazy_startup_recoveries complete strict shape and Session-scoped parent\n  ---\n  duration_ms: 17.9565\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: platform_session_lifecycle_reconciliations complete strict shape and Session-scoped parent\nok 187 - better-sqlite3: platform_session_lifecycle_reconciliations complete strict shape and Session-scoped parent\n  ---\n  duration_ms: 6.547833\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: platform_session_lifecycle_reconciliation_refs complete strict shape and Session-scoped parent\nok 188 - better-sqlite3: platform_session_lifecycle_reconciliation_refs complete strict shape and Session-scoped parent\n  ---\n  duration_ms: 2.438833\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: platform_session_lifecycle_recovery_operations complete strict shape and Session-scoped parent\nok 189 - better-sqlite3: platform_session_lifecycle_recovery_operations complete strict shape and Session-scoped parent\n  ---\n  duration_ms: 10.384958\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: both complete typed batch/member cycles match actual route parent keys\nok 190 - better-sqlite3: both complete typed batch/member cycles match actual route parent keys\n  ---\n  duration_ms: 5.390542\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: reconciliation refs expose every one of nine concrete arms, never a generic id parent\nok 191 - better-sqlite3: reconciliation refs expose every one of nine concrete arms, never a generic id parent\n  ---\n  duration_ms: 10.517708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: reconciliation exact nine-arm CHECK rejects every partial or extra selector\nok 192 - better-sqlite3: reconciliation exact nine-arm CHECK rejects every partial or extra selector\n  ---\n  duration_ms: 34.087875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: recovery terminal CHECK cannot pass through SQL NULL and version arithmetic cannot overflow\nok 193 - better-sqlite3: recovery terminal CHECK cannot pass through SQL NULL and version arithmetic cannot overflow\n  ---\n  duration_ms: 2.493958\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope_drains full STRICT rowid and conflict identities\nok 194 - node:sqlite: scope_drains full STRICT rowid and conflict identities\n  ---\n  duration_ms: 21.709667\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_retirements full STRICT rowid and conflict identities\nok 195 - node:sqlite: route_retirements full STRICT rowid and conflict identities\n  ---\n  duration_ms: 6.265541\n  type: 'test'\n  ...\n# Subtest: node:sqlite: drain has exact common-child cycle and unique guard ownership\nok 196 - node:sqlite: drain has exact common-child cycle and unique guard ownership\n  ---\n  duration_ms: 21.038709\n  type: 'test'\n  ...\n# Subtest: node:sqlite: retirement closes full drain, route/C, source/captured proofs, candidate and capture operation\nok 197 - node:sqlite: retirement closes full drain, route/C, source/captured proofs, candidate and capture operation\n  ---\n  duration_ms: 12.875833\n  type: 'test'\n  ...\n# Subtest: node:sqlite: both exact X fragments reject all partial ownership masks\nok 198 - node:sqlite: both exact X fragments reject all partial ownership masks\n  ---\n  duration_ms: 59.076292\n  type: 'test'\n  ...\n# Subtest: node:sqlite: retirement CAPTURED receipt cannot pass with NULL version or missing capture operation\nok 199 - node:sqlite: retirement CAPTURED receipt cannot pass with NULL version or missing capture operation\n  ---\n  duration_ms: 6.208667\n  type: 'test'\n  ...\n# Subtest: node:sqlite: retirement state predicate rejects every unlisted transition\nok 200 - node:sqlite: retirement state predicate rejects every unlisted transition\n  ---\n  duration_ms: 16.677958\n  type: 'test'\n  ...\n# Subtest: node:sqlite: receipt-phase predicate admits observations only at their exact edge\nok 201 - node:sqlite: receipt-phase predicate admits observations only at their exact edge\n  ---\n  duration_ms: 12.581167\n  type: 'test'\n  ...\n# Subtest: node:sqlite: mutable unique receipt guard rejects another row but not its own rowid\nok 202 - node:sqlite: mutable unique receipt guard rejects another row but not its own rowid\n  ---\n  duration_ms: 6.0155\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope_drains full STRICT rowid and conflict identities\nok 203 - better-sqlite3: scope_drains full STRICT rowid and conflict identities\n  ---\n  duration_ms: 12.416583\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_retirements full STRICT rowid and conflict identities\nok 204 - better-sqlite3: route_retirements full STRICT rowid and conflict identities\n  ---\n  duration_ms: 6.211208\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: drain has exact common-child cycle and unique guard ownership\nok 205 - better-sqlite3: drain has exact common-child cycle and unique guard ownership\n  ---\n  duration_ms: 5.92725\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: retirement closes full drain, route/C, source/captured proofs, candidate and capture operation\nok 206 - better-sqlite3: retirement closes full drain, route/C, source/captured proofs, candidate and capture operation\n  ---\n  duration_ms: 15.830875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: both exact X fragments reject all partial ownership masks\nok 207 - better-sqlite3: both exact X fragments reject all partial ownership masks\n  ---\n  duration_ms: 89.754583\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: retirement CAPTURED receipt cannot pass with NULL version or missing capture operation\nok 208 - better-sqlite3: retirement CAPTURED receipt cannot pass with NULL version or missing capture operation\n  ---\n  duration_ms: 26.536416\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: retirement state predicate rejects every unlisted transition\nok 209 - better-sqlite3: retirement state predicate rejects every unlisted transition\n  ---\n  duration_ms: 19.41025\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: receipt-phase predicate admits observations only at their exact edge\nok 210 - better-sqlite3: receipt-phase predicate admits observations only at their exact edge\n  ---\n  duration_ms: 8.619791\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: mutable unique receipt guard rejects another row but not its own rowid\nok 211 - better-sqlite3: mutable unique receipt guard rejects another row but not its own rowid\n  ---\n  duration_ms: 11.058542\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route product guard correlates every current parent and rejects inactive product\nok 212 - node:sqlite: route product guard correlates every current parent and rejects inactive product\n  ---\n  duration_ms: 1.6675\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_generations_fleet_claim_current UP/ROTATE ownership and database-time predicates\nok 213 - node:sqlite: route_generations_fleet_claim_current UP/ROTATE ownership and database-time predicates\n  ---\n  duration_ms: 1.83125\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_batches_fleet_claim_current UP/ROTATE ownership and database-time predicates\nok 214 - node:sqlite: route_batches_fleet_claim_current UP/ROTATE ownership and database-time predicates\n  ---\n  duration_ms: 1.951041\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route product guard correlates every current parent and rejects inactive product\nok 215 - better-sqlite3: route product guard correlates every current parent and rejects inactive product\n  ---\n  duration_ms: 5.467958\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_generations_fleet_claim_current UP/ROTATE ownership and database-time predicates\nok 216 - better-sqlite3: route_generations_fleet_claim_current UP/ROTATE ownership and database-time predicates\n  ---\n  duration_ms: 15.800416\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_batches_fleet_claim_current UP/ROTATE ownership and database-time predicates\nok 217 - better-sqlite3: route_batches_fleet_claim_current UP/ROTATE ownership and database-time predicates\n  ---\n  duration_ms: 11.448375\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_batches exact non-partial BINARY parents and STRICT rowid storage\nok 218 - node:sqlite: route_batches exact non-partial BINARY parents and STRICT rowid storage\n  ---\n  duration_ms: 2.646542\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_batches typed lazy and FAILED recovery FKs have different timing\nok 219 - node:sqlite: route_batches typed lazy and FAILED recovery FKs have different timing\n  ---\n  duration_ms: 1.458042\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_generations exact non-partial BINARY parents and STRICT rowid storage\nok 220 - node:sqlite: route_generations exact non-partial BINARY parents and STRICT rowid storage\n  ---\n  duration_ms: 1.409083\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_generations typed lazy and FAILED recovery FKs have different timing\nok 221 - node:sqlite: route_generations typed lazy and FAILED recovery FKs have different timing\n  ---\n  duration_ms: 1.444666\n  type: 'test'\n  ...\n# Subtest: node:sqlite: batch X CHECK rejects every partial null mask and preserves exact discriminator bytes\nok 222 - node:sqlite: batch X CHECK rejects every partial null mask and preserves exact discriminator bytes\n  ---\n  duration_ms: 41.941334\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route Fleet Session identity must not reference a Fleet scope's NULL Session tuple\nok 223 - node:sqlite: route Fleet Session identity must not reference a Fleet scope's NULL Session tuple\n  ---\n  duration_ms: 1.474084\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_batches three branch CHECKs reject every selector presence mismatch\nok 224 - node:sqlite: route_batches three branch CHECKs reject every selector presence mismatch\n  ---\n  duration_ms: 2.605958\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_batches scope admission preserves lazy child-first versus recovery CAS-first order\nok 225 - node:sqlite: route_batches scope admission preserves lazy child-first versus recovery CAS-first order\n  ---\n  duration_ms: 1.295417\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_generations three branch CHECKs reject every selector presence mismatch\nok 226 - node:sqlite: route_generations three branch CHECKs reject every selector presence mismatch\n  ---\n  duration_ms: 7.592625\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_generations scope admission preserves lazy child-first versus recovery CAS-first order\nok 227 - node:sqlite: route_generations scope admission preserves lazy child-first versus recovery CAS-first order\n  ---\n  duration_ms: 2.265083\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_batches exact non-partial BINARY parents and STRICT rowid storage\nok 228 - better-sqlite3: route_batches exact non-partial BINARY parents and STRICT rowid storage\n  ---\n  duration_ms: 5.135583\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_batches typed lazy and FAILED recovery FKs have different timing\nok 229 - better-sqlite3: route_batches typed lazy and FAILED recovery FKs have different timing\n  ---\n  duration_ms: 15.9955\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_generations exact non-partial BINARY parents and STRICT rowid storage\nok 230 - better-sqlite3: route_generations exact non-partial BINARY parents and STRICT rowid storage\n  ---\n  duration_ms: 2.293958\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_generations typed lazy and FAILED recovery FKs have different timing\nok 231 - better-sqlite3: route_generations typed lazy and FAILED recovery FKs have different timing\n  ---\n  duration_ms: 1.466708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: batch X CHECK rejects every partial null mask and preserves exact discriminator bytes\nok 232 - better-sqlite3: batch X CHECK rejects every partial null mask and preserves exact discriminator bytes\n  ---\n  duration_ms: 31.429917\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route Fleet Session identity must not reference a Fleet scope's NULL Session tuple\nok 233 - better-sqlite3: route Fleet Session identity must not reference a Fleet scope's NULL Session tuple\n  ---\n  duration_ms: 7.79\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_batches three branch CHECKs reject every selector presence mismatch\nok 234 - better-sqlite3: route_batches three branch CHECKs reject every selector presence mismatch\n  ---\n  duration_ms: 3.800458\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_batches scope admission preserves lazy child-first versus recovery CAS-first order\nok 235 - better-sqlite3: route_batches scope admission preserves lazy child-first versus recovery CAS-first order\n  ---\n  duration_ms: 2.770292\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_generations three branch CHECKs reject every selector presence mismatch\nok 236 - better-sqlite3: route_generations three branch CHECKs reject every selector presence mismatch\n  ---\n  duration_ms: 2.655125\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_generations scope admission preserves lazy child-first versus recovery CAS-first order\nok 237 - better-sqlite3: route_generations scope admission preserves lazy child-first versus recovery CAS-first order\n  ---\n  duration_ms: 1.328541\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope is STRICT rowid, explicit identities and exact owner keys\nok 238 - node:sqlite: scope is STRICT rowid, explicit identities and exact owner keys\n  ---\n  duration_ms: 6.297167\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope Session parent and future exact batch have ordered FK signatures\nok 239 - node:sqlite: scope Session parent and future exact batch have ordered FK signatures\n  ---\n  duration_ms: 1.652041\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact CHECK expressions close all Session-null arms and byte-framed scope ids\nok 240 - node:sqlite: exact CHECK expressions close all Session-null arms and byte-framed scope ids\n  ---\n  duration_ms: 2.517084\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact state/epoch guard expression rejects skips, reused epochs and pointer rewrites\nok 241 - node:sqlite: exact state/epoch guard expression rejects skips, reused epochs and pointer rewrites\n  ---\n  duration_ms: 3.234375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope is STRICT rowid, explicit identities and exact owner keys\nok 242 - better-sqlite3: scope is STRICT rowid, explicit identities and exact owner keys\n  ---\n  duration_ms: 8.865708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope Session parent and future exact batch have ordered FK signatures\nok 243 - better-sqlite3: scope Session parent and future exact batch have ordered FK signatures\n  ---\n  duration_ms: 6.677125\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact CHECK expressions close all Session-null arms and byte-framed scope ids\nok 244 - better-sqlite3: exact CHECK expressions close all Session-null arms and byte-framed scope ids\n  ---\n  duration_ms: 7.08575\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact state/epoch guard expression rejects skips, reused epochs and pointer rewrites\nok 245 - better-sqlite3: exact state/epoch guard expression rejects skips, reused epochs and pointer rewrites\n  ---\n  duration_ms: 7.384625\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real claim identity is explicitly NOT NULL\nok 246 - node:sqlite: real claim identity is explicitly NOT NULL\n  ---\n  duration_ms: 197.979542\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth complete-prefix\nok 247 - node:sqlite: scope claim birth complete-prefix\n  ---\n  duration_ms: 138.4595\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth gap-prefix\nok 248 - node:sqlite: scope claim birth gap-prefix\n  ---\n  duration_ms: 118.718625\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth unallocated\nok 249 - node:sqlite: scope claim birth unallocated\n  ---\n  duration_ms: 98.743042\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth skipped-epoch\nok 250 - node:sqlite: scope claim birth skipped-epoch\n  ---\n  duration_ms: 118.64325\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth wrong-epoch\nok 251 - node:sqlite: scope claim birth wrong-epoch\n  ---\n  duration_ms: 106.156959\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth wrong-snapshot\nok 252 - node:sqlite: scope claim birth wrong-snapshot\n  ---\n  duration_ms: 93.740334\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth owner-epoch\nok 253 - node:sqlite: scope claim birth owner-epoch\n  ---\n  duration_ms: 102.558\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth owner-deployment\nok 254 - node:sqlite: scope claim birth owner-deployment\n  ---\n  duration_ms: 90.483666\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth created-deployment\nok 255 - node:sqlite: scope claim birth created-deployment\n  ---\n  duration_ms: 86.242\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth expired\nok 256 - node:sqlite: scope claim birth expired\n  ---\n  duration_ms: 90.605667\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth caller-time\nok 257 - node:sqlite: scope claim birth caller-time\n  ---\n  duration_ms: 91.842042\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth null-id\nok 258 - node:sqlite: scope claim birth null-id\n  ---\n  duration_ms: 89.541083\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim birth zero-rowid\nok 259 - node:sqlite: scope claim birth zero-rowid\n  ---\n  duration_ms: 87.900958\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim/ref replacement and rowid retention recursive=0\nok 260 - node:sqlite: scope claim/ref replacement and rowid retention recursive=0\n  ---\n  duration_ms: 93.82225\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope claim/ref replacement and rowid retention recursive=1\nok 261 - node:sqlite: scope claim/ref replacement and rowid retention recursive=1\n  ---\n  duration_ms: 90.217042\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real claim identity is explicitly NOT NULL\nok 262 - better-sqlite3: real claim identity is explicitly NOT NULL\n  ---\n  duration_ms: 95.398291\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth complete-prefix\nok 263 - better-sqlite3: scope claim birth complete-prefix\n  ---\n  duration_ms: 87.914292\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth gap-prefix\nok 264 - better-sqlite3: scope claim birth gap-prefix\n  ---\n  duration_ms: 90.903625\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth unallocated\nok 265 - better-sqlite3: scope claim birth unallocated\n  ---\n  duration_ms: 87.419875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth skipped-epoch\nok 266 - better-sqlite3: scope claim birth skipped-epoch\n  ---\n  duration_ms: 89.854916\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth wrong-epoch\nok 267 - better-sqlite3: scope claim birth wrong-epoch\n  ---\n  duration_ms: 89.042083\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth wrong-snapshot\nok 268 - better-sqlite3: scope claim birth wrong-snapshot\n  ---\n  duration_ms: 86.420625\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth owner-epoch\nok 269 - better-sqlite3: scope claim birth owner-epoch\n  ---\n  duration_ms: 83.31025\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth owner-deployment\nok 270 - better-sqlite3: scope claim birth owner-deployment\n  ---\n  duration_ms: 86.7315\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth created-deployment\nok 271 - better-sqlite3: scope claim birth created-deployment\n  ---\n  duration_ms: 83.271042\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth expired\nok 272 - better-sqlite3: scope claim birth expired\n  ---\n  duration_ms: 88.059917\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth caller-time\nok 273 - better-sqlite3: scope claim birth caller-time\n  ---\n  duration_ms: 85.20175\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth null-id\nok 274 - better-sqlite3: scope claim birth null-id\n  ---\n  duration_ms: 87.93475\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim birth zero-rowid\nok 275 - better-sqlite3: scope claim birth zero-rowid\n  ---\n  duration_ms: 88.722375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim/ref replacement and rowid retention recursive=0\nok 276 - better-sqlite3: scope claim/ref replacement and rowid retention recursive=0\n  ---\n  duration_ms: 90.6715\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope claim/ref replacement and rowid retention recursive=1\nok 277 - better-sqlite3: scope claim/ref replacement and rowid retention recursive=1\n  ---\n  duration_ms: 90.044792\n  type: 'test'\n  ...\n# Subtest: node:sqlite: prepared_route_startups complete strict shape, keys and retention\nok 278 - node:sqlite: prepared_route_startups complete strict shape, keys and retention\n  ---\n  duration_ms: 5.962125\n  type: 'test'\n  ...\n# Subtest: node:sqlite: prepared_restore_crash_recoveries complete strict shape, keys and retention\nok 279 - node:sqlite: prepared_restore_crash_recoveries complete strict shape, keys and retention\n  ---\n  duration_ms: 9.31325\n  type: 'test'\n  ...\n# Subtest: node:sqlite: prepared_route_startup_cleanup_operations complete strict shape, keys and retention\nok 280 - node:sqlite: prepared_route_startup_cleanup_operations complete strict shape, keys and retention\n  ---\n  duration_ms: 13.92675\n  type: 'test'\n  ...\n# Subtest: node:sqlite: prepared_route_startup_cleanup_routes complete strict shape, keys and retention\nok 281 - node:sqlite: prepared_route_startup_cleanup_routes complete strict shape, keys and retention\n  ---\n  duration_ms: 4.380875\n  type: 'test'\n  ...\n# Subtest: node:sqlite: startup_orphan_recovery complete strict shape, keys and retention\nok 282 - node:sqlite: startup_orphan_recovery complete strict shape, keys and retention\n  ---\n  duration_ms: 14.270292\n  type: 'test'\n  ...\n# Subtest: node:sqlite: startup typed 17-column cycles use real route/lifecycle keys and exact timing\nok 283 - node:sqlite: startup typed 17-column cycles use real route/lifecycle keys and exact timing\n  ---\n  duration_ms: 15.016917\n  type: 'test'\n  ...\n# Subtest: node:sqlite: four X fragments have exact deferred owner edge; cleanup child has none\nok 284 - node:sqlite: four X fragments have exact deferred owner edge; cleanup child has none\n  ---\n  duration_ms: 4.467583\n  type: 'test'\n  ...\n# Subtest: node:sqlite: cleanup parent is deferred and all optional restore references are Session-scoped\nok 285 - node:sqlite: cleanup parent is deferred and all optional restore references are Session-scoped\n  ---\n  duration_ms: 4.2505\n  type: 'test'\n  ...\n# Subtest: node:sqlite: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors\nok 286 - node:sqlite: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors\n  ---\n  duration_ms: 17.315167\n  type: 'test'\n  ...\n# Subtest: node:sqlite: receipt observations cannot appear during cleanup or change after their phase\nok 287 - node:sqlite: receipt observations cannot appear during cleanup or change after their phase\n  ---\n  duration_ms: 5.146042\n  type: 'test'\n  ...\n# Subtest: node:sqlite: X CHECKs reject all 8190 partial ownership masks per shared table\nok 288 - node:sqlite: X CHECKs reject all 8190 partial ownership masks per shared table\n  ---\n  duration_ms: 80.182833\n  type: 'test'\n  ...\n# Subtest: node:sqlite: no-replace predicates cover every unique candidate and explicit rowid\nok 289 - node:sqlite: no-replace predicates cover every unique candidate and explicit rowid\n  ---\n  duration_ms: 4.788375\n  type: 'test'\n  ...\n# Subtest: node:sqlite: independent origin UUID/digest checks reject embedded NUL, case, width and suffix\nok 290 - node:sqlite: independent origin UUID/digest checks reject embedded NUL, case, width and suffix\n  ---\n  duration_ms: 6.154875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: prepared_route_startups complete strict shape, keys and retention\nok 291 - better-sqlite3: prepared_route_startups complete strict shape, keys and retention\n  ---\n  duration_ms: 10.776666\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: prepared_restore_crash_recoveries complete strict shape, keys and retention\nok 292 - better-sqlite3: prepared_restore_crash_recoveries complete strict shape, keys and retention\n  ---\n  duration_ms: 4.306541\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: prepared_route_startup_cleanup_operations complete strict shape, keys and retention\nok 293 - better-sqlite3: prepared_route_startup_cleanup_operations complete strict shape, keys and retention\n  ---\n  duration_ms: 6.417292\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: prepared_route_startup_cleanup_routes complete strict shape, keys and retention\nok 294 - better-sqlite3: prepared_route_startup_cleanup_routes complete strict shape, keys and retention\n  ---\n  duration_ms: 10.108917\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: startup_orphan_recovery complete strict shape, keys and retention\nok 295 - better-sqlite3: startup_orphan_recovery complete strict shape, keys and retention\n  ---\n  duration_ms: 10.993375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: startup typed 17-column cycles use real route/lifecycle keys and exact timing\nok 296 - better-sqlite3: startup typed 17-column cycles use real route/lifecycle keys and exact timing\n  ---\n  duration_ms: 15.188084\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: four X fragments have exact deferred owner edge; cleanup child has none\nok 297 - better-sqlite3: four X fragments have exact deferred owner edge; cleanup child has none\n  ---\n  duration_ms: 5.329083\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: cleanup parent is deferred and all optional restore references are Session-scoped\nok 298 - better-sqlite3: cleanup parent is deferred and all optional restore references are Session-scoped\n  ---\n  duration_ms: 9.520375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors\nok 299 - better-sqlite3: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors\n  ---\n  duration_ms: 9.149208\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: receipt observations cannot appear during cleanup or change after their phase\nok 300 - better-sqlite3: receipt observations cannot appear during cleanup or change after their phase\n  ---\n  duration_ms: 8.463084\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: X CHECKs reject all 8190 partial ownership masks per shared table\nok 301 - better-sqlite3: X CHECKs reject all 8190 partial ownership masks per shared table\n  ---\n  duration_ms: 82.783333\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: no-replace predicates cover every unique candidate and explicit rowid\nok 302 - better-sqlite3: no-replace predicates cover every unique candidate and explicit rowid\n  ---\n  duration_ms: 8.166\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: independent origin UUID/digest checks reject embedded NUL, case, width and suffix\nok 303 - better-sqlite3: independent origin UUID/digest checks reject embedded NUL, case, width and suffix\n  ---\n  duration_ms: 4.465208\n  type: 'test'\n  ...\n# Subtest: node:sqlite: allocator exposes every accepted identity/coupling guard exactly once\nok 304 - node:sqlite: allocator exposes every accepted identity/coupling guard exactly once\n  ---\n  duration_ms: 0.365209\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact candidate birth requires the current capture graph, not a matching counter alone\nok 305 - node:sqlite: exact candidate birth requires the current capture graph, not a matching counter alone\n  ---\n  duration_ms: 7.689542\n  type: 'test'\n  ...\n# Subtest: node:sqlite: allocator update consumes only the exact just-born generation without overflow\nok 306 - node:sqlite: allocator update consumes only the exact just-born generation without overflow\n  ---\n  duration_ms: 0.164166\n  type: 'test'\n  ...\n# Subtest: node:sqlite: only the accepted AFTER INSERT path advances the allocator, never the Session selector\nok 307 - node:sqlite: only the accepted AFTER INSERT path advances the allocator, never the Session selector\n  ---\n  duration_ms: 0.174542\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: allocator exposes every accepted identity/coupling guard exactly once\nok 308 - better-sqlite3: allocator exposes every accepted identity/coupling guard exactly once\n  ---\n  duration_ms: 0.044\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact candidate birth requires the current capture graph, not a matching counter alone\nok 309 - better-sqlite3: exact candidate birth requires the current capture graph, not a matching counter alone\n  ---\n  duration_ms: 9.208291\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: allocator update consumes only the exact just-born generation without overflow\nok 310 - better-sqlite3: allocator update consumes only the exact just-born generation without overflow\n  ---\n  duration_ms: 0.162167\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: only the accepted AFTER INSERT path advances the allocator, never the Session selector\nok 311 - better-sqlite3: only the accepted AFTER INSERT path advances the allocator, never the Session selector\n  ---\n  duration_ms: 0.07625\n  type: 'test'\n  ...\n# Subtest: node:sqlite: platform_workspace_manifest_candidates exact form and same-Session candidates\nok 312 - node:sqlite: platform_workspace_manifest_candidates exact form and same-Session candidates\n  ---\n  duration_ms: 7.173167\n  type: 'test'\n  ...\n# Subtest: node:sqlite: workspace_operations exact form and same-Session candidates\nok 313 - node:sqlite: workspace_operations exact form and same-Session candidates\n  ---\n  duration_ms: 5.3905\n  type: 'test'\n  ...\n# Subtest: node:sqlite: candidate closes allocator, capture, proof and exact route/C parents\nok 314 - node:sqlite: candidate closes allocator, capture, proof and exact route/C parents\n  ---\n  duration_ms: 5.3535\n  type: 'test'\n  ...\n# Subtest: node:sqlite: RESTORE cycles have exact typed owner timing, CAPTURE candidate is deferred\nok 315 - node:sqlite: RESTORE cycles have exact typed owner timing, CAPTURE candidate is deferred\n  ---\n  duration_ms: 5.184875\n  type: 'test'\n  ...\n# Subtest: node:sqlite: generation-owned object key rejects cross-Session, generation, digest and path aliases\nok 316 - node:sqlite: generation-owned object key rejects cross-Session, generation, digest and path aliases\n  ---\n  duration_ms: 5.220834\n  type: 'test'\n  ...\n# Subtest: node:sqlite: candidate route snapshot is all-null or complete, never a short route key\nok 317 - node:sqlite: candidate route snapshot is all-null or complete, never a short route key\n  ---\n  duration_ms: 5.011958\n  type: 'test'\n  ...\n# Subtest: node:sqlite: immutable operation digest cannot silently acquire a later candidate generation\nok 318 - node:sqlite: immutable operation digest cannot silently acquire a later candidate generation\n  ---\n  duration_ms: 0.078333\n  type: 'test'\n  ...\n# Subtest: node:sqlite: selected-proof predicate ignores old, future and foreign Session proofs\nok 319 - node:sqlite: selected-proof predicate ignores old, future and foreign Session proofs\n  ---\n  duration_ms: 5.091166\n  type: 'test'\n  ...\n# Subtest: node:sqlite: Workspace rotate CHECK rejects every partial tuple and wrong concrete kind\nok 320 - node:sqlite: Workspace rotate CHECK rejects every partial tuple and wrong concrete kind\n  ---\n  duration_ms: 36.728542\n  type: 'test'\n  ...\n# Subtest: node:sqlite: candidate audit times can first appear only in their own state transition\nok 321 - node:sqlite: candidate audit times can first appear only in their own state transition\n  ---\n  duration_ms: 11.961125\n  type: 'test'\n  ...\n# Subtest: node:sqlite: candidate selected-proof reverse guard is reject-only and version-selective\nok 322 - node:sqlite: candidate selected-proof reverse guard is reject-only and version-selective\n  ---\n  duration_ms: 0.413583\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: platform_workspace_manifest_candidates exact form and same-Session candidates\nok 323 - better-sqlite3: platform_workspace_manifest_candidates exact form and same-Session candidates\n  ---\n  duration_ms: 14.117958\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: workspace_operations exact form and same-Session candidates\nok 324 - better-sqlite3: workspace_operations exact form and same-Session candidates\n  ---\n  duration_ms: 11.242083\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: candidate closes allocator, capture, proof and exact route/C parents\nok 325 - better-sqlite3: candidate closes allocator, capture, proof and exact route/C parents\n  ---\n  duration_ms: 5.330125\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: RESTORE cycles have exact typed owner timing, CAPTURE candidate is deferred\nok 326 - better-sqlite3: RESTORE cycles have exact typed owner timing, CAPTURE candidate is deferred\n  ---\n  duration_ms: 7.425042\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: generation-owned object key rejects cross-Session, generation, digest and path aliases\nok 327 - better-sqlite3: generation-owned object key rejects cross-Session, generation, digest and path aliases\n  ---\n  duration_ms: 5.678375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: candidate route snapshot is all-null or complete, never a short route key\nok 328 - better-sqlite3: candidate route snapshot is all-null or complete, never a short route key\n  ---\n  duration_ms: 5.136708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: immutable operation digest cannot silently acquire a later candidate generation\nok 329 - better-sqlite3: immutable operation digest cannot silently acquire a later candidate generation\n  ---\n  duration_ms: 0.03325\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: selected-proof predicate ignores old, future and foreign Session proofs\nok 330 - better-sqlite3: selected-proof predicate ignores old, future and foreign Session proofs\n  ---\n  duration_ms: 4.9955\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: Workspace rotate CHECK rejects every partial tuple and wrong concrete kind\nok 331 - better-sqlite3: Workspace rotate CHECK rejects every partial tuple and wrong concrete kind\n  ---\n  duration_ms: 46.668208\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: candidate audit times can first appear only in their own state transition\nok 332 - better-sqlite3: candidate audit times can first appear only in their own state transition\n  ---\n  duration_ms: 7.318458\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: candidate selected-proof reverse guard is reject-only and version-selective\nok 333 - better-sqlite3: candidate selected-proof reverse guard is reject-only and version-selective\n  ---\n  duration_ms: 0.095375\n  type: 'test'\n  ...\n1..333\n# tests 335\n# suites 0\n# pass 335\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 15063.412791\n",
+    "stderr": ""
+  },
+  "typecheck": {
+    "command": "node",
+    "args": [
+      "node_modules/typescript/bin/tsc",
+      "--ignoreConfig",
+      "--noEmit",
+      "--strict",
+      "--noUncheckedIndexedAccess",
+      "--target",
+      "ES2022",
+      "--module",
+      "ESNext",
+      "--moduleResolution",
+      "bundler",
+      "--allowImportingTsExtensions",
+      "--skipLibCheck",
+      "--types",
+      "node",
+      "src/platform/session-route-v12-scope-declaration.test.ts",
+      "src/platform/session-route-v12-member-declaration.test.ts",
+      "src/platform/session-lifecycle-v12-declaration.test.ts",
+      "src/platform/session-startup-v12-declaration.test.ts",
+      "src/platform/session-workspace-v12-declaration.test.ts",
+      "src/platform/session-retirement-v12-declaration.test.ts",
+      "src/platform/session-authority-composition-v12-draft.test.ts",
+      "src/platform/session-authority-schema-facade-v12.test.ts",
+      "src/scope-command-authority-schema-v12.ts",
+      "src/rotate-authority-schema-v12.ts",
+      "src/scope-claim-recovery-authority-schema-v12.ts",
+      "src/platform/session-genesis-v12.ts",
+      "src/platform/session-genesis-v12.test.ts",
+      "src/platform/session-genesis-v12-binding-last.test.ts",
+      "src/platform/session-genesis-v12-real-parent-test-support.ts",
+      "src/platform/session-authority-v12-cross-guards.ts",
+      "src/platform/session-workspace-v12-allocation-guards.test.ts",
+      "src/platform/session-workspace-v12-schema.ts",
+      "src/platform/session-scope-claim-v12-birth.test.ts",
+      "src/platform/session-fleet-up-v12-first-graph.test.ts",
+      "src/platform/session-authority-v12-real-session-test-support.ts",
+      "src/platform/session-route-v12-currentness-predicates.test.ts"
+    ],
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "files": [
+    {
+      "path": "src/platform/session-route-v12-schema.ts",
+      "sha256": "c9c1dc75692f204a1cc48517c2facdd049ff7adf32d60a68d43ee11763fe77b6",
+      "lf": 615,
+      "bytes": 45210
+    },
+    {
+      "path": "src/platform/session-fleet-up-v12-first-graph.test.ts",
+      "sha256": "b8d31c8f855c9ef09082ae3e845dafc4bf9bf8edd86ecadb50dd574aa2cb7b5e",
+      "lf": 211,
+      "bytes": 21082
+    }
+  ],
+  "inventory": {
+    "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/inventory-route-generation-allocation.json",
+    "sha256": "5d4f299759aefcc079499874acb148f4186b08d7837c8b5a1f5a736343b42626",
+    "bytes": 2848789,
+    "command": "npm",
+    "args": [
+      "exec",
+      "--yes",
+      "--package=node@24.15.0",
+      "--",
+      "node",
+      "--import",
+      "tsx",
+      "/Users/simon/Documents/code/agent-platform/docs/research/.stage-04-successor-inventory.mjs",
+      "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime",
+      "--cross-guards-draft"
+    ],
+    "status": 0,
+    "stderr": "",
+    "helperSha256": "9e2a0c391a5177d3ae241f27e3fd1bd705488fa9b4781cfaa814cab04af5a8f1",
+    "sources": [
+      {
+        "path": "src/platform/registry-admin-policy-v12-publication-contribution.ts",
+        "sha256": "70256936c48bfc167ad8b5fd585368928376075da2e3ca5c80ed70b5b5d9564c"
+      },
+      {
+        "path": "src/platform/sandbox-profile-v1.ts",
+        "sha256": "7c124cfabcc1ebc46dfb54e824cdb3f52115b4c42cd4efa0acacf89ea728293e"
+      },
+      {
+        "path": "src/platform/canonical-final-v12-model-profile.ts",
+        "sha256": "7b7cbaaf7d5918be7e5e7de39212fef3fbd25b06dc46eab3161f9ff31119fad7"
+      },
+      {
+        "path": "src/deployment-binding-authority-v4-schema.ts",
+        "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+      },
+      {
+        "path": "src/platform/session-proof-ledger-v12-schema.ts",
+        "sha256": "52ad5c07e1dc5e86b8797064ee99d1e68a9e6b41ddd108117f6a3b43bdc94efc"
+      },
+      {
+        "path": "src/platform/session-execution-v12-schema.ts",
+        "sha256": "953c2c53188afaedf4ebf64a49dcc817324c8f6fb0ed3a81e1f38a41ca91d470"
+      },
+      {
+        "path": "src/platform/session-genesis-v12.ts",
+        "sha256": "6fd31f5a78e582e474d759459ca75c578be89b9d0886042c37d49834779d25a8"
+      },
+      {
+        "path": "src/platform/session-mutation-v12-schema.ts",
+        "sha256": "e6a72fda97786e08061c5a94d43c82d03fed2556780242594079fc860f7a3c9a"
+      },
+      {
+        "path": "src/platform/session-interaction-event-v12-schema.ts",
+        "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8"
+      },
+      {
+        "path": "src/platform/session-tree-navigation-v12-schema.ts",
+        "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+      },
+      {
+        "path": "src/platform/session-transcript-action-v12-schema.ts",
+        "sha256": "3426d2375ec698b83d57671ed14933e063163d0b0ef0cb55e037d0a3f28b8d14"
+      },
+      {
+        "path": "src/platform/assertion-consumption-v12.ts",
+        "sha256": "dd4e0a6b1923b3f3b1ecf7bb283ccc5c441929593288ee76a3367a88e0208ceb"
+      },
+      {
+        "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema.ts",
+        "sha256": "f33b6a46f4feb4da26519597b281fc1dea1c026ad7d6b87582f48d25e390ddab"
+      },
+      {
+        "path": "src/platform/session-route-v12-schema.ts",
+        "sha256": "c9c1dc75692f204a1cc48517c2facdd049ff7adf32d60a68d43ee11763fe77b6"
+      },
+      {
+        "path": "src/platform/session-lifecycle-v12-schema.ts",
+        "sha256": "672e26272e829ec08b1f44914c2a64d749b198965decdfe99df8137eb27fdf75"
+      },
+      {
+        "path": "src/platform/session-startup-v12-schema.ts",
+        "sha256": "7a824c9be9354b9ede65a1ab4fed7f7a5bf823a25b22ac7ea8a507e9bba3a1bb"
+      },
+      {
+        "path": "src/platform/session-workspace-v12-schema.ts",
+        "sha256": "280545f5ceeee91886ddcdf127816f747e07b58b27ccd1cdc5de937c4c2e6d9a"
+      },
+      {
+        "path": "src/platform/session-retirement-v12-schema.ts",
+        "sha256": "95c54316ff6fda6f19dac989e431653d86bce32416c62ddba4b7bc867258d60f"
+      },
+      {
+        "path": "src/rotate-authority-schema-v12.ts",
+        "sha256": "499ed575004854f93d783a8f01ff6948a0ff2e64c8bcf3237ac50a3d4f76ddf2"
+      },
+      {
+        "path": "src/scope-claim-recovery-authority-schema-v12.ts",
+        "sha256": "065b5deb08b67a35a7e9dbd8e4f8781b45ddde06f0b37e9d0fab9d224a213b28"
+      },
+      {
+        "path": "src/scope-command-authority-schema-v12.ts",
+        "sha256": "211c068cfb4d92223c85440c43dd5e30069686771d5d335aad7ed613e0b45e8f"
+      },
+      {
+        "path": "src/scope-command-rotate-composition-schema-v12.ts",
+        "sha256": "20c8109da98f21d6f882566a518856bf1280d2b9cccb017c408eeae120b50be9"
+      },
+      {
+        "path": "src/platform/session-authority-v12-cross-guards.ts",
+        "sha256": "d859d1ad2a0465bbf813f38a12939b2cf998dbe63685a8d031c46f9bd5f58fc8"
+      }
+    ],
+    "outcomes": [
+      {
+        "driver": "node:sqlite",
+        "sqlite": "3.51.3",
+        "objectCount": 499,
+        "tableCount": 76,
+        "rowChanges": 0,
+        "missingEdges": [],
+        "presentParentKeyGaps": [],
+        "profileParentPrepare": {
+          "status": "COMPILED",
+          "bytecodeRows": 94
+        },
+        "compositionAttempt": {
+          "status": "INSTALLED",
+          "completed": [
+            "rotate+nested-scope",
+            "scope-recovery+composition",
+            "cross-owner-guards"
+          ]
+        },
+        "lexicalMissingReferences": [
+          {
+            "object": "fleet_rotate_operation_terminal_json_exact",
+            "possibleMissingRelation": "json_each"
+          },
+          {
+            "object": "platform_session_execution_update_shape",
+            "possibleMissingRelation": "json_each"
+          }
+        ],
+        "statementPreparation": [
+          {
+            "table": "fleet_deployment_binding_members",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 381
+          },
+          {
+            "table": "fleet_deployment_binding_members",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 422
+          },
+          {
+            "table": "fleet_deployment_binding_members",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 108
+          },
+          {
+            "table": "fleet_deployment_bindings",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 503
+          },
+          {
+            "table": "fleet_deployment_bindings",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 449
+          },
+          {
+            "table": "fleet_deployment_bindings",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 94
+          },
+          {
+            "table": "fleet_rotate_child_ref",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1398
+          },
+          {
+            "table": "fleet_rotate_child_ref",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1222
+          },
+          {
+            "table": "fleet_rotate_child_ref",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 458
+          },
+          {
+            "table": "fleet_rotate_operation",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 668
+          },
+          {
+            "table": "fleet_rotate_operation",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 2101
+          },
+          {
+            "table": "fleet_rotate_operation",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 235
+          },
+          {
+            "table": "fleet_rotate_operation_key",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 85
+          },
+          {
+            "table": "fleet_rotate_operation_key",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 126
+          },
+          {
+            "table": "fleet_rotate_operation_key",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 42
+          },
+          {
+            "table": "fleet_rotate_preflight_filesystem",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 336
+          },
+          {
+            "table": "fleet_rotate_preflight_filesystem",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 477
+          },
+          {
+            "table": "fleet_rotate_preflight_filesystem",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 73
+          },
+          {
+            "table": "fleet_rotate_recovery",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1762
+          },
+          {
+            "table": "fleet_rotate_recovery",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 720
+          },
+          {
+            "table": "fleet_rotate_recovery",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 79
+          },
+          {
+            "table": "fleet_scope_claim_recovery",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1854
+          },
+          {
+            "table": "fleet_scope_claim_recovery",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 745
+          },
+          {
+            "table": "fleet_scope_claim_recovery",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 56
+          },
+          {
+            "table": "fleet_scope_command_claim",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1090
+          },
+          {
+            "table": "fleet_scope_command_claim",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1671
+          },
+          {
+            "table": "fleet_scope_command_claim",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 306
+          },
+          {
+            "table": "fleet_scope_lifecycle_child_ref",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 494
+          },
+          {
+            "table": "fleet_scope_lifecycle_child_ref",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 645
+          },
+          {
+            "table": "fleet_scope_lifecycle_child_ref",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 241
+          },
+          {
+            "table": "local_workspace_restore_operations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 380
+          },
+          {
+            "table": "local_workspace_restore_operations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 252
+          },
+          {
+            "table": "local_workspace_restore_operations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 40
+          },
+          {
+            "table": "mutations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1365
+          },
+          {
+            "table": "mutations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1815
+          },
+          {
+            "table": "mutations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 450
+          },
+          {
+            "table": "platform_actor_assertion_consumptions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 527
+          },
+          {
+            "table": "platform_actor_assertion_consumptions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 262
+          },
+          {
+            "table": "platform_actor_assertion_consumptions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 112
+          },
+          {
+            "table": "platform_actor_assertions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1874
+          },
+          {
+            "table": "platform_actor_assertions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1173
+          },
+          {
+            "table": "platform_actor_assertions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 174
+          },
+          {
+            "table": "platform_actor_audit_events",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 846
+          },
+          {
+            "table": "platform_actor_audit_events",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 642
+          },
+          {
+            "table": "platform_actor_audit_events",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 105
+          },
+          {
+            "table": "platform_actor_identities",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 412
+          },
+          {
+            "table": "platform_actor_identities",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 559
+          },
+          {
+            "table": "platform_actor_identities",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 136
+          },
+          {
+            "table": "platform_agent_admin_action_grant_revisions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 475
+          },
+          {
+            "table": "platform_agent_admin_action_grant_revisions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 371
+          },
+          {
+            "table": "platform_agent_admin_action_grant_revisions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 136
+          },
+          {
+            "table": "platform_agent_admin_action_grants",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 254
+          },
+          {
+            "table": "platform_agent_admin_action_grants",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 304
+          },
+          {
+            "table": "platform_agent_admin_action_grants",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 85
+          },
+          {
+            "table": "platform_agent_asset_versions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1169
+          },
+          {
+            "table": "platform_agent_asset_versions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 558
+          },
+          {
+            "table": "platform_agent_asset_versions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 132
+          },
+          {
+            "table": "platform_agent_config_asset_refs",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 179
+          },
+          {
+            "table": "platform_agent_config_asset_refs",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 193
+          },
+          {
+            "table": "platform_agent_config_asset_refs",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 78
+          },
+          {
+            "table": "platform_agent_config_versions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1609
+          },
+          {
+            "table": "platform_agent_config_versions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 920
+          },
+          {
+            "table": "platform_agent_config_versions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 338
+          },
+          {
+            "table": "platform_agents",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 427
+          },
+          {
+            "table": "platform_agents",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 472
+          },
+          {
+            "table": "platform_agents",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 130
+          },
+          {
+            "table": "platform_authority_state",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 132
+          },
+          {
+            "table": "platform_authority_state",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 220
+          },
+          {
+            "table": "platform_authority_state",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 60
+          },
+          {
+            "table": "platform_authority_state_model_profile",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 238
+          },
+          {
+            "table": "platform_authority_state_model_profile",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 279
+          },
+          {
+            "table": "platform_authority_state_model_profile",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 50
+          },
+          {
+            "table": "platform_effect_audit_events",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 293
+          },
+          {
+            "table": "platform_effect_audit_events",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 203
+          },
+          {
+            "table": "platform_effect_audit_events",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 58
+          },
+          {
+            "table": "platform_effect_intents",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 270
+          },
+          {
+            "table": "platform_effect_intents",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 451
+          },
+          {
+            "table": "platform_effect_intents",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 79
+          },
+          {
+            "table": "platform_interaction_events",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 624
+          },
+          {
+            "table": "platform_interaction_events",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 580
+          },
+          {
+            "table": "platform_interaction_events",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 166
+          },
+          {
+            "table": "platform_ordinary_admin_mutation_purposes",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 559
+          },
+          {
+            "table": "platform_ordinary_admin_mutation_purposes",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 560
+          },
+          {
+            "table": "platform_ordinary_admin_mutation_purposes",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 142
+          },
+          {
+            "table": "platform_org_admin_action_grant_revisions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 523
+          },
+          {
+            "table": "platform_org_admin_action_grant_revisions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 408
+          },
+          {
+            "table": "platform_org_admin_action_grant_revisions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 144
+          },
+          {
+            "table": "platform_org_admin_action_grants",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 242
+          },
+          {
+            "table": "platform_org_admin_action_grants",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 293
+          },
+          {
+            "table": "platform_org_admin_action_grants",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 69
+          },
+          {
+            "table": "platform_sandbox_profiles",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 350
+          },
+          {
+            "table": "platform_sandbox_profiles",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 422
+          },
+          {
+            "table": "platform_sandbox_profiles",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 94
+          },
+          {
+            "table": "platform_schema_migrations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 70
+          },
+          {
+            "table": "platform_schema_migrations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 71
+          },
+          {
+            "table": "platform_schema_migrations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 26
+          },
+          {
+            "table": "platform_service_principals",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 233
+          },
+          {
+            "table": "platform_service_principals",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 357
+          },
+          {
+            "table": "platform_service_principals",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 165
+          },
+          {
+            "table": "platform_session_execution",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 695
+          },
+          {
+            "table": "platform_session_execution",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1341
+          },
+          {
+            "table": "platform_session_execution",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 330
+          },
+          {
+            "table": "platform_session_lazy_startup_recoveries",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 383
+          },
+          {
+            "table": "platform_session_lazy_startup_recoveries",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 578
+          },
+          {
+            "table": "platform_session_lazy_startup_recoveries",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 175
+          },
+          {
+            "table": "platform_session_lazy_startups",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 918
+          },
+          {
+            "table": "platform_session_lazy_startups",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1487
+          },
+          {
+            "table": "platform_session_lazy_startups",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 522
+          },
+          {
+            "table": "platform_session_lifecycle_reconciliation_refs",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 376
+          },
+          {
+            "table": "platform_session_lifecycle_reconciliation_refs",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 559
+          },
+          {
+            "table": "platform_session_lifecycle_reconciliation_refs",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 179
+          },
+          {
+            "table": "platform_session_lifecycle_reconciliations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 214
+          },
+          {
+            "table": "platform_session_lifecycle_reconciliations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 454
+          },
+          {
+            "table": "platform_session_lifecycle_reconciliations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 172
+          },
+          {
+            "table": "platform_session_lifecycle_recovery_operations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 830
+          },
+          {
+            "table": "platform_session_lifecycle_recovery_operations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1388
+          },
+          {
+            "table": "platform_session_lifecycle_recovery_operations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 489
+          },
+          {
+            "table": "platform_session_transcript_versions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 160
+          },
+          {
+            "table": "platform_session_transcript_versions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 265
+          },
+          {
+            "table": "platform_session_transcript_versions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 129
+          },
+          {
+            "table": "platform_session_workspace_versions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 338
+          },
+          {
+            "table": "platform_session_workspace_versions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 598
+          },
+          {
+            "table": "platform_session_workspace_versions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 283
+          },
+          {
+            "table": "platform_sessions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 507
+          },
+          {
+            "table": "platform_sessions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 588
+          },
+          {
+            "table": "platform_sessions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 227
+          },
+          {
+            "table": "platform_skill_version_files",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 254
+          },
+          {
+            "table": "platform_skill_version_files",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 242
+          },
+          {
+            "table": "platform_skill_version_files",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 59
+          },
+          {
+            "table": "platform_tool_manifest_version_content",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 191
+          },
+          {
+            "table": "platform_tool_manifest_version_content",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 180
+          },
+          {
+            "table": "platform_tool_manifest_version_content",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 46
+          },
+          {
+            "table": "platform_transcript_action_attempts",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 361
+          },
+          {
+            "table": "platform_transcript_action_attempts",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 307
+          },
+          {
+            "table": "platform_transcript_action_attempts",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 126
+          },
+          {
+            "table": "platform_transcript_action_first_plans",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 178
+          },
+          {
+            "table": "platform_transcript_action_first_plans",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 217
+          },
+          {
+            "table": "platform_transcript_action_first_plans",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 94
+          },
+          {
+            "table": "platform_transcript_actions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 625
+          },
+          {
+            "table": "platform_transcript_actions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 580
+          },
+          {
+            "table": "platform_transcript_actions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 189
+          },
+          {
+            "table": "platform_transcript_entries",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 585
+          },
+          {
+            "table": "platform_transcript_entries",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 671
+          },
+          {
+            "table": "platform_transcript_entries",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 125
+          },
+          {
+            "table": "platform_transcript_runtime_producers",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 178
+          },
+          {
+            "table": "platform_transcript_runtime_producers",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 239
+          },
+          {
+            "table": "platform_transcript_runtime_producers",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 80
+          },
+          {
+            "table": "platform_tree_navigation_attempt_bindings",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 268
+          },
+          {
+            "table": "platform_tree_navigation_attempt_bindings",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 259
+          },
+          {
+            "table": "platform_tree_navigation_attempt_bindings",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 112
+          },
+          {
+            "table": "platform_tree_navigation_requests",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 334
+          },
+          {
+            "table": "platform_tree_navigation_requests",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 377
+          },
+          {
+            "table": "platform_tree_navigation_requests",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 130
+          },
+          {
+            "table": "platform_workspace_generation_allocators",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 91
+          },
+          {
+            "table": "platform_workspace_generation_allocators",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 166
+          },
+          {
+            "table": "platform_workspace_generation_allocators",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 54
+          },
+          {
+            "table": "platform_workspace_manifest_candidates",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1126
+          },
+          {
+            "table": "platform_workspace_manifest_candidates",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1101
+          },
+          {
+            "table": "platform_workspace_manifest_candidates",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 238
+          },
+          {
+            "table": "prepared_restore_crash_recoveries",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 571
+          },
+          {
+            "table": "prepared_restore_crash_recoveries",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 886
+          },
+          {
+            "table": "prepared_restore_crash_recoveries",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 266
+          },
+          {
+            "table": "prepared_route_startup_cleanup_operations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 398
+          },
+          {
+            "table": "prepared_route_startup_cleanup_operations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 571
+          },
+          {
+            "table": "prepared_route_startup_cleanup_operations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 123
+          },
+          {
+            "table": "prepared_route_startup_cleanup_routes",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 788
+          },
+          {
+            "table": "prepared_route_startup_cleanup_routes",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1149
+          },
+          {
+            "table": "prepared_route_startup_cleanup_routes",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 198
+          },
+          {
+            "table": "prepared_route_startups",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1625
+          },
+          {
+            "table": "prepared_route_startups",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 2401
+          },
+          {
+            "table": "prepared_route_startups",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 548
+          },
+          {
+            "table": "route_batches",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1135
+          },
+          {
+            "table": "route_batches",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1533
+          },
+          {
+            "table": "route_batches",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 436
+          },
+          {
+            "table": "route_generations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1462
+          },
+          {
+            "table": "route_generations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 2063
+          },
+          {
+            "table": "route_generations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 703
+          },
+          {
+            "table": "route_retirements",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 814
+          },
+          {
+            "table": "route_retirements",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1374
+          },
+          {
+            "table": "route_retirements",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 298
+          },
+          {
+            "table": "route_scopes",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 370
+          },
+          {
+            "table": "route_scopes",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 642
+          },
+          {
+            "table": "route_scopes",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 163
+          },
+          {
+            "table": "scope_drains",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 518
+          },
+          {
+            "table": "scope_drains",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 728
+          },
+          {
+            "table": "scope_drains",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 205
+          },
+          {
+            "table": "startup_orphan_recovery",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 558
+          },
+          {
+            "table": "startup_orphan_recovery",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 820
+          },
+          {
+            "table": "startup_orphan_recovery",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 214
+          },
+          {
+            "table": "web_application_installations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 267
+          },
+          {
+            "table": "web_application_installations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 311
+          },
+          {
+            "table": "web_application_installations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 91
+          },
+          {
+            "table": "web_auth_session_subjects",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 218
+          },
+          {
+            "table": "web_auth_session_subjects",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 207
+          },
+          {
+            "table": "web_auth_session_subjects",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 49
+          },
+          {
+            "table": "web_auth_sessions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 684
+          },
+          {
+            "table": "web_auth_sessions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 737
+          },
+          {
+            "table": "web_auth_sessions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 126
+          },
+          {
+            "table": "web_conversation_agent_revisions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 437
+          },
+          {
+            "table": "web_conversation_agent_revisions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 340
+          },
+          {
+            "table": "web_conversation_agent_revisions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 129
+          },
+          {
+            "table": "web_conversation_agents",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 226
+          },
+          {
+            "table": "web_conversation_agents",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 269
+          },
+          {
+            "table": "web_conversation_agents",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 123
+          },
+          {
+            "table": "web_conversation_revisions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 405
+          },
+          {
+            "table": "web_conversation_revisions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 316
+          },
+          {
+            "table": "web_conversation_revisions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 122
+          },
+          {
+            "table": "web_conversations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 192
+          },
+          {
+            "table": "web_conversations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 248
+          },
+          {
+            "table": "web_conversations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 100
+          },
+          {
+            "table": "web_interaction_action_grant_revisions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 541
+          },
+          {
+            "table": "web_interaction_action_grant_revisions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 436
+          },
+          {
+            "table": "web_interaction_action_grant_revisions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 157
+          },
+          {
+            "table": "web_interaction_action_grants",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 334
+          },
+          {
+            "table": "web_interaction_action_grants",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 375
+          },
+          {
+            "table": "web_interaction_action_grants",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 109
+          },
+          {
+            "table": "web_registry_request_key_profiles",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 250
+          },
+          {
+            "table": "web_registry_request_key_profiles",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 224
+          },
+          {
+            "table": "web_registry_request_key_profiles",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 52
+          },
+          {
+            "table": "web_registry_write_operations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1960
+          },
+          {
+            "table": "web_registry_write_operations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1360
+          },
+          {
+            "table": "web_registry_write_operations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 269
+          },
+          {
+            "table": "web_session_bindings",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 755
+          },
+          {
+            "table": "web_session_bindings",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 206
+          },
+          {
+            "table": "web_session_bindings",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 102
+          },
+          {
+            "table": "workspace_operations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 951
+          },
+          {
+            "table": "workspace_operations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1481
+          },
+          {
+            "table": "workspace_operations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 457
+          }
+        ]
+      },
+      {
+        "driver": "better-sqlite3",
+        "sqlite": "3.53.4",
+        "objectCount": 499,
+        "tableCount": 76,
+        "rowChanges": 0,
+        "missingEdges": [],
+        "presentParentKeyGaps": [],
+        "profileParentPrepare": {
+          "status": "COMPILED",
+          "bytecodeRows": 94
+        },
+        "compositionAttempt": {
+          "status": "INSTALLED",
+          "completed": [
+            "rotate+nested-scope",
+            "scope-recovery+composition",
+            "cross-owner-guards"
+          ]
+        },
+        "lexicalMissingReferences": [
+          {
+            "object": "fleet_rotate_operation_terminal_json_exact",
+            "possibleMissingRelation": "json_each"
+          },
+          {
+            "object": "platform_session_execution_update_shape",
+            "possibleMissingRelation": "json_each"
+          }
+        ],
+        "statementPreparation": [
+          {
+            "table": "fleet_deployment_binding_members",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 379
+          },
+          {
+            "table": "fleet_deployment_binding_members",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 422
+          },
+          {
+            "table": "fleet_deployment_binding_members",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 108
+          },
+          {
+            "table": "fleet_deployment_bindings",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 503
+          },
+          {
+            "table": "fleet_deployment_bindings",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 448
+          },
+          {
+            "table": "fleet_deployment_bindings",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 94
+          },
+          {
+            "table": "fleet_rotate_child_ref",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1398
+          },
+          {
+            "table": "fleet_rotate_child_ref",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1221
+          },
+          {
+            "table": "fleet_rotate_child_ref",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 458
+          },
+          {
+            "table": "fleet_rotate_operation",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 668
+          },
+          {
+            "table": "fleet_rotate_operation",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 2099
+          },
+          {
+            "table": "fleet_rotate_operation",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 235
+          },
+          {
+            "table": "fleet_rotate_operation_key",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 85
+          },
+          {
+            "table": "fleet_rotate_operation_key",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 125
+          },
+          {
+            "table": "fleet_rotate_operation_key",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 42
+          },
+          {
+            "table": "fleet_rotate_preflight_filesystem",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 336
+          },
+          {
+            "table": "fleet_rotate_preflight_filesystem",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 476
+          },
+          {
+            "table": "fleet_rotate_preflight_filesystem",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 73
+          },
+          {
+            "table": "fleet_rotate_recovery",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1760
+          },
+          {
+            "table": "fleet_rotate_recovery",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 719
+          },
+          {
+            "table": "fleet_rotate_recovery",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 79
+          },
+          {
+            "table": "fleet_scope_claim_recovery",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1852
+          },
+          {
+            "table": "fleet_scope_claim_recovery",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 744
+          },
+          {
+            "table": "fleet_scope_claim_recovery",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 56
+          },
+          {
+            "table": "fleet_scope_command_claim",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1069
+          },
+          {
+            "table": "fleet_scope_command_claim",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1670
+          },
+          {
+            "table": "fleet_scope_command_claim",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 306
+          },
+          {
+            "table": "fleet_scope_lifecycle_child_ref",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 484
+          },
+          {
+            "table": "fleet_scope_lifecycle_child_ref",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 644
+          },
+          {
+            "table": "fleet_scope_lifecycle_child_ref",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 241
+          },
+          {
+            "table": "local_workspace_restore_operations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 379
+          },
+          {
+            "table": "local_workspace_restore_operations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 251
+          },
+          {
+            "table": "local_workspace_restore_operations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 40
+          },
+          {
+            "table": "mutations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1330
+          },
+          {
+            "table": "mutations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1815
+          },
+          {
+            "table": "mutations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 450
+          },
+          {
+            "table": "platform_actor_assertion_consumptions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 518
+          },
+          {
+            "table": "platform_actor_assertion_consumptions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 262
+          },
+          {
+            "table": "platform_actor_assertion_consumptions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 112
+          },
+          {
+            "table": "platform_actor_assertions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1627
+          },
+          {
+            "table": "platform_actor_assertions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1173
+          },
+          {
+            "table": "platform_actor_assertions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 174
+          },
+          {
+            "table": "platform_actor_audit_events",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 818
+          },
+          {
+            "table": "platform_actor_audit_events",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 642
+          },
+          {
+            "table": "platform_actor_audit_events",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 105
+          },
+          {
+            "table": "platform_actor_identities",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 406
+          },
+          {
+            "table": "platform_actor_identities",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 559
+          },
+          {
+            "table": "platform_actor_identities",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 136
+          },
+          {
+            "table": "platform_agent_admin_action_grant_revisions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 401
+          },
+          {
+            "table": "platform_agent_admin_action_grant_revisions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 371
+          },
+          {
+            "table": "platform_agent_admin_action_grant_revisions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 136
+          },
+          {
+            "table": "platform_agent_admin_action_grants",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 252
+          },
+          {
+            "table": "platform_agent_admin_action_grants",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 304
+          },
+          {
+            "table": "platform_agent_admin_action_grants",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 85
+          },
+          {
+            "table": "platform_agent_asset_versions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1084
+          },
+          {
+            "table": "platform_agent_asset_versions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 558
+          },
+          {
+            "table": "platform_agent_asset_versions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 132
+          },
+          {
+            "table": "platform_agent_config_asset_refs",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 171
+          },
+          {
+            "table": "platform_agent_config_asset_refs",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 193
+          },
+          {
+            "table": "platform_agent_config_asset_refs",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 78
+          },
+          {
+            "table": "platform_agent_config_versions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1557
+          },
+          {
+            "table": "platform_agent_config_versions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 920
+          },
+          {
+            "table": "platform_agent_config_versions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 338
+          },
+          {
+            "table": "platform_agents",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 395
+          },
+          {
+            "table": "platform_agents",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 472
+          },
+          {
+            "table": "platform_agents",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 130
+          },
+          {
+            "table": "platform_authority_state",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 132
+          },
+          {
+            "table": "platform_authority_state",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 220
+          },
+          {
+            "table": "platform_authority_state",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 60
+          },
+          {
+            "table": "platform_authority_state_model_profile",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 238
+          },
+          {
+            "table": "platform_authority_state_model_profile",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 278
+          },
+          {
+            "table": "platform_authority_state_model_profile",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 50
+          },
+          {
+            "table": "platform_effect_audit_events",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 273
+          },
+          {
+            "table": "platform_effect_audit_events",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 203
+          },
+          {
+            "table": "platform_effect_audit_events",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 58
+          },
+          {
+            "table": "platform_effect_intents",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 268
+          },
+          {
+            "table": "platform_effect_intents",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 451
+          },
+          {
+            "table": "platform_effect_intents",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 79
+          },
+          {
+            "table": "platform_interaction_events",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 596
+          },
+          {
+            "table": "platform_interaction_events",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 580
+          },
+          {
+            "table": "platform_interaction_events",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 166
+          },
+          {
+            "table": "platform_ordinary_admin_mutation_purposes",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 557
+          },
+          {
+            "table": "platform_ordinary_admin_mutation_purposes",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 560
+          },
+          {
+            "table": "platform_ordinary_admin_mutation_purposes",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 142
+          },
+          {
+            "table": "platform_org_admin_action_grant_revisions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 455
+          },
+          {
+            "table": "platform_org_admin_action_grant_revisions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 408
+          },
+          {
+            "table": "platform_org_admin_action_grant_revisions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 144
+          },
+          {
+            "table": "platform_org_admin_action_grants",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 240
+          },
+          {
+            "table": "platform_org_admin_action_grants",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 293
+          },
+          {
+            "table": "platform_org_admin_action_grants",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 69
+          },
+          {
+            "table": "platform_sandbox_profiles",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 350
+          },
+          {
+            "table": "platform_sandbox_profiles",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 421
+          },
+          {
+            "table": "platform_sandbox_profiles",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 94
+          },
+          {
+            "table": "platform_schema_migrations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 68
+          },
+          {
+            "table": "platform_schema_migrations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 71
+          },
+          {
+            "table": "platform_schema_migrations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 26
+          },
+          {
+            "table": "platform_service_principals",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 231
+          },
+          {
+            "table": "platform_service_principals",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 357
+          },
+          {
+            "table": "platform_service_principals",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 165
+          },
+          {
+            "table": "platform_session_execution",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 693
+          },
+          {
+            "table": "platform_session_execution",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1341
+          },
+          {
+            "table": "platform_session_execution",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 330
+          },
+          {
+            "table": "platform_session_lazy_startup_recoveries",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 383
+          },
+          {
+            "table": "platform_session_lazy_startup_recoveries",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 577
+          },
+          {
+            "table": "platform_session_lazy_startup_recoveries",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 175
+          },
+          {
+            "table": "platform_session_lazy_startups",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 918
+          },
+          {
+            "table": "platform_session_lazy_startups",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1486
+          },
+          {
+            "table": "platform_session_lazy_startups",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 522
+          },
+          {
+            "table": "platform_session_lifecycle_reconciliation_refs",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 374
+          },
+          {
+            "table": "platform_session_lifecycle_reconciliation_refs",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 559
+          },
+          {
+            "table": "platform_session_lifecycle_reconciliation_refs",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 179
+          },
+          {
+            "table": "platform_session_lifecycle_reconciliations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 214
+          },
+          {
+            "table": "platform_session_lifecycle_reconciliations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 454
+          },
+          {
+            "table": "platform_session_lifecycle_reconciliations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 172
+          },
+          {
+            "table": "platform_session_lifecycle_recovery_operations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 830
+          },
+          {
+            "table": "platform_session_lifecycle_recovery_operations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1387
+          },
+          {
+            "table": "platform_session_lifecycle_recovery_operations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 489
+          },
+          {
+            "table": "platform_session_transcript_versions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 158
+          },
+          {
+            "table": "platform_session_transcript_versions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 265
+          },
+          {
+            "table": "platform_session_transcript_versions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 129
+          },
+          {
+            "table": "platform_session_workspace_versions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 336
+          },
+          {
+            "table": "platform_session_workspace_versions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 598
+          },
+          {
+            "table": "platform_session_workspace_versions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 283
+          },
+          {
+            "table": "platform_sessions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 485
+          },
+          {
+            "table": "platform_sessions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 588
+          },
+          {
+            "table": "platform_sessions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 227
+          },
+          {
+            "table": "platform_skill_version_files",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 244
+          },
+          {
+            "table": "platform_skill_version_files",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 242
+          },
+          {
+            "table": "platform_skill_version_files",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 59
+          },
+          {
+            "table": "platform_tool_manifest_version_content",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 189
+          },
+          {
+            "table": "platform_tool_manifest_version_content",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 180
+          },
+          {
+            "table": "platform_tool_manifest_version_content",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 46
+          },
+          {
+            "table": "platform_transcript_action_attempts",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 359
+          },
+          {
+            "table": "platform_transcript_action_attempts",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 307
+          },
+          {
+            "table": "platform_transcript_action_attempts",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 126
+          },
+          {
+            "table": "platform_transcript_action_first_plans",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 176
+          },
+          {
+            "table": "platform_transcript_action_first_plans",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 217
+          },
+          {
+            "table": "platform_transcript_action_first_plans",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 94
+          },
+          {
+            "table": "platform_transcript_actions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 603
+          },
+          {
+            "table": "platform_transcript_actions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 580
+          },
+          {
+            "table": "platform_transcript_actions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 189
+          },
+          {
+            "table": "platform_transcript_entries",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 578
+          },
+          {
+            "table": "platform_transcript_entries",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 671
+          },
+          {
+            "table": "platform_transcript_entries",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 125
+          },
+          {
+            "table": "platform_transcript_runtime_producers",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 176
+          },
+          {
+            "table": "platform_transcript_runtime_producers",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 239
+          },
+          {
+            "table": "platform_transcript_runtime_producers",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 80
+          },
+          {
+            "table": "platform_tree_navigation_attempt_bindings",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 266
+          },
+          {
+            "table": "platform_tree_navigation_attempt_bindings",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 259
+          },
+          {
+            "table": "platform_tree_navigation_attempt_bindings",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 112
+          },
+          {
+            "table": "platform_tree_navigation_requests",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 315
+          },
+          {
+            "table": "platform_tree_navigation_requests",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 377
+          },
+          {
+            "table": "platform_tree_navigation_requests",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 130
+          },
+          {
+            "table": "platform_workspace_generation_allocators",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 89
+          },
+          {
+            "table": "platform_workspace_generation_allocators",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 166
+          },
+          {
+            "table": "platform_workspace_generation_allocators",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 54
+          },
+          {
+            "table": "platform_workspace_manifest_candidates",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1123
+          },
+          {
+            "table": "platform_workspace_manifest_candidates",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1101
+          },
+          {
+            "table": "platform_workspace_manifest_candidates",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 238
+          },
+          {
+            "table": "prepared_restore_crash_recoveries",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 571
+          },
+          {
+            "table": "prepared_restore_crash_recoveries",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 885
+          },
+          {
+            "table": "prepared_restore_crash_recoveries",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 266
+          },
+          {
+            "table": "prepared_route_startup_cleanup_operations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 398
+          },
+          {
+            "table": "prepared_route_startup_cleanup_operations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 570
+          },
+          {
+            "table": "prepared_route_startup_cleanup_operations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 123
+          },
+          {
+            "table": "prepared_route_startup_cleanup_routes",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 786
+          },
+          {
+            "table": "prepared_route_startup_cleanup_routes",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1149
+          },
+          {
+            "table": "prepared_route_startup_cleanup_routes",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 198
+          },
+          {
+            "table": "prepared_route_startups",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1625
+          },
+          {
+            "table": "prepared_route_startups",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 2400
+          },
+          {
+            "table": "prepared_route_startups",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 548
+          },
+          {
+            "table": "route_batches",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1135
+          },
+          {
+            "table": "route_batches",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1532
+          },
+          {
+            "table": "route_batches",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 436
+          },
+          {
+            "table": "route_generations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1462
+          },
+          {
+            "table": "route_generations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 2062
+          },
+          {
+            "table": "route_generations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 703
+          },
+          {
+            "table": "route_retirements",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 814
+          },
+          {
+            "table": "route_retirements",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1373
+          },
+          {
+            "table": "route_retirements",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 298
+          },
+          {
+            "table": "route_scopes",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 370
+          },
+          {
+            "table": "route_scopes",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 641
+          },
+          {
+            "table": "route_scopes",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 163
+          },
+          {
+            "table": "scope_drains",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 518
+          },
+          {
+            "table": "scope_drains",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 727
+          },
+          {
+            "table": "scope_drains",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 205
+          },
+          {
+            "table": "startup_orphan_recovery",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 558
+          },
+          {
+            "table": "startup_orphan_recovery",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 819
+          },
+          {
+            "table": "startup_orphan_recovery",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 214
+          },
+          {
+            "table": "web_application_installations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 255
+          },
+          {
+            "table": "web_application_installations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 311
+          },
+          {
+            "table": "web_application_installations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 91
+          },
+          {
+            "table": "web_auth_session_subjects",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 216
+          },
+          {
+            "table": "web_auth_session_subjects",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 207
+          },
+          {
+            "table": "web_auth_session_subjects",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 49
+          },
+          {
+            "table": "web_auth_sessions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 639
+          },
+          {
+            "table": "web_auth_sessions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 737
+          },
+          {
+            "table": "web_auth_sessions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 126
+          },
+          {
+            "table": "web_conversation_agent_revisions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 369
+          },
+          {
+            "table": "web_conversation_agent_revisions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 340
+          },
+          {
+            "table": "web_conversation_agent_revisions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 129
+          },
+          {
+            "table": "web_conversation_agents",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 209
+          },
+          {
+            "table": "web_conversation_agents",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 269
+          },
+          {
+            "table": "web_conversation_agents",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 123
+          },
+          {
+            "table": "web_conversation_revisions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 343
+          },
+          {
+            "table": "web_conversation_revisions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 316
+          },
+          {
+            "table": "web_conversation_revisions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 122
+          },
+          {
+            "table": "web_conversations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 190
+          },
+          {
+            "table": "web_conversations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 248
+          },
+          {
+            "table": "web_conversations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 100
+          },
+          {
+            "table": "web_interaction_action_grant_revisions",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 449
+          },
+          {
+            "table": "web_interaction_action_grant_revisions",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 436
+          },
+          {
+            "table": "web_interaction_action_grant_revisions",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 157
+          },
+          {
+            "table": "web_interaction_action_grants",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 314
+          },
+          {
+            "table": "web_interaction_action_grants",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 375
+          },
+          {
+            "table": "web_interaction_action_grants",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 109
+          },
+          {
+            "table": "web_registry_request_key_profiles",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 248
+          },
+          {
+            "table": "web_registry_request_key_profiles",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 224
+          },
+          {
+            "table": "web_registry_request_key_profiles",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 52
+          },
+          {
+            "table": "web_registry_write_operations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 1835
+          },
+          {
+            "table": "web_registry_write_operations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1360
+          },
+          {
+            "table": "web_registry_write_operations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 269
+          },
+          {
+            "table": "web_session_bindings",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 690
+          },
+          {
+            "table": "web_session_bindings",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 206
+          },
+          {
+            "table": "web_session_bindings",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 102
+          },
+          {
+            "table": "workspace_operations",
+            "operation": "INSERT",
+            "status": "COMPILED",
+            "bytecodeRows": 951
+          },
+          {
+            "table": "workspace_operations",
+            "operation": "UPDATE",
+            "status": "COMPILED",
+            "bytecodeRows": 1480
+          },
+          {
+            "table": "workspace_operations",
+            "operation": "DELETE",
+            "status": "COMPILED",
+            "bytecodeRows": 457
+          }
+        ]
+      }
+    ]
+  }
+}

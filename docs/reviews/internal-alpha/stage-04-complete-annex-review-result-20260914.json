@@ -1,0 +1,193 @@
+{
+  "code": 0,
+  "signal": null,
+  "finishedAt": "2026-09-14T05:05:50.154Z",
+  "pinsUnchanged": true,
+  "init": {
+    "type": "system",
+    "subtype": "init",
+    "cwd": "/Users/simon/Documents/code/agent-platform",
+    "session_id": "f35c6a2d-0df6-4dd0-9d2f-2e90792b2ed3",
+    "tools": [
+      "Glob",
+      "Grep",
+      "Read"
+    ],
+    "mcp_servers": [],
+    "model": "claude-opus-5",
+    "permissionMode": "dontAsk",
+    "slash_commands": [],
+    "apiKeySource": "none",
+    "claude_code_version": "2.1.236",
+    "output_style": "default",
+    "agents": [
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan"
+    ],
+    "skills": [],
+    "plugins": [
+      {
+        "name": "code-review",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/code-review/unknown",
+        "source": "code-review@claude-plugins-official"
+      },
+      {
+        "name": "code-simplifier",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/code-simplifier/1.0.0",
+        "source": "code-simplifier@claude-plugins-official",
+        "version": "1.0.0"
+      },
+      {
+        "name": "codex",
+        "path": "/Users/simon/.claude/plugins/cache/openai-codex/codex/1.0.3",
+        "source": "codex@openai-codex",
+        "version": "1.0.3"
+      },
+      {
+        "name": "context7",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/context7/unknown",
+        "source": "context7@claude-plugins-official"
+      },
+      {
+        "name": "frontend-design",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/frontend-design/unknown",
+        "source": "frontend-design@claude-plugins-official"
+      },
+      {
+        "name": "hookify",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/hookify/unknown",
+        "source": "hookify@claude-plugins-official"
+      },
+      {
+        "name": "skill-creator",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/skill-creator/unknown",
+        "source": "skill-creator@claude-plugins-official"
+      },
+      {
+        "name": "superpowers",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/superpowers/6.3.0",
+        "source": "superpowers@claude-plugins-official",
+        "version": "6.3.0"
+      },
+      {
+        "name": "telegram",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/telegram/0.0.7",
+        "source": "telegram@claude-plugins-official",
+        "version": "0.0.7"
+      }
+    ],
+    "capabilities": [
+      "interrupt_receipt_v1",
+      "interrupt_cancel_queued_v1",
+      "msg_lifecycle_v1"
+    ],
+    "analytics_disabled": false,
+    "product_feedback_disabled": false,
+    "uuid": "e52c9129-6460-4438-b979-269b478c3b14",
+    "messaging_socket_path": "/tmp/cc-socks/28614.sock",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required"
+  },
+  "result": {
+    "is_error": false,
+    "duration_api_ms": 1475721,
+    "num_turns": 94,
+    "stop_reason": "end_turn",
+    "session_id": "f35c6a2d-0df6-4dd0-9d2f-2e90792b2ed3",
+    "total_cost_usd": 21.1367245,
+    "usage": {
+      "input_tokens": 156,
+      "cache_creation_input_tokens": 583921,
+      "cache_read_input_tokens": 25541949,
+      "output_tokens": 100940,
+      "output_tokens_details": {
+        "thinking_tokens": 74214
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 583921,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 14858,
+          "cache_read_input_tokens": 579448,
+          "cache_creation_input_tokens": 7273,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 7273
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 2145,
+        "outputTokens": 23,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0022600000000000003,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-opus-5": {
+        "inputTokens": 156,
+        "outputTokens": 100940,
+        "cacheReadInputTokens": 25541949,
+        "cacheCreationInputTokens": 583921,
+        "webSearchRequests": 0,
+        "costUSD": 21.1344645,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-opus-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "Boss — here is the single independent complete-annex review.\n\n# Stage‑4 complete annex review (`stage-04-complete-source-and-test-annex-20260914-r1`)\n\n**Verdict: NOT PASS — REQUEST CHANGES. P0:1 P1:2 P2:4 P3:8.**\nAll findings are ordinary repairs within accepted authority; none requires a new Boss material fork (see §\"Ordinary vs material\" for the one borderline case).\n\n---\n\n## 0. Extent actually read (honest disclosure — read this first)\n\nI did **not** achieve \"all 95 non-generated literal bodies completely.\" Exact extent, read from the isolated candidate (which `index.postimages[].candidatePath` certifies byte-identical to the annex bodies):\n\n**Read completely (≈30 bodies):** `final-v12-unknown-commit-temporal-carrier.ts`, `session-runtime-producer-v12-bridge.ts`, `assertion-consumption-v12.ts`, `session-mutation-v12-schema.ts`, `session-route-v12-schema.ts`, `session-lifecycle-v12-schema.ts`, `session-retirement-v12-schema.ts`, `session-workspace-v12-schema.ts`, `session-authority-v12-cross-guards.ts`, `session-interaction-event-v12-schema.ts`, `session-tree-navigation-v12-schema.ts`, `session-genesis-v12.ts`, `session-transcript-action-v12-codec.ts`, `session-effect-outbox-v12-operations.ts`, `session-execution-v12-schema.ts` (baseline, read for the key analysis), `tsconfig.json`, `tsconfig.stages-03-04.json`, `package.json`, `stage-04-intended-red.test.ts`, `stage-04-owner-boundary.test.ts`, `session-commit-state-v12-declaration.test.ts`, `session-claim-purpose-v12-terminal.test.ts`, `session-claim-purpose-v12-commit-prefix.test.ts`, `session-claim-purpose-v12-blocker-reverse.test.ts`, `session-fleet-down-v12-loss-terminal.test.ts`, `session-lifecycle-v12-declaration.test.ts`, `final-v12-active-position-manifest.test.ts`, `final-v12-active-physical-position.test.ts`, `final-v12-active-upstream-position.test.ts`, `session-source-parents-v12-cross-driver.test.ts`, `session-authority-v12-real-session-test-support.ts`.\n\n**Read partially:** `session-startup-v12-schema.ts` (~lines 1–503 of 964, plus a complete object-name/type/table enumeration of all 964 lines by pattern); `session-transcript-action-v12-schema.ts` (all but lines 341–389, the `..._source_exact` body); `session-transcript-action-v12-operations.ts` (~300 of 1075); `rotate-authority-schema-v12.ts` (~120 of 1782); `scope-claim-recovery-authority-schema-v12.ts` (~100 of 639); `.stage-04-expand-active-physical-manifest.mjs` (lines 1–300 and 470–819 — all executable logic; 301–469 is further `semanticDefinitions` data); `assertion-consumption-v12-cross-driver.test.ts` (~72 of 94).\n\n**Not read:** `scope-command-authority-schema-v12.ts` (1140 LF), `scope-command-rotate-composition-schema-v12.ts`, `.stage-04-commit-keys-inventory.mjs`, `registry-admin-policy-v12-stage-1-surface.test.ts`, and ~43 of the 57 enumerated test files plus 4 test-support files.\n\n**Generated manifest (`final-v12-active-position-manifest.ts`, 66,700 LF / 5.73 MB):** I read lines 1–70, 88–167 and 66,660–66,700 directly (~190 lines ≈ 0.3%), plus ~60 pattern-surfaced excerpts. I did **not** inspect its \"complete available literal output.\" I audited it instead through (a) the generator, (b) the three manifest tests, (c) the installed-object exhaustiveness control. My manifest findings (P2‑1, P2‑2, P3‑2) rest on those, not on reading 5.7 MB.\n\nConsequence: my P0 and both P1 findings come from files I read **completely**, so they stand on their own. Absence of findings in the unread material is *not* evidence of its correctness — in particular `scope-command-authority-schema-v12.ts`, most of `session-transcript-action-v12-operations.ts`, and 43 test bodies are effectively unreviewed.\n\n---\n\n## 1. P0 — `platform_session_execution.lifecycle_state` has no transition authority, and an ACTIVE FLEET route has no reverse key to `current_route_id`\n\n**Where.** `session-execution-v12-schema.ts:113–386` (table + 4 triggers); `session-authority-v12-cross-guards.ts:403–409, 660–677` (3 further triggers); `session-route-v12-schema.ts:468–494` (generated keys).\n\nThere are exactly **seven** triggers on `platform_session_execution` (verified by exhaustive pattern search over the candidate): `birth_shape`, `update_shape`, `no_replace`, `retained`, `claim_owner_clear`, `prepared_route_exact`, `current_route_exact`. **None** constrains `lifecycle_state` to a legal edge set, and none requires an owning ADMIN mutation for a lifecycle change. `platform_session_execution_update_shape` (`session-execution-v12-schema.ts:275–355`) enforces only: identity unchanged, transcript/workspace proof rows exist, three monotonic counters, the `FAILED`↔`RESTORING` reconciliation coupling, `agent_env_json` validity, and `row_version+1`.\n\n`route_generations` has reverse commit-state keys for `PREPARED` (`:468–470,483–485`) and `DRAINING` (`:471–473,486–488`) — but **not for `ACTIVE`**. The only FK whose parent key is `platform_session_execution(…, lifecycle_state)` is `platform_workspace_capture_recoveries.required_capturing_lifecycle_state` (`session-workspace-v12-schema.ts:434`), which is non‑NULL only while a capture recovery is `CLAIMED`.\n\n**Counterexample schedule** (HOT FLEET session, route `R` `ACTIVE`, batch/scope `ACTIVE`, `admission_state='OPEN'`, no owner, no retirement, no capture recovery):\n\n```sql\nBEGIN IMMEDIATE;\nUPDATE platform_session_execution\n   SET lifecycle_state='COLD', current_route_id=NULL, current_generation=NULL,\n       row_version=row_version+1,\n       updated_at_ms=max(updated_at_ms, CAST((julianday('now')-2440587.5)*86400000 AS INTEGER))\n WHERE org_id=? AND agent_id=? AND session_id=?;\nCOMMIT;                       -- succeeds\n```\nEvery gate passes: the table `CHECK` at `:196–216` is satisfied (`COLD` ⇒ all route pointers NULL); `current_route_exact` and `prepared_route_exact` do not fire (`NEW.*_route_id IS NULL`); `claim_owner_clear` does not fire (owner unchanged); every FK whose child key becomes NULL is vacuous; no deferred FK names an `ACTIVE` route's Session pointer. The Session is now `COLD` with **no capture, no `route_retirements` row, no attributed `COMPUTE_LOST` evidence, no owning ADMIN mutation** — and route `R` remains `ACTIVE` inside an `ACTIVE` batch. The reverse move is equally free:\n\n```sql\nUPDATE platform_session_execution\n   SET lifecycle_state='HOT', current_route_id=?R, current_generation=?G,\n       row_version=row_version+1, updated_at_ms=…;   -- current_route_exact passes: R is still ACTIVE\n```\n\n**In‑candidate corroboration.** The suite itself relies on bare unowned lifecycle writes as legal steps — `session-capture-claim-recovery-v12.test.ts:47`, `session-claim-purpose-v12-capture-recovery.test.ts:71,79`, `session-capture-expiry-v12-commit.test.ts:57`, `session-capture-restored-claim-v12.test.ts:51` all execute `UPDATE platform_session_execution SET lifecycle_state='HOT', row_version=row_version+1, …` with no owner, no route change and no evidence.\n\n**Why this is P0.** It falsifies three headline claims at once: Decision #65 A1 (\"no mutation owns OPEN and that graph is the blocker\" — the blocker is meaningless if unowned writes move the state), #65 A2 (\"Deliberate destruction still follows the durability barrier; missing exact durable source proof leaves a blocker\"), and the preface's `[V]` \"the complete route/lifecycle/startup/workspace/retirement physical closure\" (`stage-04-complete-annex-preface-20260914.md:27–29`). It also contradicts `core-principles.md` §8 (HOT→WARM crosses a durability barrier) and §9 (attribution precedes persistence) at the physical layer that #60 says Stage 8/9 must *consume* rather than re-own.\n\n**Minimal correction (two parts, both in‑family):**\n1. Add to `route_generations` the missing third reverse key, mirroring `:468–473` exactly:\n```sql\nrequired_selected_active_route_id TEXT COLLATE BINARY GENERATED ALWAYS AS (\n  CASE WHEN state='ACTIVE' THEN route_id END) VIRTUAL,\nFOREIGN KEY (org_id, agent_id, session_id, required_selected_active_route_id)\n  REFERENCES platform_session_execution(org_id, agent_id, session_id, current_route_id)\n  DEFERRABLE INITIALLY DEFERRED,\n```\nThe parent key already exists (`session-execution-v12-schema.ts:166`). This forces the route out of `ACTIVE` in the same transaction that drops the pointer, which in turn requires the existing `route_retirements`/`scope_drains` chain. Note: unlike the two existing keys I recommend **not** restricting it to `scope_kind='FLEET'`, so `SESSION_LAZY` gets the same closure.\n2. Add `platform_session_execution_lifecycle_transition` (BEFORE UPDATE, in the execution owner) enumerating the edge set already fixed by #65 A1/A2 and the flows the tests exercise — `NEW→RESTORING`, `RESTORING→HOT|FAILED`, `FAILED→RESTORING`, `HOT→CAPTURING`, `CAPTURING→HOT|COLD`, `HOT|CAPTURING→COLD` only with the exact `route_retirements` `CLEANED` + `outcome IN ('CAPTURED','COMPUTE_LOST')` evidence, `HOT→WARM` likewise — and rejecting every other change.\n3. Add one behavioral counterexample test per direction (unowned `HOT→COLD`, unowned `COLD→HOT`, `RESTORING→NEW`), on both drivers.\n\n---\n\n## 2. P1 — only five of Decision #60 §4.4's six selected data-changing schema paths exist, while the preface asserts six\n\n**Where.** Preface `:31–32` `[V]` \"Six selected data-changing trigger paths remain the only such paths.\" Decision #60 §4.4 names six, the first being `platform_session_lifecycle_reconciliation_enter_terminalize_admin -> mutations`.\n\nExhaustive search of the candidate for trigger-body DML finds **five**:\n- `fleet_scope_claim_recovery_resume_cas` — `scope-claim-recovery-authority-schema-v12.ts:206–245`\n- `fleet_scope_claim_recovery_release_cas` — `scope-claim-recovery-authority-schema-v12.ts:246–299`\n- `fleet_rotate_recovery_dual_owner_cas` — `rotate-authority-schema-v12.ts:572–619`\n- `fleet_rotate_operation_terminal_release_claim` — `rotate-authority-schema-v12.ts:898–922`\n- `workspace_candidate_generation_advance` — `session-workspace-v12-schema.ts:390–400`\n\n`platform_session_lifecycle_reconciliation_enter_terminalize_admin` **does not exist** anywhere in the candidate. `session-lifecycle-v12-schema.ts:551–562` gives the reconciliation tables only `_immutable` and `_retained`.\n\n**Assessment.** The *invariant* appears preserved without it: the reconciliation's PK is identified with the displaced Admin's `turn_id` by the FK at `session-lifecycle-v12-schema.ts:179–180`, and the #66 bidirectional deferred keys (`session-mutation-v12-schema.ts:111–113` ↔ `session-execution-v12-schema.ts:177–179`) already make \"clear the owner\" and \"terminalize the Admin\" a single all‑or‑none COMMIT. So the missing trigger is not an authority hole — but the preface's `[V]` count is factually wrong and #60's selection has been silently narrowed, which `AGENTS.md` §\"Documentation and communication conventions\" forbids.\n\n**Minimal correction.** Record a bounded, explicit supersession of #60 §4.4 item 1 in `docs/decisions.md` — reason: #66's commit-state keys enforce displaced-Admin terminalization at COMMIT, and #66 itself prohibits an automatic terminalizer — and change the preface to \"**Five** selected data-changing trigger paths remain the only such paths,\" listing them by name. Add one test asserting exactly those five names are the only trigger bodies containing DML in the installed schema.\n\n---\n\n## 3. P1 — the two reconciliation tables are the only Stage‑4 tables without a `*_no_replace` guard; sealed reconciliations and evidence are `INSERT OR REPLACE`-able under `recursive_triggers=OFF`\n\n**Where.** `session-lifecycle-v12-schema.ts:551–562`. `platform_session_lifecycle_reconciliations` and `platform_session_lifecycle_reconciliation_refs` have only `_immutable` (BEFORE UPDATE) and `_retained` (BEFORE DELETE). Every other Stage‑4 table has a `*_no_replace` BEFORE INSERT guard: `mutations_no_replace` (`session-mutation-v12-schema.ts:384`), `route_scopes_no_replace` (`session-route-v12-schema.ts:103`), `route_batches_no_replace` (`:325`), `route_generations_no_replace` (`:544`), `scope_drains_no_replace` (`session-retirement-v12-schema.ts:110`), `route_retirements_no_replace` (`:287`), `workspace_operation_no_replace` / `workspace_candidate_no_replace` / `platform_workspace_capture_recoveries_no_replace` (`session-workspace-v12-schema.ts:146,273,436`), the six `platform_claim_*_no_replace`, `platform_interaction_events_no_replace`, both tree-navigation ones, `platform_actor_assertion_consumptions_birth_no_replace`, all seven B3 `pkNoReplace(...)`, and the four `prepared_*`/`startup_orphan_*` ones.\n\n**Counterexample schedule** (`PRAGMA recursive_triggers=OFF` — SQLite's default; no Stage‑4 owner asserts otherwise, and every `session-*` test pins it ON at `session-authority-v12-real-session-test-support.ts:48`):\n\n```sql\nBEGIN IMMEDIATE;\nINSERT OR REPLACE INTO platform_session_lifecycle_reconciliations\n  (reconciliation_id, org_id, agent_id, session_id, previous_reconciliation_id,\n   source_lifecycle_state, source_row_version, target_lifecycle_state, target_row_version,\n   reason_code, declared_ref_count, evidence_digest, created_at_ms)\nVALUES (<existing sealed id>, ?, ?, ?, <rewritten lineage>, 'RESTORING', <same>, 'FAILED', <same>,\n        'SESSION_LAZY_NO_HONEST_SOURCE', <rewritten count>, <rewritten digest>, <rewritten ts>);\nCOMMIT;                       -- succeeds\n```\nWith recursion off, REPLACE's implicit DELETE fires no BEFORE DELETE trigger, so `_retained` never runs; `_immutable` is a BEFORE UPDATE trigger and never runs for an INSERT; and no FK catches it because the identical PK is re-inserted in the same statement (the `_refs` and `platform_session_execution.last_lifecycle_reconciliation_id` FKs are deferred, and `mutations.expected_previous_reconciliation_id` is immediate but net‑zero within the statement). The same applies to `platform_session_lifecycle_reconciliation_refs` on its `(org,agent,session,reconciliation_id,ordinal)` PK, rewriting the nine-arm evidence.\n\n**Why P1, not P2.** Decision #66 explicitly requires: \"Additional conflict domains must be inventoried and covered by replacement/history tests, including null-key behavior **and recursive triggers OFF**.\" The rest of the candidate *does* test recursive‑OFF replacement (`rotate-authority-v12-real-parent-behavior.test.ts:237,247,277`, `scope-claim-recovery-v12-retention.test.ts:151–156`, `scope-command-authority-schema-v12.test.ts:250,290`); these two tables are a systematic omission in exactly the object #60 calls \"the exact sealed reconciliation aggregate.\"\n\n**Minimal correction.** Add `platform_session_lifecycle_reconciliations_no_replace` and `platform_session_lifecycle_reconciliation_refs_no_replace` on the established pattern (PK domain plus, for reconciliations, `UNIQUE (org,agent,session,target_row_version)`), plus a recursive‑OFF REPLACE rejection test on both drivers.\n\n---\n\n## 4. P2 findings\n\n**P2‑1 — 756 of 1700 manifest positions have no runtime exhaustiveness control.** `final-v12-active-upstream-position.test.ts:104–113` genuinely closes the 566 `PHYSICAL_*` positions against the complete installed `sqlite_schema` on both drivers; `final-v12-active-physical-position.test.ts:42–57` closes the 38 `SCHEMA_CONTRACT`s and `:115–141` / `final-v12-active-upstream-position.test.ts:41–64` close the 340 `OWNER_CONTRACT`s — all with omit/add negative controls against independently re-derived expected sets. But the **569 `PRIVATE_PREDICATE`, 132 `FIXED_METHOD_CONTRACT` and 55 semantic-slot positions** are covered only by hard-coded totals (`final-v12-active-position-manifest.test.ts:28–34`, generated by the same run) plus 3 spot-checked predicates (`:174–187`) and 6 spot-checked method names (`final-v12-active-physical-position.test.ts:132–140`). Separately, the generator's \"six mutation controls\" (`.stage-04-expand-active-physical-manifest.mjs:800–808`) are **string-inequality checks on the rendered output** (`verify = candidate => { if (candidate !== output) throw … }`, `:793`): they prove `JSON.stringify` is injective under those mutations, not that the *derivation* would reject an omitted private predicate. The preface's `[V]` \"Its six mutation controls reject omitted semantic/private positions…\" (`:49–50`) overstates this. *Repair:* add a test re-deriving the `PRIVATE_PREDICATE` and `FIXED_METHOD_CONTRACT` sets from source (mirroring `:115–141`) with omit/add controls, and soften the preface wording to \"the `--check` byte-identical regeneration closes omission; the in-suite controls cover physical/schema/owner sets.\"\n\n**P2‑2 — manifest reproduction is not hermetic and is outside the standing gates.** `.stage-04-expand-active-physical-manifest.mjs:17–19` discovers the TS 5.9.3 parser by scanning `process.env.PATH` for a sibling `typescript` package; `:571–572` runs the inventory via `npm exec --yes --package=node@24.15.0` (registry fetch); `:812` applies output through an external `apply_patch` binary. `--check` is not invoked by `npm run typecheck` or `npm run stage-04-material`. A reproduction gate that can silently be unavailable is weak standing evidence for the 756 positions above. *Repair:* pin the parser as an explicit devDependency or required argv, make `--check` network-free and patch-free, and name it in the completion receipt's gate list.\n\n**P2‑3 — B2 declares a wrong owning table for a cross-table trigger.** `assertion-consumption-v12.ts:158–182` registers `b2_reverse_steering_event` with `table: TABLE_NAME` (`platform_actor_assertion_consumptions`) although the SQL is `CREATE TRIGGER … BEFORE INSERT ON platform_interaction_events`. Unlike the mutation/interaction/tree-navigation owners — whose declared `table` is compared to `sqlite_schema.tbl_name` at `session-source-parents-v12-cross-driver.test.ts:118–120` — the B2 owner's `table` field is never checked, so the error is invisible. It also makes `ASSERTION_CONSUMPTION_V12_SCHEMA_FRAGMENT.install` silently order-dependent on the interaction-event owner without declaring it. *Repair:* correct the field to `\"platform_interaction_events\"`, and extend the cross-driver inventory assertion to the B2 objects.\n\n**P2‑4 — the repository RED phase produces no behavioral counterexample.** `stage-04-intended-red.test.ts` is entirely `existsSync` + source-regex (28 assertions, count confirmed: 10 + 6 + 3 + 9). The preface correctly excludes module-loader failures from credit (`:116–118`), which means the other 55 `stage-04-material` files contribute nothing to RED. So the only credited RED proves \"these files are absent\"; the actual behavioral REDs for the commit-state keys and scope-recovery retention live in `stage-04-two-commit-prefixes-drafting-red-20260911.json` and `stage-04-scope-recovery-retention-intended-drafting-red-20260912.json` and are not re-executed. This is disclosed, not hidden — but the completion receipt must state it in those words rather than letting \"intended-reason RED\" imply behavioral coverage.\n\n---\n\n## 5. P3 findings\n\n1. `scope_drains_no_replace` (`session-retirement-v12-schema.ts:110–117`) omits the `UNIQUE (batch_id, state)` domain (`:56`); `route_batches` and `scope_drains` also lack the `*_retained` DELETE guard that every sibling owner has (protection is indirect, via retained children's FKs).\n2. Exhaustiveness regex asymmetry: `final-v12-active-physical-position.test.ts:46,119` use `^export\\s+(?:const|function|interface|type|class)` while `final-v12-active-upstream-position.test.ts:43` includes `(?:async\\s+)?`. Neither handles `export enum|let|var|abstract|{…}|default|*`. No current miss (verified), but the expected set is derived by the same regex as the manifest, so a future declaration form would be silently unmanifested *and* silently expected.\n3. `platform_claim_scope_drain_mutation_purposes.expected_lifecycle_state` (`session-retirement-v12-schema.ts:379`) admits `'CAPTURING'`/`'RESTORING'`, but its birth trigger pins `p.lifecycle_state='HOT'` (`:380`, tail) — dead CHECK domain.\n4. `scope-claim-recovery-authority-schema-v12.ts:232,240,277` read `SELECT deployment_epoch FROM platform_authority_state` without `WHERE singleton = 1`, inconsistent with every other reference in the candidate.\n5. The 60 000 ms mutation lease is hard-coded in `session-mutation-v12-schema.ts:368,482`; decision `O12` records the 60/15‑second pair as Internal‑Alpha policy only, so a policy change becomes a schema change.\n6. `session-effect-outbox-v12-operations.ts:92,122,151` export `writeEffectIntentV12`/`transitionEffectIntentV12`/`appendEffectAuditV12` as free functions beside the sealed facade. No escalation (the `states` WeakMap gate holds), but the exported surface exceeds the role interface and breaks the idiom used by B1/B2/B3‑transcript/carrier.\n7. `platform_effect_audit_events_state_exact` (`session-transcript-action-v12-schema.ts:651–670`) cannot distinguish `LATE_SUCCEEDED` from `SUCCEEDED` (both require `effect.state='SUCCEEDED'`); #59's \"UNKNOWN may be refined only by an honest late result\" is not pinned to the `LATE_*` kind.\n8. `mutations_no_replace:388` tests `existing.mutation_storage_row_id IS NEW.mutation_storage_row_id`; in a BEFORE INSERT trigger the INTEGER PRIMARY KEY is unassigned when not supplied, so that disjunct only fires for an explicitly supplied rowid. The `turn_id` and active-status disjuncts carry the defence — the comment should not imply implicit-rowid coverage. Same pattern recurs in the `existing.rowid IS NEW.rowid` disjuncts across the route/retirement/startup owners.\n\n---\n\n## 6. What I verified as sound (so the repairs are scoped, not sweeping)\n\n- **#66 commit-state keys work as claimed.** `mutations.running_admin_operation_id` (VIRTUAL, `session-mutation-v12-schema.ts:99–101`) plus the bidirectional deferred FKs (`:111–113` ↔ `session-execution-v12-schema.ts:177–179`) make \"terminal Admin with owner uncleared\" and \"owner cleared with Admin still RUNNING\" both fail at COMMIT. Reproduced as the two accepted counterexamples in `session-claim-purpose-v12-commit-prefix.test.ts:7–21, 22–40`, and as eight ordered partial-COMMIT checkpoints in `session-fleet-down-v12-loss-terminal.test.ts:43–72`. The column is not caller-supplied (`session-commit-state-v12-declaration.test.ts:18–22`).\n- **All-or-none Fleet activation** is genuinely forced by the three-level generated-key chain route→batch→scope (`session-route-v12-schema.ts:480–482,514–516` / `212–217,241–243` / `71–74`) combined with `route_batches_activation_members:399–422` and `route_scopes_activation_batch:159–166`.\n- **Six-purpose birth/XOR/topology** is exact: `mutations_purpose_parent_topology_exact` requires `count(*) == (kind='ADMIN' ? 1 : 0)` across the ten-arm union plus a purpose/topology match; `mutations_claim_purpose_snapshots_exact` pins all snapshot fields; each of the six binding tables has exactly its Session/Admin PK, STRICT WITHOUT ROWID, no DEFAULT, no index, four guards, and an `EXISTS(SELECT 1 FROM mutations WHERE turn_id IS NEW.admin_operation_id)` \"M globally absent\" birth check.\n- **A3 typed capture recovery** is the strongest part of the candidate: four CLAIMED-only generated keys pin W state, candidate recoverability, `lifecycle_state='CAPTURING'` and the source M status, and `..._terminal_exact` requires the complete settled graph including `candidate.state='ORPHANED'`, cleared owner, `admission_state='OPEN'` and the exact A2 `HOT`/`COLD` split.\n- **Carrier provenance**: `final-v12-unknown-commit-temporal-carrier.ts:45–98` is receiver-bound, one-shot (`used` set before the try), validates all three slots before any consumption, consumes strictly B1→B2→B3, rejects async completion at every hop, and invalidates all three referrals **and** the frame on any failure. Each owner captures the guard function itself (`Reflect.apply(assertSnapshot, snapshot, …)`, e.g. `assertion-consumption-v12.ts:323,326`) and rejects a wrong slot (`:333`, `session-genesis-v12.ts:494`, `session-transcript-action-v12-operations.ts:1018`).\n- **No generic SQL through B roles**: all five roles take fixed-statement ports; `stage-04-owner-boundary.test.ts:18–36` pins it; B1/B2's `PublicationMutationSql` import is install-time fragment plumbing, explicitly excepted at `:22–24`.\n- **B1 genesis** validates all ten nodes column-exactly against the frozen R request/fact framing (`session-genesis-v12.ts:247–370`), with typed-null RAW1 capture hardened against proxies, resizable/shared buffers and accessors (`:156–215`).\n- **Codec**: round-trip canonicality is enforced (`session-transcript-action-v12-codec.ts:342`, `:522`), the plan is brand-gated by WeakMap, depth/value/member budgets and unpaired-surrogate rejection are present, and key sorting matches JCS UTF‑16 code-unit order.\n- **Config/tsconfig completeness**: 57 literal test entries in `package.json` `stage-04-material` (counted; all 57 present in the annex index); 110 `include` entries in `tsconfig.stages-03-04.json`; 159 literal `exclude` entries in `tsconfig.json`; **no** wildcard, `paths`, or `baseUrl`. I spot-checked the reverse-import closure at depth 1 for twelve excluded modules — all 39 importers are themselves excluded, so I found no excluded-import leak (I did not verify transitively for all 159).\n- **Deletion** of `registry-admin-policy-v12-unknown-commit-classifier-temporal-carrier.ts` is real; no alias or re-export exists.\n- **No Stage‑5/6/8/9 pull-forward** found: no provider/opener/minter, no `platform_tree_navigation_results`, no global classifier (only per-owner local classifications), no publisher/catalog reference, `root_sha256 === \"\"` on all 1700 positions with an explicit negative control.\n\n---\n\n## 7. Three to five likeliest failure points, and what the evidence does/does not close\n\n1. **Unguarded `lifecycle_state` / missing ACTIVE reverse key (P0).** *Not closed.* No test attempts an unowned lifecycle change as a negative; the suite uses such writes as legal setup steps. The 2114/2114 and 225/225 counts cannot close a guard that does not exist.\n2. **The sixth data-changing path (P1‑2).** *Not closed.* `stage-04-commit-keys-inventory-20260912-r24.json` counts objects, tables and compiled DML statements, not #60 §4.4's selected trigger-DML paths; nothing compares the installed set against the six names.\n3. **Reconciliation REPLACE under recursive‑OFF (P1‑3).** *Closed only by the pragma.* Every `session-*` test sets `recursive_triggers=ON` (`session-authority-v12-real-session-test-support.ts:48`, `session-lifecycle-v12-declaration.test.ts:41`, `session-source-parents-v12-cross-driver.test.ts:38,53`), and no Stage‑4 owner asserts the pragma the way `mutation-link-authority-schema-v12.ts:358` does. The recursive‑OFF tests that exist cover rotate/scope-command/scope-recovery only.\n4. **Private-predicate / fixed-method / semantic-slot manifest exhaustiveness (P2‑1).** *Partially closed*, and only by an out-of-band, non-hermetic `--check` (P2‑2) that is not in any standing npm script. The 1700/16-group assertions are self-referential to the generation that produced them.\n5. **Unreviewed material.** `scope-command-authority-schema-v12.ts` (1140 LF), ~775 LF of `session-transcript-action-v12-operations.ts`, ~460 LF of `session-startup-v12-schema.ts`, and 43 test bodies are effectively unreviewed by me; the drafting counts are the only evidence over them, and counts are not boundary evidence (`core-principles.md` §10).\n\n---\n\n## 8. Ordinary repairs vs genuinely new material authority\n\n**Ordinary** (no Boss selection needed; all within #60/#65/#66 as already accepted): P0 part 1 (the third reverse generated key reuses an existing parent key and the idiom #66 already authorises), P1‑2 (a documentation/decision-record correction plus a naming test), P1‑3 (two triggers matching the established pattern), all P2 and all P3 items.\n\n**Borderline, and the only thing I would surface before freezing:** P0 part 2. Adding a `lifecycle_state` transition trigger requires writing down the exact legal edge set. #65 A1/A2 fix the edges I listed, so I read this as ordinary. But if you judge the enumerated set to go beyond what A1/A2 literally fix, that enumeration — and only that — is a material choice. My recommendation: treat it as ordinary, implement the edge set exactly as A1/A2 state it, and record the enumeration explicitly in the completion receipt so the boundary is auditable.\n\n**Retained predecessor / adjacent dispositions.** The 55‑case ROTATE replacement mapping is a legitimate intent mapping, not a fixture-parent restoration, and I am not asking for fixture parents to return. Two gaps in the mapping are worth noting against the repairs above: row \"35–36\" claims \"recursive‑OFF replacement counterexamples\" as retained coverage, which is true for the rotate/recovery owners but is exactly what P1‑3 shows is missing for the reconciliation aggregate; and row \"30–34, 50\" claims \"all relevant snapshot fields… and subsequent legal history,\" which is not evidence about the lifecycle edge set in P0. `registry-admin-policy-v12-stage-1-surface.test.ts` is correctly kept out of `stage-04-material` and correctly retained in `registry-admin-policy-v12-stage-1`; the preserved-baseline treatment of `rotate-authority-schema-v12.test.ts` (present, uncounted, undeleted) is consistent with the preface.\n\n---\n\n## 9. Counts\n\n| Severity | Count | Items |\n|---|---:|---|\n| P0 | 1 | §1 lifecycle transition authority + missing ACTIVE reverse key |\n| P1 | 2 | §2 five-of-six data-changing paths vs. `[V]` claim of six; §3 reconciliation REPLACE under recursive‑OFF |\n| P2 | 4 | §4‑1 manifest exhaustiveness for 756 positions; §4‑2 non-hermetic, ungated reproduction; §4‑3 wrong B2 trigger `table`; §4‑4 non-behavioral repository RED |\n| P3 | 8 | §5‑1 … §5‑8 |\n\n**Verdict: NOT PASS / REQUEST CHANGES — P0:1 P1:2 P2:4 P3:8.** After local repair the repaired bytes must not be represented as externally re-reviewed PASS, and the completion receipt should carry §0's read-extent disclosure verbatim alongside the drafting counts.",
+    "ttft_ms": 3088,
+    "ttft_stream_ms": 2515,
+    "time_to_request_ms": 10,
+    "type": "result",
+    "duration_ms": 1480927,
+    "uuid": "cea9525a-b9ee-4d61-8bf6-cf9519008ec0"
+  },
+  "stderr": "",
+  "toolCalls": 93,
+  "lastTool": {
+    "name": "Read",
+    "path": "/tmp/agent-platform-stage4-commit-keys-20260911.Xr9v2e/skeleton/runtime/src/platform/session-transcript-action-v12-codec.ts"
+  },
+  "raw": {
+    "path": "docs/reviews/internal-alpha/stage-04-complete-annex-review-raw-20260914.ndjson",
+    "sha256": "30bbb0f6c1866230b306fe51635ed59b58aa072ce2ccb0b9db52d50b50c624bc"
+  },
+  "input": {
+    "path": "docs/reviews/internal-alpha/stage-04-complete-annex-reviewed-input-20260914.md",
+    "sha256": "731858ca589eb10c51e9b70b0b0be38092ac87ea2c1e8b0d02925aa61e951fd5"
+  },
+  "annex": {
+    "path": "docs/research/stage-04-complete-source-and-test-annex-20260914-r1.md",
+    "sha256": "c0c7034a653226d3f112ea03afa1b78ced21ff7451e86ee83f08be806c548c64",
+    "bytes": 7520710,
+    "lf": 92471
+  }
+}

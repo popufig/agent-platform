@@ -1,0 +1,86 @@
+{
+  "positions": 1700,
+  "physicalObjects": 566,
+  "schemaContracts": 38,
+  "ownerContracts": 340,
+  "fixedMethods": 132,
+  "groupCounts": [
+    [
+      "P_PROFILE",
+      33
+    ],
+    [
+      "P_MODEL",
+      28
+    ],
+    [
+      "P_SERVICE",
+      28
+    ],
+    [
+      "R_SESSION_WEB_C_ASSET",
+      307
+    ],
+    [
+      "R_ASSERTION_ACTION_OPERATION_AUDIT",
+      305
+    ],
+    [
+      "R_OPERATIONS",
+      180
+    ],
+    [
+      "R_OPERATIONS_CROSS_GUARDS",
+      15
+    ],
+    [
+      "A_LOCAL",
+      97
+    ],
+    [
+      "IMPORTED_PSE",
+      14
+    ],
+    [
+      "IMPORTED_PROOF",
+      16
+    ],
+    [
+      "IMPORTED_ORDINARY",
+      12
+    ],
+    [
+      "B0_SESSION_SOURCE_PARENTS",
+      401
+    ],
+    [
+      "B2_ASSERTION_CONSUMPTION",
+      24
+    ],
+    [
+      "B1",
+      49
+    ],
+    [
+      "B3",
+      172
+    ],
+    [
+      "TEMPORAL_CARRIER",
+      19
+    ]
+  ],
+  "bytes": 5725426,
+  "sha256": "0a8d44133f587b04ad775d4149adb57e8ab38896ad135d61e567984670c29bf9",
+  "checkOnly": true,
+  "negativeControls": [
+    "missing semantic slot",
+    "missing private predicate",
+    "record order drift",
+    "stale source hash",
+    "omitted source input",
+    "premature root"
+  ],
+  "status": "COMPLETE LOCAL MANIFEST CANDIDATE; ANNEX REVIEW AND FORMAL IMPLEMENTATION GATES REMAIN",
+  "generatorSha256": "7bbae1ebc90f698efca2f4371b348c77d0e9217a178f90b8d1d01281a62b9b29"
+}

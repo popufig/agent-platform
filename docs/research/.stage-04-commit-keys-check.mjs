@@ -1,0 +1,23 @@
+// Append-only isolated-drafting evidence; never formal reviewed implementation evidence.
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { spawnSync, execFileSync } from 'node:child_process';
+const cwd='/tmp/agent-platform-stage4-commit-keys-20260911.Xr9v2e/skeleton/runtime';
+const [destination,mode,...files]=process.argv.slice(2);
+assert.match(destination??'',/^docs\/research\/stage-04-[a-z0-9-]+-20260912(?:-r[0-9]+)?\.json$/u);
+assert.equal(existsSync(destination),false);
+assert.ok(mode==='test'||mode==='typecheck');
+assert.ok(files.length>0&&files.every(f=>/^src\/[a-zA-Z0-9/_.-]+\.ts$/u.test(f)));
+const pins=()=>execFileSync('rg',['--files','--hidden','-g','!node_modules','-g','!dist'],{cwd,encoding:'utf8'}).trim().split('\n').sort().map(path=>({path,sha256:createHash('sha256').update(readFileSync(cwd+'/'+path)).digest('hex')}));
+const inputPins=pins();
+const args=['exec','--yes','--package=node@24.15.0','--','node',...(mode==='test'?['--import','tsx','--test','--test-reporter=tap']:['node_modules/typescript/bin/tsc','--ignoreConfig','--noEmit','--target','ES2022','--module','ESNext','--moduleResolution','bundler','--strict','--noUncheckedIndexedAccess','--skipLibCheck','--allowImportingTsExtensions','--types','node']),...files];
+const result=spawnSync('npm',args,{cwd,encoding:'utf8',maxBuffer:20*1024*1024});
+const outputPins=pins(),inputsUnchanged=JSON.stringify(inputPins)===JSON.stringify(outputPins);
+const bytes=JSON.stringify({status:'ISOLATED DRAFT ONLY; NOT FORMAL RED/GREEN, IMPLEMENTATION OR STAGE COMPLETION',cwd,args,inputPins,outputPins,inputsUnchanged,exitCode:result.status,stdout:result.stdout,stderr:result.stderr},null,2)+'\n';
+const patch=spawnSync('apply_patch',[],{input:'*** Begin Patch\n*** Add File: '+destination+'\n'+bytes.trimEnd().split('\n').map(l=>'+'+l).join('\n')+'\n*** End Patch\n',encoding:'utf8'});
+assert.equal(patch.status,0,patch.stderr);
+console.log(JSON.stringify({destination,exitCode:result.status,inputsUnchanged,files:files.length}));
+console.log(result.stdout.split('\n').filter(l=>/^# (tests|pass|fail|duration)|^not ok|^  error:/.test(l)).join('\n'));
+if(result.status&&mode==='typecheck')console.log(result.stdout);
+if(result.stderr)console.log(result.stderr);

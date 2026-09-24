@@ -1,0 +1,1035 @@
+{
+  "status": "Historical pre-Decision72 verified-input snapshot; not current-scope or stage completion",
+  "decisionPrefix": {
+    "path": "docs/decisions.md",
+    "bytes": 560122,
+    "sha256": "8033faeb9a71bc2da0848707ac234d7bd4c9df4df1feedfad30bcc04c6731725"
+  },
+  "lastChecker": {
+    "status": "PASS hashes/render/preservation; native-prefix tests NOT rerun",
+    "receipt": "docs/research/stage-05-native-prefix-evidence-20260921.json",
+    "sha256": "eede95b28f1c52f84008c5806588af18f81bf50ec3fdcba477ee076beb9a2118"
+  },
+  "receiptPaths": [
+    "docs/research/stage-04-private-realtime-feasibility-20260915.json",
+    "docs/research/stage-05-a-b1-boundary-audit-20260920.json",
+    "docs/research/stage-05-action-source-relations-draft-evidence-20260920.json",
+    "docs/research/stage-05-b3-parent-obligation-audit-20260920.json",
+    "docs/research/stage-05-capture-relations-draft-evidence-20260920.json",
+    "docs/research/stage-05-configured-frame-evidence-20260921.json",
+    "docs/research/stage-05-content-authority-evidence-20260921.json",
+    "docs/research/stage-05-content-modules-evidence-20260921.json",
+    "docs/research/stage-05-expiry-publication-draft-evidence-20260920.json",
+    "docs/research/stage-05-expiry-relations-draft-evidence-20260920.json",
+    "docs/research/stage-05-f04-consumer-auth-gap-evidence-20260921.json",
+    "docs/research/stage-05-f04-draft-evidence-20260920.json",
+    "docs/research/stage-05-fleet-component-source-audit-20260920.json",
+    "docs/research/stage-05-fleet-relations-draft-evidence-20260920.json",
+    "docs/research/stage-05-frame-draft-evidence-20260920.json",
+    "docs/research/stage-05-historical-action-draft-evidence-20260920.json",
+    "docs/research/stage-05-historical-reference-evidence-20260920.json",
+    "docs/research/stage-05-joint-cleanup-evidence-20260921.json",
+    "docs/research/stage-05-joint-start-evidence-20260921.json",
+    "docs/research/stage-05-lifecycle-parent-evidence-20260920.json",
+    "docs/research/stage-05-mechanical-outcome-evidence-20260921.json",
+    "docs/research/stage-05-message-body-contract-evidence-20260920.json",
+    "docs/research/stage-05-native-admission-cut-probe-20260917.json",
+    "docs/research/stage-05-native-metadata-evidence-20260921.json",
+    "docs/research/stage-05-native-prefix-evidence-20260921.json",
+    "docs/research/stage-05-navigation-source-cuts-20260920.json",
+    "docs/research/stage-05-parent-owner-frontier-audit-20260920.json",
+    "docs/research/stage-05-prebind-native-observation-20260917.json",
+    "docs/research/stage-05-proof-relations-draft-evidence-20260920.json",
+    "docs/research/stage-05-pse-coverage-evidence-20260921.json",
+    "docs/research/stage-05-pse-intrinsic-evidence-20260921.json",
+    "docs/research/stage-05-pse-readers-evidence-20260921.json",
+    "docs/research/stage-05-recovery-relations-draft-evidence-20260920.json",
+    "docs/research/stage-05-request-codec-evidence-20260920.json",
+    "docs/research/stage-05-restore-relations-draft-evidence-20260920.json",
+    "docs/research/stage-05-runtime-source-evidence-20260920.json",
+    "docs/research/stage-05-table-position-census-20260917.json",
+    "docs/research/stage-05-temporal-draft-evidence-20260920.json",
+    "docs/research/stage-05-terminal-primary-gap-evidence-20260921.json",
+    "docs/research/stage-05-tool-history-evidence-20260921.json",
+    "docs/research/stage-05-transcript-publication-evidence-20260920.json",
+    "docs/research/stage-05-transcript-view-evidence-20260920.json"
+  ],
+  "inputs": [
+    {
+      "path": "docs/decisions.md",
+      "sha256": "8033faeb9a71bc2da0848707ac234d7bd4c9df4df1feedfad30bcc04c6731725"
+    },
+    {
+      "path": "docs/falsified.md",
+      "sha256": "32d6920677adc169fb79586134ec044469c2761bf3241b8e8e7d9e14d6a4d872"
+    },
+    {
+      "path": "docs/research/.stage-04-expiry-retained-history-child-20260915.mjs",
+      "sha256": "a77597098b298d35b5ff826991e603aeba886e6733f219b07ee9c84dee4d83a4"
+    },
+    {
+      "path": "docs/research/.stage-04-private-realtime-probe-20260915.c",
+      "sha256": "79464d2a6eb548602414bfcfddd9d678eb6bd11ef6f5702c4628321871a22e72"
+    },
+    {
+      "path": "docs/research/.stage-05-a-b1-boundary-audit-20260920.mjs",
+      "sha256": "fbd7f98639cbe16df828a2468e62ff8687afd6f891415563aa5bdca6745c8040"
+    },
+    {
+      "path": "docs/research/.stage-05-action-source-relations-draft-evidence-20260920.mjs",
+      "sha256": "bf72b1c50aadfb07c205b6baa50ba5e1966baeb6ed77e8cfa80d5f34f6adc111"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-a-discovery-literals-20260919.mjs",
+      "sha256": "136b766753679aa7fdece8e4d106e06caf664d4518f70d84cab566477f3ed139"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-cleanup-discovery-literals-20260919.mjs",
+      "sha256": "2717de0bf9c4feafb82b9c6e22ce6aa2247f4606782baf6d073150892788d66e"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-route-discovery-literals-20260919.mjs",
+      "sha256": "31c26de0762da8b790cd9282550668ac845fe172f38392aa96b7596dda1b1150"
+    },
+    {
+      "path": "docs/research/.stage-05-b2-discovery-literals-20260918.mjs",
+      "sha256": "241064fb9c2dcd8c37ef69341436740130ebbca07fa2da0c95b33134927c8f1c"
+    },
+    {
+      "path": "docs/research/.stage-05-b3-discovery-literals-20260918.mjs",
+      "sha256": "53d3ab187fd2bd75670ce652228ec64e456ebc259c3f1287c38037c2b10cc378"
+    },
+    {
+      "path": "docs/research/.stage-05-b3-entry-closure-20260920.mjs",
+      "sha256": "a579ea5b9ea6929ed0be4c93d69f34334d846aad7764abb1c84de407a639d34e"
+    },
+    {
+      "path": "docs/research/.stage-05-b3-parent-obligation-audit-20260920.mjs",
+      "sha256": "32a97a45a0417d494638770b3649e022285309097ddec06d7c5a689455eb76e4"
+    },
+    {
+      "path": "docs/research/.stage-05-capture-b3-literal-draft-20260920.ts",
+      "sha256": "69c57f4dd5225c94b2f9f9dcfde7c77ce97f77cf94e3cd37d657ffc9a88eb391"
+    },
+    {
+      "path": "docs/research/.stage-05-capture-r-literal-draft-20260920.ts",
+      "sha256": "1cedd2c552c1a911b68f79ceb0484dd21736fcf4f5029cc8667cbbde80d85554"
+    },
+    {
+      "path": "docs/research/.stage-05-capture-relations-draft-evidence-20260920.mjs",
+      "sha256": "46bae3177d4a68380ed0c484c4301143db2abf8a7c6d446c8b907042cba17a5f"
+    },
+    {
+      "path": "docs/research/.stage-05-capture-relations-literal-draft-20260920.test.mjs",
+      "sha256": "1994fca82ddc752ce7ad984a8d059cc1c44d0958416d42190ce7add1c80c96cc"
+    },
+    {
+      "path": "docs/research/.stage-05-configured-frame-draft-20260921.test.mjs",
+      "sha256": "b731e121d537b2a9edc36c426db2513c099ada8b907e1a3bc7dc634d7a599694"
+    },
+    {
+      "path": "docs/research/.stage-05-configured-frame-draft-20260921.ts",
+      "sha256": "fe054e32f88cc7d816fed99ac61b0b56a65140ed3a98792f4771099b10561951"
+    },
+    {
+      "path": "docs/research/.stage-05-configured-frame-evidence-20260921.mjs",
+      "sha256": "da48a187111a2fbd3957078cf3a0b70d4eda6013fadf1798a0ee91cda0da649b"
+    },
+    {
+      "path": "docs/research/.stage-05-content-authority-body-20260921.txt",
+      "sha256": "1591341aa48d23e29b044cabbd51ead133d2c4d1cce049a30802dbd98e017e98"
+    },
+    {
+      "path": "docs/research/.stage-05-content-authority-draft-20260921.test.mjs",
+      "sha256": "58dfafd282e8d6eb6031312e18a027d245bd2f0a474e60530aed699922a69966"
+    },
+    {
+      "path": "docs/research/.stage-05-content-authority-draft-20260921.ts",
+      "sha256": "437a426cdead9028af7c620219cd58bc2817c88572bfb6588f4620bea5dd96d3"
+    },
+    {
+      "path": "docs/research/.stage-05-content-authority-evidence-20260921.mjs",
+      "sha256": "81884025299cd8e2cb62116fc893fed1f43e18f408c535f248ca18dd3e9c7ec4"
+    },
+    {
+      "path": "docs/research/.stage-05-content-modules-api-20260921.ts",
+      "sha256": "e7dd98bb9a02ac5b3bbad094705cafd35b05defc34a8c803496ed02c0b12d58e"
+    },
+    {
+      "path": "docs/research/.stage-05-content-modules-b2-20260921.ts",
+      "sha256": "b6f8da1e60b3fe78dbd7bc96b6d3acbaeb4eef40406f6a35739fb23ef390b44d"
+    },
+    {
+      "path": "docs/research/.stage-05-content-modules-b3-20260921.ts",
+      "sha256": "3a1cf5214cde2f7d65ad5e63371fd9277355656740d30a54c3c1f5710e693a13"
+    },
+    {
+      "path": "docs/research/.stage-05-content-modules-codec-20260921.ts",
+      "sha256": "725edbaf72fb7962636655f4106b1e471ed1d9bf344fe6110e8b1e764c014853"
+    },
+    {
+      "path": "docs/research/.stage-05-content-modules-draft-20260921.test.mjs",
+      "sha256": "eed6505ba4833f0362db250242e44d90e3c3180942b94142ae349e7f2fb5f480"
+    },
+    {
+      "path": "docs/research/.stage-05-content-modules-evidence-20260921.mjs",
+      "sha256": "53bc3cb79c3fb14f9612787064066489f2fcf5ce817b9f87433aeec4c34ab01f"
+    },
+    {
+      "path": "docs/research/.stage-05-content-modules-join-20260921.ts",
+      "sha256": "30b63e712572c0fe0caa3acda037358f9e7763fea6e3b980fc7a16d6363d5aad"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-b2-literal-draft-20260920.test.mjs",
+      "sha256": "7b0e6b48048d57887b0d95ec28313cb68e60581393850bf7993ff5e4fedc3715"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-b2-literal-draft-20260920.ts",
+      "sha256": "f7b98edec616f30e4a0c47bce2c1a7683438244af68c7a28723decbb2eccc6e7"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-b3-literal-draft-20260920.ts",
+      "sha256": "17345c2c6c9fae16a70329700c8f50cf6a8f477cdcc2e6e8525bae66eb9513f5"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-publication-draft-evidence-20260920.mjs",
+      "sha256": "e9d91ef975168a07bda18f255e416816878d06b3dff88324a9cb301b2b14c7fb"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-publication-literal-draft-20260920.test.mjs",
+      "sha256": "5d4c527d540ab6147db5756db677a9882ee769cad81bfea59ba3a9eef2269e89"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-purpose-discovery-20260920.test.mjs",
+      "sha256": "cc6df9070f075f31ca33eaeb6e5b53c0813a08f5d40efe621b3823b58c2b478e"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-r-literal-draft-20260920.ts",
+      "sha256": "85ab6120cc9e0674113b8fcf0b822fcabe899890aa13319dc506178169b48482"
+    },
+    {
+      "path": "docs/research/.stage-05-expiry-relations-draft-evidence-20260920.mjs",
+      "sha256": "cdc4e0d14cf4b4adc36c11f06ec42326001c004e6762fd9e7a35d9da3a23f14f"
+    },
+    {
+      "path": "docs/research/.stage-05-f04-consumer-auth-gap-20260921.test.mjs",
+      "sha256": "8b1163a7e99f1ebf91c72c22057e3b94c6fe0c019c837dfda974e58c80706828"
+    },
+    {
+      "path": "docs/research/.stage-05-f04-consumer-auth-gap-evidence-20260921.mjs",
+      "sha256": "239ac750708a5442960a2e6c82d85e4127365895b0dcf91bbe1eace6702a31b8"
+    },
+    {
+      "path": "docs/research/.stage-05-f04-draft-evidence-20260920.mjs",
+      "sha256": "d90cbdd67b049f87ce6ce9710d4b024a223ce6ebb04d2769a9de27e4af8ec7a1"
+    },
+    {
+      "path": "docs/research/.stage-05-f04-literal-draft-20260920.test.mjs",
+      "sha256": "46a04f4b2411ee6d963ef8c054586afe6a268e159f12f809f2db3750d5492a29"
+    },
+    {
+      "path": "docs/research/.stage-05-f04-literal-draft-20260920.ts",
+      "sha256": "cfdd57dfb099dd5e27af9fb87d6012e2dbf56b1ea72487aa05832945ac55d854"
+    },
+    {
+      "path": "docs/research/.stage-05-fleet-component-source-audit-20260920.mjs",
+      "sha256": "e644ecffa7f3c914a93d16967d051b33ac31ef2cac684737fa239b38d1dce232"
+    },
+    {
+      "path": "docs/research/.stage-05-fleet-relations-draft-evidence-20260920.mjs",
+      "sha256": "04883a284f2c39b87501b03969663752fc915b51b07d0c9bcad520802da18d72"
+    },
+    {
+      "path": "docs/research/.stage-05-fleet-relations-literal-draft-20260920.test.mjs",
+      "sha256": "305f6fa2de57537c1af05befed9c85eef46f167b5e76ac37f3be44a012af64e4"
+    },
+    {
+      "path": "docs/research/.stage-05-fleet-relations-literal-draft-20260920.ts",
+      "sha256": "cf016f26cee3f2b962e10dcb41986afabbb1979d65a4069426399fc89e58214c"
+    },
+    {
+      "path": "docs/research/.stage-05-frame-draft-evidence-20260920.mjs",
+      "sha256": "846dcc5c77e039bf19d3549ae34961544458539982ea0beb31dc29b295044109"
+    },
+    {
+      "path": "docs/research/.stage-05-frame-literal-draft-20260920.test.mjs",
+      "sha256": "f033da41380844d988dbb4282556daac71033cf7d910f14d5c1a700223ffe444"
+    },
+    {
+      "path": "docs/research/.stage-05-frame-literal-draft-20260920.ts",
+      "sha256": "aa3842c4f85690918299c5634dc0d4ec844eef4693be9421878247658c70cb87"
+    },
+    {
+      "path": "docs/research/.stage-05-generate-content-authority-20260921.mjs",
+      "sha256": "48df23b11a025ac3870cfdb53b8fbbe9d41e5732961f6582c176ea7cf7b49520"
+    },
+    {
+      "path": "docs/research/.stage-05-generate-content-modules-20260921.mjs",
+      "sha256": "9367776a6d8364933e80d9819168debefb51e22f0450426d6b50178c6779e5a5"
+    },
+    {
+      "path": "docs/research/.stage-05-generate-historical-action-draft-20260920.mjs",
+      "sha256": "9c5d5f5a8420f130ed0c49e7fa502deed7e251884ef9794ce944c2fd612338d3"
+    },
+    {
+      "path": "docs/research/.stage-05-generate-pse-intrinsic-20260921.mjs",
+      "sha256": "fa76305cb78272663770cd702c4f1429882f62f1c9ff1f9f921db065bbc8bc58"
+    },
+    {
+      "path": "docs/research/.stage-05-generate-pse-readers-20260921.mjs",
+      "sha256": "0e3725dbc56ef84c7ef45e9c182e6c2aca4781fab628fcd178dd4132c351469d"
+    },
+    {
+      "path": "docs/research/.stage-05-generate-request-codec-20260920.mjs",
+      "sha256": "49735c0b7922c39aeb527810c05b5d252fbcc0189ee386523e63ffba210d0e5f"
+    },
+    {
+      "path": "docs/research/.stage-05-generate-tool-history-20260921.mjs",
+      "sha256": "13ade63b74d642477d57cb3b0f77c4b7f868954f24bb89b505b5ebf5705863d1"
+    },
+    {
+      "path": "docs/research/.stage-05-historical-action-body-20260920.txt",
+      "sha256": "5ecc4b1d019d83432d57f69aab70b2192a70208faa4d5da9f2d14b6181883980"
+    },
+    {
+      "path": "docs/research/.stage-05-historical-action-draft-evidence-20260920.mjs",
+      "sha256": "550dbf7a3b7c3e2b605f7efecf2aaf6ced5203a35605df7c8e9c994b669bda8b"
+    },
+    {
+      "path": "docs/research/.stage-05-historical-action-literal-draft-20260920.test.mjs",
+      "sha256": "76a5b124f471e7f9aeb10dec8aa611e691c87683073d72e8850c0bebea8cdb97"
+    },
+    {
+      "path": "docs/research/.stage-05-historical-action-literal-draft-20260920.ts",
+      "sha256": "73529de5a26de6ebfdbad8942905c944680fc6795afc350c3e74b67adb39a67c"
+    },
+    {
+      "path": "docs/research/.stage-05-historical-reference-b3-draft-20260920.ts",
+      "sha256": "0eed3999bda2ba627a426c213973bf0a8f56481716b45513e4abe9f0a46fdf46"
+    },
+    {
+      "path": "docs/research/.stage-05-historical-reference-draft-20260920.test.mjs",
+      "sha256": "9045b5c1b59d87b17be4e8104b7504912d2b7fa44d3f8f3d96521f0ff0650ae6"
+    },
+    {
+      "path": "docs/research/.stage-05-historical-reference-evidence-20260920.mjs",
+      "sha256": "1cd35787f55ccea5ad653afe327d4926cb99a7be287f554a16d569f81a045642"
+    },
+    {
+      "path": "docs/research/.stage-05-historical-reference-r-draft-20260920.ts",
+      "sha256": "8d10c1ba415cc0068ef72597fcfc31c465eec28fdd5f7ed979c1e6ff210cff33"
+    },
+    {
+      "path": "docs/research/.stage-05-interaction-relations-literal-draft-20260920.test.mjs",
+      "sha256": "6bcdeb152e073f0669b7d8cca564abdd8ed7e25db8896700fbf8785a8d32b690"
+    },
+    {
+      "path": "docs/research/.stage-05-interaction-relations-literal-draft-20260920.ts",
+      "sha256": "43afa2459a683648ca7e8b5ad9c3355e20458908e92f029d829d106e2cb0d32f"
+    },
+    {
+      "path": "docs/research/.stage-05-joint-cleanup-draft-20260921.test.mjs",
+      "sha256": "6a6a72a8f410af84535336cb7a10c6b3be83a3602f379eea4972b6bde5d8bb15"
+    },
+    {
+      "path": "docs/research/.stage-05-joint-cleanup-draft-20260921.ts",
+      "sha256": "b25ff0b946fd6122aa6a9e02a8430501704d58a9a37a8c59c7bb91260964126a"
+    },
+    {
+      "path": "docs/research/.stage-05-joint-cleanup-evidence-20260921.mjs",
+      "sha256": "8d0b07a9f32a33a9fa29da9b58d2ffcab1271013d01c38671d94e907aa5bedc1"
+    },
+    {
+      "path": "docs/research/.stage-05-joint-start-draft-20260921.test.mjs",
+      "sha256": "be84ef0c5ae64db6bdfbab9b43a1a1bad320d0fda4b3a8022a88c40981e5baac"
+    },
+    {
+      "path": "docs/research/.stage-05-joint-start-draft-20260921.ts",
+      "sha256": "e10ae546b815ee588621cb94470a18dce6c1c0bb0577f38a52be46eb292045a1"
+    },
+    {
+      "path": "docs/research/.stage-05-joint-start-evidence-20260921.mjs",
+      "sha256": "f5cc5d0dd7bb8c47ccffbc9a2a7133fa8085e2bc4b988eb177e5c032b56b7e6a"
+    },
+    {
+      "path": "docs/research/.stage-05-lifecycle-parent-evidence-20260920.mjs",
+      "sha256": "a03b2f65734a263ce8fadafa7c2e57581e510cd8dcda0a67790237a96bb6d561"
+    },
+    {
+      "path": "docs/research/.stage-05-mechanical-outcome-draft-20260921.test.mjs",
+      "sha256": "439b528c881b1b73128372580bcfac944749232636f41f04ad9c81ac63e1185f"
+    },
+    {
+      "path": "docs/research/.stage-05-mechanical-outcome-draft-20260921.ts",
+      "sha256": "c963bbb237700b54cacd1c7ec775fe48ce55b93984e48426501b0d670b4bd96d"
+    },
+    {
+      "path": "docs/research/.stage-05-mechanical-outcome-evidence-20260921.mjs",
+      "sha256": "015157195c5c96f5a52417bc4ea74bcd33c8825396421c6732a251d79c71af72"
+    },
+    {
+      "path": "docs/research/.stage-05-message-body-contract-draft-20260920.test.mjs",
+      "sha256": "e835b0e8f90a991e2e5aff8312b15aec53a873af169ac059c8b1a9f4cfae6419"
+    },
+    {
+      "path": "docs/research/.stage-05-message-body-contract-draft-20260920.ts",
+      "sha256": "15cb28df0c805842f9f206d43ca504f21b76f8d2787e5d9c6527d37770df0439"
+    },
+    {
+      "path": "docs/research/.stage-05-message-body-contract-evidence-20260920.mjs",
+      "sha256": "827d01a430e4c2e80ff966197cd9ae7e3d16986c0664c4a55f91aaeba378405d"
+    },
+    {
+      "path": "docs/research/.stage-05-native-metadata-draft-20260921.test.mjs",
+      "sha256": "ca6e17a7e9d1881162a84b8ff1c59ebb1111bd62a854fc9ae2e07339f3269084"
+    },
+    {
+      "path": "docs/research/.stage-05-native-metadata-draft-20260921.ts",
+      "sha256": "4f96ce3e85f56e639adda226e56df0a2deec6ea3f3d520e9b080bcbfa1afedd5"
+    },
+    {
+      "path": "docs/research/.stage-05-native-metadata-evidence-20260921.mjs",
+      "sha256": "f8132b2e96b5aabf4d325afa1edc5c1adedfba9c4f9b1c4d3cb737a383d47246"
+    },
+    {
+      "path": "docs/research/.stage-05-native-prefix-draft-20260921.test.mjs",
+      "sha256": "5db253f89f0635e56b1ab44bd4c25b046e6c402cee7e61ecafb1c72d0d5364cb"
+    },
+    {
+      "path": "docs/research/.stage-05-native-prefix-draft-20260921.ts",
+      "sha256": "11bee4daef948b2c762d4e6f162752ca9d16a37ea628830afa60fa415c8f9f23"
+    },
+    {
+      "path": "docs/research/.stage-05-native-prefix-evidence-20260921.mjs",
+      "sha256": "669f86437fc412a5e1d668d7118d3e2368b219b1b04eee76c8e5fb552b422956"
+    },
+    {
+      "path": "docs/research/.stage-05-native-prefix-render-20260921.mjs",
+      "sha256": "107d8762682481c23de8dd58924c0651b81c6eca49f9ac0bd75dc5653c451c4c"
+    },
+    {
+      "path": "docs/research/.stage-05-navigation-relations-literal-draft-20260920.test.mjs",
+      "sha256": "e7e97d5e52049c4a4447f39ff3bcf91b24613e9faf57cc29a33c6efca2a7eeb4"
+    },
+    {
+      "path": "docs/research/.stage-05-navigation-relations-literal-draft-20260920.ts",
+      "sha256": "807f5e0423ad0355ba2d82f06796d0db7bbfdba3921f54d2c92e857a09568fbd"
+    },
+    {
+      "path": "docs/research/.stage-05-ordinary-purpose-discovery-literals-20260920.mjs",
+      "sha256": "093f98531074f2e3f9ad5006ebe5bc1f29abbd237ce6468d917ceacb068a7821"
+    },
+    {
+      "path": "docs/research/.stage-05-parent-owner-frontier-audit-20260920.mjs",
+      "sha256": "04a832115fe4264cdea879c12ccf79e9a7e93ed78f93592228e9734072e32bb9"
+    },
+    {
+      "path": "docs/research/.stage-05-proof-discovery-literals-20260919.mjs",
+      "sha256": "79578e8e041bfa93e9bc28769dbc94d844a409a68bdd9c1f42ba76d018e5baab"
+    },
+    {
+      "path": "docs/research/.stage-05-proof-relations-draft-evidence-20260920.mjs",
+      "sha256": "f16ab493d31db28732f114da59fe902342f6de67019fde1cf4c361ea3fa4f553"
+    },
+    {
+      "path": "docs/research/.stage-05-proof-relations-literal-draft-20260920.test.mjs",
+      "sha256": "31f1dac1b45296d2ab87365edfe7a23a6814fd116c3da083ae5f22e071b8bd96"
+    },
+    {
+      "path": "docs/research/.stage-05-proof-relations-literal-draft-20260920.ts",
+      "sha256": "b0af7edc50da4ceca067950d8418e50f98962b8bc3d25884fec2b51fb873d625"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-coverage-draft-20260921.test.mjs",
+      "sha256": "617581fce8c718fe6e1cf7aa9b0c400cf8c125abec537a4859d3cecf3d443710"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-coverage-draft-20260921.ts",
+      "sha256": "fd64d4609c53f9742135567414891316c20357dcab4bcefd121186bef95f2986"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-coverage-evidence-20260921.mjs",
+      "sha256": "da2e9e776c784bfe6ad6c8afa823eb3f0b1349a1336baa7b4cdac71cc1280e34"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-intrinsic-body-20260921.txt",
+      "sha256": "50723404fbfdbdd9fe1a73af65553c4960773c7b058ba6b95eeca740bb2eb495"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-intrinsic-draft-20260921.test.mjs",
+      "sha256": "3273c74c85a301d22fdf71bdb8075a7a3a32bd3d11bea7aa6bf395cbec1dcfc0"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-intrinsic-draft-20260921.ts",
+      "sha256": "2c8f236390faa62ac172d31fd037937e44734d7bd2fa44819a85ce484496f437"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-intrinsic-evidence-20260921.mjs",
+      "sha256": "a5c9cb38ccf593fb854ec809ca8b4c96ffdccbe273e7697bf0fb3b98ba9b09da"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-native-projection-20260917.mjs",
+      "sha256": "6fef940b83abfc222b681856af285d82b50bc9b688ba3f30ad200949d55b928a"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-readers-api-20260921.ts",
+      "sha256": "0a3bb69a133552dcea1933fed26632e4170c01741bb6369fb6046511a194569d"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-readers-b1-20260921.ts",
+      "sha256": "0eb89b45cf0751e110f3a89f9a2cbf6fe5ebb9ed4a159f6166dc5e0fc858571e"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-readers-b2-20260921.ts",
+      "sha256": "36c57ffb53c6c1d192db91b10439fe3513f86a0b7ecb1bc885d3c7dce19f5099"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-readers-b3-20260921.ts",
+      "sha256": "7dd612c8f4c9efad1e3b2208703e988554cb8482fb5c53207838c365dcec0ee5"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-readers-codec-20260921.ts",
+      "sha256": "725edbaf72fb7962636655f4106b1e471ed1d9bf344fe6110e8b1e764c014853"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-readers-draft-20260921.test.mjs",
+      "sha256": "4d7b784ab8049c1470903b20272583b2207d6f3a0cdd62d6010443a915ed0dba"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-readers-evidence-20260921.mjs",
+      "sha256": "3a2532f0381bc02339498009fc685ecfcfab24c6ddccab7fb685537b4b795d5a"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-readers-join-20260921.ts",
+      "sha256": "19c1bc3f1b740d67c6a639ec72bd6e49e934382fac3ecaec6598ff8e05cb36e7"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-readers-pse-20260921.ts",
+      "sha256": "f522e756edbf18746ecbf7bb9124c80a81d5a4e0beb5fa46d274e1e5a4943802"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-readers-scopes-20260921.ts",
+      "sha256": "802722700114194728ff76ccb59595869ba3a0f662e13d11720cac8a81f54430"
+    },
+    {
+      "path": "docs/research/.stage-05-recipient-projection-source-check-20260917.mjs",
+      "sha256": "95f8550bb1c57eb5ef3aa30a1d865f393a2ee4de3eb7c9febf21f6e801640397"
+    },
+    {
+      "path": "docs/research/.stage-05-recovery-b1-literal-draft-20260920.test.mjs",
+      "sha256": "cfd21e9d53c89d3c0cdd904abd611a0a4c1e4631573bc11b1b5a7e25e50dd4ae"
+    },
+    {
+      "path": "docs/research/.stage-05-recovery-b1-literal-draft-20260920.ts",
+      "sha256": "97a3d9e7a56795544d06886b7b669a325e417b838d7aa0ed1abcdeb8e3a80a62"
+    },
+    {
+      "path": "docs/research/.stage-05-recovery-relations-draft-evidence-20260920.mjs",
+      "sha256": "7fd6dd6e6e2ba81b77222e2df274ac36bca21415a245c7f6bc0ebf19d01f5bd0"
+    },
+    {
+      "path": "docs/research/.stage-05-replacement-b1-literal-draft-20260920.ts",
+      "sha256": "1a9f8464bbf9684e34409b421ed9455bd3c8f179f9cff815d8be05d47b4a2fbe"
+    },
+    {
+      "path": "docs/research/.stage-05-request-codec-body-20260920.txt",
+      "sha256": "298dc93237c52ad971f99d244d6d6fd52274adafcf3f06e79aea948068fd653c"
+    },
+    {
+      "path": "docs/research/.stage-05-request-codec-draft-20260920.test.mjs",
+      "sha256": "7df666e470a455350e0e9b794d7428b2fc54d6c423422ea6128e1d9a9c429d07"
+    },
+    {
+      "path": "docs/research/.stage-05-request-codec-draft-20260920.ts",
+      "sha256": "ae30760a4f35627d5a7efad3641face603c41a9780e9f99ca8ed39ccb9b9eaea"
+    },
+    {
+      "path": "docs/research/.stage-05-request-codec-evidence-20260920.mjs",
+      "sha256": "3ad4fcb25ae2b39b2bb2448ddc8ee124081ef36bafd2e3d6b2245c703f9ace48"
+    },
+    {
+      "path": "docs/research/.stage-05-restore-r-literal-draft-20260920.ts",
+      "sha256": "c130897f6314093de6c9acf419f9d0aaf4dc2390d97d34d96c781599c8288a13"
+    },
+    {
+      "path": "docs/research/.stage-05-restore-relations-draft-evidence-20260920.mjs",
+      "sha256": "8abf4dcddc99317c0d9daab6f9eaa2f8b42cbe6601092259e18319baf79c2920"
+    },
+    {
+      "path": "docs/research/.stage-05-restore-relations-literal-draft-20260920.test.mjs",
+      "sha256": "04e6cd036cc08731b66241a6496979f9448cd550173dab10d6ff4190f8c140c9"
+    },
+    {
+      "path": "docs/research/.stage-05-runtime-contributors-b3-draft-20260920.ts",
+      "sha256": "f58dd23564a2656e98166ac962d5f7eed5a3608f59f83639b8f6dd22ec694f1c"
+    },
+    {
+      "path": "docs/research/.stage-05-runtime-producer-b3-draft-20260920.ts",
+      "sha256": "720f6c9356f6f2961f3422293bece06d7f35d11b5434fdd5a60eca9bd9fbb4bf"
+    },
+    {
+      "path": "docs/research/.stage-05-runtime-source-draft-20260920.test.mjs",
+      "sha256": "919f84411709ef52a483d5a4a2c770c4c81d9a2b18aae3d91d23727b443bf0ca"
+    },
+    {
+      "path": "docs/research/.stage-05-runtime-source-evidence-20260920.mjs",
+      "sha256": "3705ffd2986891c5bb6e0d8daac46dea32027322451d3a158b2ce97268a6be6d"
+    },
+    {
+      "path": "docs/research/.stage-05-temporal-draft-evidence-20260920.mjs",
+      "sha256": "e4a05ad2014004fc1234b55792282a1815d1b216105e79292c2fc95a344375d4"
+    },
+    {
+      "path": "docs/research/.stage-05-temporal-literal-draft-20260920.test.mjs",
+      "sha256": "3ef0a1ca383a294cdcf5ccac57614cb30c357f3eccbbcc5015aa2b8857031861"
+    },
+    {
+      "path": "docs/research/.stage-05-temporal-literal-draft-20260920.ts",
+      "sha256": "a439a9b91768e7f096c1c447ccfb98cbf629691db6d2ae7f79f47eb0439d5ba6"
+    },
+    {
+      "path": "docs/research/.stage-05-terminal-primary-gap-20260921.test.mjs",
+      "sha256": "90e0e472b62ebf8f2af67c70242b8fdb269eff2f75ee25b2acdae7998403ac7d"
+    },
+    {
+      "path": "docs/research/.stage-05-terminal-primary-gap-evidence-20260921.mjs",
+      "sha256": "15c673bf39c45be18beb4083405e5c75984adaa6848fcec48a6746e6dced0f3e"
+    },
+    {
+      "path": "docs/research/.stage-05-tool-history-body-20260921.txt",
+      "sha256": "f17e95fbaf45ca0ec0ed642b49a2b0cf2d3d0713a8a6bd7dda8535e22bd69274"
+    },
+    {
+      "path": "docs/research/.stage-05-tool-history-draft-20260921.test.mjs",
+      "sha256": "db263b50fd8c124e3b00958e4eae6e0dc88346e2ebaf25e699d4afcee847fa96"
+    },
+    {
+      "path": "docs/research/.stage-05-tool-history-draft-20260921.ts",
+      "sha256": "a186863881b4a96ef5065c8c07e07f0057c5311f8da44eee6ff57df6e4d69bf0"
+    },
+    {
+      "path": "docs/research/.stage-05-tool-history-evidence-20260921.mjs",
+      "sha256": "6a327709ca3cfb9178f1291aa9a1afd68760a2b5b29a22fe67ae0e28a0ef42c9"
+    },
+    {
+      "path": "docs/research/.stage-05-transcript-publication-b2-draft-20260920.ts",
+      "sha256": "6eaa3346a00e9e0d0198f99cc422783f60a54edfea1a587f697685da29bce379"
+    },
+    {
+      "path": "docs/research/.stage-05-transcript-publication-b3-draft-20260920.ts",
+      "sha256": "75033a59353ef96c4c89b129a99e3968ed7f3c33ecd136b496aeb20007efc96a"
+    },
+    {
+      "path": "docs/research/.stage-05-transcript-publication-draft-20260920.test.mjs",
+      "sha256": "e13bc5008094cf9ad3250b99166afdd74d99e6c4ad5c2e1fd44bbc1c0e2b9bf0"
+    },
+    {
+      "path": "docs/research/.stage-05-transcript-publication-evidence-20260920.mjs",
+      "sha256": "0fc82166381f0bc7785760199a0bb87523ccfc4a459b0bc93c77dd9bce7ce7cd"
+    },
+    {
+      "path": "docs/research/.stage-05-transcript-publication-r-draft-20260920.ts",
+      "sha256": "199dc0799959e24d372c3a7b2fe57c565aca9f99abcb02ddcd958915659b0570"
+    },
+    {
+      "path": "docs/research/.stage-05-transcript-view-b3-draft-20260920.ts",
+      "sha256": "59f16a9527898925b1b157ada346b3c5316531c3a05cbf36b5d0ee6a59936b88"
+    },
+    {
+      "path": "docs/research/.stage-05-transcript-view-draft-20260920.test.mjs",
+      "sha256": "04037195ddecf54a2af660f7b7c464735ffe40d53ee4e7b3ed26ef7e79221dc0"
+    },
+    {
+      "path": "docs/research/.stage-05-transcript-view-evidence-20260920.mjs",
+      "sha256": "442f4479899b6aa91f09fb72f1d289d5d11e456019708abe0730bd5abe725537"
+    },
+    {
+      "path": "docs/research/final-v12-cross-owner-carrier-order-and-terminal-semantics-confirmation-packet.md",
+      "sha256": "99ae57ca91013bca789a96c40a319d6288449fb96185e2209aa381a2cf2bd92e"
+    },
+    {
+      "path": "docs/research/final-v12-cross-owner-native-snapshot-topology-confirmation-packet.md",
+      "sha256": "dfd2a2d6e4a03f783492d0cf385dadd5645d8a6951a2219a7b8a7b62c8f682b1"
+    },
+    {
+      "path": "docs/research/final-v12-joint-provider-owner-contract-physical-postimage-choice-preparation.md",
+      "sha256": "f3b7b975c69ac8fe51a5aeedb9b898fe1ebfbb5e23df806ec85a169d77073437"
+    },
+    {
+      "path": "docs/research/final-v12-physical-source-b3-root-prerequisite-confirmation-packet.md",
+      "sha256": "80f261cd98c0da1bbd92284ddf739bbdb07b8b485a4527bfc1847c34db2665c6"
+    },
+    {
+      "path": "docs/research/final-v12-r-invocation-joint-session-fence-topology-confirmation-packet.md",
+      "sha256": "45cf8d83fdf70ab9b8b925d219d39ef8da8807bec972ad989eae7aa8b29665f8"
+    },
+    {
+      "path": "docs/research/final-v12-seven-node-completed-db-fact-coverage-dag-preparation.md",
+      "sha256": "dbffb0614472e3b395612107cd494aa7ea787aa4071e6d5a3aeaca63fb2c91e0"
+    },
+    {
+      "path": "docs/research/final-v12-t1-r-configured-frame-seam-confirmation-packet.md",
+      "sha256": "948e467c554540a09e62da81a563cb002f5dda171db3a7da742d0d45286bf08d"
+    },
+    {
+      "path": "docs/research/stage-04-private-realtime-feasibility-20260915.json",
+      "sha256": "ea909df496402f74f4e7cdeb2ea2acdb8e1111914997065c236b3b78448756ef"
+    },
+    {
+      "path": "docs/research/stage-05-a-b1-boundary-audit-20260920.json",
+      "sha256": "0b3d68f5a64092b607931b1f0354bdd95061a62a37134c657bb3dab50acc27ff"
+    },
+    {
+      "path": "docs/research/stage-05-action-publication-component-program-20260920.md",
+      "sha256": "1bbc46115ab3887befd9acc472f4aee38c605b36e5091a6d641deb6d319aa5cd"
+    },
+    {
+      "path": "docs/research/stage-05-action-source-relations-draft-evidence-20260920.json",
+      "sha256": "1c6aef8e360d00ce7ff45d59775ea8811cba50e0b4f4c4a5dee39e61e919f2f2"
+    },
+    {
+      "path": "docs/research/stage-05-b3-parent-obligation-audit-20260920.json",
+      "sha256": "fcd1fc3ddd2a94cd6db2e4cd1fa2a9a18d7d93c8d7d823582b39f410aedb35e0"
+    },
+    {
+      "path": "docs/research/stage-05-capture-relations-draft-evidence-20260920.json",
+      "sha256": "8525c14a28f909a03a954b3c5f4363fced579a0fb7960b5d002fd2ecca00fa96"
+    },
+    {
+      "path": "docs/research/stage-05-configured-frame-evidence-20260921.json",
+      "sha256": "aa2bb716335fda214ef032859940a15e4d4f4beaf5363f86127719d039b92a90"
+    },
+    {
+      "path": "docs/research/stage-05-construction-auth-and-pse-residual-proposal-20260917.md",
+      "sha256": "3c31bdfdae212e56317f09b7c2023045449e699f46962619fa9d990059f3d480"
+    },
+    {
+      "path": "docs/research/stage-05-content-authority-evidence-20260921.json",
+      "sha256": "d495af8cce885e1837a64ea3ff9ea3fc4d4594415c1fde888e5632c7abf27832"
+    },
+    {
+      "path": "docs/research/stage-05-content-modules-evidence-20260921.json",
+      "sha256": "7a6735a758bd02f3a61c93ad92413018059485937367310435ee8733403cbaba"
+    },
+    {
+      "path": "docs/research/stage-05-d0-replacement-topology-packet-20260916-r2.md",
+      "sha256": "3575ff5ede03c5e271c90acc1a6fab5f94ea05f7878b514565ff164e773a3a10"
+    },
+    {
+      "path": "docs/research/stage-05-expiry-publication-draft-evidence-20260920.json",
+      "sha256": "9b0edb735ed03d7b60bde7fb9007d82b07939b9d404bfb98f31899e290bebf30"
+    },
+    {
+      "path": "docs/research/stage-05-expiry-relations-draft-evidence-20260920.json",
+      "sha256": "ba64ff8df6812c74c598d810ce87a6acca5df2728a697d2b7582d366ec383642"
+    },
+    {
+      "path": "docs/research/stage-05-expiry-retention-predicate-audit-20260920.md",
+      "sha256": "71ba6b2d8dfbada72b6a93cbffafbe5e787a8f834d27ade1703764034bbafdc0"
+    },
+    {
+      "path": "docs/research/stage-05-f04-consumer-auth-gap-evidence-20260921.json",
+      "sha256": "0ddac449d98250d0bf6e28bbb45429a010af703fac4f002939e37ed2da58f52b"
+    },
+    {
+      "path": "docs/research/stage-05-f04-draft-evidence-20260920.json",
+      "sha256": "bf428c186c6cf0d12e71b584814bc94923941645498d9cbf26c4e9f11b939ab0"
+    },
+    {
+      "path": "docs/research/stage-05-f07-f08-acquisition-proposal-20260917.md",
+      "sha256": "47350f23a975f71ec476fd6f62755d8559a1e328a04b55c82dd7507ec619cf29"
+    },
+    {
+      "path": "docs/research/stage-05-fleet-component-source-audit-20260920.json",
+      "sha256": "d3d628f0cb40d9107ad01bdb78640ed0ba777399a5a28be417abcea899889e8a"
+    },
+    {
+      "path": "docs/research/stage-05-fleet-relations-draft-evidence-20260920.json",
+      "sha256": "6695f4b25ca48360cbc53e73cfb20607f3a7d5039846b2479c9581a63004d4eb"
+    },
+    {
+      "path": "docs/research/stage-05-frame-draft-evidence-20260920.json",
+      "sha256": "d593368fb36ab0f3e113d5679efea9456613dc481cf83fe818297e06df43b298"
+    },
+    {
+      "path": "docs/research/stage-05-historical-action-draft-evidence-20260920.json",
+      "sha256": "86e091d7bc4331e8ef518ca6be8ffb16945b02e6b1fcd7ed7b8da8474aab1f79"
+    },
+    {
+      "path": "docs/research/stage-05-historical-reference-evidence-20260920.json",
+      "sha256": "e2169a94f4b240544c573724c3493476d15480cafed194f6278f8c756bab7196"
+    },
+    {
+      "path": "docs/research/stage-05-joint-cleanup-evidence-20260921.json",
+      "sha256": "13e5288d7fddd7a1c26d059da9cc58e1c878d31fb9b2324d1a9bd72e7a0b2f1e"
+    },
+    {
+      "path": "docs/research/stage-05-joint-start-evidence-20260921.json",
+      "sha256": "2c91c464b6c92adafc004b47a104d302f7dcb1387874fdb512f3420b57dbb07b"
+    },
+    {
+      "path": "docs/research/stage-05-lifecycle-parent-component-program-20260920.md",
+      "sha256": "204b952282c71d2e0c50df74222a6d10e1241ae252b1721904ed71285e20ebe7"
+    },
+    {
+      "path": "docs/research/stage-05-lifecycle-parent-evidence-20260920.json",
+      "sha256": "712c972e746e7d9d481ec6626608e6d346d2e469ea3dd20279db62fac44e362b"
+    },
+    {
+      "path": "docs/research/stage-05-mechanical-outcome-evidence-20260921.json",
+      "sha256": "9f30da69a741211d985b21edda32d4f1514c333cfe65b81e45efa5bc931f33be"
+    },
+    {
+      "path": "docs/research/stage-05-message-body-contract-evidence-20260920.json",
+      "sha256": "583754cafe50aee17d670cb3758302fb69fdbe0a87822b9c10a2bd13159a283e"
+    },
+    {
+      "path": "docs/research/stage-05-message-navigation-pure-contract-proposal-20260920.md",
+      "sha256": "28570e7715a06f6d44bb088f9ba3665b9d4333b41b502d6c991edae554b79d1b"
+    },
+    {
+      "path": "docs/research/stage-05-minimum-recipient-projection-proposal-20260917.md",
+      "sha256": "6cd76a3b7736e61cb5e8d56ea0ebf08bfd7809928fa61fc1cf0bda42426902e2"
+    },
+    {
+      "path": "docs/research/stage-05-native-admission-cut-probe-20260917.json",
+      "sha256": "448c514d30d15e14720ad5ce54c108430947dd2dca7b61bda3e0af932c4a254e"
+    },
+    {
+      "path": "docs/research/stage-05-native-metadata-evidence-20260921.json",
+      "sha256": "c03f2c7ffd459cd1a69d5046a33b3da807bc30672587cf1b4e2b41f3063f5ed5"
+    },
+    {
+      "path": "docs/research/stage-05-native-prefix-evidence-20260921.json",
+      "sha256": "eede95b28f1c52f84008c5806588af18f81bf50ec3fdcba477ee076beb9a2118"
+    },
+    {
+      "path": "docs/research/stage-05-navigation-source-cuts-20260920.json",
+      "sha256": "61914988c9c852c8fc85eeeb5cc477c6f816567e6675a4265ace9a272adc760e"
+    },
+    {
+      "path": "docs/research/stage-05-parent-owner-frontier-audit-20260920.json",
+      "sha256": "2090dcaa52fc7dc4bf8ca43fa0e762bac58bb943419ef2011504acf8d02eeedf"
+    },
+    {
+      "path": "docs/research/stage-05-prebind-native-observation-20260917.json",
+      "sha256": "52ee99af8648b1ec3a8c3bf571891db3c4f1522c23e1153687625c18134915e7"
+    },
+    {
+      "path": "docs/research/stage-05-proof-relations-draft-evidence-20260920.json",
+      "sha256": "5201ab87840546cba9b61c595ee75424d644df372876c1abe611fdd46efbdffc"
+    },
+    {
+      "path": "docs/research/stage-05-pse-coverage-evidence-20260921.json",
+      "sha256": "09c1f5b3a6cffd25c86cd8db4aa3fdb52df3fb9c6a105783d56e8174a33dc529"
+    },
+    {
+      "path": "docs/research/stage-05-pse-intrinsic-evidence-20260921.json",
+      "sha256": "97fe4153161854e870180cae1d1041fab43404caba0da9c7c46c28f130c34328"
+    },
+    {
+      "path": "docs/research/stage-05-pse-readers-evidence-20260921.json",
+      "sha256": "32cf5cf50e5c3e2b151411a447ee84156ac1e9985d50e3f58da1be5425be7068"
+    },
+    {
+      "path": "docs/research/stage-05-recipient-auth-hypothesis-result-20260917.md",
+      "sha256": "2798b234c4368a863b27ef341a38f29f0fb4819bcbd9037f7e905fff597d3f69"
+    },
+    {
+      "path": "docs/research/stage-05-recipient-evidence-closure-20260917.md",
+      "sha256": "d38026344f604f3e92322905b0878259b36daf6ee67d5ac9d1a90778b7b8bd68"
+    },
+    {
+      "path": "docs/research/stage-05-recovery-relations-draft-evidence-20260920.json",
+      "sha256": "d8e49682a5740986977c914e5085f79969892638e45504a013876250d464992a"
+    },
+    {
+      "path": "docs/research/stage-05-request-codec-evidence-20260920.json",
+      "sha256": "84fd07ea9b9c1afc22de0adee8ba92a7da3e5bed2d0452036bcc2963e8aa9c0b"
+    },
+    {
+      "path": "docs/research/stage-05-restore-relations-draft-evidence-20260920.json",
+      "sha256": "11b987c8a4dc3d4e4595b9b119f49bd144019b77b66694f01e1b7fd1078a3ae9"
+    },
+    {
+      "path": "docs/research/stage-05-runtime-source-evidence-20260920.json",
+      "sha256": "915e7bbac6481d950526c83386889f88964b00eb10f1fe6e4987cc43ec8e005a"
+    },
+    {
+      "path": "docs/research/stage-05-table-position-census-20260917.json",
+      "sha256": "25168cf342a9c841332dadae4cf3f67afa88c8d39c8a8296883f298c72a4fa11"
+    },
+    {
+      "path": "docs/research/stage-05-temporal-draft-evidence-20260920.json",
+      "sha256": "7ee049406eaa312d57e2eef0dac8e50c12ba6af254ec0c4f42145492ee602cfe"
+    },
+    {
+      "path": "docs/research/stage-05-terminal-primary-gap-evidence-20260921.json",
+      "sha256": "1904121d6d42f1735997eabadb26c714a63648b5cb7097788c8dd5df8cfbc02d"
+    },
+    {
+      "path": "docs/research/stage-05-tool-history-evidence-20260921.json",
+      "sha256": "1300c51528effca808510fd29f31ab74ca99b473259b34c0c760abef2fd7686a"
+    },
+    {
+      "path": "docs/research/stage-05-transcript-publication-evidence-20260920.json",
+      "sha256": "76b2cc54fb440cecba0656b74478f41898b5cdac4d4c0ad3c657ee4551da1073"
+    },
+    {
+      "path": "docs/research/stage-05-transcript-view-evidence-20260920.json",
+      "sha256": "9830d5df98d540c9e2b5d9c6f93a293cfc996d1e6b65ba67bfe654a32d38406e"
+    },
+    {
+      "path": "docs/specs/durable-store.md",
+      "sha256": "ae6746fb092c4930c929d6fc6578b12fc6f66ff615f33006147fa639f651ad5d"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sha256": "de4cae1e0d51d0a6adcfb2b902b6fbda001ac0f23bde2fb8d950dcbde910fcbd"
+    },
+    {
+      "path": "skeleton/runtime/node_modules/@earendil-works/pi-agent-core/dist/harness/agent-harness.js",
+      "sha256": "40a8dc60e2b027af016a4d44407e9755ae1980461850344f7c095b84fc5a648c"
+    },
+    {
+      "path": "skeleton/runtime/node_modules/@earendil-works/pi-agent-core/dist/harness/session/memory-storage.js",
+      "sha256": "dad698c4e20a101d341a30b9ed475ed186ec5d6ebf220b953c0c45d80cfed3a3"
+    },
+    {
+      "path": "skeleton/runtime/node_modules/@earendil-works/pi-ai/dist/types.d.ts",
+      "sha256": "9a0a0ea5c8a4c699e5a5cf6e771b010d5e6457cc3aa74c9e9deb488c38415633"
+    },
+    {
+      "path": "skeleton/runtime/node_modules/@earendil-works/pi-ai/dist/utils/diagnostics.d.ts",
+      "sha256": "ff623e4c510fab30eb9a26ab457ad487bb0a0337a683a061196bd12b7e856dc8"
+    },
+    {
+      "path": "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+    },
+    {
+      "path": "skeleton/runtime/src/deployment-binding-v4-authority.ts",
+      "sha256": "35bfdc44ee24c149db3950ca7293b7b571cef433f65f35aa216db5f1e2b4508a"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/assertion-consumption-v12.ts",
+      "sha256": "e42a2f2d217affa91864e5ac67ae16ae9209adec758015d42292323c4baff139"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/ordinary-admin-mutation-purposes-v12-schema.ts",
+      "sha256": "ad5745839b5610a5530bd9031f47ec1647df9563f2c484dcb9a3742505cb3b69"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+      "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-v7-schema-primitives.ts",
+      "sha256": "dfa0c4b6318d4ac69f9452a2b4fbacee3cdf403e5e6a8f6d40b54ac48eaacb4f"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-authority-v12-cross-guards.ts",
+      "sha256": "6ed2198572dca00244bc03e0740d698b71250988807926732f87d623eee9e1f6"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-authority-v12-real-session-test-support.ts",
+      "sha256": "c94a267bac6f26d1d687d1cc6849ce11f84c167c17bba2a874eb982339017722"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-execution-v12-real-parent-test-support.ts",
+      "sha256": "ebf4ff1020aa5c62825121ef42078c86246a3cdebc21343a7306bd61ddeac8d8"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-execution-v12-schema.ts",
+      "sha256": "95d22f8fa5212d55ab79a2a26645f85a9737a139648da3250287639d1d469505"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-genesis-v12.ts",
+      "sha256": "37c7786bca1bb7a7e8fa4004868d573002db7675a2695380efa3f38871d052ca"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-interaction-event-v12-schema.ts",
+      "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-interaction-v12-real-parent-test-support.ts",
+      "sha256": "ecb41ec59658637689fcf8fb3a617ef4cca0719f15d2c154dcf51337cd39f1ff"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts",
+      "sha256": "923028f18234e40df79519c9e5508ba921847c829c536c7bc44b27dc86aa5969"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-local-retirement-v12-recovery-test-support.ts",
+      "sha256": "d202d28db7c94f1f626865acd85597d0b4f4a25ac17ff7608849931db7587a1d"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-mutation-v12-schema.ts",
+      "sha256": "4fa78d1682db3e3f52534a3abd267dbc51b9e7cf397e0759d16d9b82535bd224"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-proof-ledger-v12-schema.ts",
+      "sha256": "4ecc2e1f1bbf06b26776fc12d1bf355779acdce1b10c1f44243b1ffbb6b04d23"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-retirement-v12-schema.ts",
+      "sha256": "8322a90bef2f562bb34232c8c50b7d50a60b9ecc1db8519c44e6e2caaee1fff8"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-route-v12-schema.ts",
+      "sha256": "82810debef8bf4fe7d55750a3a2d2326de5fad2ed2cb4bf4c3adfb45e7e4b1fc"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-runtime-producer-v12-bridge.ts",
+      "sha256": "0f00806c824e66bec2d4b4cfdce918990c59e297490abbf33ba05b8b9c787142"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-startup-v12-schema.ts",
+      "sha256": "47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-codec.ts",
+      "sha256": "ab9704629a6ae7a4eb26dc9a1ae7340a94a1ea976f915a38a7096b8512f713b2"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-cross-driver.test.ts",
+      "sha256": "73ef5cb9a77531120008917ac1119bea2da6d5063181a00172958ddb70677521"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "sha256": "3cec219fc8c90d440a4b30f363be3dfb947ce7a343cb0bb4b3dcd5a98b7c2f79"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-schema.ts",
+      "sha256": "3f86b5af9076735bf609fa23ae49c9d57c2c8112302cbd583a41de716e8bfb94"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-tree-navigation-v12-schema.ts",
+      "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-workspace-v12-schema.ts",
+      "sha256": "10d3572f14a3921b9f82087a405f3ce9c0649b8b929d30ae4e2415b89f77d7bf"
+    },
+    {
+      "path": "skeleton/runtime/src/rotate-authority-schema-v12.ts",
+      "sha256": "9cc0aa7eea1b6e9a58390760d51a08db3dcd024fca12560d4584db026f55ea10"
+    },
+    {
+      "path": "skeleton/runtime/src/scope-claim-recovery-authority-schema-v12.ts",
+      "sha256": "44afa7a2fc390b2cd1344efa6d75cbd04e38585bbc6287dabf4e4c734479e15e"
+    },
+    {
+      "path": "skeleton/runtime/src/scope-command-authority-schema-v12.ts",
+      "sha256": "80a3f47515adbd3825026a595afcc01c5c399764acba931841d27f43942011ea"
+    }
+  ],
+  "runtimeAnnex": {
+    "path": "docs/research/stage-04-complete-source-and-test-annex-20260916-r2.json",
+    "sha256": "e74c581e22be1519b4bc6d4161ad4b79a32c759a3fb85cc8a03b99787f357eac"
+  },
+  "branch": "feat/assistant-ui-agent-messaging",
+  "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+  "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+  "runtimeStatusSha256": "07a5d8a6cf4186b84f3177c89e7b084a97d4c9923a3c7e97605d1fada40667ff"
+}

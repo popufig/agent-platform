@@ -1,0 +1,410 @@
+{
+  "status": "PASS source-only B3 parent-obligation audit; no full classifier, production lookup, native test or formal gate",
+  "generator": {
+    "path": "docs/research/.stage-05-b3-parent-obligation-audit-20260920.mjs",
+    "sha256": "32a97a45a0417d494638770b3649e022285309097ddec06d7c5a689455eb76e4",
+    "typescript": "5.9.3"
+  },
+  "inputs": [
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "sha256": "3cec219fc8c90d440a4b30f363be3dfb947ce7a343cb0bb4b3dcd5a98b7c2f79"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-codec.ts",
+      "sha256": "ab9704629a6ae7a4eb26dc9a1ae7340a94a1ea976f915a38a7096b8512f713b2"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-cross-driver.test.ts",
+      "sha256": "73ef5cb9a77531120008917ac1119bea2da6d5063181a00172958ddb70677521"
+    },
+    {
+      "path": "docs/research/.stage-05-b3-discovery-literals-20260918.mjs",
+      "sha256": "53d3ab187fd2bd75670ce652228ec64e456ebc259c3f1287c38037c2b10cc378"
+    },
+    {
+      "path": "docs/research/.stage-05-b3-entry-closure-20260920.mjs",
+      "sha256": "a579ea5b9ea6929ed0be4c93d69f34334d846aad7764abb1c84de407a639d34e"
+    },
+    {
+      "path": "docs/research/stage-05-parent-owner-frontier-audit-20260920.json",
+      "sha256": "2090dcaa52fc7dc4bf8ca43fa0e762bac58bb943419ef2011504acf8d02eeedf"
+    },
+    {
+      "path": "docs/research/.stage-05-parent-owner-frontier-audit-20260920.mjs",
+      "sha256": "04a832115fe4264cdea879c12ccf79e9a7e93ed78f93592228e9734072e32bb9"
+    }
+  ],
+  "preservation": {
+    "status": "PASS source audit replay",
+    "parentFamilies": 3,
+    "incomingRelations": 37,
+    "incomingColumnPositions": 47,
+    "knownNonFkServicePositions": 3,
+    "frozenFilesVerified": 345,
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "runtimeStatus": {
+      "lines": 140,
+      "sha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d"
+    },
+    "sha256": "2090dcaa52fc7dc4bf8ca43fa0e762bac58bb943419ef2011504acf8d02eeedf"
+  },
+  "existingRuntimeFunctions": [
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "name": "resolveRetainedAttempt",
+      "line": 625,
+      "sha256": "20376182cbb76e6f685e444e674b483859b1f952c1008420b4808b002c45a8ef",
+      "source": "function resolveRetainedAttempt(\n  state: RoleState, input: B3WriteActionAttemptInputV12, nextSequence: number,\n): B3ActionAttemptResultV12 | undefined {\n  const graph = exactRawRecord(state.statements.readRetainedActionGraph(input.action), [\n    \"actions\", \"firstPlans\", \"attempts\", \"interactionEvents\", \"navigationRequests\", \"runtimeProducers\",\n  ]);\n  const actions = decodeRawRows(graph.actions, ACTION_COLUMNS);\n  const headers = decodeRawRows(graph.firstPlans, FIRST_PLAN_COLUMNS);\n  const attempts = decodeRawRows(graph.attempts, ATTEMPT_COLUMNS);\n  if (actions.length === 0) {\n    if (headers.length || attempts.length) fail(\"STORED_CORRUPTION\", \"retained attempt graph has no Action\");\n    return undefined;\n  }\n  if (actions.length !== 1) fail(\"STORED_CORRUPTION\", \"retained Action identity is duplicated\");\n  exactAction(actions[0]!, input.action);\n  if (headers.length !== 1 || attempts.length === 0) {\n    fail(\"STORED_CORRUPTION\", \"retained Action graph is partial or duplicated\");\n  }\n  const header = headers[0]!;\n  exactScope(header, input.action);\n  if (header.action_id !== input.action.actionId || typeof header.first_owner_mutation_id !== \"string\" ||\n      !header.first_owner_mutation_id || !Buffer.isBuffer(header.entry_plan_digest) || header.entry_plan_digest.length !== 32) {\n    fail(\"STORED_CORRUPTION\", \"first-plan anchor or digest is malformed\");\n  }\n  authorityTime(header.sealed_at_ms);\n  const count = positiveExactInteger(header.expected_entry_count, \"first-plan count\");\n  if (input.action.actionKind !== \"ADMIN_TREE_NAVIGATION\" && attempts.length !== 1) {\n    fail(\"STORED_CORRUPTION\", \"only navigation may retain multiple owner attempts\");\n  }\n  const owners = new Set<string>();\n  const allPhysicalIds = new Set<string>();\n  const complete = new Map<string, ReturnType<typeof reconstructEntryRows>>();\n  let current: DecodedRow | undefined;\n  for (const attempt of attempts) {\n    exactScope(attempt, input.action);\n    if (attempt.action_id !== input.action.actionId || typeof attempt.owner_mutation_id !== \"string\" ||\n        !attempt.owner_mutation_id || owners.has(attempt.owner_mutation_id) || attempt.expected_entry_count !== header.expected_entry_count) {\n      fail(\"STORED_CORRUPTION\", \"retained attempt key or count differs\");\n    }\n    owners.add(attempt.owner_mutation_id);\n    exactStoredBytes(attempt.entry_plan_digest, header.entry_plan_digest, \"attempt/header digest\", \"STORED_CORRUPTION\");\n    authorityTime(attempt.sealed_at_ms);\n    const first = positiveExactInteger(attempt.first_mutation_sequence, \"attempt first sequence\");\n    const next = positiveExactInteger(attempt.next_mutation_sequence, \"attempt next sequence\");\n    if (next - first !== count) fail(\"STORED_CORRUPTION\", \"retained attempt interval differs\");\n    const retained = reconstructEntryRows(state.statements, input.action, attempt.owner_mutation_id, first, count);\n    for (const id of retained.physicalEntryIds) {\n      if (allPhysicalIds.has(id)) fail(\"STORED_CORRUPTION\", \"physical entry identity repeats across retained attempts\");\n      allPhysicalIds.add(id);\n    }\n    exactStoredBytes(header.entry_plan_digest, entryPlanDigestBytesV12(retained.plan), \"raw plan/header digest\", \"STORED_CORRUPTION\");\n    complete.set(attempt.owner_mutation_id, retained);\n    if (attempt.owner_mutation_id === input.ownerMutationId) current = attempt;\n  }\n  const firstPlan = complete.get(header.first_owner_mutation_id);\n  if (!firstPlan) fail(\"STORED_CORRUPTION\", \"first-plan anchor does not identify a complete attempt\");\n  const firstBytes = Buffer.from(firstPlan.plan.copyPreimage());\n  for (const retained of complete.values()) {\n    if (!firstBytes.equals(Buffer.from(retained.plan.copyPreimage()))) {\n      fail(\"STORED_CORRUPTION\", \"retained attempts do not preserve every first-plan byte\");\n    }\n  }\n  if (!firstBytes.equals(Buffer.from(input.plan.copyPreimage()))) fail(\"ACTION_CONFLICT\", \"requested plan differs from the immutable first plan\");\n  if (!current) fail(\"WRONG_OWNER\", \"retained Action has no exact attempt under this owner\");\n  const retained = complete.get(input.ownerMutationId)!;\n  if (retained.visibility !== \"PENDING\") fail(\"WRONG_OWNER\", \"this staging role cannot resume a terminal attempt\");\n  for (const [owner, history] of complete) {\n    if (owner !== input.ownerMutationId && history.visibility !== \"ABORTED\") {\n      fail(\"STORED_CORRUPTION\", \"a PENDING attempt has a non-aborted predecessor\");\n    }\n  }\n  if (nextSequence < positiveExactInteger(current.next_mutation_sequence, \"retained next sequence\")) {\n    fail(\"STORED_CORRUPTION\", \"mutation root is behind its retained sealed range\");\n  }\n  if (input.physicalEntryIds.length !== retained.physicalEntryIds.length ||\n      retained.physicalEntryIds.some((id, index) => id !== input.physicalEntryIds[index])) {\n    fail(\"ENTRY_CONFLICT\", \"same-owner replay cannot change physical entry ids\");\n  }\n  exactRetainedSource(graph, input.action, input.ownerMutationId, firstPlan.plan);\n  return Object.freeze({\n    kind: \"REPLAYED\", actionId: input.action.actionId, ownerMutationId: input.ownerMutationId,\n    firstMutationSequence: positiveExactInteger(current.first_mutation_sequence, \"retained first sequence\"),\n    nextMutationSequence: positiveExactInteger(current.next_mutation_sequence, \"retained next sequence\"),\n    entryPlanDigest: firstPlan.plan.digestHex, physicalEntryIds: retained.physicalEntryIds,\n  });\n}"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "name": "assertContributors",
+      "line": 712,
+      "sha256": "7809ecdc521fa76e761465b399dac75af7e08391056c2de255922a64eca2e1da",
+      "source": "function assertContributors(\n  state: RoleState, output: B3ActionIdentityV12, ownerMutationId: string, beforeSequence: number,\n  mismatchCode: \"ACTION_CONFLICT\" | \"STORED_CORRUPTION\",\n): void {\n  const actors = new Set<string>();\n  if (output.authorKind === \"ACTOR\") actors.add(output.originActorId);\n  else {\n    const candidates = decodeRawRows(\n      state.statements.readContributorActions(ownerMutationId, output.roundSeq, beforeSequence), ACTION_COLUMNS);\n    const seenActions = new Set<string>();\n    for (const row of candidates) {\n      exactScope(row, output);\n      if (row.author_kind !== \"ACTOR\" || typeof row.action_id !== \"string\" || seenActions.has(row.action_id) ||\n          typeof row.round_seq !== \"bigint\" || row.round_seq <= 0n || row.round_seq > BigInt(output.roundSeq)) {\n        fail(\"STORED_CORRUPTION\", \"contributor scan contains an ineligible or duplicate Action\");\n      }\n      seenActions.add(row.action_id);\n      const action = {\n        orgId: row.org_id, agentId: row.agent_id, sessionId: row.session_id, actionId: row.action_id,\n        actionKind: row.action_kind, authorKind: row.author_kind, originActorId: row.origin_actor_id,\n        originActorAssertionId: row.origin_actor_assertion_id, originTraceId: row.origin_trace_id,\n        producerServiceIdentity: row.producer_service_identity, contributingActorIdsBytes: row.contributing_actor_ids_bytes,\n        roundSeq: Number(row.round_seq), sourceApplicationId: row.source_application_id,\n        sourceInstallationId: row.source_installation_id, sourceConversationId: row.source_conversation_id,\n        sourceEventId: row.source_event_id, navigationRequestId: row.navigation_request_id, actionInputDigest: row.action_input_digest,\n      } as B3ActionIdentityV12;\n      exactAction(row, action);\n      const graph = exactRawRecord(state.statements.readRetainedActionGraph(action), [\n        \"actions\", \"firstPlans\", \"attempts\", \"interactionEvents\", \"navigationRequests\", \"runtimeProducers\",\n      ]);\n      const attempts = decodeRawRows(graph.attempts, ATTEMPT_COLUMNS)\n        .filter((attempt) => attempt.owner_mutation_id === ownerMutationId);\n      if (attempts.length !== 1) fail(\"STORED_CORRUPTION\", \"contributor lacks its exact owner attempt\");\n      const attempt = attempts[0]!;\n      const first = positiveExactInteger(attempt.first_mutation_sequence, \"contributor first sequence\");\n      const next = positiveExactInteger(attempt.next_mutation_sequence, \"contributor next sequence\");\n      if (next > beforeSequence) fail(\"STORED_CORRUPTION\", \"contributor did not precede the output\");\n      const stored = reconstructEntryRows(state.statements, action, ownerMutationId, first,\n        positiveExactInteger(attempt.expected_entry_count, \"contributor count\"), \"PENDING\");\n      if (!resolveRetainedAttempt(state, { action, ownerMutationId, plan: stored.plan,\n        physicalEntryIds: stored.physicalEntryIds }, beforeSequence)) {\n        fail(\"STORED_CORRUPTION\", \"contributor graph disappeared before validation\");\n      }\n      actors.add(action.originActorId);\n      if (actors.size > 256) fail(\"INVALID_INPUT\", \"contributor union exceeds 256 actors\");\n    }\n  }\n  const expected = Buffer.from(JSON.stringify([...actors].sort((left, right) =>\n    Buffer.compare(Buffer.from(left, \"utf8\"), Buffer.from(right, \"utf8\")))));\n  if (expected.length > 7425 || !expected.equals(rawBytes(output.contributingActorIdsBytes))) {\n    fail(mismatchCode, \"Action contributors differ from the complete preceding ACTOR graph\");\n  }\n}"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "name": "validateActionShape",
+      "line": 784,
+      "sha256": "c32a48ac6fdd2fbf725ebc39b9f1edc09399501f7e236b624310f2f896d866d1",
+      "source": "function validateActionShape(action: B3ActionIdentityV12, items: readonly EntryPlanItemInputV12[]): void {\n  const types = items.map((item) => `${item.entryType}:${item.messageRole ?? \"\"}`);\n  const exact = (...expected: string[]): boolean =>\n    types.length === expected.length && types.every((value, index) => value === expected[index]);\n  const accepted =\n    ((action.actionKind === \"TURN_INGRESS_USER\" || action.actionKind === \"TURN_STEERING_USER\") && exact(\"message:user\")) ||\n    (action.actionKind === \"TURN_RUNTIME_OUTPUT\" &&\n      (exact(\"message:assistant\") || exact(\"message:toolResult\"))) ||\n    (action.actionKind === \"ADMIN_TREE_NAVIGATION\" &&\n      (exact(\"leaf:\") || exact(\"leaf:\", \"branch_summary:\")));\n  if (!accepted) fail(\"INVALID_INPUT\", \"entry plan is outside the closed v1 Action matrix\");\n}"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "name": "validateDerivedBodyFields",
+      "line": 797,
+      "sha256": "805b2488aa789552e2ce5764078113730c1bce8f32aaf76169ad2b41973fab6b",
+      "source": "function validateDerivedBodyFields(\n  items: readonly EntryPlanItemInputV12[],\n  physicalIds: readonly string[],\n): void {\n  for (const item of items) {\n    if (item.entryType === \"message\" && item.messageRole === \"branchSummary\") {\n      const body = JSON.parse(Buffer.from(item.canonicalBodyBytes).toString(\"utf8\")) as { readonly fromId?: unknown };\n      if (body.fromId !== (materialize(item.parent, physicalIds) ?? \"root\")) {\n        fail(\"INVALID_INPUT\", \"branchSummary.fromId does not match its semantic parent\");\n      }\n    }\n  }\n}"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "name": "exactRetainedSource",
+      "line": 561,
+      "sha256": "c94080c496e644bcb27e853d92b00db9618b270e12fe0729e108dd3e8c81460a",
+      "source": "function exactRetainedSource(\n  graph: Record<string, unknown>, action: B3ActionIdentityV12, ownerMutationId: string,\n  plan: CanonicalEntryPlanV12,\n): void {\n  const events = decodeRawRows(graph.interactionEvents, INTERACTION_COLUMNS);\n  const requests = decodeRawRows(graph.navigationRequests, NAVIGATION_COLUMNS);\n  const producers = decodeRawRows(graph.runtimeProducers, PRODUCER_COLUMNS);\n  if (action.actionKind === \"TURN_RUNTIME_OUTPUT\") {\n    if (events.length !== 0 || requests.length !== 0 || producers.length !== 1) {\n      fail(\"STORED_CORRUPTION\", \"Runtime Action source arm is not exact-one\");\n    }\n    const source = producers[0]!;\n    exactScope(source, action);\n    if (source.action_id !== action.actionId || source.owner_mutation_id !== ownerMutationId ||\n        source.producer_service_identity !== action.producerServiceIdentity ||\n        typeof source.producer_evidence_id !== \"string\" || !source.producer_evidence_id ||\n        !Buffer.isBuffer(source.consumption_nonce) || source.consumption_nonce.length !== 32) {\n      fail(\"STORED_CORRUPTION\", \"Runtime producer identity or owner differs\");\n    }\n    const message = plan.copyItems()[0]!.canonicalBodyBytes;\n    exactStoredBytes(source.canonical_message_bytes, message, \"Runtime source message\", \"STORED_CORRUPTION\");\n    exactStoredBytes(source.canonical_message_digest, createHash(\"sha256\").update(message).digest(),\n      \"Runtime source message digest\", \"STORED_CORRUPTION\");\n    authorityTime(source.consumed_at_ms);\n    return;\n  }\n  const navigation = action.actionKind === \"ADMIN_TREE_NAVIGATION\";\n  if (producers.length !== 0 || events.length !== (navigation ? 0 : 1) || requests.length !== (navigation ? 1 : 0)) {\n    fail(\"STORED_CORRUPTION\", \"retained Action source arm is not exact-one\");\n  }\n  const source = (navigation ? requests : events)[0]!;\n  exactScope(source, action);\n  if (source.origin_actor_id !== action.originActorId || source.origin_actor_assertion_id !== action.originActorAssertionId ||\n      source.origin_trace_id !== action.originTraceId || !Buffer.isBuffer(source.canonical_request_bytes) ||\n      source.canonical_request_bytes.length < 1 || source.canonical_request_bytes.length > 16760832 ||\n      action.actionInputDigest === null) fail(\"STORED_CORRUPTION\", \"retained Action source attribution or bytes differ\");\n  exactStoredBytes(source.canonical_request_digest, action.actionInputDigest, \"source digest\", \"STORED_CORRUPTION\");\n  authorityTime(source.accepted_at_ms);\n  if (navigation) {\n    if (source.navigation_request_id !== action.navigationRequestId || source.first_binding_ordinal !== 1n ||\n        typeof source.base_transcript_version !== \"bigint\" || source.base_transcript_version < 0n ||\n        !Buffer.isBuffer(source.canonical_options_bytes) || source.canonical_options_bytes.length < 2 ||\n        source.canonical_options_bytes.length > 65536 ||\n        [source.requested_target_entry_id, source.base_physical_head_entry_id, source.base_semantic_leaf_entry_id]\n          .some((value) => value !== null && (typeof value !== \"string\" || !value || value.includes(\"\\0\"))) ||\n        (source.caller_summary_text !== null && (typeof source.caller_summary_text !== \"string\" || !source.caller_summary_text ||\n          source.caller_summary_text.includes(\"\\0\") || Buffer.byteLength(source.caller_summary_text, \"utf8\") > 65536))) {\n      fail(\"STORED_CORRUPTION\", \"navigation Request shape differs\");\n    }\n    const items = plan.copyItems();\n    if (items.length !== (source.caller_summary_text === null ? 1 : 2) ||\n        (items.length === 2 && JSON.parse(Buffer.from(items[1]!.canonicalBodyBytes).toString(\"utf8\")).summary !== source.caller_summary_text)) {\n      fail(\"STORED_CORRUPTION\", \"navigation plan does not retain its exact caller summary\");\n    }\n  } else if (source.source_application_id !== action.sourceApplicationId || source.source_installation_id !== action.sourceInstallationId ||\n      source.source_conversation_id !== action.sourceConversationId || source.source_event_id !== action.sourceEventId ||\n      source.accepted_owner_mutation_id !== ownerMutationId || source.delivery_state !== \"CONSUMED\" ||\n      source.event_kind !== (action.actionKind === \"TURN_INGRESS_USER\" ? \"INGRESS\" : \"STEERING\") ||\n      (action.actionKind === \"TURN_INGRESS_USER\" ? source.queue_ordinal !== null :\n        typeof source.queue_ordinal !== \"bigint\" || source.queue_ordinal <= 0n)) {\n    fail(\"STORED_CORRUPTION\", \"interaction source identity, ownership or consumed state differs\");\n  }\n}"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "name": "writeActionAttemptV12",
+      "line": 859,
+      "sha256": "4d8220970ff1f455bb5221ef6a64807a0b2f628eaf944024fe6f111f01fc0068",
+      "source": "export function writeActionAttemptV12(\n  role: B3ActionTranscriptRoleV12,\n  input: B3WriteActionAttemptInputV12,\n): B3ActionAttemptResultV12 {\n  const state = requireRole(role);\n  const action = input.action;\n  if (action.orgId !== state.orgId || action.agentId !== state.agentId || action.sessionId !== state.sessionId) {\n    fail(\"FOREIGN_SESSION\", \"B3 input is outside the role's exact Session\");\n  }\n  requireText(input.ownerMutationId, \"ownerMutationId\");\n  if (!Number.isSafeInteger(action.roundSeq) || action.roundSeq < 0) {\n    fail(\"INVALID_INPUT\", \"Action round sequence must be an exact nonnegative integer\");\n  }\n  const firstMutationSequence = state.statements.readNextMutationSequence(input.ownerMutationId);\n  if (firstMutationSequence === null) fail(\"WRONG_OWNER\", \"B3 staging requires the current live owner\");\n  if (!Number.isSafeInteger(firstMutationSequence) || firstMutationSequence <= 0) {\n    fail(\"STORED_CORRUPTION\", \"fixed mutation-sequence projection is not positive\");\n  }\n  if (!isCanonicalEntryPlanV12(input.plan)) fail(\"INVALID_INPUT\", \"plan was not minted by the B3 codec\");\n  const items = input.plan.copyItems();\n  if (!Array.isArray(input.physicalEntryIds) || input.physicalEntryIds.length !== items.length) {\n    fail(\"INVALID_INPUT\", \"physical entry id count differs from the sealed plan\");\n  }\n  const physicalIds = input.physicalEntryIds.map((id, index) => requireText(id, `physicalEntryIds[${index}]`));\n  if (new Set(physicalIds).size !== physicalIds.length) fail(\"INVALID_INPUT\", \"physical entry ids are not unique\");\n  const ids = new Set(physicalIds);\n  if (items.some((item) => bodyContainsPhysicalId(item.canonicalBodyBytes, ids))) {\n    fail(\"INVALID_INPUT\", \"canonical body contains a same-plan physical entry id\");\n  }\n  validateActionShape(action, items);\n  validateDerivedBodyFields(items, physicalIds);\n  if (!state.statements.validateExternalReferences(action, input.ownerMutationId, items)) {\n    fail(\"WRONG_OWNER\", \"B3 Action plan references are not visible under the exact owner\");\n  }\n  if (action.actionKind === \"ADMIN_TREE_NAVIGATION\") {\n    const requestId = action.navigationRequestId ?? fail(\"INVALID_INPUT\", \"navigation Action lacks its Request\");\n    const bases = state.statements.readNavigationBases(requestId);\n    if (!sameBase(bases.request, bases.current)) {\n      fail(\"STALE_BASE\", \"navigation base is stale; no sequence or publication was allocated\");\n    }\n  }\n  const retained = resolveRetainedAttempt(state, input, firstMutationSequence);\n  if (retained) {\n    assertContributors(state, action, input.ownerMutationId, retained.firstMutationSequence, \"STORED_CORRUPTION\");\n    return retained;\n  }\n  assertContributors(state, action, input.ownerMutationId, firstMutationSequence, \"ACTION_CONFLICT\");\n  const digest = entryPlanDigestBytesV12(input.plan);\n  const digestHex = Buffer.from(digest).toString(\"hex\");\n  const nextSequence = firstMutationSequence + items.length;\n  if (!Number.isSafeInteger(nextSequence)) fail(\"STORED_CORRUPTION\", \"mutation sequence interval exceeds exact arithmetic\");\n\n  state.statements.insertActionAndConsumeSource(action);\n\n  const permit = Object.freeze({ owner: role });\n  entryPermits.set(permit, state);\n  try {\n    for (const item of items) {\n      writeTranscriptEntryV12(permit, action, input.ownerMutationId,\n        firstMutationSequence, item, physicalIds);\n    }\n  } finally {\n    entryPermits.delete(permit);\n  }\n\n  verifyStagedEntryRows(state.statements, action, input.ownerMutationId,\n    firstMutationSequence, input.plan, physicalIds);\n\n  // H1: all entries, then per-attempt seal, then the first-plan header.\n  state.statements.insertAttemptSeal(Object.freeze({\n    action,\n    ownerMutationId: input.ownerMutationId,\n    expectedEntryCount: items.length,\n    entryPlanDigest: digest,\n    firstMutationSequence,\n    nextMutationSequence: nextSequence,\n  }));\n  state.statements.insertFirstPlan(Object.freeze({\n    action,\n    firstOwnerMutationId: input.ownerMutationId,\n    expectedEntryCount: items.length,\n    entryPlanDigest: digest,\n  }));\n  state.statements.advanceMutationSequence(\n    input.ownerMutationId,\n    firstMutationSequence,\n    nextSequence,\n  );\n\n\n  const observedNext = state.statements.readNextMutationSequence(input.ownerMutationId);\n  if (observedNext === null) fail(\"WRONG_OWNER\", \"B3 owner ceased to be live before staging closed\");\n  if (observedNext !== nextSequence) fail(\"STORED_CORRUPTION\", \"sealed attempt did not advance its exact mutation root\");\n  const closed = resolveRetainedAttempt(state, input, observedNext);\n  if (!closed) fail(\"STORED_CORRUPTION\", \"fresh Action graph did not close after both seals\");\n\n  return Object.freeze({\n    kind: \"WRITTEN\" as const,\n    actionId: action.actionId,\n    ownerMutationId: input.ownerMutationId,\n    firstMutationSequence,\n    nextMutationSequence: nextSequence,\n    entryPlanDigest: digestHex,\n    physicalEntryIds: Object.freeze([...physicalIds]),\n  });\n}"
+    }
+  ],
+  "fixtureMethods": [
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-cross-driver.test.ts",
+      "name": "validateExternalReferences",
+      "line": 205,
+      "sha256": "9e2e29fb848e9ab3be714e4aba4cff1c0f9b0cc086ddefbbb2d4048fe68ca7b9",
+      "source": "validateExternalReferences(_action, _ownerMutationId, items) {\n      assert.equal(driver.transaction, true);\n      return items.every((item) => references(item).every((reference) => {\n        if (reference === null || reference.kind === \"PLAN_LOCAL\") return true;\n        const row = driver.get<{ count: number }>(`SELECT count(*) AS count\n          FROM platform_transcript_entries\n          WHERE org_id=? AND agent_id=? AND session_id=? AND entry_id=?`,\n        [...scopeValues,reference.entryId]);\n        const base = currentNavigationBase();\n        return row?.count === 1 || reference.entryId === base.physicalHeadEntryId ||\n          reference.entryId === base.semanticLeafEntryId;\n      }));\n    }"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-cross-driver.test.ts",
+      "name": "readContributorActions",
+      "line": 122,
+      "sha256": "2b205a258acfffcd26020cfc1effa4819a722f90c7d55265a3495f7ef87124b5",
+      "source": "readContributorActions(ownerMutationId, roundSeq, beforeMutationSequence) {\n      return readRows(\"platform_transcript_actions\", [\n        \"org_id\", \"agent_id\", \"session_id\", \"action_id\", \"action_kind\", \"author_kind\", \"origin_actor_id\",\n        \"origin_actor_assertion_id\", \"origin_trace_id\", \"producer_service_identity\", \"contributing_actor_ids_bytes\",\n        \"round_seq\", \"source_application_id\", \"source_installation_id\", \"source_conversation_id\", \"source_event_id\",\n        \"navigation_request_id\", \"action_input_digest\", \"created_at_ms\",\n      ], `row.author_kind='ACTOR' AND row.round_seq<=? AND (\n        EXISTS (SELECT 1 FROM main.platform_transcript_action_attempts AS attempt\n          WHERE attempt.org_id=row.org_id COLLATE BINARY AND attempt.agent_id=row.agent_id COLLATE BINARY\n            AND attempt.session_id=row.session_id COLLATE BINARY AND attempt.action_id=row.action_id COLLATE BINARY\n            AND attempt.owner_mutation_id=? COLLATE BINARY AND attempt.first_mutation_sequence<?)\n        OR EXISTS (SELECT 1 FROM main.platform_transcript_entries AS entry\n          WHERE entry.org_id=row.org_id COLLATE BINARY AND entry.agent_id=row.agent_id COLLATE BINARY\n            AND entry.session_id=row.session_id COLLATE BINARY AND entry.action_id=row.action_id COLLATE BINARY\n            AND entry.owner_mutation_id=? COLLATE BINARY AND entry.mutation_sequence<?))`,\n      [roundSeq, ownerMutationId, beforeMutationSequence, ownerMutationId, beforeMutationSequence]);\n    }"
+    }
+  ],
+  "codecShape": {
+    "path": "skeleton/runtime/src/platform/session-transcript-action-v12-codec.ts",
+    "name": "assertBodyShape",
+    "line": 233,
+    "sha256": "2051bb095e16541edc11658e066ae3fbacc8076014d5250b40b6d5b15f9e7c1a",
+    "source": "function assertBodyShape(\n  body: Record<string, unknown>,\n  entryType: string,\n  messageRole: string | null,\n): void {\n  const shape = (required: readonly string[], optional: readonly string[] = []): void =>\n    assertExactMembers(body, required, optional, `${entryType}:${messageRole ?? \"\"} body`);\n  if (entryType === \"message\") {\n    if (messageRole === \"user\") {\n      shape([\"content\", \"timestamp\"]); requireBodyTimestamp(body.timestamp, \"user.timestamp\");\n    } else if (messageRole === \"assistant\") {\n      shape([\"content\", \"api\", \"provider\", \"model\", \"usage\", \"stopReason\", \"timestamp\"],\n        [\"responseModel\", \"responseId\", \"diagnostics\", \"errorMessage\"]);\n      for (const key of [\"api\", \"provider\", \"model\", \"stopReason\"] as const) requireBodyText(body[key], `assistant.${key}`);\n      requireBodyTimestamp(body.timestamp, \"assistant.timestamp\");\n    } else if (messageRole === \"toolResult\") {\n      shape([\"toolCallId\", \"toolName\", \"content\", \"isError\", \"timestamp\"],\n        [\"details\", \"addedToolNames\"]);\n      requireBodyText(body.toolCallId, \"toolResult.toolCallId\");\n      requireBodyText(body.toolName, \"toolResult.toolName\");\n      if (typeof body.isError !== \"boolean\") fail(\"toolResult.isError must be boolean\");\n      if (body.addedToolNames !== undefined) requireStringArray(body.addedToolNames, \"toolResult.addedToolNames\");\n      requireBodyTimestamp(body.timestamp, \"toolResult.timestamp\");\n    } else if (messageRole === \"bashExecution\") {\n      shape([\"command\", \"output\", \"cancelled\", \"truncated\", \"timestamp\"],\n        [\"exitCode\", \"fullOutputPath\", \"excludeFromContext\"]);\n      requireBodyText(body.command, \"bashExecution.command\");\n      requireBodyText(body.output, \"bashExecution.output\");\n      if (typeof body.cancelled !== \"boolean\" || typeof body.truncated !== \"boolean\") {\n        fail(\"bashExecution flags must be boolean\");\n      }\n      requireBodyTimestamp(body.timestamp, \"bashExecution.timestamp\");\n    } else if (messageRole === \"custom\") {\n      shape([\"content\", \"display\", \"timestamp\"], [\"details\"]);\n      if (typeof body.display !== \"boolean\") fail(\"custom.display must be boolean\");\n      requireBodyTimestamp(body.timestamp, \"custom.timestamp\");\n    } else if (messageRole === \"branchSummary\") {\n      shape([\"summary\", \"fromId\", \"timestamp\"]);\n      requireBodyText(body.summary, \"branchSummary.summary\");\n      requireBodyText(body.fromId, \"branchSummary.fromId\");\n      requireBodyTimestamp(body.timestamp, \"branchSummary.timestamp\");\n    } else if (messageRole === \"compactionSummary\") {\n      shape([\"summary\", \"tokensBefore\", \"timestamp\"]);\n      requireBodyText(body.summary, \"compactionSummary.summary\");\n      requireBodyTimestamp(body.tokensBefore, \"compactionSummary.tokensBefore\");\n      requireBodyTimestamp(body.timestamp, \"compactionSummary.timestamp\");\n    }\n    return;\n  }\n  if (entryType === \"thinking_level_change\") {\n    shape([\"thinkingLevel\"]); requireBodyText(body.thinkingLevel, \"thinkingLevel\");\n  } else if (entryType === \"model_change\") {\n    shape([\"provider\", \"modelId\"]); requireBodyText(body.provider, \"provider\"); requireBodyText(body.modelId, \"modelId\");\n  } else if (entryType === \"active_tools_change\") {\n    shape([\"activeToolNames\"]); requireStringArray(body.activeToolNames, \"activeToolNames\");\n  } else if (entryType === \"compaction\") {\n    shape([\"summary\", \"tokensBefore\"], [\"details\", \"fromHook\"]);\n    requireBodyText(body.summary, \"compaction.summary\"); requireBodyTimestamp(body.tokensBefore, \"compaction.tokensBefore\");\n  } else if (entryType === \"branch_summary\") {\n    shape([\"summary\"], [\"details\", \"fromHook\"]); requireBodyText(body.summary, \"branch_summary.summary\");\n  } else if (entryType === \"custom\") {\n    shape([], [\"data\"]);\n  } else if (entryType === \"custom_message\") {\n    shape([\"content\", \"display\"], [\"details\"]);\n    if (typeof body.display !== \"boolean\") fail(\"custom_message.display must be boolean\");\n  } else if (entryType === \"label\") {\n    shape([], [\"label\"]); if (body.label !== undefined) requireBodyText(body.label, \"label.label\");\n  } else if (entryType === \"session_info\") {\n    shape([], [\"name\"]); if (body.name !== undefined) requireBodyText(body.name, \"session_info.name\");\n  } else if (entryType === \"leaf\") {\n    shape([]);\n  }\n}"
+  },
+  "normativeInputs": [
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 7064,
+      "sha256": "7b1917113372cabcbdb292a907ce75eaa45c2434fd9b64473c78f9d91933643b",
+      "source": "References are same-Session, earlier-visible and non-self. `parent_entry_id IS expectedSemanticHead` in the\nsame stage transaction, where the expected semantic head is replay-derived and advances per ordinal within\none complete plan: a `leaf` at ordinal 1 makes its resolved target the expected parent of ordinal 2. A leaf\ntarget is nullable root or earlier visible entry; label targets are earlier visible; compaction first-kept\nlies on its parent's semantic ancestor path. Message-role\n`branchSummary.fromId` remains body data but must be `\"root\"` or earlier visible. A `toolResult` must resolve\nthe retained earlier assistant tool-call id/name. Context-bearing body values never authorize a model, tool,\nconfig or route; stage/publication/read/reopen join the exact owner mutation and pinned retained authority."
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 6897,
+      "sha256": "0cc9e4b7acb56d1bf9d80e173ecf3e25f12d05b477bb2fa303a8b95f3c659f57",
+      "source": "ACTOR Actions contain exactly their origin actor in `contributing_actor_ids_bytes`. AGENT output contains the\nbyte-sorted, duplicate-free union of origin actors from already-persisted ACTOR Actions with a complete entry\nattempt bound to that mutation and `round_seq` no greater than the output Action's round. A merely\nACCEPTED/queued steering event is not a\ncontributor. The representation is JCS UTF-8 JSON, capped at 256 exact platform actor ids; with the current\n26-byte actor grammar the maximum is 7,425 bytes. Overflow rejects rather than truncates. A normalized child\nis required before per-contributor SQL search/FKs can be claimed."
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 6996,
+      "sha256": "66ad6d49f8608b8989a5ceedaf985b3f54da78336b03bff5690db37e28f6b0c7",
+      "source": "The COMMITTED arm requires the exact current owner, absence of proof V at statement time, an empty\n`(Session,V,mutation_sequence)` slot, and no COMMITTED different-owner attempt for the same Action. Proof V is\ninserted only after the complete selected action attempts have transitioned; the deferred entry-to-proof FK\nand immediate proof-to-physical-head FK preserve the existing PSE/proof cycle. The final guard validates one\nowner, exact Action-level and per-attempt seals, counts/ordinals/plans, contiguous mutation sequences, legal\nreferences and the last physical entry event as proof head. Retained ABORTED attempts and their retained\nseals are excluded from proof membership."
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 6925,
+      "sha256": "e091477ee0760bdf06dcaee9b2ee617286267f5201cf5b42c6038d2253cef5a3",
+      "source": "- Action reuse compares every caller-defined immutable Action field and returns the original database time.\n  It reloads one complete prior sealed attempt and byte-compares every attempt-invariant entry field; either\n  seal or digest equality alone is insufficient and mismatch is `ACTION_CONFLICT`.\n- The stable Session-scoped source tuple alone is UNIQUE; exact bytes/digest are conflict checks. An ingress\n  source with no Action may be claimed atomically only by its first accepting owner. A navigation Request may\n  use its separately closed eligible later-attempt protocol. Once an Action exists, a different proposed id\n  resolves to that Action or conflicts.\n- `(Session, action_id, owner_mutation_id, action_entry_ordinal)` identifies an entry in one attempt. Exact\n  same-attempt replay requires and returns the already complete attempt seal/range plus those rows; mismatch,\n  a missing seal, or a partial set is `ENTRY_CONFLICT`/fatal corruption rather than permission to repair.\n  A new eligible owner mints new physical entry ids and authority times but copies the retained invariant plan\n  byte-for-byte and receives its own seal/range.\n- `(Session, owner_mutation_id, mutation_sequence)` is mutation staging/order identity, never external Action\n  idempotency.\n- Cross-owner reuse is limited to navigation, only after every prior attempt is fully ABORTED,\n  every prior owner is in an explicitly retry-eligible nonpublishing terminal state, current authority is fresh, and the retained\n  source base is unchanged by exact version, physical proof head, and semantic leaf. Runtime output is nondeterministic\n  and gets a new ownerless Action plus a fresh physical attempt bound to the new owner mutation. Steering\n  returns its retained aborted/UNDELIVERED outcome and requires a new source event for a new Turn.\n- If any attempt COMMITTED, replay returns that retained result. No different owner may publish the same\n  Action."
+    }
+  ],
+  "queryInputs": [
+    {
+      "name": "actionByKey",
+      "table": "platform_transcript_actions",
+      "binds": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "action_id"
+      ],
+      "fields": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "action_id",
+        "action_kind",
+        "source_application_id",
+        "source_installation_id",
+        "source_conversation_id",
+        "source_event_id",
+        "navigation_request_id"
+      ],
+      "sqlSha256": "8e05d6a9cbb216799c5e8ce018df55f7ebf1b94ba0469da476ad497cc4cbb76c"
+    },
+    {
+      "name": "attemptByAction",
+      "table": "platform_transcript_action_attempts",
+      "binds": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "action_id"
+      ],
+      "fields": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "action_id",
+        "owner_mutation_id"
+      ],
+      "sqlSha256": "7a86e2223f2350d3ba152e1d0f09f45c6db4d65c8eb26a4de20403af5d3a9766"
+    },
+    {
+      "name": "firstPlanByAction",
+      "table": "platform_transcript_action_first_plans",
+      "binds": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "action_id"
+      ],
+      "fields": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "action_id",
+        "first_owner_mutation_id"
+      ],
+      "sqlSha256": "01f28076dfa0157bbcda19481800c6c9018cb37c494d0ebf7d75d0f2c7eaff85"
+    },
+    {
+      "name": "entryByAction",
+      "table": "platform_transcript_entries",
+      "binds": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "action_id"
+      ],
+      "fields": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "entry_id",
+        "action_id",
+        "owner_mutation_id",
+        "parent_entry_id",
+        "leaf_target_entry_id",
+        "label_target_entry_id",
+        "compaction_first_kept_entry_id"
+      ],
+      "sqlSha256": "4655fbf7a194709558fe9851ce3d954fcb5501d099a2275e30fbdb82817bb1e3"
+    },
+    {
+      "name": "producerByAction",
+      "table": "platform_transcript_runtime_producers",
+      "binds": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "action_id"
+      ],
+      "fields": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "producer_evidence_id",
+        "action_id",
+        "owner_mutation_id"
+      ],
+      "sqlSha256": "bff913b9a6497a28cd8cbb04b65b2edab6be4e78596351ea42bbc6e4f1131f92"
+    },
+    {
+      "name": "attemptByMutation",
+      "table": "platform_transcript_action_attempts",
+      "binds": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "owner_mutation_id"
+      ],
+      "fields": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "action_id",
+        "owner_mutation_id"
+      ],
+      "sqlSha256": "873c07d7d4df17db1a5e4c7a35fb9eef29b2bf0bace3718d86a7902763cc7398"
+    },
+    {
+      "name": "entryByMutation",
+      "table": "platform_transcript_entries",
+      "binds": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "owner_mutation_id"
+      ],
+      "fields": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "entry_id",
+        "action_id",
+        "owner_mutation_id",
+        "parent_entry_id",
+        "leaf_target_entry_id",
+        "label_target_entry_id",
+        "compaction_first_kept_entry_id"
+      ],
+      "sqlSha256": "6fe4a446ede239fb10002c49a21b05f0f16156348cdda538bf1ecc22905b2cb0"
+    },
+    {
+      "name": "producerByMutation",
+      "table": "platform_transcript_runtime_producers",
+      "binds": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "owner_mutation_id"
+      ],
+      "fields": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "producer_evidence_id",
+        "action_id",
+        "owner_mutation_id"
+      ],
+      "sqlSha256": "b08a79a694281eed4c7beb99ff3d9367e3ca061ef87fdd0b9477d55f52d91187"
+    },
+    {
+      "name": "firstPlanByMutation",
+      "table": "platform_transcript_action_first_plans",
+      "binds": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "first_owner_mutation_id"
+      ],
+      "fields": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "action_id",
+        "first_owner_mutation_id"
+      ],
+      "sqlSha256": "fd2d2f205452119717d2bbd1d8afc68e64b85f36dc5a7b38214aba4bfa19878f"
+    },
+    {
+      "name": "effectByMutation",
+      "table": "platform_effect_intents",
+      "binds": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "owner_mutation_id"
+      ],
+      "fields": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "effect_id",
+        "owner_mutation_id"
+      ],
+      "sqlSha256": "e803923b6c463824613bceb874d2a88644321e609a2ba64a849c0647f2e7db6d"
+    },
+    {
+      "name": "entryByKey",
+      "table": "platform_transcript_entries",
+      "binds": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "entry_id"
+      ],
+      "fields": [
+        "org_id",
+        "agent_id",
+        "session_id",
+        "entry_id",
+        "action_id",
+        "owner_mutation_id",
+        "parent_entry_id",
+        "leaf_target_entry_id",
+        "label_target_entry_id",
+        "compaction_first_kept_entry_id"
+      ],
+      "sqlSha256": "462fd24603d7228c2b1a1fdaafe23b5efb467e90bbe465399a47f5664206827c"
+    }
+  ],
+  "omittedSemanticFields": [
+    {
+      "query": "actionByKey",
+      "absent": [
+        "author_kind",
+        "round_seq",
+        "contributing_actor_ids_bytes",
+        "origin_actor_id"
+      ]
+    },
+    {
+      "query": "entryByKey",
+      "absent": [
+        "canonical_body_bytes",
+        "visibility",
+        "publication_version",
+        "mutation_sequence"
+      ]
+    }
+  ],
+  "entryReferenceFields": [
+    "parent_entry_id",
+    "leaf_target_entry_id",
+    "label_target_entry_id",
+    "compaction_first_kept_entry_id"
+  ],
+  "verifiedConsequences": [
+    "The four-reference walker selects entry references only; it does not read contributor bytes, Action round/author or tool-call message bytes.",
+    "Existing Runtime contributor validation reads other ACTOR Actions, their attempts and full retained graphs under the same owner, beyond the four entry-reference positions.",
+    "Existing Action replay reconstructs every retained attempt and compares full invariant plan bytes; a header/count/digest or one entry does not substitute.",
+    "The existing cross-driver test external-reference facade counts scoped targets or accepts supplied base pointers. It does not execute full earlier-visible or tool-call correlation semantics.",
+    "The codec validates toolResult body shape; shape acceptance is not evidence of an earlier retained assistant tool-call parent.",
+    "Existing discovery literals supply keys only and cannot be relabeled complete semantic row projections."
+  ],
+  "limits": [
+    "These are inspected source contracts and query projections, not a newly executed valid/corrupt native history.",
+    "No claim that the four-reference research candidate promised these omitted semantics; its original limits remain correct.",
+    "No new peer reader or generic resolver is authorized; source SQL/content remains with its owner.",
+    "No constant global pass count or whole cross-owner termination proof is established.",
+    "Reference discovery and body/contributor semantics must be integrated into full F15/F16/F18 and the reviewed source/test annex before implementation."
+  ]
+}

@@ -1,0 +1,962 @@
+{
+  "status": "PASS frozen direct dependency extraction; not ACTIVE selection closure",
+  "manifest": {
+    "path": "skeleton/runtime/src/platform/final-v12-active-position-manifest.ts",
+    "sha256": "63b9a99728f3a1b4de3d83a6d6fbaa28192e4a7b88bb1f0da09874c617bf6e20",
+    "positions": 1823,
+    "tables": 86,
+    "totalFkComponents": 2178
+  },
+  "node": "v24.15.0",
+  "typescript": "5.9.3",
+  "counts": {
+    "configurationEntrances": 25,
+    "configurationTables": 24,
+    "configurationKeyArities": {
+      "1": 1,
+      "3": 2,
+      "5": 22
+    },
+    "assetEntrances": 4,
+    "tables": 26
+  },
+  "entrances": [
+    {
+      "table": "fleet_deployment_binding_members",
+      "foreignKeyId": 0,
+      "ownerGroups": [
+        "A_LOCAL"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "dcc9b1e8d39cf26df60d1f6eead88c5658b2717f9d4c8dec24ec7703ead7723c"
+    },
+    {
+      "table": "mutations",
+      "foreignKeyId": 5,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-mutation-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "5369a63663cf17ad9f6f6e364ca73a23d024b1e12d50236e5ea8cb314f39650d"
+    },
+    {
+      "table": "platform_agent_config_asset_refs",
+      "foreignKeyId": 0,
+      "ownerGroups": [
+        "R_SESSION_WEB_C_ASSET"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/registry-configuration-c-v12-schema.ts"
+      ],
+      "parent": "platform_agent_asset_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "asset_version_id",
+          "to": "asset_version_id"
+        },
+        {
+          "from": "asset_kind",
+          "to": "asset_kind"
+        },
+        {
+          "from": "asset_digest",
+          "to": "asset_digest"
+        }
+      ],
+      "tableSqlSha256": "85efd46becb7ccb8888ab6e33a089c39e3f862fe88c9da7f0c9a67d532c99fd5"
+    },
+    {
+      "table": "platform_agent_config_asset_refs",
+      "foreignKeyId": 1,
+      "ownerGroups": [
+        "R_SESSION_WEB_C_ASSET"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/registry-configuration-c-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        }
+      ],
+      "tableSqlSha256": "85efd46becb7ccb8888ab6e33a089c39e3f862fe88c9da7f0c9a67d532c99fd5"
+    },
+    {
+      "table": "platform_agents",
+      "foreignKeyId": 0,
+      "ownerGroups": [
+        "R_ASSERTION_ACTION_OPERATION_AUDIT"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "current_config_version",
+          "to": "config_version"
+        }
+      ],
+      "tableSqlSha256": "d325453bb6fdfce24b623e881b70511bf19a133b4a55cd71972015ad2340bff2"
+    },
+    {
+      "table": "platform_claim_cleanup_mutation_purposes",
+      "foreignKeyId": 6,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "774b9cce72726cf0c153958e9b53f8dc8d2e41378d3f5a406b10e00ed2efea84"
+    },
+    {
+      "table": "platform_claim_restore_mutation_purposes",
+      "foreignKeyId": 6,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-workspace-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "e27114c24ac1379ed1333832ebcd495fd2e7f2c983634766ec659fde960d9b00"
+    },
+    {
+      "table": "platform_claim_route_retire_mutation_purposes",
+      "foreignKeyId": 5,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-retirement-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "007bde24eb951b458c8bcf767ce5417e2a8b4d4c7b5e1c02f3c6f3e258cf3eba"
+    },
+    {
+      "table": "platform_claim_scope_drain_mutation_purposes",
+      "foreignKeyId": 5,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-retirement-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "4a5b80079d6e22dcc3bdf33e4fb1ee18fcd6abeafe36d57de01556d5c02d550c"
+    },
+    {
+      "table": "platform_claim_startup_mutation_purposes",
+      "foreignKeyId": 6,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "959b80cfdef4388cc2e578d9010e54f9b79883f6e5f6d123e338ba1803da900a"
+    },
+    {
+      "table": "platform_claim_workspace_capture_mutation_purposes",
+      "foreignKeyId": 6,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-workspace-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "0ea17e127c8f7eb2810407302797b0dd6625e1cf29121ff7af3c8b337632eb73"
+    },
+    {
+      "table": "platform_ordinary_admin_mutation_purposes",
+      "foreignKeyId": 1,
+      "ownerGroups": [
+        "IMPORTED_ORDINARY"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/ordinary-admin-mutation-purposes-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "target_config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "target_configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "target_resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "6767bd03f5357d426107c424579ab516c86ba44d29ab5cc128caab1aded100ba"
+    },
+    {
+      "table": "platform_ordinary_admin_mutation_purposes",
+      "foreignKeyId": 3,
+      "ownerGroups": [
+        "IMPORTED_ORDINARY"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/ordinary-admin-mutation-purposes-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "6767bd03f5357d426107c424579ab516c86ba44d29ab5cc128caab1aded100ba"
+    },
+    {
+      "table": "platform_session_lazy_startups",
+      "foreignKeyId": 11,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "49127e821c8e2a39105de4d6acfe2d904bc00f7e6c7d7ab6d421351ea4b3f639"
+    },
+    {
+      "table": "platform_session_lifecycle_recovery_operations",
+      "foreignKeyId": 11,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "a76865c47650374784e77d3c2421a279d0c02b174cf74fc6c580499de4725968"
+    },
+    {
+      "table": "platform_session_route_startups",
+      "foreignKeyId": 6,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "356cbcb61b608542d3e831d86bc389116305fe30fdc9de688e5907a1aa4d598d"
+    },
+    {
+      "table": "platform_sessions",
+      "foreignKeyId": 3,
+      "ownerGroups": [
+        "R_SESSION_WEB_C_ASSET"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "created_config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "created_configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "created_resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "3b641b8ce2d1c6d099d49d7c08e2e27cf0ad8c5955e8291a5de2ce4d09520393"
+    },
+    {
+      "table": "platform_skill_version_files",
+      "foreignKeyId": 0,
+      "ownerGroups": [
+        "R_SESSION_WEB_C_ASSET"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/registry-agent-assets-v12-schema.ts"
+      ],
+      "parent": "platform_agent_asset_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "asset_version_id",
+          "to": "asset_version_id"
+        },
+        {
+          "from": "asset_kind",
+          "to": "asset_kind"
+        }
+      ],
+      "tableSqlSha256": "f5d106ce6b71373bf11cb0ecb056f38b310e6c210158eac99903d81ba8fd772f"
+    },
+    {
+      "table": "platform_tool_manifest_version_content",
+      "foreignKeyId": 0,
+      "ownerGroups": [
+        "R_SESSION_WEB_C_ASSET"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/registry-agent-assets-v12-schema.ts"
+      ],
+      "parent": "platform_agent_asset_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "asset_version_id",
+          "to": "asset_version_id"
+        },
+        {
+          "from": "asset_kind",
+          "to": "asset_kind"
+        }
+      ],
+      "tableSqlSha256": "ecbf82c7676f893b9fce453005138e375e5f0c5e2ac62699372159de8d357a5a"
+    },
+    {
+      "table": "platform_workspace_manifest_candidates",
+      "foreignKeyId": 0,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-workspace-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "928c9617c13a936bc1fb296e921c2e0de8b3e3b272223f711f9df44b42adaf8d"
+    },
+    {
+      "table": "prepared_restore_crash_recoveries",
+      "foreignKeyId": 4,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "ea43fb6afc6a78c38509bc6f8bb65d438ba43fe8c15b7cf6fe3373ae9396e79a"
+    },
+    {
+      "table": "prepared_route_startup_cleanup_routes",
+      "foreignKeyId": 3,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "af168bac6cab9d4ff921f3c63b66fe38f42c4aef41a1038c1f912de1298bf4e3"
+    },
+    {
+      "table": "prepared_route_startups",
+      "foreignKeyId": 6,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "bbfadd73c7928686ea761d2b46e08cc7589a834323a6cf43603e3c05633ebbb8"
+    },
+    {
+      "table": "route_generations",
+      "foreignKeyId": 8,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-route-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "c2b568c0739e546fa8dd8a5075ecd8080b5a2d3011d22c074f75da675a56effd"
+    },
+    {
+      "table": "route_retirements",
+      "foreignKeyId": 7,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-retirement-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "541ffea08030471eff66fc67d49546bbbd6f6e9d0d87313ecc46d818e435d326"
+    },
+    {
+      "table": "startup_orphan_recovery",
+      "foreignKeyId": 2,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "103a27b83a5431201dd9455174c06875b50e55cf2cc1ba2aeea11633ff74b76e"
+    },
+    {
+      "table": "web_registry_write_operations",
+      "foreignKeyId": 4,
+      "ownerGroups": [
+        "R_ASSERTION_ACTION_OPERATION_AUDIT"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts"
+      ],
+      "parent": "platform_agent_asset_versions",
+      "coordinates": [
+        {
+          "from": "asset_fact_assertion_id",
+          "to": "created_by_actor_assertion_id"
+        }
+      ],
+      "tableSqlSha256": "4efcda8fb36681ddc1a6711d445d05a46a545e769f96d7fb72108216806528c1"
+    },
+    {
+      "table": "web_registry_write_operations",
+      "foreignKeyId": 5,
+      "ownerGroups": [
+        "R_ASSERTION_ACTION_OPERATION_AUDIT"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "config_fact_assertion_id",
+          "to": "created_by_actor_assertion_id"
+        }
+      ],
+      "tableSqlSha256": "4efcda8fb36681ddc1a6711d445d05a46a545e769f96d7fb72108216806528c1"
+    },
+    {
+      "table": "workspace_operations",
+      "foreignKeyId": 3,
+      "ownerGroups": [
+        "B0_SESSION_SOURCE_PARENTS"
+      ],
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-workspace-v12-schema.ts"
+      ],
+      "parent": "platform_agent_config_versions",
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "tableSqlSha256": "99d167454c7c4f33e237fc9680e5e36b68136b2519278c9ab0f7e3b72f72e81b"
+    }
+  ],
+  "limits": [
+    "Only exact CREATE TABLE metadata was exercised; no rows, triggers, indexes, or semantic classifiers.",
+    "Physical owner groups are not newly selected Stage5 semantic source owners.",
+    "A nullable composite FK may be inactive; presence of a declaration does not select its row.",
+    "Direct FK entrances exclude non-FK byte/domain/protocol dependencies and do not prove transitive scope totality.",
+    "No new production SQL, cross-owner read, recipient grant, intended RED/GREEN or review credit."
+  ]
+}

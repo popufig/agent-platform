@@ -1,0 +1,33 @@
+{
+  "packet": "6d04854a64d5b6ec86215fd593834a5b7ca58204e8de8e61b92760ce19f3161f",
+  "command": "npm exec --yes --package=node@24.15.0 -- node --import tsx --test src/platform/final-v12-p-parent-schema.test.ts",
+  "cwd": "/Users/simon/Documents/code/agent-platform/skeleton/runtime",
+  "exitCode": 1,
+  "source": "b1ff483f68a65c159d5ffe19bb3e153a1d03fee69c0645de56c16890fe4f2d1a",
+  "tests": [
+    {
+      "name": "final-v12-p-parent-schema.test.ts",
+      "sha256": "fb6546546d7333fe36b962f4c46c17caef679b0c923ec65e010c12291bd9b65e"
+    },
+    {
+      "name": "sandbox-profile-v1.test.ts",
+      "sha256": "e136693e1b6910c2b756db98237edb22604f99e0d771392aae7f512b3bd15a86"
+    }
+  ],
+  "testsTotal": 19,
+  "expectedFailures": 10,
+  "retainedControls": 9,
+  "log": {
+    "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-red.log",
+    "sha256": "6eb8af0ec1a62223e053509d16358b7c443a3bfeeb48172f8789619b76593ad3",
+    "bytes": 15855
+  },
+  "failureReasons": [
+    "two drivers: missing appended autoindex for normative triple key",
+    "two drivers: interface probe INSERT fails with native FK mismatch",
+    "two drivers: triple ON CONFLICT target cannot resolve",
+    "two drivers: rollback/retry blocked at same FK preparation prerequisite",
+    "two driver directions: reopen schedule blocked at same FK preparation prerequisite"
+  ],
+  "limits": "Five case families share the one missing-key root cause, not five independently broken mechanisms. No loader/typecheck failure receives RED credit."
+}

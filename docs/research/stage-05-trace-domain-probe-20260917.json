@@ -1,0 +1,52 @@
+{
+  "status": "FAILED; inspect preserved output",
+  "startedAt": "2026-09-17T02:46:25.453Z",
+  "endedAt": "2026-09-17T02:46:26.535Z",
+  "test": {
+    "path": "docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts",
+    "sha256": "f5d693d2ae1bf2fe78b2775839b41444863585e668cd6ed213c5b0e4abf0a5bb"
+  },
+  "generator": {
+    "path": "docs/research/.stage-05-trace-domain-probe-20260917.mjs",
+    "sha256": "788f02cf4461a1ceead581e86a3908bf91c7bb306ae6ba4f7fd3032c7e99aaaa"
+  },
+  "parents": [
+    {
+      "path": "skeleton/runtime/src/platform/session-lifecycle-v12-real-parent-test-support.ts",
+      "sha256": "67d80d08d1c9001ad79d2700ff3308818a0d73cb1b77c67420d65d1253e3a0f9"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-authority-v12-real-session-test-support.ts",
+      "sha256": "c94a267bac6f26d1d687d1cc6849ce11f84c167c17bba2a874eb982339017722"
+    }
+  ],
+  "command": {
+    "binary": "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+    "args": [
+      "--import",
+      "/Users/simon/Documents/code/agent-platform/skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+      "--test",
+      "--test-reporter=tap",
+      "/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts"
+    ]
+  },
+  "exitCode": 1,
+  "signal": null,
+  "error": null,
+  "counts": {
+    "tests": 14,
+    "pass": 10,
+    "fail": 4,
+    "skipped": 0,
+    "todo": 0
+  },
+  "stdout": "TAP version 13\n# Subtest: node:sqlite: trace grammar and retained provenance are distinct\n    # Subtest: profile attribution preserves bounded non-Registry spelling\n    ok 1 - profile attribution preserves bounded non-Registry spelling\n      ---\n      duration_ms: 0.397667\n      type: 'test'\n      ...\n    # Subtest: service recovery and its mutation retain bounded trace, not a fresh Registry trace\n    ok 2 - service recovery and its mutation retain bounded trace, not a fresh Registry trace\n      ---\n      duration_ms: 0.073\n      type: 'test'\n      ...\n    # Subtest: actor ingress projection retains its assertion trace\n    ok 3 - actor ingress projection retains its assertion trace\n      ---\n      duration_ms: 0.12125\n      type: 'test'\n      ...\n    # Subtest: configuration prestate preserves Agent birth trace, distinct from publication trace\n    ok 4 - configuration prestate preserves Agent birth trace, distinct from publication trace\n      ---\n      duration_ms: 0.079583\n      type: 'test'\n      ...\n    # Subtest: Registry audit correlation is exact for nonempty retained operations\n    ok 5 - Registry audit correlation is exact for nonempty retained operations\n      ---\n      duration_ms: 0.076709\n      type: 'test'\n      ...\n    # Subtest: immutable trace substitution rejects and leaves real graph intact\n    not ok 6 - immutable trace substitution rejects and leaves real graph intact\n      ---\n      duration_ms: 1.450958\n      type: 'test'\n      location: '/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:11:364'\n      failureType: 'testCodeFailure'\n      error: |-\n        The input did not match the regular expression /immutable/i. Input:\n        \n        'Error: lazy recovery state/lease transition lacks its exact current owner or settled source'\n        \n      code: 'ERR_ASSERTION'\n      name: 'AssertionError'\n      expected:\n      actual:\n      error: 'lazy recovery state/lease transition lacks its exact current owner or settled source'\n      stack: |-\n        <anonymous> (/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:55:12)\n        getActual (node:assert:611:5)\n        strict.throws (node:assert:759:24)\n        TestContext.<anonymous> (/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:54:16)\n        Test.runInAsyncScope (node:async_hooks:227:14)\n        Test.run (node:internal/test_runner/test:1201:25)\n        Test.start (node:internal/test_runner/test:1096:17)\n        TestContext.test (node:internal/test_runner/test:377:20)\n        TestContext.<anonymous> (/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:52:15)\n        async Test.run (node:internal/test_runner/test:1208:7)\n      operator: 'throws'\n      stack: |-\n        TestContext.<anonymous> (/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:54:16)\n        Test.runInAsyncScope (node:async_hooks:227:14)\n        Test.run (node:internal/test_runner/test:1201:25)\n        Test.start (node:internal/test_runner/test:1096:17)\n        TestContext.test (node:internal/test_runner/test:377:20)\n        TestContext.<anonymous> (/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:52:15)\n        async Test.run (node:internal/test_runner/test:1208:7)\n        async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3)\n      ...\n    1..6\nnot ok 1 - node:sqlite: trace grammar and retained provenance are distinct\n  ---\n  duration_ms: 405.259916\n  type: 'test'\n  location: '/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:2:1093'\n  failureType: 'subtestsFailed'\n  error: '1 subtest failed'\n  code: 'ERR_TEST_FAILURE'\n  ...\n# Subtest: better-sqlite3: trace grammar and retained provenance are distinct\n    # Subtest: profile attribution preserves bounded non-Registry spelling\n    ok 1 - profile attribution preserves bounded non-Registry spelling\n      ---\n      duration_ms: 0.191417\n      type: 'test'\n      ...\n    # Subtest: service recovery and its mutation retain bounded trace, not a fresh Registry trace\n    ok 2 - service recovery and its mutation retain bounded trace, not a fresh Registry trace\n      ---\n      duration_ms: 0.111167\n      type: 'test'\n      ...\n    # Subtest: actor ingress projection retains its assertion trace\n    ok 3 - actor ingress projection retains its assertion trace\n      ---\n      duration_ms: 0.091208\n      type: 'test'\n      ...\n    # Subtest: configuration prestate preserves Agent birth trace, distinct from publication trace\n    ok 4 - configuration prestate preserves Agent birth trace, distinct from publication trace\n      ---\n      duration_ms: 0.066542\n      type: 'test'\n      ...\n    # Subtest: Registry audit correlation is exact for nonempty retained operations\n    ok 5 - Registry audit correlation is exact for nonempty retained operations\n      ---\n      duration_ms: 0.075084\n      type: 'test'\n      ...\n    # Subtest: immutable trace substitution rejects and leaves real graph intact\n    not ok 6 - immutable trace substitution rejects and leaves real graph intact\n      ---\n      duration_ms: 0.541208\n      type: 'test'\n      location: '/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:11:364'\n      failureType: 'testCodeFailure'\n      error: |-\n        The input did not match the regular expression /immutable/i. Input:\n        \n        'SqliteError: lazy recovery state/lease transition lacks its exact current owner or settled source'\n        \n      code: 'ERR_ASSERTION'\n      name: 'AssertionError'\n      expected:\n      actual:\n      error: 'lazy recovery state/lease transition lacks its exact current owner or settled source'\n      stack: |-\n        <anonymous> (/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:55:12)\n        getActual (node:assert:611:5)\n        strict.throws (node:assert:759:24)\n        TestContext.<anonymous> (/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:54:16)\n        Test.runInAsyncScope (node:async_hooks:227:14)\n        Test.run (node:internal/test_runner/test:1201:25)\n        Test.start (node:internal/test_runner/test:1096:17)\n        TestContext.test (node:internal/test_runner/test:377:20)\n        TestContext.<anonymous> (/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:52:15)\n        async Test.run (node:internal/test_runner/test:1208:7)\n      operator: 'throws'\n      stack: |-\n        TestContext.<anonymous> (/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:54:16)\n        Test.runInAsyncScope (node:async_hooks:227:14)\n        Test.run (node:internal/test_runner/test:1201:25)\n        Test.start (node:internal/test_runner/test:1096:17)\n        TestContext.test (node:internal/test_runner/test:377:20)\n        TestContext.<anonymous> (/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:52:15)\n        async Test.run (node:internal/test_runner/test:1208:7)\n        async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n      ...\n    1..6\nnot ok 2 - better-sqlite3: trace grammar and retained provenance are distinct\n  ---\n  duration_ms: 371.4995\n  type: 'test'\n  location: '/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917.test.ts:2:1093'\n  failureType: 'subtestsFailed'\n  error: '1 subtest failed'\n  code: 'ERR_TEST_FAILURE'\n  ...\n1..2\n# tests 14\n# suites 0\n# pass 10\n# fail 4\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1012.10075\n",
+  "stderr": "",
+  "runtimePinsUnchanged": 345,
+  "limitations": [
+    "Real frozen parent setup and synthetic SQL lifecycle receipts, not external sandbox/recovery behavior.",
+    "Passing grammar/correlation controls do not establish full Stage5 collision/classifier semantics.",
+    "The regex is a diagnostic shape observation, not the pure canonical ID decoder or a new required grammar for service traces.",
+    "No formal intended RED/GREEN, new material selection or independent review credit."
+  ]
+}

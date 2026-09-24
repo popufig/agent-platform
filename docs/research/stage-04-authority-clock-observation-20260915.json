@@ -1,0 +1,19 @@
+{
+  "status": "READ-ONLY ACTUAL CLOCK OBSERVATION; NO CLOCK OVERRIDE OR AUTHORITY ROW MUTATION",
+  "startedAt": "2026-09-15T16:55:22.669Z",
+  "finishedAt": "2026-09-15T16:56:22.670Z",
+  "monotonicDurationMs": 60001.315333,
+  "drivers": [
+    "node:sqlite",
+    "better-sqlite3"
+  ],
+  "samples": 47831,
+  "minimumDeltas": {
+    "date": 0,
+    "nodeJulian": 0,
+    "nodeUnix": 0,
+    "betterJulian": 0,
+    "betterUnix": 0
+  },
+  "regressions": []
+}

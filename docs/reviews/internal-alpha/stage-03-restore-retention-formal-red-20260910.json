@@ -1,0 +1,41 @@
+{
+  "phase": "formal tests applied; production preimages still preserved",
+  "packet": "28b7a2dc88f4defcd06d12c447139b583dafaac8bcd5d1ef5771b46fa972a58b",
+  "paths": {
+    "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts": "fb2dcb9c2d78e0af95b0f125f7a0aa68af4712e40c26623601e221204b5d58f3",
+    "skeleton/runtime/src/deployment-binding-v4-authority.ts": "52497eab1646e2de6b5e5063b8ed079e499bb04e8e36db001042c7e271693c6a",
+    "skeleton/runtime/src/deployment-binding-authority-v4-schema.test.ts": "492fccd17253ff47307421a58979a3d64f7842fed2395364758a5ce0b2a4f8ad",
+    "skeleton/runtime/src/deployment-binding-v4-authority.test.ts": "7cfb3413b0902615c7c160f3b7a70a8ea2cc6dc2e859b7b8878ef42216280aa1"
+  },
+  "uuidOnlyControl": {
+    "schemaSha256": "f3b6f382c63432551c183c23872fcee5ddfdac2a91cfb1046acc477d2bec2f12",
+    "writerSha256": "52497eab1646e2de6b5e5063b8ed079e499bb04e8e36db001042c7e271693c6a",
+    "difference": "only the canonical UUID GLOB is corrected in isolated old schema; all other source bytes unchanged"
+  },
+  "logs": [
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-red.log",
+      "sha256": "e2aaa4b664e25757247ff9e726ea692e4257ae9784ff762aef53b7b76d2b8027",
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 42",
+        "ℹ pass 4",
+        "ℹ fail 38",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-uuid-only-red.log",
+      "sha256": "b321c00bfacefbb52d2eecf91e0d1aec6468ee6f4b2dc2d39ebbd25b46724a3f",
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 42",
+        "ℹ pass 8",
+        "ℹ fail 34",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    }
+  ]
+}

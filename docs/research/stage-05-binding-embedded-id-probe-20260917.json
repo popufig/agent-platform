@@ -1,0 +1,88 @@
+{
+  "status": "PASS pure frozen A codec diagnostic; not database/classifier/parent closure",
+  "createdAt": "2026-09-17T02:25:34.833Z",
+  "generator": {
+    "path": "docs/research/.stage-05-binding-embedded-id-probe-20260917.mjs",
+    "sha256": "4da686bbc9e890ce2b2c850d6dc6b285c2dbffa4d1711a88b285b22c7dc0b5d4"
+  },
+  "source": {
+    "path": "skeleton/runtime/src/deployment-binding-v4.ts",
+    "sha256": "d07b948885a94585ccf9245ff8d6bb20030ec750e106f9158d052b479fb095dc"
+  },
+  "readerSource": {
+    "path": "skeleton/runtime/src/deployment-binding-v4-authority.ts",
+    "sha256": "35bfdc44ee24c149db3950ca7293b7b571cef433f65f35aa216db5f1e2b4508a"
+  },
+  "checks": 7,
+  "observations": [
+    {
+      "label": "canonical parsed member retains exact Agent and Session ids",
+      "passed": true
+    },
+    {
+      "label": "typed Tool/Skill id and ordinal paths preserved",
+      "passed": true
+    },
+    {
+      "label": "payload raw match and envelope raw miss for same real embedded id",
+      "passed": true
+    },
+    {
+      "label": "image-reference decoy bytes are not typed asset references",
+      "passed": true
+    },
+    {
+      "label": "asset kind/prefix mismatch rejected by existing codec",
+      "passed": true
+    },
+    {
+      "label": "noncontiguous asset ordinal rejected by existing codec",
+      "passed": true
+    },
+    {
+      "label": "changed embedded id without whole-envelope consistency rejected",
+      "passed": true
+    }
+  ],
+  "typedPaths": [
+    {
+      "physical": "fleet_deployment_bindings.canonical_payload_bytes",
+      "codecPath": "product_members[*].agent_id",
+      "domain": "AGENT"
+    },
+    {
+      "physical": "fleet_deployment_bindings.canonical_payload_bytes",
+      "codecPath": "product_members[*].session_id",
+      "domain": "SESSION"
+    },
+    {
+      "physical": "fleet_deployment_bindings.canonical_payload_bytes",
+      "codecPath": "product_members[*].assets[*].asset_version_id",
+      "domain": "TOOL_MANIFEST_VERSION or SKILL_VERSION; exact asset_kind and ordinal required"
+    },
+    {
+      "physical": "fleet_deployment_bindings.canonical_envelope_bytes",
+      "codecPath": "payload_base64 -> canonical payload -> same typed paths",
+      "domain": "same member/asset facts, not independent identities"
+    },
+    {
+      "physical": "fleet_deployment_binding_members.assets_canonical_bytes",
+      "codecPath": "[*].asset_version_id",
+      "domain": "exact projection of corresponding canonical member assets; complete reader compares bytes/cardinality/order"
+    }
+  ],
+  "sample": {
+    "tool": "tmv_AAAAAAAAAAAAAAAAAAAAAA",
+    "skill": "skv_AQEBAQEBAQEBAQEBAQEBAQ",
+    "decoy": "skv_AgICAgICAgICAgICAgICAg",
+    "payloadSha256": "05c49b1c62d07646360e1264e3c9581891712da95506b9a53753c23b24097d55",
+    "envelopeSha256": "e093717e9ad27657e2d93c7c83346a6d71bccd5b63fc9f0262dd6f327e6e8870"
+  },
+  "limits": [
+    "This executes only the frozen canonical codec, not readStored or either SQLite driver.",
+    "The existing reader source gives the projection relation; no stored-row corruption rejection is claimed by this pure test.",
+    "Synthetic codec values are not fixture database parents or production state.",
+    "Byte substring scanning has false negatives and false positives; typed owner decoding remains required.",
+    "No global scanner, provider-returned row/id bag, second opener, publication, new shared slot or F15 referral arity is selected."
+  ]
+}

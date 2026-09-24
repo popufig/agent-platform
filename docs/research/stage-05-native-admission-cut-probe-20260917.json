@@ -1,0 +1,1105 @@
+{
+  "status": "PASS native-policy and snapshot observations; no F07/F08 material selection or implementation",
+  "createdAt": "2026-09-17T03:25:27.223Z",
+  "generator": {
+    "path": "docs/research/.stage-05-native-admission-cut-probe-20260917.mjs",
+    "sha256": "f6303b15d76f353e9dfd1db4393a70e84b9d30b95de2ba25fa0cb40c7de03786"
+  },
+  "node": "24.15.0",
+  "better": "13.0.3",
+  "directory": "/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp",
+  "rows": [
+    {
+      "kind": "policy-separation",
+      "driver": "node:sqlite",
+      "mode": "readonly-queryonly",
+      "constructorReadOnly": true,
+      "queryOnly": true,
+      "nativeReadonly": null,
+      "readonlyFunction": {
+        "returned": false,
+        "error": {
+          "name": "Error",
+          "code": "ERR_SQLITE_ERROR",
+          "message": "no such function: sqlite_db_readonly"
+        }
+      },
+      "beforeBegin": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/node-sqlite-readonly-queryonly.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 1
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "admitted": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/node-sqlite-readonly-queryonly.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 1
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "writeRejected": {
+        "returned": false,
+        "error": {
+          "name": "Error",
+          "code": "ERR_SQLITE_ERROR",
+          "message": "attempt to write a readonly database"
+        }
+      }
+    },
+    {
+      "kind": "policy-separation",
+      "driver": "node:sqlite",
+      "mode": "writable-queryonly",
+      "constructorReadOnly": false,
+      "queryOnly": true,
+      "nativeReadonly": null,
+      "readonlyFunction": {
+        "returned": false,
+        "error": {
+          "name": "Error",
+          "code": "ERR_SQLITE_ERROR",
+          "message": "no such function: sqlite_db_readonly"
+        }
+      },
+      "beforeBegin": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/node-sqlite-writable-queryonly.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 1
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "admitted": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/node-sqlite-writable-queryonly.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 1
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "writeRejected": {
+        "returned": false,
+        "error": {
+          "name": "Error",
+          "code": "ERR_SQLITE_ERROR",
+          "message": "attempt to write a readonly database"
+        }
+      }
+    },
+    {
+      "kind": "policy-separation",
+      "driver": "node:sqlite",
+      "mode": "readonly-queryoff",
+      "constructorReadOnly": true,
+      "queryOnly": false,
+      "nativeReadonly": null,
+      "readonlyFunction": {
+        "returned": false,
+        "error": {
+          "name": "Error",
+          "code": "ERR_SQLITE_ERROR",
+          "message": "no such function: sqlite_db_readonly"
+        }
+      },
+      "beforeBegin": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/node-sqlite-readonly-queryoff.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 0
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "admitted": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/node-sqlite-readonly-queryoff.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 0
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "writeRejected": {
+        "returned": false,
+        "error": {
+          "name": "Error",
+          "code": "ERR_SQLITE_ERROR",
+          "message": "attempt to write a readonly database"
+        }
+      }
+    },
+    {
+      "kind": "metadata-cut-interleaving",
+      "driver": "node:sqlite",
+      "gate": "connection-flags-only",
+      "gateReads": {
+        "query_only": [
+          {
+            "query_only": 1
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ]
+      },
+      "committed2": {
+        "committed": true,
+        "value": 2
+      },
+      "first": 2,
+      "committed3": {
+        "committed": true,
+        "value": 3
+      },
+      "second": 2,
+      "afterRollback": 3,
+      "gatePinnedOldData": false
+    },
+    {
+      "kind": "metadata-cut-interleaving",
+      "driver": "node:sqlite",
+      "gate": "full-native-metadata",
+      "gateReads": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/node-sqlite-full-native-metadata.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 1
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "committed2": {
+        "committed": true,
+        "value": 2
+      },
+      "first": 2,
+      "committed3": {
+        "committed": true,
+        "value": 3
+      },
+      "second": 2,
+      "afterRollback": 3,
+      "gatePinnedOldData": false
+    },
+    {
+      "kind": "queryonly-attached-database",
+      "driver": "node:sqlite",
+      "attached": {
+        "returned": true,
+        "value": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/node-sqlite-attach.sqlite"
+          },
+          {
+            "seq": 2,
+            "name": "diagnostic_other",
+            "file": ""
+          }
+        ]
+      }
+    },
+    {
+      "kind": "readonly-existing-only",
+      "driver": "node:sqlite",
+      "opened": {
+        "returned": false,
+        "error": {
+          "name": "Error",
+          "code": "ERR_SQLITE_ERROR",
+          "message": "unable to open database file"
+        }
+      },
+      "fileCreated": false
+    },
+    {
+      "kind": "policy-separation",
+      "driver": "better-sqlite3",
+      "mode": "readonly-queryonly",
+      "constructorReadOnly": true,
+      "queryOnly": true,
+      "nativeReadonly": true,
+      "readonlyFunction": {
+        "returned": false,
+        "error": {
+          "name": "SqliteError",
+          "code": "SQLITE_ERROR",
+          "message": "no such function: sqlite_db_readonly"
+        }
+      },
+      "beforeBegin": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/better-sqlite3-readonly-queryonly.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 1
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "admitted": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/better-sqlite3-readonly-queryonly.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 1
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "writeRejected": {
+        "returned": false,
+        "error": {
+          "name": "SqliteError",
+          "code": "SQLITE_READONLY",
+          "message": "attempt to write a readonly database"
+        }
+      }
+    },
+    {
+      "kind": "policy-separation",
+      "driver": "better-sqlite3",
+      "mode": "writable-queryonly",
+      "constructorReadOnly": false,
+      "queryOnly": true,
+      "nativeReadonly": false,
+      "readonlyFunction": {
+        "returned": false,
+        "error": {
+          "name": "SqliteError",
+          "code": "SQLITE_ERROR",
+          "message": "no such function: sqlite_db_readonly"
+        }
+      },
+      "beforeBegin": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/better-sqlite3-writable-queryonly.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 1
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "admitted": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/better-sqlite3-writable-queryonly.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 1
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "writeRejected": {
+        "returned": false,
+        "error": {
+          "name": "SqliteError",
+          "code": "SQLITE_READONLY",
+          "message": "attempt to write a readonly database"
+        }
+      }
+    },
+    {
+      "kind": "policy-separation",
+      "driver": "better-sqlite3",
+      "mode": "readonly-queryoff",
+      "constructorReadOnly": true,
+      "queryOnly": false,
+      "nativeReadonly": true,
+      "readonlyFunction": {
+        "returned": false,
+        "error": {
+          "name": "SqliteError",
+          "code": "SQLITE_ERROR",
+          "message": "no such function: sqlite_db_readonly"
+        }
+      },
+      "beforeBegin": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/better-sqlite3-readonly-queryoff.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 0
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "admitted": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/better-sqlite3-readonly-queryoff.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 0
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "writeRejected": {
+        "returned": false,
+        "error": {
+          "name": "SqliteError",
+          "code": "SQLITE_READONLY",
+          "message": "attempt to write a readonly database"
+        }
+      }
+    },
+    {
+      "kind": "metadata-cut-interleaving",
+      "driver": "better-sqlite3",
+      "gate": "connection-flags-only",
+      "gateReads": {
+        "query_only": [
+          {
+            "query_only": 1
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ]
+      },
+      "committed2": {
+        "committed": true,
+        "value": 2
+      },
+      "first": 2,
+      "committed3": {
+        "committed": true,
+        "value": 3
+      },
+      "second": 2,
+      "afterRollback": 3,
+      "gatePinnedOldData": false
+    },
+    {
+      "kind": "metadata-cut-interleaving",
+      "driver": "better-sqlite3",
+      "gate": "full-native-metadata",
+      "gateReads": {
+        "database_list": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/better-sqlite3-full-native-metadata.sqlite"
+          }
+        ],
+        "query_only": [
+          {
+            "query_only": 1
+          }
+        ],
+        "busy_timeout": [
+          {
+            "timeout": 0
+          }
+        ],
+        "foreign_keys": [
+          {
+            "foreign_keys": 1
+          }
+        ],
+        "recursive_triggers": [
+          {
+            "recursive_triggers": 1
+          }
+        ],
+        "ignore_check_constraints": [
+          {
+            "ignore_check_constraints": 0
+          }
+        ],
+        "defer_foreign_keys": [
+          {
+            "defer_foreign_keys": 0
+          }
+        ],
+        "trusted_schema": [
+          {
+            "trusted_schema": 0
+          }
+        ],
+        "journal_mode": [
+          {
+            "journal_mode": "wal"
+          }
+        ],
+        "synchronous": [
+          {
+            "synchronous": 2
+          }
+        ]
+      },
+      "committed2": {
+        "committed": true,
+        "value": 2
+      },
+      "first": 2,
+      "committed3": {
+        "committed": true,
+        "value": 3
+      },
+      "second": 2,
+      "afterRollback": 3,
+      "gatePinnedOldData": false
+    },
+    {
+      "kind": "queryonly-attached-database",
+      "driver": "better-sqlite3",
+      "attached": {
+        "returned": true,
+        "value": [
+          {
+            "seq": 0,
+            "name": "main",
+            "file": "/private/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/stage5-native-admission-yVQFmp/better-sqlite3-attach.sqlite"
+          },
+          {
+            "seq": 2,
+            "name": "diagnostic_other",
+            "file": ""
+          }
+        ]
+      }
+    },
+    {
+      "kind": "readonly-existing-only",
+      "driver": "better-sqlite3",
+      "opened": {
+        "returned": false,
+        "error": {
+          "name": "SqliteError",
+          "code": "SQLITE_CANTOPEN",
+          "message": "unable to open database file"
+        }
+      },
+      "fileCreated": false
+    }
+  ],
+  "checks": 14,
+  "preservation": {
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "runtimePins": 345,
+    "runtimeStatusSha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d"
+  },
+  "limits": [
+    "Synthetic sentinel tables are native mechanics, never platform authority fixture parents.",
+    "External writer processes demonstrate these reader cuts, not same-process mixed-driver writer exclusion.",
+    "The constructor flag is known by diagnostic construction; query_only alone is not proof of a read-only native open.",
+    "Metadata inspection is not owner semantics, role authentication, production target/path security, exact F18 source proof or complete acquisition-fault coverage.",
+    "An error from sqlite_db_readonly only reports availability of that SQL function in these builds, not absence of every possible native API.",
+    "Databases are retained; no runtime, index, existing file or production connection is modified."
+  ]
+}

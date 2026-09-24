@@ -1,0 +1,46 @@
+{
+  "status": "STARTING; not proof of a live process",
+  "startedAt": "2026-09-15T21:01:02.128Z",
+  "args": [
+    "--safe-mode",
+    "--model",
+    "claude-opus-5",
+    "--effort",
+    "high",
+    "--permission-mode",
+    "dontAsk",
+    "--tools",
+    "Read,Glob,Grep",
+    "--allowedTools",
+    "Read,Glob,Grep",
+    "--strict-mcp-config",
+    "--mcp-config",
+    "{\"mcpServers\":{}}",
+    "--disable-slash-commands",
+    "--no-chrome",
+    "--no-session-persistence",
+    "--autocompact",
+    "1M",
+    "--add-dir",
+    "/tmp/agent-platform-stage4-session-local-20260915/skeleton/runtime",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "-p"
+  ],
+  "cliVersion": "2.1.236 (Claude Code)",
+  "input": {
+    "path": "docs/reviews/internal-alpha/stage-04-session-local-annex-reviewed-input-20260916.md",
+    "sha256": "2e1bdc457ff72d143afb8452dafa152afc7cc5e9001eaee2459539c1b70bf740"
+  },
+  "index": {
+    "path": "docs/research/stage-04-complete-source-and-test-annex-20260916-r1.json",
+    "sha256": "0031365bad9964be8c3a88bd3a5c226522418451ff63f37371e9bb96503783e9"
+  },
+  "annex": {
+    "path": "docs/research/stage-04-complete-source-and-test-annex-20260916-r1.md",
+    "sha256": "c9675c1a46563d916fa7fe369c4db8f5e3c9a760a7b223a38ab0bdc6daf70285",
+    "bytes": 9678201,
+    "lf": 111046
+  }
+}

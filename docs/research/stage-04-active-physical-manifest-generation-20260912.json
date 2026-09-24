@@ -1,0 +1,96 @@
+{
+  "status": "ISOLATED B0 LITERAL GENERATION CHECK; OTHER GROUP METADATA AND FULL ANNEX REMAIN OPEN",
+  "args": [
+    "exec",
+    "--yes",
+    "--package=node@24.15.0",
+    "--package=typescript@5.9.3",
+    "--",
+    "node",
+    "--import",
+    "tsx",
+    "/Users/simon/Documents/code/agent-platform/docs/research/.stage-04-expand-active-physical-manifest.mjs",
+    "--check"
+  ],
+  "scriptSha256": "25db25c65898b3678565416ab1df5d9aa2309a123c99d7250d566986986df438",
+  "exitCode": 0,
+  "manifestBefore": "23dca87fa408e149c8364b4b0e6b1e2ec95c981b89e1999ec83a896bfbdd6f9a",
+  "manifestAfter": "23dca87fa408e149c8364b4b0e6b1e2ec95c981b89e1999ec83a896bfbdd6f9a",
+  "result": {
+    "positions": 449,
+    "physicalObjects": 319,
+    "schemaContracts": 38,
+    "groupCounts": [
+      [
+        "P_PROFILE",
+        2
+      ],
+      [
+        "P_MODEL",
+        2
+      ],
+      [
+        "P_SERVICE",
+        2
+      ],
+      [
+        "R_SESSION_WEB_C_ASSET",
+        10
+      ],
+      [
+        "R_ASSERTION_ACTION_OPERATION_AUDIT",
+        24
+      ],
+      [
+        "R_OPERATIONS",
+        6
+      ],
+      [
+        "R_OPERATIONS_CROSS_GUARDS",
+        3
+      ],
+      [
+        "A_LOCAL",
+        5
+      ],
+      [
+        "IMPORTED_PSE",
+        1
+      ],
+      [
+        "IMPORTED_PROOF",
+        1
+      ],
+      [
+        "IMPORTED_ORDINARY",
+        1
+      ],
+      [
+        "B0_SESSION_SOURCE_PARENTS",
+        357
+      ],
+      [
+        "B2_ASSERTION_CONSUMPTION",
+        9
+      ],
+      [
+        "B1",
+        6
+      ],
+      [
+        "B3",
+        19
+      ],
+      [
+        "TEMPORAL_CARRIER",
+        1
+      ]
+    ],
+    "bytes": 1810935,
+    "sha256": "23dca87fa408e149c8364b4b0e6b1e2ec95c981b89e1999ec83a896bfbdd6f9a",
+    "checkOnly": true,
+    "status": "B0 ISOLATED DRAFT; REMAINING GROUP AUDITS AND FULL ANNEX STILL REQUIRED"
+  },
+  "stderr": "",
+  "toolingRepair": "Initial generation stopped before a runtime write because installed TypeScript 7.0.2 exposes only version metadata, not compiler API. Generator explicitly requires cached TypeScript 5.9.3; runtime checker/dependencies were not changed. Not authority RED."
+}

@@ -1,3 +1,6 @@
+import { createLazyFailedBoundaryForTestV12 } from "./session-lifecycle-v12-real-parent-test-support.ts";
+import { createOrdinaryCarrierGraphForTestV12, ordinaryCarrierForRealGraphForTestV12, runOrdinaryPurposeGraphForTestV12, createOrdinaryHotGraphForTestV12, type OrdinaryPurposeTestRow } from "./ordinary-admin-mutation-purposes-v12-real-parent-test-support.ts";
+import { INTERACTION_TEST_NOW as NOW } from "./session-interaction-v12-real-parent-test-support.ts";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
@@ -15,16 +18,8 @@ import {
   OrdinaryAdminMutationPurposesV12SchemaError,
 } from "./ordinary-admin-mutation-purposes-v12-schema.ts";
 
-const SESSION = ["org-A", "agent-A", "session-A"] as const;
-const OTHER_SESSION = ["org-A", "agent-A", "session-B"] as const;
 const OPERATION_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const OTHER_OPERATION_ID = "bbbbbbbb-bbbb-4bbb-9bbb-bbbbbbbbbbbb";
-const SOURCE_CONFIGURATION_DIGEST = "a".repeat(64);
-const SOURCE_BUNDLE_DIGEST = "b".repeat(64);
-const TARGET_CONFIGURATION_DIGEST = "c".repeat(64);
-const TARGET_BUNDLE_DIGEST = "d".repeat(64);
-const ALTERNATE_CONFIGURATION_DIGEST = "e".repeat(64);
-const ALTERNATE_BUNDLE_DIGEST = "f".repeat(64);
 
 type Purpose =
   | "CONFIG_RELOAD"
@@ -35,27 +30,7 @@ type Purpose =
   | "ROUTE_REPLACE"
   | "ROUTE_RETIRE";
 
-interface PurposeRow {
-  readonly orgId: string;
-  readonly agentId: string;
-  readonly sessionId: string;
-  readonly adminOperationId: string;
-  readonly purpose: string;
-  readonly admissionDeploymentEpoch: number;
-  readonly expectedLifecycleState: string;
-  readonly expectedRowVersion: number;
-  readonly expectedPreviousReconciliationId: string | null;
-  readonly configVersion: number;
-  readonly configurationDigest: string;
-  readonly resolvedBundleDigest: string;
-  readonly routeId: string | null;
-  readonly generation: number | null;
-  readonly sandboxInstanceId: string | null;
-  readonly routeDeploymentEpoch: number | null;
-  readonly targetConfigVersion: number | null;
-  readonly targetConfigurationDigest: string | null;
-  readonly targetResolvedBundleDigest: string | null;
-}
+
 
 function configuredDatabase(options: {
   readonly foreignKeys?: boolean;
@@ -111,222 +86,7 @@ function installSchema(
 }
 
 /** Test-only exact parent interfaces, not final authority-v12 parent schemas. */
-function createParentFixtures(database: DatabaseSync): void {
-  database.exec(`
-    CREATE TABLE platform_authority_state (
-      singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-      deployment_epoch INTEGER NOT NULL CHECK (deployment_epoch > 0)
-    ) STRICT;
 
-    CREATE TABLE platform_sessions (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      PRIMARY KEY (org_id, agent_id, session_id)
-    ) STRICT, WITHOUT ROWID;
-
-    CREATE TABLE platform_agent_config_versions (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      config_version INTEGER NOT NULL,
-      configuration_digest TEXT COLLATE BINARY NOT NULL,
-      resolved_bundle_digest TEXT COLLATE BINARY NOT NULL,
-      PRIMARY KEY (org_id, agent_id, config_version),
-      UNIQUE (
-        org_id, agent_id, config_version,
-        configuration_digest, resolved_bundle_digest
-      )
-    ) STRICT, WITHOUT ROWID;
-
-    CREATE TABLE route_generations (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      route_id TEXT COLLATE BINARY NOT NULL,
-      generation INTEGER NOT NULL,
-      sandbox_instance_id TEXT COLLATE BINARY NOT NULL,
-      deployment_epoch INTEGER NOT NULL,
-      config_version INTEGER NOT NULL,
-      configuration_digest TEXT COLLATE BINARY NOT NULL,
-      resolved_bundle_digest TEXT COLLATE BINARY NOT NULL,
-      UNIQUE (
-        org_id, agent_id, session_id,
-        route_id, generation, sandbox_instance_id, deployment_epoch,
-        config_version, configuration_digest, resolved_bundle_digest
-      )
-    ) STRICT;
-
-    CREATE TABLE platform_session_lifecycle_reconciliations (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      reconciliation_id TEXT COLLATE BINARY NOT NULL,
-      UNIQUE (org_id, agent_id, session_id, reconciliation_id)
-    ) STRICT;
-
-    CREATE TABLE mutations (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      turn_id TEXT COLLATE BINARY NOT NULL UNIQUE,
-      UNIQUE (org_id, agent_id, session_id, turn_id)
-    ) STRICT;
-
-    CREATE TABLE platform_session_execution (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      lifecycle_state TEXT COLLATE BINARY NOT NULL,
-      current_route_id TEXT COLLATE BINARY,
-      current_generation INTEGER,
-      admission_state TEXT COLLATE BINARY NOT NULL,
-      last_lifecycle_reconciliation_id TEXT COLLATE BINARY,
-      current_turn_id TEXT COLLATE BINARY,
-      current_admin_operation_id TEXT COLLATE BINARY,
-      row_version INTEGER NOT NULL,
-      PRIMARY KEY (org_id, agent_id, session_id)
-    ) STRICT, WITHOUT ROWID;
-  `);
-}
-
-function seedParents(database: DatabaseSync): void {
-  database.prepare(
-    "INSERT INTO platform_authority_state(singleton, deployment_epoch) VALUES (1, 7)",
-  ).run();
-  const insertSession = database.prepare(
-    "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-  );
-  insertSession.run(...SESSION);
-  insertSession.run(...OTHER_SESSION);
-  const insertConfig = database.prepare(`INSERT INTO platform_agent_config_versions(
-    org_id, agent_id, config_version, configuration_digest, resolved_bundle_digest
-  ) VALUES (?, ?, ?, ?, ?)`);
-  insertConfig.run(SESSION[0], SESSION[1], 3, SOURCE_CONFIGURATION_DIGEST, SOURCE_BUNDLE_DIGEST);
-  insertConfig.run(SESSION[0], SESSION[1], 4, TARGET_CONFIGURATION_DIGEST, TARGET_BUNDLE_DIGEST);
-  insertConfig.run(SESSION[0], SESSION[1], 6, ALTERNATE_CONFIGURATION_DIGEST, ALTERNATE_BUNDLE_DIGEST);
-  database.prepare(`INSERT INTO route_generations(
-    org_id, agent_id, session_id, route_id, generation,
-    sandbox_instance_id, deployment_epoch,
-    config_version, configuration_digest, resolved_bundle_digest
-  ) VALUES (?, ?, ?, 'route-A', 5, 'sandbox-A', 7, 3, ?, ?)`)
-    .run(...SESSION, SOURCE_CONFIGURATION_DIGEST, SOURCE_BUNDLE_DIGEST);
-  database.prepare(`INSERT INTO route_generations(
-    org_id, agent_id, session_id, route_id, generation,
-    sandbox_instance_id, deployment_epoch,
-    config_version, configuration_digest, resolved_bundle_digest
-  ) VALUES (?, ?, ?, 'route-alternate-C', 6, 'sandbox-alternate-C', 7, 6, ?, ?)`)
-    .run(...SESSION, ALTERNATE_CONFIGURATION_DIGEST, ALTERNATE_BUNDLE_DIGEST);
-  database.prepare(`INSERT INTO route_generations(
-    org_id, agent_id, session_id, route_id, generation,
-    sandbox_instance_id, deployment_epoch,
-    config_version, configuration_digest, resolved_bundle_digest
-  ) VALUES (?, ?, ?, 'route-other-session', 5, 'sandbox-other-session', 7, 3, ?, ?)`)
-    .run(...OTHER_SESSION, SOURCE_CONFIGURATION_DIGEST, SOURCE_BUNDLE_DIGEST);
-  database.prepare(`INSERT INTO platform_session_lifecycle_reconciliations(
-    org_id, agent_id, session_id, reconciliation_id
-  ) VALUES (?, ?, ?, 'reconciliation-A')`).run(...SESSION);
-}
-
-function defaultRow(overrides: Partial<PurposeRow> = {}): PurposeRow {
-  return {
-    orgId: SESSION[0],
-    agentId: SESSION[1],
-    sessionId: SESSION[2],
-    adminOperationId: OPERATION_ID,
-    purpose: "CONFIG_RELOAD",
-    admissionDeploymentEpoch: 7,
-    expectedLifecycleState: "HOT",
-    expectedRowVersion: 8,
-    expectedPreviousReconciliationId: null,
-    configVersion: 3,
-    configurationDigest: SOURCE_CONFIGURATION_DIGEST,
-    resolvedBundleDigest: SOURCE_BUNDLE_DIGEST,
-    routeId: null,
-    generation: null,
-    sandboxInstanceId: null,
-    routeDeploymentEpoch: null,
-    targetConfigVersion: null,
-    targetConfigurationDigest: null,
-    targetResolvedBundleDigest: null,
-    ...overrides,
-  };
-}
-
-function insertExecution(database: DatabaseSync, row: PurposeRow, overrides: {
-  readonly currentTurnId?: string | null;
-  readonly currentAdminOperationId?: string | null;
-  readonly lifecycleState?: string;
-  readonly rowVersion?: number;
-  readonly previousReconciliationId?: string | null;
-  readonly admissionState?: string;
-  readonly currentRouteId?: string | null;
-  readonly currentGeneration?: number | null;
-} = {}): void {
-  const draining = ["HIBERNATE", "RESTORE", "ROUTE_REPLACE", "ROUTE_RETIRE"].includes(
-    row.purpose,
-  );
-  database.prepare(`INSERT INTO platform_session_execution(
-    org_id, agent_id, session_id, lifecycle_state,
-    current_route_id, current_generation, admission_state,
-    last_lifecycle_reconciliation_id, current_turn_id,
-    current_admin_operation_id, row_version
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-    row.orgId,
-    row.agentId,
-    row.sessionId,
-    overrides.lifecycleState ?? row.expectedLifecycleState,
-    overrides.currentRouteId === undefined ? row.routeId : overrides.currentRouteId,
-    overrides.currentGeneration === undefined ? row.generation : overrides.currentGeneration,
-    overrides.admissionState ?? (draining ? "DRAINING" : "OPEN"),
-    overrides.previousReconciliationId === undefined
-      ? row.expectedPreviousReconciliationId
-      : overrides.previousReconciliationId,
-    overrides.currentTurnId ?? null,
-    overrides.currentAdminOperationId ?? row.adminOperationId,
-    overrides.rowVersion ?? row.expectedRowVersion,
-  );
-}
-
-function insertPurpose(database: DatabaseSync, row: PurposeRow): void {
-  database.prepare(`INSERT INTO platform_ordinary_admin_mutation_purposes(
-    org_id, agent_id, session_id, admin_operation_id, purpose,
-    admission_deployment_epoch,
-    expected_lifecycle_state, expected_row_version,
-    expected_previous_reconciliation_id,
-    config_version, configuration_digest, resolved_bundle_digest,
-    route_id, generation, sandbox_instance_id, route_deployment_epoch,
-    target_config_version, target_configuration_digest,
-    target_resolved_bundle_digest
-  ) VALUES (
-    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-  )`).run(
-    row.orgId,
-    row.agentId,
-    row.sessionId,
-    row.adminOperationId,
-    row.purpose,
-    row.admissionDeploymentEpoch,
-    row.expectedLifecycleState,
-    row.expectedRowVersion,
-    row.expectedPreviousReconciliationId,
-    row.configVersion,
-    row.configurationDigest,
-    row.resolvedBundleDigest,
-    row.routeId,
-    row.generation,
-    row.sandboxInstanceId,
-    row.routeDeploymentEpoch,
-    row.targetConfigVersion,
-    row.targetConfigurationDigest,
-    row.targetResolvedBundleDigest,
-  );
-}
-
-function insertMutation(database: DatabaseSync, row: PurposeRow): void {
-  database.prepare(
-    "INSERT INTO mutations(org_id, agent_id, session_id, turn_id) VALUES (?, ?, ?, ?)",
-  ).run(row.orgId, row.agentId, row.sessionId, row.adminOperationId);
-}
 
 function captureFailure(run: () => void): Error {
   try {
@@ -374,29 +134,7 @@ function expectedSchemaBytes(): readonly Record<string, unknown>[] {
     }));
 }
 
-function purposeSnapshot(database: DatabaseSync): readonly Record<string, unknown>[] {
-  return (database.prepare(`SELECT
-    hex(CAST(org_id AS BLOB)) AS org_hex,
-    hex(CAST(agent_id AS BLOB)) AS agent_hex,
-    hex(CAST(session_id AS BLOB)) AS session_hex,
-    hex(CAST(admin_operation_id AS BLOB)) AS operation_hex,
-    hex(CAST(purpose AS BLOB)) AS purpose_hex,
-    admission_deployment_epoch, expected_row_version,
-    route_id, generation, sandbox_instance_id, route_deployment_epoch,
-    target_config_version, target_configuration_digest,
-    target_resolved_bundle_digest
-  FROM platform_ordinary_admin_mutation_purposes
-  ORDER BY org_id COLLATE BINARY, agent_id COLLATE BINARY,
-           session_id COLLATE BINARY, admin_operation_id COLLATE BINARY`).all() as
-    Record<string, unknown>[]).map((row) => ({ ...row }));
-}
 
-function beginInstalled(database: DatabaseSync): void {
-  createParentFixtures(database);
-  database.exec("BEGIN IMMEDIATE");
-  installSchema(database);
-  seedParents(database);
-}
 
 test("fragment owns exactly the frozen five objects in caller-controlled order", () => {
   assert.deepEqual(
@@ -442,7 +180,7 @@ test("fragment owns exactly the frozen five objects in caller-controlled order",
     assert.equal((manifest.match(/CREATE TABLE/gu) ?? []).length, 1);
     assert.equal((manifest.match(/CREATE TRIGGER/gu) ?? []).length, 4);
     assert.equal((manifest.match(/DEFERRABLE INITIALLY DEFERRED/gu) ?? []).length, 1);
-    assert.equal((manifest.match(/FOREIGN KEY/gu) ?? []).length, 6);
+    assert.equal((manifest.match(/FOREIGN KEY/gu) ?? []).length, 7);
     assert.match(manifest, /STRICT, WITHOUT ROWID/u);
     assert.doesNotMatch(
       manifest,
@@ -455,7 +193,7 @@ test("fragment owns exactly the frozen five objects in caller-controlled order",
   }
 });
 
-test("table freezes the exact 19 columns, sole composite primary key, and no rowid or secondary index", () => {
+test("table freezes the exact 21 columns, sole composite primary key, and no rowid or secondary index", () => {
   const database = configuredDatabase();
   try {
     database.exec("BEGIN IMMEDIATE");
@@ -499,6 +237,8 @@ test("table freezes the exact 19 columns, sole composite primary key, and no row
         ["target_config_version", "INTEGER", 0, null, 0, 0],
         ["target_configuration_digest", "TEXT", 0, null, 0, 0],
         ["target_resolved_bundle_digest", "TEXT", 0, null, 0, 0],
+        ["expected_workspace_last_used_at_ms", "INTEGER", 0, null, 0, 0],
+        ["expected_workspace_last_use_mutation_id", "TEXT", 0, null, 0, 0],
       ],
     );
     const indexes = database.prepare(
@@ -535,7 +275,7 @@ test("table freezes the exact 19 columns, sole composite primary key, and no row
       assert.equal(row.on_delete, "NO ACTION");
       assert.equal(row.match, "NONE");
     }
-    assert.equal(grouped.size, 6);
+    assert.equal(grouped.size, 7);
     const foreignKeys = [...grouped.values()].map((rows) => {
       const ordered = [...rows].sort((left, right) => left.seq - right.seq);
       return {
@@ -550,6 +290,11 @@ test("table freezes the exact 19 columns, sole composite primary key, and no row
       {
         table: "mutations",
         from: "org_id,agent_id,session_id,admin_operation_id",
+        to: "org_id,agent_id,session_id,turn_id",
+      },
+      {
+        table: "mutations",
+        from: "org_id,agent_id,session_id,expected_workspace_last_use_mutation_id",
         to: "org_id,agent_id,session_id,turn_id",
       },
       {
@@ -711,403 +456,211 @@ test("exact local assertion rejects missing, altered, extra, case-varied, TEMP, 
   }
 });
 
-test("all seven ordinary purposes require the exact OPEN or DRAINING post-CAS PSE state", async (t) => {
-  const cases: readonly [Purpose, "OPEN" | "DRAINING"][] = [
-    ["CONFIG_RELOAD", "OPEN"],
-    ["COMPACTION", "OPEN"],
-    ["RESUME_EVENT", "OPEN"],
-    ["HIBERNATE", "DRAINING"],
-    ["RESTORE", "DRAINING"],
-    ["ROUTE_REPLACE", "DRAINING"],
-    ["ROUTE_RETIRE", "DRAINING"],
+test("all seven ordinary purposes require the exact OPEN or DRAINING post-CAS PSE state", async t => {
+  const cases:readonly [Purpose,"OPEN"|"DRAINING"][]=[
+    ["CONFIG_RELOAD","OPEN"],["COMPACTION","OPEN"],["RESUME_EVENT","OPEN"],["HIBERNATE","DRAINING"],
+    ["RESTORE","DRAINING"],["ROUTE_REPLACE","DRAINING"],["ROUTE_RETIRE","DRAINING"],
   ];
-  for (const [purpose, expectedAdmission] of cases) {
-    await t.test(purpose, () => {
-      const database = configuredDatabase();
-      try {
-        beginInstalled(database);
-        const row = defaultRow({ purpose });
-        insertExecution(database, row, { admissionState: expectedAdmission });
-        insertPurpose(database, row);
-        insertMutation(database, row);
-        assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
-        database.exec("COMMIT");
-      } finally {
-        if (database.isTransaction) database.exec("ROLLBACK");
-        database.close();
-      }
+  for(const [purpose,admission] of cases)await t.test(purpose,async t=>{
+    const h=await runOrdinaryPurposeGraphForTestV12(t,purpose,(row,_attempt,h)=>{
+      const p=h.all("SELECT * FROM platform_session_execution WHERE org_id=? AND agent_id=? AND session_id=?",Object.values(h.S))[0]!;
+      assert.equal(p.admission_state,admission);assert.equal(p.current_admin_operation_id,row.admin_operation_id);
+      assert.equal(p.current_turn_id,null);assert.equal(p.lifecycle_state,row.expected_lifecycle_state);
+      assert.equal(p.row_version,row.expected_row_version);
     });
-  }
+    h.db.close();
+  });
 });
 
-test("complete target C is permitted only for CONFIG_RELOAD and ROUTE_REPLACE", async (t) => {
-  const purposes: readonly Purpose[] = [
-    "CONFIG_RELOAD",
-    "COMPACTION",
-    "RESUME_EVENT",
-    "HIBERNATE",
-    "RESTORE",
-    "ROUTE_REPLACE",
-    "ROUTE_RETIRE",
-  ];
-  for (const purpose of purposes) {
-    await t.test(purpose, () => {
-      const database = configuredDatabase();
-      try {
-        beginInstalled(database);
-        const row = defaultRow({
-          purpose,
-          targetConfigVersion: 4,
-          targetConfigurationDigest: TARGET_CONFIGURATION_DIGEST,
-          targetResolvedBundleDigest: TARGET_BUNDLE_DIGEST,
-        });
-        insertExecution(database, row);
-        if (purpose === "CONFIG_RELOAD" || purpose === "ROUTE_REPLACE") {
-          insertPurpose(database, row);
-          insertMutation(database, row);
-          assert.equal(purposeSnapshot(database).length, 1);
-          assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
-        } else {
-          const failure = captureFailure(() => insertPurpose(database, row));
-          assert.match(failure.message, /CHECK constraint failed/iu);
-          assert.deepEqual(purposeSnapshot(database), []);
-        }
-      } finally {
-        if (database.isTransaction) database.exec("ROLLBACK");
-        database.close();
-      }
+test("complete target C is permitted only for CONFIG_RELOAD and ROUTE_REPLACE", async t => {
+  const purposes:readonly Purpose[]=["CONFIG_RELOAD","COMPACTION","RESUME_EVENT","HIBERNATE","RESTORE","ROUTE_REPLACE","ROUTE_RETIRE"];
+  for(const purpose of purposes)await t.test(purpose,async t=>{
+    const h=await runOrdinaryPurposeGraphForTestV12(t,purpose,(row,attempt,h)=>{
+      const target={...row,target_config_version:h.C.config_version,target_configuration_digest:h.C.configuration_digest,
+        target_resolved_bundle_digest:h.C.resolved_bundle_digest};
+      if(purpose==="CONFIG_RELOAD"||purpose==="ROUTE_REPLACE")return target;
+      const before=h.all("SELECT * FROM platform_ordinary_admin_mutation_purposes");
+      assert.throws(()=>attempt(target),/CHECK constraint failed/iu);
+      assert.deepEqual(h.all("SELECT * FROM platform_ordinary_admin_mutation_purposes"),before);
     });
-  }
+    try{
+      const row=h.all("SELECT * FROM platform_ordinary_admin_mutation_purposes WHERE admin_operation_id=?",[h.operationId])[0]!;
+      assert.equal(row.target_config_version,purpose==="CONFIG_RELOAD"||purpose==="ROUTE_REPLACE"?BigInt(h.C.config_version):null);
+    }finally{h.db.close();}
+  });
 });
 
-test("parent-first succeeds, orphan COMMIT fails, and mutation-first or late attachment fails at birth", () => {
-  const successful = configuredDatabase();
-  try {
-    beginInstalled(successful);
-    const row = defaultRow();
-    insertExecution(successful, row);
-    insertPurpose(successful, row);
-    assert.equal(
-      successful.prepare(
-        "SELECT COUNT(*) AS count FROM platform_ordinary_admin_mutation_purposes",
-      ).get()!.count,
-      1,
-    );
-    insertMutation(successful, row);
-    assert.deepEqual(successful.prepare("PRAGMA foreign_key_check").all(), []);
-    successful.exec("COMMIT");
-  } finally {
-    if (successful.isTransaction) successful.exec("ROLLBACK");
-    successful.close();
-  }
-
-  const orphan = configuredDatabase();
-  try {
-    beginInstalled(orphan);
-    const row = defaultRow();
-    insertExecution(orphan, row);
-    insertPurpose(orphan, row);
-    assert.throws(() => orphan.exec("COMMIT"), /FOREIGN KEY constraint failed/iu);
-    assert.equal(orphan.isTransaction, true);
-  } finally {
-    if (orphan.isTransaction) orphan.exec("ROLLBACK");
-    orphan.close();
-  }
-
-  const wrongSessionRoot = configuredDatabase();
-  try {
-    beginInstalled(wrongSessionRoot);
-    const row = defaultRow();
-    insertExecution(wrongSessionRoot, row);
-    insertPurpose(wrongSessionRoot, row);
-    wrongSessionRoot.prepare(
-      "INSERT INTO mutations(org_id, agent_id, session_id, turn_id) VALUES (?, ?, ?, ?)",
-    ).run(...OTHER_SESSION, row.adminOperationId);
-    assert.throws(
-      () => wrongSessionRoot.exec("COMMIT"),
-      /FOREIGN KEY constraint failed/iu,
-      "a globally matching future root in another Session cannot close the deferred edge",
-    );
-    assert.equal(wrongSessionRoot.isTransaction, true);
-  } finally {
-    if (wrongSessionRoot.isTransaction) wrongSessionRoot.exec("ROLLBACK");
-    wrongSessionRoot.close();
-  }
-
-  for (const mutationSession of [SESSION, OTHER_SESSION] as const) {
-    const late = configuredDatabase();
+test("parent-first succeeds, orphan COMMIT fails, and mutation-first or late attachment fails at birth", async t => {
+    const h=await createOrdinaryCarrierGraphForTestV12(t,"node:sqlite");
     try {
-      beginInstalled(late);
-      const row = defaultRow();
-      insertExecution(late, row);
-      late.prepare(
-        "INSERT INTO mutations(org_id, agent_id, session_id, turn_id) VALUES (?, ?, ?, ?)",
-      ).run(...mutationSession, row.adminOperationId);
-      const failure = captureFailure(() => insertPurpose(late, row));
-      assert.match(failure.message, /birth is not exact/iu);
-      assert.deepEqual(purposeSnapshot(late), []);
-    } finally {
-      if (late.isTransaction) late.exec("ROLLBACK");
-      late.close();
-    }
-  }
+      h.db.exec("BEGIN IMMEDIATE");const first=h.pending();first.insertParent();first.insertRoot();h.clean();h.db.exec("COMMIT");
+      h.db.exec("BEGIN IMMEDIATE");
+      h.db.prepare(`UPDATE mutations SET status='ABORTED',ended_at_ms=${NOW} WHERE turn_id=?`).run(first.id);
+      h.db.prepare(`UPDATE platform_session_execution SET current_admin_operation_id=NULL,row_version=row_version+1,
+        updated_at_ms=max(updated_at_ms,${NOW}) WHERE current_admin_operation_id=?`).run(first.id);
+      h.clean();h.db.exec("COMMIT");
+      const before=h.snapshot();
+      h.db.exec("BEGIN IMMEDIATE");const orphan=h.pending(1);orphan.insertParent();
+      assert.throws(()=>h.db.exec("COMMIT"),/FOREIGN KEY constraint failed/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),before);
+      h.db.exec("BEGIN IMMEDIATE");const wrong=h.pending(1);wrong.insertParent();
+      assert.throws(()=>{wrong.insertRoot({...h.S});h.db.exec("COMMIT");},/purpose parent topology|Session authority|FOREIGN KEY/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),before);
+      h.db.exec("BEGIN IMMEDIATE");const rootFirst=h.pending(1);
+      assert.throws(()=>rootFirst.insertRoot(),/purpose parent topology/iu);
+      assert.equal(h.all("SELECT * FROM mutations WHERE turn_id=?",[rootFirst.id]).length,0);
+      h.rollback();assert.deepEqual(h.snapshot(),before);
+      h.db.exec("BEGIN IMMEDIATE");const late=h.pending(1,first.id);
+      assert.throws(()=>late.insertParent(),/birth is not exact/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+    } finally {h.rollback();h.db.close();}
 });
 
-test("a present previous reconciliation round-trips only through its exact same-Session parent", () => {
-  const database = configuredDatabase();
-  try {
-    beginInstalled(database);
-    const row = defaultRow({ expectedPreviousReconciliationId: "reconciliation-A" });
-    insertExecution(database, row);
-    insertPurpose(database, row);
-    insertMutation(database, row);
-    assert.deepEqual(
-      { ...database.prepare(`SELECT expected_previous_reconciliation_id
-        FROM platform_ordinary_admin_mutation_purposes`).get() },
-      { expected_previous_reconciliation_id: "reconciliation-A" },
-    );
-    assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
-  } finally {
-    if (database.isTransaction) database.exec("ROLLBACK");
-    database.close();
-  }
+test("a present previous reconciliation round-trips only through its exact same-Session parent", async t => {
+  const source=await createLazyFailedBoundaryForTestV12(t,"node:sqlite");
+  const h=ordinaryCarrierForRealGraphForTestV12(source);
+  try{
+    h.db.exec("BEGIN IMMEDIATE");source.seal();h.db.exec("COMMIT");
+    const p=h.current();
+    assert.equal(p.lifecycle_state,"FAILED");assert.equal(p.last_lifecycle_reconciliation_id,source.adminId);
+    assert.equal(h.all("SELECT * FROM platform_session_lifecycle_reconciliation_refs WHERE reconciliation_id=?",[source.adminId]).length,5);
+    h.db.exec("BEGIN IMMEDIATE");const owner=h.pending();owner.insertParent();owner.insertRoot();h.clean();h.db.exec("COMMIT");
+    const row=h.all("SELECT expected_previous_reconciliation_id FROM platform_ordinary_admin_mutation_purposes WHERE admin_operation_id=?",[owner.id])[0]!;
+    assert.equal(row.expected_previous_reconciliation_id,source.adminId);
+    const before=h.snapshot();h.db.exec("BEGIN IMMEDIATE");const wrong=h.pending(1);
+    assert.throws(()=>wrong.insertParent({expected_previous_reconciliation_id:source.adminId}),/birth is not exact|FOREIGN KEY constraint failed/iu);
+    h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+  }finally{h.rollback();h.db.close();}
 });
 
-test("birth guard rejects every mismatched PSE snapshot and current deployment dimension", async (t) => {
-  const cases: readonly [string, Partial<Parameters<typeof insertExecution>[2]>, Partial<PurposeRow>][] = [
-    ["current Turn present", { currentTurnId: OTHER_OPERATION_ID }, {}],
-    ["Admin owner differs", { currentAdminOperationId: OTHER_OPERATION_ID }, {}],
-    ["Admin owner differs by case", { currentAdminOperationId: OPERATION_ID.toUpperCase() }, {}],
-    ["lifecycle differs", { lifecycleState: "WARM" }, {}],
-    ["lifecycle differs by case", { lifecycleState: "hot" }, {}],
-    ["row version differs", { rowVersion: 9 }, {}],
-    ["previous reconciliation differs", { previousReconciliationId: "reconciliation-A" }, {}],
-    ["admission differs", { admissionState: "DRAINING" }, {}],
-    ["current route id differs", { currentRouteId: "route-A", currentGeneration: null }, {}],
-    ["current generation differs", { currentRouteId: null, currentGeneration: 5 }, {}],
-    ["deployment differs", {}, { admissionDeploymentEpoch: 8 }],
+test("birth guard rejects every mismatched PSE snapshot and current deployment dimension", async t => {
+  const cases:readonly [string,OrdinaryPurposeTestRow,OrdinaryPurposeTestRow][]=[
+    ["current Turn present",{current_turn_id:OTHER_OPERATION_ID},{}],
+    ["Admin owner differs",{}, {admin_operation_id:OTHER_OPERATION_ID}],
+    ["Admin owner differs by case",{}, {admin_operation_id:OPERATION_ID.toUpperCase()}],
+    ["lifecycle differs",{}, {expected_lifecycle_state:"WARM"}],
+    ["lifecycle differs by case",{}, {expected_lifecycle_state:"new"}],
+    ["row version differs",{}, {expected_row_version:9}],
+    ["previous reconciliation differs",{}, {expected_previous_reconciliation_id:OTHER_OPERATION_ID}],
+    ["admission differs",{admission_state:"DRAINING"},{}],
+    ["current route id differs",{current_route_id:"missing-route",current_generation:null},{}],
+    ["current generation differs",{current_route_id:null,current_generation:5},{}],
+    ["deployment differs",{}, {admission_deployment_epoch:8}],
   ];
-  for (const [name, executionOverrides, rowOverrides] of cases) {
-    await t.test(name, () => {
-      const database = configuredDatabase();
-      try {
-        beginInstalled(database);
-        const row = defaultRow(rowOverrides);
-        insertExecution(database, row, executionOverrides);
-        const before = purposeSnapshot(database);
-        const failure = captureFailure(() => insertPurpose(database, row));
-        assert.match(failure.message, /birth is not exact/iu);
-        assert.deepEqual(purposeSnapshot(database), before);
-      } finally {
-        if (database.isTransaction) database.exec("ROLLBACK");
-        database.close();
-      }
-    });
-  }
+  for(const [name,pseOverrides,parentOverrides] of cases) await t.test(name,async t=>{
+    const h=await createOrdinaryCarrierGraphForTestV12(t,"node:sqlite");
+    try{
+      const before=h.snapshot();h.db.exec("BEGIN IMMEDIATE");const owner=h.pending(0,OPERATION_ID);
+      // Complete PSE constraints may refuse malformed state before carrier birth.
+      // The invalid write is inside the assertion; missing SQL objects never qualify.
+      assert.throws(()=>{
+        if(Object.keys(pseOverrides).length)h.db.prepare("UPDATE platform_session_execution SET "+
+          Object.keys(pseOverrides).map(k=>k+"=?").join(",")+" WHERE org_id=? AND agent_id=? AND session_id=?")
+          .run(...Object.values(pseOverrides),...Object.values(h.S));
+        owner.insertParent(parentOverrides);
+      },/birth is not exact|CHECK constraint failed|FOREIGN KEY constraint failed|Session execution .*|current pointer requires its live exact route|current .*owner|admission .*|PSE .*/iu,name);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+      h.db.exec("BEGIN IMMEDIATE");const valid=h.pending();valid.insertParent();valid.insertRoot();h.clean();h.db.exec("COMMIT");
+    }finally{h.rollback();h.db.close();}
+  });
 });
 
-test("route and target tuples are total, BINARY, same-Session, source-C exact, and immediately parented", () => {
-  const database = configuredDatabase();
-  try {
-    beginInstalled(database);
-    const validRoute = defaultRow({
-      routeId: "route-A",
-      generation: 5,
-      sandboxInstanceId: "sandbox-A",
-      routeDeploymentEpoch: 7,
-      targetConfigVersion: 4,
-      targetConfigurationDigest: TARGET_CONFIGURATION_DIGEST,
-      targetResolvedBundleDigest: TARGET_BUNDLE_DIGEST,
-    });
-    insertExecution(database, validRoute);
-    insertPurpose(database, validRoute);
-    insertMutation(database, validRoute);
-    assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
-  } finally {
-    if (database.isTransaction) database.exec("ROLLBACK");
-    database.close();
-  }
-
-  const badRows: readonly [string, Partial<PurposeRow>, RegExp][] = [
-    ["partial route", { routeId: "route-A" }, /CHECK constraint failed/iu],
-    ["missing route", {
-      routeId: "route-missing",
-      generation: 5,
-      sandboxInstanceId: "sandbox-A",
-      routeDeploymentEpoch: 7,
-    }, /FOREIGN KEY constraint failed/iu],
-    ["case-varied route", {
-      routeId: "ROUTE-A",
-      generation: 5,
-      sandboxInstanceId: "sandbox-A",
-      routeDeploymentEpoch: 7,
-    }, /FOREIGN KEY constraint failed/iu],
-    ["wrong sandbox", {
-      routeId: "route-A",
-      generation: 5,
-      sandboxInstanceId: "sandbox-B",
-      routeDeploymentEpoch: 7,
-    }, /FOREIGN KEY constraint failed/iu],
-    ["otherwise-valid alternate source C does not match the selected route", {
-      routeId: "route-A",
-      generation: 5,
-      sandboxInstanceId: "sandbox-A",
-      routeDeploymentEpoch: 7,
-      configVersion: 6,
-      configurationDigest: ALTERNATE_CONFIGURATION_DIGEST,
-      resolvedBundleDigest: ALTERNATE_BUNDLE_DIGEST,
-    }, /FOREIGN KEY constraint failed/iu],
-    ["otherwise-valid route in another Session is not a same-Session parent", {
-      routeId: "route-other-session",
-      generation: 5,
-      sandboxInstanceId: "sandbox-other-session",
-      routeDeploymentEpoch: 7,
-    }, /FOREIGN KEY constraint failed/iu],
-    ["partial target", { targetConfigVersion: 4 }, /CHECK constraint failed/iu],
-    ["missing target", {
-      targetConfigVersion: 9,
-      targetConfigurationDigest: TARGET_CONFIGURATION_DIGEST,
-      targetResolvedBundleDigest: TARGET_BUNDLE_DIGEST,
-    }, /FOREIGN KEY constraint failed/iu],
-    ["target on forbidden purpose", {
-      purpose: "COMPACTION",
-      targetConfigVersion: 4,
-      targetConfigurationDigest: TARGET_CONFIGURATION_DIGEST,
-      targetResolvedBundleDigest: TARGET_BUNDLE_DIGEST,
-    }, /CHECK constraint failed/iu],
-  ];
-  for (const [name, overrides, expected] of badRows) {
-    const candidate = configuredDatabase();
-    try {
-      beginInstalled(candidate);
-      const row = defaultRow(overrides);
-      insertExecution(candidate, row);
-      const failure = captureFailure(() => insertPurpose(candidate, row));
-      assert.match(failure.message, expected, name);
-      assert.deepEqual(purposeSnapshot(candidate), [], name);
-    } finally {
-      if (candidate.isTransaction) candidate.exec("ROLLBACK");
-      candidate.close();
+test("route and target tuples are total, BINARY, same-Session, source-C exact, and immediately parented", async t => {
+  const source=await createOrdinaryHotGraphForTestV12(t,"node:sqlite"),h=ordinaryCarrierForRealGraphForTestV12(source);
+  try{
+    const route=h.all("SELECT * FROM route_generations WHERE route_id=?",[source.routeId])[0]!;
+    const alternate=h.all("SELECT config_version,configuration_digest,resolved_bundle_digest FROM platform_agent_config_versions WHERE org_id=? AND agent_id=? AND config_version<>?",
+      [h.S.org_id,h.S.agent_id,h.C.config_version])[0]!;
+    assert.ok(alternate);assert.notEqual(alternate.config_version,BigInt(h.C.config_version));
+    const target={target_config_version:alternate.config_version!,target_configuration_digest:alternate.configuration_digest!,
+      target_resolved_bundle_digest:alternate.resolved_bundle_digest!};
+    const cases:readonly [string,OrdinaryPurposeTestRow,RegExp][]=[
+      ["partial route",{generation:null},/CHECK constraint failed|birth is not exact/iu],
+      ["missing route",{route_id:"missing-route"},/birth is not exact|FOREIGN KEY constraint failed/iu],
+      ["case-varied route",{route_id:source.routeId.toUpperCase()},/birth is not exact|FOREIGN KEY constraint failed/iu],
+      ["wrong sandbox",{sandbox_instance_id:"wrong-instance"},/FOREIGN KEY constraint failed/iu],
+      ["otherwise-valid alternate source C does not match the selected route",alternate,/FOREIGN KEY constraint failed/iu],
+      ["otherwise-valid route in another Session is not a same-Session parent",{...h.sessions[1]!.S},/birth is not exact|FOREIGN KEY constraint failed/iu],
+      ["partial target",{target_config_version:alternate.config_version!},/CHECK constraint failed/iu],
+      ["missing target",{...target,target_config_version:99},/FOREIGN KEY constraint failed/iu],
+      ["target on forbidden purpose",{...target,purpose:"COMPACTION"},/CHECK constraint failed/iu],
+    ];
+    for(const [name,overrides,expected] of cases){
+      const before=h.snapshot();h.db.exec("BEGIN IMMEDIATE");const owner=h.pending();
+      assert.equal(owner.parent.route_id,route.route_id);
+      assert.throws(()=>owner.insertParent(overrides),expected,name);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
     }
-  }
+    h.db.exec("BEGIN IMMEDIATE");const valid=h.pending();valid.insertParent(target);valid.insertRoot();h.clean();h.db.exec("COMMIT");
+    assert.equal(h.all("SELECT target_config_version FROM platform_ordinary_admin_mutation_purposes WHERE admin_operation_id=?",[valid.id])[0]!.target_config_version,alternate.config_version);
+  }finally{h.rollback();h.db.close();}
 });
 
-test("Session, source C, and nullable reconciliation are immediate exact parents", () => {
-  const cases: readonly [string, Partial<PurposeRow>][] = [
-    ["missing Session", { sessionId: "session-missing" }],
-    ["case-varied Session", { orgId: "ORG-A" }],
-    ["missing source C", { configVersion: 99 }],
-    ["case-varied source digest", { configurationDigest: SOURCE_CONFIGURATION_DIGEST.toUpperCase() }],
-    ["missing reconciliation", { expectedPreviousReconciliationId: "reconciliation-missing" }],
-  ];
-  for (const [name, overrides] of cases) {
-    const database = configuredDatabase();
-    try {
-      beginInstalled(database);
-      const row = defaultRow(overrides);
-      insertExecution(database, row);
-      const failure = captureFailure(() => insertPurpose(database, row));
-      assert.match(failure.message, /FOREIGN KEY constraint failed|CHECK constraint failed/iu, name);
-      assert.deepEqual(purposeSnapshot(database), [], name);
-    } finally {
-      if (database.isTransaction) database.exec("ROLLBACK");
-      database.close();
+test("Session, source C, and nullable reconciliation are immediate exact parents", async t => {
+  const h=await createOrdinaryCarrierGraphForTestV12(t,"node:sqlite");
+  try{
+    const cases:readonly [string,OrdinaryPurposeTestRow][]=[
+      ["missing Session",{session_id:"session-missing"}],
+      ["case-varied Session",{org_id:h.S.org_id.toUpperCase()}],
+      ["missing source C",{config_version:99}],
+      ["case-varied source digest",{configuration_digest:h.C.configuration_digest.toUpperCase()}],
+      ["missing reconciliation",{expected_previous_reconciliation_id:OTHER_OPERATION_ID}],
+    ];
+    for(const [name,overrides] of cases){
+      const before=h.snapshot();h.db.exec("BEGIN IMMEDIATE");const owner=h.pending();
+      assert.throws(()=>owner.insertParent(overrides),/FOREIGN KEY constraint failed|CHECK constraint failed|birth is not exact/iu,name);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
     }
-  }
+    h.db.exec("BEGIN IMMEDIATE");const valid=h.pending();valid.insertParent();valid.insertRoot();h.clean();h.db.exec("COMMIT");
+  }finally{h.rollback();h.db.close();}
 });
 
-test("canonical operation id, closed enums, positive domains, and digest bytes are structural", () => {
-  const cases: readonly [string, Partial<PurposeRow>][] = [
-    ["uppercase UUID", { adminOperationId: OPERATION_ID.toUpperCase() }],
-    ["non-v4 UUID", { adminOperationId: "aaaaaaaa-aaaa-3aaa-8aaa-aaaaaaaaaaaa" }],
-    ["unknown purpose", { purpose: "TREE_NAVIGATION" }],
-    ["case-varied purpose", { purpose: "config_reload" }],
-    ["unknown lifecycle", { expectedLifecycleState: "BROKEN" }],
-    ["zero deployment epoch", { admissionDeploymentEpoch: 0 }],
-    ["zero row version", { expectedRowVersion: 0 }],
-    ["negative row version", { expectedRowVersion: -1 }],
-    ["zero config version", { configVersion: 0 }],
-    ["short source digest", { configurationDigest: "a".repeat(63) }],
-  ];
-  for (const [name, overrides] of cases) {
-    const database = configuredDatabase();
-    try {
-      beginInstalled(database);
-      const row = defaultRow(overrides);
-      insertExecution(database, row);
-      const failure = captureFailure(() => insertPurpose(database, row));
-      assert.match(failure.message, /CHECK constraint failed|birth is not exact/iu, name);
-      assert.deepEqual(purposeSnapshot(database), [], name);
-    } finally {
-      if (database.isTransaction) database.exec("ROLLBACK");
-      database.close();
+test("canonical operation id, closed enums, positive domains, and digest bytes are structural", async t => {
+  const h=await createOrdinaryCarrierGraphForTestV12(t,"node:sqlite");
+  try{
+    const cases:readonly [string,OrdinaryPurposeTestRow][]=[
+      ["uppercase UUID",{admin_operation_id:OPERATION_ID.toUpperCase()}],
+      ["non-v4 UUID",{admin_operation_id:"aaaaaaaa-aaaa-3aaa-8aaa-aaaaaaaaaaaa"}],
+      ["unknown purpose",{purpose:"TREE_NAVIGATION"}],
+      ["case-varied purpose",{purpose:"config_reload"}],
+      ["unknown lifecycle",{expected_lifecycle_state:"BROKEN"}],
+      ["zero deployment epoch",{admission_deployment_epoch:0}],
+      ["zero row version",{expected_row_version:0}],
+      ["negative row version",{expected_row_version:-1}],
+      ["zero config version",{config_version:0}],
+      ["short source digest",{configuration_digest:"a".repeat(63)}],
+    ];
+    for(const [name,overrides] of cases){
+      const before=h.snapshot();h.db.exec("BEGIN IMMEDIATE");const owner=h.pending(0,OPERATION_ID);
+      assert.throws(()=>owner.insertParent(overrides),/CHECK constraint failed|birth is not exact|FOREIGN KEY constraint failed/iu,name);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
     }
-  }
+    h.db.exec("BEGIN IMMEDIATE");const valid=h.pending();valid.insertParent();valid.insertRoot();h.clean();h.db.exec("COMMIT");
+  }finally{h.rollback();h.db.close();}
 });
 
 for (const recursiveTriggers of [true, false]) {
-  test(`immutable, retained, and all conflict writes preserve exact bytes with recursive_triggers=${recursiveTriggers ? "ON" : "OFF"}`, () => {
-    const database = configuredDatabase({ recursiveTriggers });
-    try {
-      beginInstalled(database);
-      const row = defaultRow();
-      insertExecution(database, row);
-      insertPurpose(database, row);
-      insertMutation(database, row);
-      const before = purposeSnapshot(database);
-      const statements: readonly [string, RegExp][] = [
-        [
-          `UPDATE platform_ordinary_admin_mutation_purposes
-             SET purpose = purpose`,
-          /immutable/iu,
-        ],
-        [
-          `UPDATE OR REPLACE platform_ordinary_admin_mutation_purposes
-             SET purpose = purpose`,
-          /immutable/iu,
-        ],
-        ["DELETE FROM platform_ordinary_admin_mutation_purposes", /retained/iu],
-        [
-          `REPLACE INTO platform_ordinary_admin_mutation_purposes
-           SELECT * FROM platform_ordinary_admin_mutation_purposes`,
-          /cannot be replaced/iu,
-        ],
-        [
-          `INSERT OR REPLACE INTO platform_ordinary_admin_mutation_purposes
-           SELECT * FROM platform_ordinary_admin_mutation_purposes`,
-          /cannot be replaced/iu,
-        ],
-        [
-          `INSERT OR IGNORE INTO platform_ordinary_admin_mutation_purposes
-           SELECT * FROM platform_ordinary_admin_mutation_purposes`,
-          /cannot be replaced/iu,
-        ],
-        [
-          `INSERT INTO platform_ordinary_admin_mutation_purposes
-           SELECT * FROM platform_ordinary_admin_mutation_purposes
-           WHERE 1
-           ON CONFLICT(org_id, agent_id, session_id, admin_operation_id)
-           DO UPDATE SET purpose = excluded.purpose`,
-          /cannot be replaced/iu,
-        ],
-        [
-          `INSERT INTO platform_ordinary_admin_mutation_purposes
-           SELECT * FROM platform_ordinary_admin_mutation_purposes
-           WHERE 1
-           ON CONFLICT(org_id, agent_id, session_id, admin_operation_id) DO NOTHING`,
-          /cannot be replaced/iu,
-        ],
-      ];
-      for (const [sql, expected] of statements) {
-        const failure = captureFailure(() => database.exec(sql));
-        assert.match(failure.message, expected);
-        assert.deepEqual(purposeSnapshot(database), before);
-        assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
-      }
-    } finally {
-      if (database.isTransaction) database.exec("ROLLBACK");
-      database.close();
-    }
+  test("immutable, retained, and all conflict writes preserve exact bytes with recursive_triggers="+(recursiveTriggers?"ON":"OFF"),async t=>{
+      const h=await createOrdinaryCarrierGraphForTestV12(t,"node:sqlite");
+      try {
+        h.db.exec("PRAGMA recursive_triggers="+(recursiveTriggers?"ON":"OFF")+"; BEGIN IMMEDIATE");
+        const owner=h.pending();owner.insertParent();owner.insertRoot();h.clean();h.db.exec("COMMIT");
+        const before=h.snapshot(),table="platform_ordinary_admin_mutation_purposes";
+        const attacks:readonly [string,RegExp][]=[
+          ["UPDATE "+table+" SET purpose=purpose",/immutable/iu],
+          ["UPDATE OR REPLACE "+table+" SET purpose=purpose",/immutable/iu],
+          ["DELETE FROM "+table,/retained/iu],
+          ["REPLACE INTO "+table+" SELECT * FROM "+table,/cannot be replaced/iu],
+          ["INSERT OR REPLACE INTO "+table+" SELECT * FROM "+table,/cannot be replaced/iu],
+          ["INSERT OR IGNORE INTO "+table+" SELECT * FROM "+table,/cannot be replaced/iu],
+          ["INSERT INTO "+table+" SELECT * FROM "+table+" WHERE 1 ON CONFLICT(org_id,agent_id,session_id,admin_operation_id) DO UPDATE SET purpose=excluded.purpose",/cannot be replaced/iu],
+          ["INSERT INTO "+table+" SELECT * FROM "+table+" WHERE 1 ON CONFLICT(org_id,agent_id,session_id,admin_operation_id) DO NOTHING",/cannot be replaced/iu],
+        ];
+        for (const [sql,expected] of attacks) {
+          assert.throws(()=>{h.db.exec("BEGIN IMMEDIATE");h.db.exec(sql);h.db.exec("COMMIT");},expected);
+          h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+        }
+      } finally {h.rollback();h.db.close();}
   });
 }
 

@@ -1,0 +1,252 @@
+{
+  "status": "STARTING; not proof of live process",
+  "command": "claude",
+  "args": [
+    "--safe-mode",
+    "--model",
+    "claude-opus-5",
+    "--effort",
+    "high",
+    "--permission-mode",
+    "dontAsk",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--mcp-config",
+    "{\"mcpServers\":{}}",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "-p"
+  ],
+  "cliVersion": "2.1.236 (Claude Code)",
+  "input": {
+    "path": "docs/reviews/internal-alpha/stage-04-claim-purpose-parent-scope-reviewed-input-20260910.md",
+    "sha256": "c59b3a71c5437c02cb364f2872c91f2d0664b14c9350b3165e16665dc78a6af8",
+    "bytes": 671726
+  },
+  "included": [
+    {
+      "path": "docs/research/stage-04-claim-purpose-parent-scope-packet-20260910.md",
+      "sourceSha256": "0f1fb3406a8f35eee8feb5571218595235818acf287816d3c24764b4fea15d8b",
+      "range": "full",
+      "includedBytes": 27783,
+      "includedSha256": "0f1fb3406a8f35eee8feb5571218595235818acf287816d3c24764b4fea15d8b"
+    },
+    {
+      "path": "docs/research/stage-04-claim-purpose-parent-scope-inputs-20260910.json",
+      "sourceSha256": "771b803e0c3bde0128dab286d3989f82bcbb944ee7feb2f259b0d2aec469464b",
+      "range": "full",
+      "includedBytes": 14300,
+      "includedSha256": "771b803e0c3bde0128dab286d3989f82bcbb944ee7feb2f259b0d2aec469464b"
+    },
+    {
+      "path": "AGENTS.md",
+      "sourceSha256": "221464c9a68f41822f349799cddcd8f5b044525ba1633d9f54eaae277f5e738d",
+      "range": "full",
+      "includedBytes": 4381,
+      "includedSha256": "221464c9a68f41822f349799cddcd8f5b044525ba1633d9f54eaae277f5e738d"
+    },
+    {
+      "path": "docs/core-principles.md",
+      "sourceSha256": "bae5def9dd80e73792765070136057bcb931070f6cb5059e2d3699cf18e89f10",
+      "range": "full",
+      "includedBytes": 15577,
+      "includedSha256": "bae5def9dd80e73792765070136057bcb931070f6cb5059e2d3699cf18e89f10"
+    },
+    {
+      "path": "docs/research/stage-04-purpose-parent-scope-gap-20260910.md",
+      "sourceSha256": "eb85ec8820d13027f12107ced4a59eea24d60495b99bf091c73ac7c7a7455de6",
+      "range": "full",
+      "includedBytes": 7494,
+      "includedSha256": "eb85ec8820d13027f12107ced4a59eea24d60495b99bf091c73ac7c7a7455de6"
+    },
+    {
+      "path": "docs/decisions.md",
+      "sourceSha256": "8e46201aff8d0a9c1e30bba586d5d117824a79c7fa6a0c2d110621758c34e293",
+      "range": [
+        4076,
+        4801
+      ],
+      "includedBytes": 59076,
+      "includedSha256": "8f42b3e660c870c5f756409a3fb4e04b7beb378196e4b92e39bef1e91c045293"
+    },
+    {
+      "path": "docs/decisions.md",
+      "sourceSha256": "8e46201aff8d0a9c1e30bba586d5d117824a79c7fa6a0c2d110621758c34e293",
+      "range": [
+        6265,
+        6401
+      ],
+      "includedBytes": 11522,
+      "includedSha256": "170deb191d5f33ca7bb7d3d3a564112fd8ec58c529da35ec0a86976d5cd4158f"
+    },
+    {
+      "path": "docs/decisions.md",
+      "sourceSha256": "8e46201aff8d0a9c1e30bba586d5d117824a79c7fa6a0c2d110621758c34e293",
+      "range": [
+        6501,
+        6529
+      ],
+      "includedBytes": 2345,
+      "includedSha256": "fef473174590a69ce7bf03c4951f778b1e100ed5027ab1625b9f19f98c18b74e"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sourceSha256": "a2e575e73ea3e5b3fca65f4c917d4e15ff0e573390d0973abf93b28552f363c4",
+      "range": [
+        780,
+        955
+      ],
+      "includedBytes": 12168,
+      "includedSha256": "da8b6d67f1006647f43cc6901f105acfcaeebb41b221e03d96ac0a8c1ac715af"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sourceSha256": "a2e575e73ea3e5b3fca65f4c917d4e15ff0e573390d0973abf93b28552f363c4",
+      "range": [
+        2299,
+        2720
+      ],
+      "includedBytes": 25887,
+      "includedSha256": "f2a166df5915fa3a7618ebdfbee2c9e28c0ae997831a9f11d7bbe1c37f42d76f"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sourceSha256": "a2e575e73ea3e5b3fca65f4c917d4e15ff0e573390d0973abf93b28552f363c4",
+      "range": [
+        5940,
+        6160
+      ],
+      "includedBytes": 18100,
+      "includedSha256": "c6cf8a1782d7d9d28148b6bb5feafa819492f8d9d9f8b3727cd9d269419b66bd"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sourceSha256": "a2e575e73ea3e5b3fca65f4c917d4e15ff0e573390d0973abf93b28552f363c4",
+      "range": [
+        6316,
+        6468
+      ],
+      "includedBytes": 12656,
+      "includedSha256": "b75f7736ee13c995fc174436e828806b4d07d184499ae1ef4197dca8494f1edf"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sourceSha256": "a2e575e73ea3e5b3fca65f4c917d4e15ff0e573390d0973abf93b28552f363c4",
+      "range": [
+        7457,
+        7505
+      ],
+      "includedBytes": 4535,
+      "includedSha256": "5c148edf6aff15f90eda0ee5f2f073ae1d2898c5937d1e57faad60a703ff1f81"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sourceSha256": "a2e575e73ea3e5b3fca65f4c917d4e15ff0e573390d0973abf93b28552f363c4",
+      "range": [
+        7555,
+        7750
+      ],
+      "includedBytes": 15650,
+      "includedSha256": "b8b501800f4caf90465fcf6153f871b8525eb3192aa5d098829b9ee4f040b3a3"
+    },
+    {
+      "path": "docs/specs/lifecycle.md",
+      "sourceSha256": "a8d95b40e1200174450ef3f4372f2f447bd8d4abd412c00d73421767655e4f05",
+      "range": [
+        65,
+        182
+      ],
+      "includedBytes": 11118,
+      "includedSha256": "16dbcb6da4a671be20c747216bccd5b9ab495f1a2c2f5679bd09c6aab6bf2a65"
+    },
+    {
+      "path": "docs/research/stage-04-transitive-parent-supplemental-scope-packet-20260909.md",
+      "sourceSha256": "61c399f53259b8eab10555d1b9be6449645acf7385e2f991dab37291a465dedd",
+      "range": "full",
+      "includedBytes": 51870,
+      "includedSha256": "61c399f53259b8eab10555d1b9be6449645acf7385e2f991dab37291a465dedd"
+    },
+    {
+      "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-mutation-v12-schema.ts",
+      "sourceSha256": "006c07f2ffa462c8a7d9e0b82e8b115b89afba4e7d870fe068cecb19db9ab299",
+      "range": "full",
+      "includedBytes": 29356,
+      "includedSha256": "006c07f2ffa462c8a7d9e0b82e8b115b89afba4e7d870fe068cecb19db9ab299"
+    },
+    {
+      "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-workspace-v12-schema.ts",
+      "sourceSha256": "280545f5ceeee91886ddcdf127816f747e07b58b27ccd1cdc5de937c4c2e6d9a",
+      "range": "full",
+      "includedBytes": 36513,
+      "includedSha256": "280545f5ceeee91886ddcdf127816f747e07b58b27ccd1cdc5de937c4c2e6d9a"
+    },
+    {
+      "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-retirement-v12-schema.ts",
+      "sourceSha256": "95c54316ff6fda6f19dac989e431653d86bce32416c62ddba4b7bc867258d60f",
+      "range": "full",
+      "includedBytes": 30463,
+      "includedSha256": "95c54316ff6fda6f19dac989e431653d86bce32416c62ddba4b7bc867258d60f"
+    },
+    {
+      "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-schema.ts",
+      "sourceSha256": "7a824c9be9354b9ede65a1ab4fed7f7a5bf823a25b22ac7ea8a507e9bba3a1bb",
+      "range": "full",
+      "includedBytes": 83979,
+      "includedSha256": "7a824c9be9354b9ede65a1ab4fed7f7a5bf823a25b22ac7ea8a507e9bba3a1bb"
+    },
+    {
+      "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts",
+      "sourceSha256": "672e26272e829ec08b1f44914c2a64d749b198965decdfe99df8137eb27fdf75",
+      "range": "full",
+      "includedBytes": 43266,
+      "includedSha256": "672e26272e829ec08b1f44914c2a64d749b198965decdfe99df8137eb27fdf75"
+    },
+    {
+      "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-route-v12-schema.ts",
+      "sourceSha256": "c9c1dc75692f204a1cc48517c2facdd049ff7adf32d60a68d43ee11763fe77b6",
+      "range": "full",
+      "includedBytes": 45210,
+      "includedSha256": "c9c1dc75692f204a1cc48517c2facdd049ff7adf32d60a68d43ee11763fe77b6"
+    },
+    {
+      "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-authority-v12-cross-guards.ts",
+      "sourceSha256": "47ce8910b672ddac36733b590268509b66a5b65807b40d76686f5263d6590d83",
+      "range": "full",
+      "includedBytes": 8151,
+      "includedSha256": "47ce8910b672ddac36733b590268509b66a5b65807b40d76686f5263d6590d83"
+    },
+    {
+      "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-execution-v12-schema.ts",
+      "sourceSha256": "953c2c53188afaedf4ebf64a49dcc817324c8f6fb0ed3a81e1f38a41ca91d470",
+      "range": "full",
+      "includedBytes": 18015,
+      "includedSha256": "953c2c53188afaedf4ebf64a49dcc817324c8f6fb0ed3a81e1f38a41ca91d470"
+    },
+    {
+      "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-proof-ledger-v12-schema.ts",
+      "sourceSha256": "52ad5c07e1dc5e86b8797064ee99d1e68a9e6b41ddd108117f6a3b43bdc94efc",
+      "range": "full",
+      "includedBytes": 11572,
+      "includedSha256": "52ad5c07e1dc5e86b8797064ee99d1e68a9e6b41ddd108117f6a3b43bdc94efc"
+    },
+    {
+      "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/ordinary-admin-mutation-purposes-v12-schema.ts",
+      "sourceSha256": "f33b6a46f4feb4da26519597b281fc1dea1c026ad7d6b87582f48d25e390ddab",
+      "range": "full",
+      "includedBytes": 14347,
+      "includedSha256": "f33b6a46f4feb4da26519597b281fc1dea1c026ad7d6b87582f48d25e390ddab"
+    },
+    {
+      "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/scope-command-authority-schema-v12.ts",
+      "sourceSha256": "211c068cfb4d92223c85440c43dd5e30069686771d5d335aad7ed613e0b45e8f",
+      "range": "full",
+      "includedBytes": 49173,
+      "includedSha256": "211c068cfb4d92223c85440c43dd5e30069686771d5d335aad7ed613e0b45e8f"
+    }
+  ],
+  "constraints": "One substantive Opus review, zero built-in tools, no MCP, no fallback model, safe mode; runtime untouched"
+}

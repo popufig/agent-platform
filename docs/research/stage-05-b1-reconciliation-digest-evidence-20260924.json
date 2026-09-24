@@ -1,0 +1,127 @@
+{
+  "status": "PASS frozen aggregate digest plus reconciliation intrinsic/ref/selector candidate; exact child-set derivation and child digests/complete B1/C05/Stage5 INCOMPLETE",
+  "recordedAt": "2026-09-24T04:16:12.808Z",
+  "inputs": [
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-digest-evidence-20260924.mjs",
+      "sha256": "3ff7b19f6646657c01a596b675639ed798cd6232ee3a62201d43a5c6c5cdfe3d"
+    },
+    {
+      "path": "docs/research/stage-05-b1-reconciliation-evidence-20260924.json",
+      "sha256": "7eff6f890f0a35b5180a8babb6203c294ec555e3978d0e02e3002d914afefd1f"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-evidence-20260924.mjs",
+      "sha256": "a254653d41fd164d94ad77a4cb81040d90310a95dc8d4bbd75b07e35f361d70b"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-digest-render-20260924.mjs",
+      "sha256": "756f654f0e8ccdbb1a2e93505d91f2f63cd09d56d2950bf6b3ab0220f7010cb3"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-digest-draft-20260924.ts",
+      "sha256": "32bd8c15e3f30ebe592e004c0d29b41b38f42743418ac6fd3653bc9f924a061c"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-digest-body-20260924.ts",
+      "sha256": "72e312d41f8a0ee2850aa00129bd4ee6c62f4b4420e36a49e74628e4d4ae7e73"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-draft-20260924.ts",
+      "sha256": "ae2c44c68e6ba04f20c01062d1654780603cab4e97f827ad56f5b8390b7674b5"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-lifecycle-v12-real-parent-test-support.ts",
+      "sha256": "67d80d08d1c9001ad79d2700ff3308818a0d73cb1b77c67420d65d1253e3a0f9"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-digest-20260924.test.mjs",
+      "sha256": "e68aa71511e053c98ffeabb001dc7fc39ceb2a0c9f5912f3e7849282f0cdb270"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-20260924.test.mjs",
+      "sha256": "4cab260b1dbc7846afc41f16aac29d1823d512e33569d0e9f6040f63a14fcfd6"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-recovery-native-20260924.test.mjs",
+      "sha256": "dce03be25600b6aa9101d86053e34c15cb94bd75011b36c3ab19ad3a149c27a0"
+    },
+    {
+      "path": "docs/research/.stage-05-recovery-b1-literal-draft-20260920.test.mjs",
+      "sha256": "cfd21e9d53c89d3c0cdd904abd611a0a4c1e4631573bc11b1b5a7e25e50dd4ae"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-current-context-20260924.test.mjs",
+      "sha256": "9ee2ed708b9bf83518651d8eae6122b7a9909e72fe2dc6f3a8b467f34d0651ef"
+    }
+  ],
+  "before": {
+    "status": "PASS exact B1 reconciliation intrinsic/ref/selector candidate and predecessor pins; tests NOT rerun",
+    "sha256": "7eff6f890f0a35b5180a8babb6203c294ec555e3978d0e02e3002d914afefd1f",
+    "frozenRuntimeFiles": 345
+  },
+  "after": {
+    "status": "PASS exact B1 reconciliation intrinsic/ref/selector candidate and predecessor pins; tests NOT rerun",
+    "sha256": "7eff6f890f0a35b5180a8babb6203c294ec555e3978d0e02e3002d914afefd1f",
+    "frozenRuntimeFiles": 345
+  },
+  "rendered": {
+    "path": "docs/research/.stage-05-b1-reconciliation-digest-draft-20260924.ts",
+    "sha256": "32bd8c15e3f30ebe592e004c0d29b41b38f42743418ac6fd3653bc9f924a061c"
+  },
+  "run": {
+    "node": "v24.15.0",
+    "command": [
+      "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+      "--import",
+      "./skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+      "--test",
+      "--test-reporter=spec",
+      "docs/research/.stage-05-b1-reconciliation-digest-20260924.test.mjs",
+      "docs/research/.stage-05-b1-reconciliation-20260924.test.mjs",
+      "docs/research/.stage-05-b1-recovery-native-20260924.test.mjs",
+      "docs/research/.stage-05-recovery-b1-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-b1-current-context-20260924.test.mjs"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "stdout": "✔ strict source/types: exact prefix, five owner-local fields, no added reader/export/raw capture/opener (605.658667ms)\n✔ real two-Session completed role repeatedly authenticates and validates with no data/result/transaction escape (403.621834ms)\n✔ node:sqlite: real two-Session fixed SQL projection uses native bytes and visits both independent contexts (306.26875ms)\n✔ node:sqlite: restored exact schema/FK/quick do not excuse noncanonical current env bytes in the second Session (360.140459ms)\n✔ better-sqlite3: real two-Session fixed SQL projection uses native bytes and visits both independent contexts (287.470875ms)\n✔ better-sqlite3: restored exact schema/FK/quick do not excuse noncanonical current env bytes in the second Session (344.1615ms)\n✔ forged/swapped/proxy/revoked pair rejects before raw traps or supplied methods (0.178458ms)\n✔ wrong driver/proxy raw and detached factory receiver reject without preparing (20.484ms)\n✔ same-factory active foreign expected pair, wrong factory, copied/proxy role and detached assertion reject (266.496542ms)\n✔ borrowed semantic method cannot dispatch on another genuine role or a copy (268.501ms)\n✔ repeatable assertion has no native work or acceptance mutation; provider ordering is not invented as a runtime fence (286.5435ms)\n✔ invalidated pair blocks construction/assert/use before native work with no cached ACTIVE state (279.293417ms)\n✔ invalidation during preparation, read or codec prevents publication/success; post-read denial precedes decoding (345.818917ms)\n✔ exact native object/falsy failures propagate; the owner never ends/closes/invalidates the provider session (566.485834ms)\n✔ every storage coordinate, hostile descriptor, wrong column order and unsafe backing reject (0.315834ms)\n✔ canonical cwd/env use the existing parser and emit opaque corruption without context disclosure (0.292ms)\n✔ five executed omissions expose expected-pair, pre-read lifetime, post-read lifetime, codec and all-Session coverage defects (316.3395ms)\n✔ exact previous prefix and closed three native projections: full aggregate/ref columns, private strict types, fixed owner-local PSE cut (594.832ms)\n✔ node:sqlite: empty two-Session history has null selectors and complete native column coverage (364.796125ms)\n✔ node:sqlite: actual FAILED entry, exit and completed HOT retain historical RUNNING refs unchanged (585.14325ms)\n✔ node:sqlite: restored schema/FK/quick allow stale or forgotten selector and wrong ref counts/gaps; reopen predicate rejects (665.265917ms)\n✔ better-sqlite3: empty two-Session history has null selectors and complete native column coverage (276.86675ms)\n✔ better-sqlite3: actual FAILED entry, exit and completed HOT retain historical RUNNING refs unchanged (549.442ms)\n✔ better-sqlite3: restored schema/FK/quick allow stale or forgotten selector and wrong ref counts/gaps; reopen predicate rejects (630.713708ms)\n✔ all nine typed ref arms, entry/exit states, exact role and null complement reject substitutions (26.890666ms)\n✔ dense cardinality, minimum kind obligations and canonical rank/key ordering are independent (1.333791ms)\n✔ UTF-8 BINARY key ordering is not JavaScript UTF-16 ordering, and duplicate ref identities cannot hide behind new ordinals (0.523125ms)\n✔ selector is the exact retained tail, not any valid same-Session ancestor or latest numeric guess (1.87625ms)\n✔ every native field/storage coordinate, rowid uniqueness, reason/digest/time domain and hostile descriptor are checked (4.912708ms)\n✔ five anchored executed mutants admit stale tail, dropped refs, reordered evidence, forbidden exit state or missing mandatory kind (133.531375ms)\n✔ strict private fixed-domain digest generation preserves exact prefix and excludes rowid/created time from framing (662.498625ms)\n✔ literal tuple golden covers null, empty text, UTF-8 Unicode and full nonnegative int64 without coercion (1.839458ms)\n✔ node:sqlite: computed aggregate digests exist before birth on real entry/exit/HOT without replacing any parent or schema (655.874083ms)\n✔ node:sqlite: original frozen synthetic aggregate digests remain shape-positive but digest-negative, not silently repaired (501.746958ms)\n✔ node:sqlite: raw aggregate digest damage survives exact restored schema/FK/quick and previous shape but fails recomputation (593.675542ms)\n✔ better-sqlite3: computed aggregate digests exist before birth on real entry/exit/HOT without replacing any parent or schema (556.812666ms)\n✔ better-sqlite3: original frozen synthetic aggregate digests remain shape-positive but digest-negative, not silently repaired (477.276041ms)\n✔ better-sqlite3: raw aggregate digest damage survives exact restored schema/FK/quick and previous shape but fails recomputation (564.794166ms)\n✔ same-shape scope/child mutations and exact field order affect the digest; a recomputed aggregate still is not child authenticity (2.314375ms)\n✔ positive rowid/time changes and input traversal order do not enter the digest or mutate input arrays (0.242458ms)\n✔ unexpected hashing object/falsy failures escape unchanged and are not reported as stored corruption (115.268959ms)\n✔ four executed digest mutants expose omitted comparison, wrong domain, omitted ref field and omitted nullable-arm framing (82.8195ms)\n✔ exact prefix/three relation bodies and five unfiltered native projections typecheck with no added public surface (570.447542ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: recovery-admit-running (467.332ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: recovery-admit-repeat (442.677333ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: recovery-admit-cleanup-complete (432.833042ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: recovery-admit-cleanup-repeat-observed (456.1745ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: recovery-admit-cleanup-reuse (510.977541ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: cold-startup-repeated-recovery (718.310959ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: replace-compute-loss-empty (588.682209ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: replace-failed-capture (604.919834ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: recovery-admit-running (340.666875ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: recovery-admit-repeat (387.699084ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: recovery-admit-cleanup-complete (376.783417ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: recovery-admit-cleanup-repeat-observed (411.291542ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: recovery-admit-cleanup-reuse (469.224167ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: cold-startup-repeated-recovery (676.881084ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: replace-compute-loss-empty (559.221ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: replace-failed-capture (581.955291ms)\n✔ node:sqlite: real FAILED-to-RESTORING retained predecessor boundary, not a replay of admission (491.371ms)\n✔ better-sqlite3: real FAILED-to-RESTORING retained predecessor boundary, not a replay of admission (480.066125ms)\n✔ all 49 storage positions, descriptors, native integer loss and scalar domains reject before relation use (3.749041ms)\n✔ full family decode detects missing/gapped/duplicate/cross-Session predecessors and never assumes latest-row sufficiency (1.267125ms)\n✔ retirement terminal-source branch and maximum exact integers preserve the existing semantics (0.436375ms)\n✔ five executed omissions expose lost history, ignored retirement/reconciliation, identity grammar and query completeness (471.53775ms)\n✔ complete private B1 bodies typecheck without imports exported readers or generic dispatch (140.746834ms)\n✔ 8/11/9/12/9 local fields map to the actual five retained table declarations (22.979375ms)\n✔ complete unordered startup chain matches original then immediate previous abandoned owners (0.166166ms)\n✔ retirement chooses capture versus terminal first owner from the exact retained source state (0.212958ms)\n✔ unrecovered parents have exactly zero rows and null selection history (0.081375ms)\n✔ each family rejects missing prefix suffix epoch gap duplicate id duplicate epoch or unselected latest row (0.177292ms)\n✔ each family rejects wrong source scope and absent or duplicated parent (0.074125ms)\n✔ a later recovery requires exact previous id epoch owner and ABORTED/EXPIRED terminal state (2.851334ms)\n✔ startup original abandoned status and retirement source state are retained independently (0.288125ms)\n✔ recovery cannot reuse its abandoned original or previous recovery Admin (0.282583ms)\n✔ two same-Session-spelling parents in separate Agents may each use epoch one and two (0.294916ms)\n✔ reconciliation follows same-Session row-version boundaries without requiring adjacent general updates (0.299542ms)\n✔ reconciliation rejects skipped FAILED boundary wrong scope absent parents cycles and equal FAILED predecessor version (0.248667ms)\n✔ recovery epoch cardinality and reconciliation arithmetic retain bigint precision (0.091041ms)\n✔ ten independent chain omissions expose missing source scope owner state or selection evidence (69.145541ms)\n✔ source guards pin exact next epochs initial abandoned owner branches and immutable reconciliation selector (2.203042ms)\n✔ concrete bodies preserve inputs and terminal tail states are not required to stay RUNNING (0.203667ms)\n✔ one Session cannot have two independent genesis reconciliations (0.037542ms)\n✔ one retained reconciliation cannot be the immediate predecessor of two later boundaries (0.02675ms)\n✔ independent Sessions and Agents keep independent genesis chains (0.048959ms)\nℹ tests 85\nℹ suites 0\nℹ pass 85\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 10601.829458\n",
+    "stderr": "",
+    "tests": 85,
+    "targeted": 12,
+    "adjacent": 73,
+    "adjacentBreakdown": {
+      "reconciliationShapeSelector": 13,
+      "nativeRecoveryRelations": 23,
+      "originalRecoveryRelations": 20,
+      "currentContext": 17
+    },
+    "pass": 85,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "executedNewMutants": 4
+  },
+  "preservedPriorEvidence": {
+    "receipt": "docs/research/stage-05-b1-reconciliation-evidence-20260924.json",
+    "sha256": "7eff6f890f0a35b5180a8babb6203c294ec555e3978d0e02e3002d914afefd1f",
+    "allPriorTestsRerun": false,
+    "reason": "Only 73 affected adjacent tests rerun; prior 101-case shape receipt stays pinned separately. Do not add overlapping 101 and 85 runs as a single distinct test count. Full Stage5 aggregate remains an exit gate."
+  },
+  "evidence": [
+    "Exact shape/ref/selector generation is a prefix. The private wrapper runs it first, then recomputes each aggregate evidence_digest using the already-frozen domain agent-platform/session-lifecycle-reconciliation/v1 plus NUL and canonicalAuthorityTupleV1 from route-turn-authority.md:1384,1983. No alternative codec/version or fallback is accepted.",
+    "The fixed flat tuple has reconciliation id, S, nullable previous id, source lifecycle/version, target lifecycle/version, reason and count, followed by ordinal/kind/role/observed state/child digest and every nullable arm in declaration order for each ordinal-sorted ref. Storage rowid and created_at_ms are deliberately excluded. Private text values have already passed raw-byte validation; the helper is not a new public generic codec.",
+    "Literal framing golden null/empty text/Unicode/zero/max-int64 yields 963c5973af05ca850e67b47e875f4333fa80d8152fabc2ca5ba20aeaccf4dc00. The independent four-ref entry aggregate golden yields 1c0269b7135a46e851cf78d9e56be10726bfc48604e8f6655d672a19453b36c3. Independent test encoding uses hex tags/lengths rather than the draft streaming DataView helper.",
+    "Both native drivers execute real entry/exit/HOT with exactly two test-only aggregate digest birth literals replaced in memory by independent hashing of the actual header and already-stored refs. The replacements occur before INSERT; all native parent/schema/SQL/authority routines remain frozen. The original disk helper and its synthetic repeated-b digest are retained, tested shape-positive and digest-negative.",
+    "Both drivers corrupt exactly one aggregate digest, restore the complete original schema, pass FK/quick and the previous shape predicate, then fail digest recomputation. Rollback restores the control. Actual completed HOT preserves all earlier aggregate/ref bytes and their RUNNING observations.",
+    "Same-shape scope, typed child id/digest, source/target versions and observed state changes invalidate stale hashes. Rehashing supplied refs alone still cannot prove those child facts genuine; a dedicated test makes that remaining boundary explicit. Rowid/time/traversal changes do not change the digest or reorder the original input array.",
+    "Unexpected object/falsy hash failures propagate unchanged. Four executed mutants omit comparison, change the versioned domain or omit child digest/nullable-arm framing. Strict source/types/render pass, followed by 12 targeted plus 73 affected adjacent (85, zero skip/todo)."
+  ],
+  "limits": [
+    "Complete reconciliation still needs bidirectional expected-set derivation from the actual typed original source graph, all child identity/source correlations and each frozen immutable child digest recomputation. A self-consistent aggregate digest is not external evidence authenticity, caller authorization or a replacement for that graph.",
+    "The native fixture adaptation corrects only aggregate evidence_digest birth inputs. Other child/context/immutable/external receipt bytes can still be synthetic; no full native semantic-positive claim is made and no frozen fixture file is edited.",
+    "Current PSE remains the fixed B1-owned reconciliation cut. Structural/PSE residual and broader lifecycle/route, mutation/proof/attribution, complete C05 acquisition, F15/F16/F18/material, actual Jdb/final-F/terminal replay and single complete Opus review remain required.",
+    "Formal intended RED/GREEN and Stage5 aggregate/receipt/next-stage handoff are pending. No runtime implementation, Stage8/9 behavior, compatibility, alias, migration, fallback, second opener, fixture parent or partial publisher. Runtime345/branch/HEAD/index and prior evidence preserved; original goal active."
+  ]
+}

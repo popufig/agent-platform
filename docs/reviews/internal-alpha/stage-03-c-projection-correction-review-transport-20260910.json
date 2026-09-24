@@ -1,0 +1,79 @@
+{
+  "is_error": false,
+  "duration_api_ms": 1203576,
+  "num_turns": 62,
+  "stop_reason": "end_turn",
+  "session_id": "01e5d0ff-60dc-4f68-b5f4-ebd066c95e3c",
+  "total_cost_usd": 9.461783500000001,
+  "usage": {
+    "input_tokens": 114,
+    "cache_creation_input_tokens": 254347,
+    "cache_read_input_tokens": 9584997,
+    "output_tokens": 84947,
+    "output_tokens_details": {
+      "thinking_tokens": 66369
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 254347,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "not_available",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 15940,
+        "cache_read_input_tokens": 255991,
+        "cache_creation_input_tokens": 1156,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1156
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard"
+  },
+  "modelUsage": {
+    "claude-haiku-4-5-20251001": {
+      "inputTokens": 1485,
+      "outputTokens": 17,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.00157,
+      "contextWindow": 200000,
+      "maxOutputTokens": 32000,
+      "canonicalModel": "claude-haiku-4-5",
+      "provider": "firstParty"
+    },
+    "claude-opus-5": {
+      "inputTokens": 114,
+      "outputTokens": 84947,
+      "cacheReadInputTokens": 9584997,
+      "cacheCreationInputTokens": 254347,
+      "webSearchRequests": 0,
+      "costUSD": 9.4602135,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 64000,
+      "canonicalModel": "claude-opus-5",
+      "provider": "firstParty"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subtype": "success",
+  "api_error_status": null,
+  "ttft_ms": 10159,
+  "ttft_stream_ms": 2184,
+  "time_to_request_ms": 724,
+  "type": "result",
+  "duration_ms": 1203860,
+  "uuid": "f78e0d53-ae8e-4ddf-a8f4-31fead17ad44"
+}

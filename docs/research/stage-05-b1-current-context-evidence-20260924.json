@@ -1,0 +1,159 @@
+{
+  "status": "PASS B1 current canonical-context X05 prototype with genuine R lifetime admission; complete B1/C05/Stage5 INCOMPLETE",
+  "recordedAt": "2026-09-24T03:48:17.900Z",
+  "inputs": [
+    {
+      "path": "docs/research/.stage-05-b1-current-context-evidence-20260924.mjs",
+      "sha256": "02110592a7e5eccb780a197f03694c93d9557d286158325f7cfc533d4c4ef51b"
+    },
+    {
+      "path": "docs/research/stage-05-b1-context-evidence-20260924.json",
+      "sha256": "24416a3208663a449ac3e49eeb58d948b8ed8d5bc2f1bb8a53a61a31403a5307"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-context-evidence-20260924.mjs",
+      "sha256": "fba0ff6c579e8424b6e9335c4b86911a2b4654f83fc36978f06e43a90a943723"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-current-context-render-20260924.mjs",
+      "sha256": "84b97a797fabf93725d964b0cca19f2b09f5fdb82f9bd25859a219f6100027eb"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-current-context-draft-20260924.ts",
+      "sha256": "3879052cf3663d76e8fa868cd4c1a5814679b2a1bd65cf94150a5df37a1d422b"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-current-context-body-20260924.ts",
+      "sha256": "6e68f619bfa861f81e318597c178ea49861b73035d96bb0b53b42e9b5359830b"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-context-draft-20260924.ts",
+      "sha256": "bcfb1a635a7eb8ed3968532bcf46141dbbaa1a66d7dbb448f8f9a09ed1e3dac4"
+    },
+    {
+      "path": "docs/research/.stage-05-frame-auth-literal-draft-20260921.ts",
+      "sha256": "fe1f347dd95055667353523766fdc5f31f95485c4791415907a61057ee20d940"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-owner-lifetime-draft-20260921.ts",
+      "sha256": "e08212a1bd1c1e2b2c70d5c57288b31befbe21835ea7b7a78a72ab1b48e79b41"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-context-v1.ts",
+      "sha256": "41b36e6a03088a24a1d23fdd67cb699b542f2a6dfa22f09d2abbf8b5f4d2b906"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-execution-v12-schema.ts",
+      "sha256": "95d22f8fa5212d55ab79a2a26645f85a9737a139648da3250287639d1d469505"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-authority-v12-real-session-test-support.ts",
+      "sha256": "c94a267bac6f26d1d687d1cc6849ce11f84c167c17bba2a874eb982339017722"
+    },
+    {
+      "path": "docs/research/final-v12-joint-provider-owner-contract-physical-postimage-choice-preparation.md",
+      "sha256": "f3b7b975c69ac8fe51a5aeedb9b898fe1ebfbb5e23df806ec85a169d77073437"
+    },
+    {
+      "path": "docs/research/final-v12-cross-owner-carrier-order-and-terminal-semantics-confirmation-packet.md",
+      "sha256": "99ae57ca91013bca789a96c40a319d6288449fb96185e2209aa381a2cf2bd92e"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-current-context-20260924.test.mjs",
+      "sha256": "9ee2ed708b9bf83518651d8eae6122b7a9909e72fe2dc6f3a8b467f34d0651ef"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-context-20260924.test.mjs",
+      "sha256": "bc2bd930f4039c48e6986da02386a317be90a9830ae5eb9e9f42a7e6f8cf45de"
+    },
+    {
+      "path": "docs/research/.stage-05-frame-auth-literal-draft-20260921.test.mjs",
+      "sha256": "a6390b27b9c2695bbdbdf51bd9e0a7f44214e0cea42be2ec182f8a67935d6472"
+    },
+    {
+      "path": "docs/research/.stage-05-pse-owner-lifetime-draft-20260921.test.mjs",
+      "sha256": "6f69fff5d5cdbaf4c16888244a95957a473533fcd42eb35029d158b18c97c940"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-context-v1.test.ts",
+      "sha256": "9f48de62bba9c977a8354cb10e8529d8d2661589416d9ab3fcbd05fc7d6dcb65"
+    }
+  ],
+  "before": {
+    "status": "PASS exact private B1 retained-context predicates and predecessor pins; tests NOT rerun",
+    "sha256": "24416a3208663a449ac3e49eeb58d948b8ed8d5bc2f1bb8a53a61a31403a5307",
+    "frozenRuntimeFiles": 345
+  },
+  "after": {
+    "status": "PASS exact private B1 retained-context predicates and predecessor pins; tests NOT rerun",
+    "sha256": "24416a3208663a449ac3e49eeb58d948b8ed8d5bc2f1bb8a53a61a31403a5307",
+    "frozenRuntimeFiles": 345
+  },
+  "rendered": {
+    "path": "docs/research/.stage-05-b1-current-context-draft-20260924.ts",
+    "sha256": "3879052cf3663d76e8fa868cd4c1a5814679b2a1bd65cf94150a5df37a1d422b",
+    "fields": [
+      "org_id",
+      "agent_id",
+      "session_id",
+      "cwd",
+      "agent_env_json"
+    ]
+  },
+  "run": {
+    "node": "v24.15.0",
+    "command": [
+      "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+      "--import",
+      "./skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+      "--test",
+      "--test-reporter=spec",
+      "docs/research/.stage-05-b1-current-context-20260924.test.mjs",
+      "docs/research/.stage-05-b1-context-20260924.test.mjs",
+      "docs/research/.stage-05-frame-auth-literal-draft-20260921.test.mjs",
+      "docs/research/.stage-05-pse-owner-lifetime-draft-20260921.test.mjs",
+      "skeleton/runtime/src/platform/session-context-v1.test.ts"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "stdout": "✔ frozen context codec reused; seven table census, six fixed projections, no peer/PSE read and strict types (495.006417ms)\n✔ all six projected families accept both exact golden vectors; unused digest fields are not invented (1.565625ms)\n✔ node:sqlite: actual Fleet/capture native graph with canonical source digest passes alongside previous Workspace predicates (864.472125ms)\n✔ node:sqlite: native digest/whitespace/path damage passes restored schema/FK/quick and old shape but fails canonical context (542.07ms)\n✔ node:sqlite: real lazy/FAILED ancestry with only birth digest fixture literals corrected; no alternate schema/parent (804.722708ms)\n✔ node:sqlite: preserved old native lazy fixture has an intentionally synthetic digest and is not semantic-positive evidence (334.146875ms)\n✔ better-sqlite3: actual Fleet/capture native graph with canonical source digest passes alongside previous Workspace predicates (773.046042ms)\n✔ better-sqlite3: native digest/whitespace/path damage passes restored schema/FK/quick and old shape but fails canonical context (495.787208ms)\n✔ better-sqlite3: real lazy/FAILED ancestry with only birth digest fixture literals corrected; no alternate schema/parent (744.536ms)\n✔ better-sqlite3: preserved old native lazy fixture has an intentionally synthetic digest and is not semantic-positive evidence (302.311084ms)\n✔ every projection storage field and exact descriptor rejects, including duplicate context identity (4.558958ms)\n✔ all frozen canonical limits, duplicate/escape/order rules and raw byte encodings reject without leaking context (1.24425ms)\n✔ Fleet versus Session route context nullability is exhaustive without current-state comparison (0.689916ms)\n✔ byte-source protocol errors and unexpected codec failures are not relabeled stored corruption (65.097333ms)\n✔ four executed anchored omissions admit stale digest, noncanonical bytes, skipped family or forbidden Session route context (44.127209ms)\n✔ strict source/types: exact prefix, five owner-local fields, no added reader/export/raw capture/opener (467.816334ms)\n✔ real two-Session completed role repeatedly authenticates and validates with no data/result/transaction escape (312.329459ms)\n✔ node:sqlite: real two-Session fixed SQL projection uses native bytes and visits both independent contexts (277.825917ms)\n✔ node:sqlite: restored exact schema/FK/quick do not excuse noncanonical current env bytes in the second Session (342.74975ms)\n✔ better-sqlite3: real two-Session fixed SQL projection uses native bytes and visits both independent contexts (261.644834ms)\n✔ better-sqlite3: restored exact schema/FK/quick do not excuse noncanonical current env bytes in the second Session (319.208708ms)\n✔ forged/swapped/proxy/revoked pair rejects before raw traps or supplied methods (0.19075ms)\n✔ wrong driver/proxy raw and detached factory receiver reject without preparing (21.228875ms)\n✔ same-factory active foreign expected pair, wrong factory, copied/proxy role and detached assertion reject (263.7445ms)\n✔ borrowed semantic method cannot dispatch on another genuine role or a copy (259.516542ms)\n✔ repeatable assertion has no native work or acceptance mutation; provider ordering is not invented as a runtime fence (280.630167ms)\n✔ invalidated pair blocks construction/assert/use before native work with no cached ACTIVE state (274.636583ms)\n✔ invalidation during preparation, read or codec prevents publication/success; post-read denial precedes decoding (332.718875ms)\n✔ exact native object/falsy failures propagate; the owner never ends/closes/invalidates the provider session (545.876542ms)\n✔ every storage coordinate, hostile descriptor, wrong column order and unsafe backing reject (0.31225ms)\n✔ canonical cwd/env use the existing parser and emit opaque corruption without context disclosure (0.340833ms)\n✔ five executed omissions expose expected-pair, pre-read lifetime, post-read lifetime, codec and all-Session coverage defects (315.9765ms)\n✔ Decision72 exact additive signature and strict complete-frame typecheck (356.9475ms)\n✔ genuine active pair authenticates repeatedly and returns only undefined (0.124375ms)\n✔ both forged halves, forged single halves and primitive inputs reject (0.188541ms)\n✔ proxy/copied/revoked genuine halves reject without traps or supplied method dispatch (0.099292ms)\n✔ cross-pair active halves reject and do not consume either genuine pair (0.061459ms)\n✔ invalidated genuine pair and fake acceptor cannot bypass irreversible state (0.0955ms)\n✔ another independently evaluated R issuer is not this R module provenance (6.44075ms)\n✔ function receiver is not additional authority; exact arguments still decide (0.082792ms)\n✔ ordinary-consumer witness still checks expected pair separately from genuine ACTIVE (0.10775ms)\n✔ omitted matching and ACTIVE checks are caught by executed negative-control mutants (38.028292ms)\n✔ rendered exact predecessor body, strict types and private fixed R import/source boundaries (423.969791ms)\n✔ actual two-Session complete-parent native rows: create/accept/use returns void without data changes (315.540084ms)\n✔ forged/proxy/revoked lifetime halves reject before even inspecting raw (0.156875ms)\n✔ wrong native driver and proxy raw reject locally before preparation (0.199709ms)\n✔ correct factory membership does not accept another still-ACTIVE expected session (260.741333ms)\n✔ wrong factory, copied/proxy role and detached construction/assert receivers reject (262.439125ms)\n✔ borrowed role method rejects even another genuine role in the same active session (263.040458ms)\n✔ invalidation fences constructor/assert/use before native dispatch, with no cached ACTIVE state (268.172167ms)\n✔ read-only repeatable accept performs no native work and publishes no acceptance state (271.119083ms)\n✔ all preparation cuts preserve the exact error and publish no returned role (283.493458ms)\n✔ reentrant invalidation during native preparation prevents publication (266.189625ms)\n✔ iteration failures escape unchanged; owner does not close/end/invalidate the provider session (268.258375ms)\n✔ actual stored intrinsic corruption is detected through role method without a public projection (283.843625ms)\n✔ executed mutants expose omitted expected-pair and repeated-use lifetime checks (269.107208ms)\n✔ trusted codec and Session-execution SQL backstop freeze identical limits (0.632292ms)\n✔ golden vector 1 freezes fresh Session context bytes and digest (0.387375ms)\n✔ golden vector 2 pins ASCII key order, minimal escaping, UTF-8, and digest (0.225792ms)\n✔ reader accepts both golden vectors and re-derives the same semantic snapshot (0.262833ms)\n✔ both SQLite drivers preserve canonical TEXT bytes and reader rejects DB-boundary drift (2.516917ms)\n✔ all C0 controls use lowercase u00xx while quote, backslash, slash, and scalars stay frozen (0.157375ms)\n✔ writer snapshots a frozen null-prototype env and returns defensive byte copies (0.107125ms)\n✔ verified result prototype is immutable and its constructor cannot forge trusted contexts (0.134167ms)\n✔ reader copies supplied buffers before exposing a defensive immutable result (0.088958ms)\n✔ writer accepts only exact plain data records and never evaluates accessors or proxies (0.277208ms)\n✔ writer never calls toJSON or coerces boxed and non-string values (0.165208ms)\n✔ legal prototype-shaped and toJSON env keys remain inert string data (0.127ms)\n✔ cwd grammar and Unicode-scalar rules fail closed (0.1255ms)\n✔ cwd byte bound accepts exactly 4096 bytes and rejects 4097 (0.187708ms)\n✔ env grammar, scalar strings, and NUL rules fail closed without exposing keys or values (0.171084ms)\n✔ env accepts exactly 256 entries and rejects 257 before canonical publication (0.619041ms)\n✔ canonical env byte bound accepts exactly 65536 bytes and rejects escaped expansion beyond it (11.146ms)\n✔ ASCII byte ordering is locale-independent and Unicode normalization is never performed (0.12ms)\n✔ seeded valid contexts round-trip identically across deterministic insertion-order variants (27.609209ms)\n✔ reader accepts only exact records and byte views with an accepted prototype and fixed non-shared backing (1.22175ms)\n✔ reader rejects fixed or growable shared and every resizable backing view for both byte fields (0.689875ms)\n✔ fatal UTF-8 decoding rejects every malformed sequence class in both fields (0.234458ms)\n✔ reader distinguishes invalid JSON from valid but semantically invalid env (0.200083ms)\n✔ reader rejects every noncanonical raw env representation after reparsing (0.161708ms)\n✔ UTF-8 BOMs and undeclared raw fields fail closed (0.070708ms)\n✔ domain separator, field order, and u32be lengths are all digest-significant (0.05525ms)\nℹ tests 82\nℹ suites 0\nℹ pass 82\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 5866.448166\n",
+    "stderr": "",
+    "tests": 82,
+    "targeted": 17,
+    "adjacent": 65,
+    "adjacentBreakdown": {
+      "retainedContext": 15,
+      "rLifetimeAuthentication": 10,
+      "pseLifetimeConsumer": 14,
+      "frozenContextCodec": 26
+    },
+    "pass": 82,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "executedNewMutants": 5
+  },
+  "preservedPriorEvidence": {
+    "receipt": "docs/research/stage-05-b1-context-evidence-20260924.json",
+    "sha256": "24416a3208663a449ac3e49eeb58d948b8ed8d5bc2f1bb8a53a61a31403a5307",
+    "allPriorTestsRerun": false,
+    "reason": "Only 65 affected adjacent tests rerun. Other historical runs remain pinned, not recounted. Complete Stage5 aggregate remains an exit gate."
+  },
+  "evidence": [
+    "Exact previous retained-context generation is a prefix. One fixed unfiltered owner-local projection reads only org_id, agent_id, session_id, cwd and agent_env_json from platform_session_execution as ten storage/raw coordinates. Canonical bytes use the same frozen codec; no stored current digest is invented.",
+    "Authority clarification, not expansion: accepted owner-contract section 9 and carrier section 6 retain X02/X05/X06/X12 in B1. Current context X05 is an existing B1-owned projection on the shared table, not a new PSE-to-B1 recipient reader. PSE residual X01/X09/X10 is not duplicated. Historical wording fixed authorized B1 projection must be read in this ownership sense; current evidence supersedes the ambiguous no raw PSE read wording without rewriting pinned history.",
+    "The private completed X05 component prototype uses the fixed R read-only authenticator before raw inspection, after preparation, before use, after native all and after codec validation. Factory/pair/phase/role/receiver identities remain exact. Assertion is repeatable and read-only; no accepted bit or invented runtime pre-accept fence is added.",
+    "Prepared statement and exact authority identities remain private. The raw-free publisher returns only a frozen void-method role; provider/root receives no rows, context, count, digest or new reader. Full native all completes before semantic decoding, avoiding iterator cleanup precedence at this cut. The owner performs no close/end/invalidation/opener.",
+    "Both native drivers execute the frozen complete-parent two-Session graph and exact fixed SQL. Both restore the exact schema after second-Session env whitespace, key-order and escape damage. FK/quick remain clean while the predicate rejects, and rollback restores each positive. Better additionally exercises the real completed-role construction/assertion/use; Node deliberately is not admitted to that completed Better factory.",
+    "Forgeries, swapped/proxy/revoked halves, hostile raw traps, wrong driver/factory/pair/receiver, copied roles, invalidation before and during native/codec work, all five storage positions, descriptors and unsafe backing reject. Unexpected native objects and falsy throws retain identity with the provider transaction and lifetime untouched. Strict types, no-export/raw-capture source checks and exact rendering pass.",
+    "Five executed omissions demonstrate foreign expected-pair acceptance, native work after invalidation, successful return after in-read invalidation, codec omission and a LIMIT 1 scan hiding actual second-Session corruption. These are preparation diagnostics, not the formal intended RED."
+  ],
+  "limits": [
+    "This is the private X05 component prototype, not full C05 acquisition or the complete B1 contribution. Merge remaining B1 predicates/statements into one complete C05 role; never add a provider position or publish this partial component as production completion.",
+    "Session cardinality/parentage, version/time/retention residuals remain PSE/structural duties; additional B1 genesis/route/startup/retirement/cleanup/claim/proof/attribution and permitted peer correlations remain. Current canonical context is not filesystem evidence or a comparison against historical snapshots.",
+    "The factory has genuine R pair and explicit non-proxy Better admission, not proof of the native connection first source, file readonly policy or provider BEGIN/query-only sequence. Tests set query_only and BEGIN explicitly. Provider create/assert/ledger and complete F18 source/import closure remain required.",
+    "Complete F15/F16/F18/material closure, B1 final-F intake, actual Jdb and teardown-before-F, whole-operation terminal replay, one complete external review, delegated selection, formal RED/GREEN and Stage5 aggregate remain pending.",
+    "No runtime implementation, new accepted material choice, Stage8/9 behavior, compatibility, second opener, fixture parent or partial publisher. Runtime345/branch/HEAD/index and predecessor evidence preserved; original goal active."
+  ]
+}

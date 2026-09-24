@@ -5,17 +5,24 @@
  * projected outside owner-only authority, or written to logs.
  */
 
-import type { DatabaseSync } from "node:sqlite";
+/** Schema installation only. Never passed to a B1/B2/B3 operational role. */
+export interface AuthoritySchemaSqlV12 {
+  exec(sql: string): void;
+  prepare(sql: string): {
+    all(...bindings: string[]): Array<Record<string, null | number | bigint | string | Uint8Array>>;
+    get(...bindings: string[]): Record<string, null | number | bigint | string | Uint8Array> | undefined;
+  };
+}
 
 import {
   ROTATE_SCOPE_COMMAND_AUXILIARY_OBJECT,
   SCOPE_CLAIM_RECOVERY_SCOPE_COMMAND_AUXILIARY_OBJECTS,
 } from "./scope-command-rotate-composition-schema-v12.ts";
 import {
-  assertNoTemporaryAuthorityObjects,
   compactSqlStructure,
   normalizeSqlStructure,
 } from "./sqlite-schema-sql.ts";
+import { SESSION_ROUTE_V12_SCHEMA_OBJECTS } from "./platform/session-route-v12-schema.ts";
 
 type SqlRow = Record<string, null | number | bigint | string | Uint8Array>;
 
@@ -28,7 +35,7 @@ type SchemaObject = Readonly<{
 
 const SCOPE_COMMAND_CLAIM_TABLE_SQL = `
   CREATE TABLE fleet_scope_command_claim (
-    claim_id TEXT PRIMARY KEY
+    claim_id TEXT COLLATE BINARY PRIMARY KEY NOT NULL
       CHECK (
         length(CAST(claim_id AS BLOB)) = 36
         AND instr(claim_id, char(0)) = 0
@@ -128,6 +135,10 @@ const SCOPE_COMMAND_CLAIM_TABLE_SQL = `
     )),
     created_at_ms INTEGER NOT NULL CHECK (created_at_ms >= 0),
     released_at_ms INTEGER CHECK (released_at_ms IS NULL OR released_at_ms >= created_at_ms),
+    released_claim_id TEXT COLLATE BINARY GENERATED ALWAYS AS (
+      CASE WHEN state='RELEASED' THEN claim_id END
+    ) VIRTUAL,
+    UNIQUE (released_claim_id),
     UNIQUE (scope_id, claim_epoch),
     UNIQUE (claim_id, claim_epoch),
     UNIQUE (claim_id, claim_epoch, kind),
@@ -366,6 +377,77 @@ const TRIGGER_SQL = Object.freeze({
       SELECT RAISE(ABORT, 'scope claim must begin running');
     END
   `,
+  fleet_scope_command_claim_birth_authority: `
+    CREATE TRIGGER fleet_scope_command_claim_birth_authority
+    BEFORE INSERT ON fleet_scope_command_claim
+    WHEN NEW.owner_epoch IS NOT 1
+      OR NEW.created_at_ms IS NOT CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
+      OR NEW.lease_deadline_at_ms <= CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
+      OR NOT EXISTS (
+        SELECT 1 FROM route_scopes AS scope
+        JOIN platform_authority_state AS authority ON authority.singleton = 1
+        WHERE scope.scope_id COLLATE BINARY IS NEW.scope_id COLLATE BINARY
+          AND scope.scope_kind COLLATE BINARY IS 'FLEET'
+          AND scope.next_command_claim_epoch > 1
+          AND NEW.claim_epoch IS scope.next_command_claim_epoch - 1
+          AND scope.state COLLATE BINARY IS NEW.accepted_scope_state COLLATE BINARY
+          AND scope.epoch IS NEW.accepted_scope_epoch
+          AND scope.current_batch_id COLLATE BINARY IS NEW.accepted_batch_id COLLATE BINARY
+          AND NEW.created_deployment_epoch IS authority.deployment_epoch
+          AND NEW.owner_deployment_epoch IS authority.deployment_epoch
+      )
+    BEGIN
+      SELECT RAISE(ABORT, 'scope claim birth authority is not exact');
+    END
+  `,
+  fleet_scope_command_claim_no_replace: `
+    CREATE TRIGGER fleet_scope_command_claim_no_replace
+    BEFORE INSERT ON fleet_scope_command_claim
+    WHEN EXISTS (
+      SELECT 1 FROM fleet_scope_command_claim AS occupied
+      WHERE occupied.rowid IS NEW.rowid
+        OR occupied.claim_id COLLATE BINARY IS NEW.claim_id COLLATE BINARY
+        OR (occupied.scope_id COLLATE BINARY IS NEW.scope_id COLLATE BINARY
+          AND occupied.claim_epoch IS NEW.claim_epoch)
+        OR (occupied.kind COLLATE BINARY IS NEW.kind COLLATE BINARY
+          AND occupied.command_id COLLATE BINARY IS NEW.command_id COLLATE BINARY)
+        OR (NEW.state = 'RUNNING' AND occupied.state = 'RUNNING'
+          AND occupied.scope_id COLLATE BINARY IS NEW.scope_id COLLATE BINARY)
+    )
+    BEGIN
+      SELECT RAISE(ABORT, 'scope claim replacement is forbidden');
+    END
+  `,
+  fleet_scope_command_claim_storage_positive: `
+    CREATE TRIGGER fleet_scope_command_claim_storage_positive
+    AFTER INSERT ON fleet_scope_command_claim WHEN NEW.rowid <= 0
+    BEGIN
+      SELECT RAISE(ABORT, 'scope claim storage rowid must be positive');
+    END
+  `,
+  fleet_scope_lifecycle_child_ref_no_replace: `
+    CREATE TRIGGER fleet_scope_lifecycle_child_ref_no_replace
+    BEFORE INSERT ON fleet_scope_lifecycle_child_ref
+    WHEN EXISTS (
+      SELECT 1 FROM fleet_scope_lifecycle_child_ref AS occupied
+      WHERE occupied.rowid IS NEW.rowid
+        OR (occupied.scope_claim_id COLLATE BINARY IS NEW.scope_claim_id COLLATE BINARY
+          AND occupied.scope_claim_epoch IS NEW.scope_claim_epoch
+          AND occupied.child_ordinal IS NEW.child_ordinal)
+        OR (occupied.child_kind COLLATE BINARY IS NEW.child_kind COLLATE BINARY
+          AND occupied.child_authority_id COLLATE BINARY IS NEW.child_authority_id COLLATE BINARY)
+    )
+    BEGIN
+      SELECT RAISE(ABORT, 'scope lifecycle child replacement is forbidden');
+    END
+  `,
+  fleet_scope_lifecycle_child_ref_storage_positive: `
+    CREATE TRIGGER fleet_scope_lifecycle_child_ref_storage_positive
+    AFTER INSERT ON fleet_scope_lifecycle_child_ref WHEN NEW.rowid <= 0
+    BEGIN
+      SELECT RAISE(ABORT, 'scope child storage rowid must be positive');
+    END
+  `,
   fleet_scope_lifecycle_child_ref_parent_running: `
     CREATE TRIGGER fleet_scope_lifecycle_child_ref_parent_running
     BEFORE INSERT ON fleet_scope_lifecycle_child_ref
@@ -385,7 +467,8 @@ const TRIGGER_SQL = Object.freeze({
   fleet_scope_command_claim_identity_immutable: `
     CREATE TRIGGER fleet_scope_command_claim_identity_immutable
     BEFORE UPDATE ON fleet_scope_command_claim
-    WHEN NEW.claim_id IS NOT OLD.claim_id
+    WHEN NEW.rowid IS NOT OLD.rowid
+      OR NEW.claim_id IS NOT OLD.claim_id
       OR NEW.scope_id IS NOT OLD.scope_id
       OR NEW.claim_epoch IS NOT OLD.claim_epoch
       OR NEW.kind IS NOT OLD.kind
@@ -588,7 +671,24 @@ const PROTECTED_TEMP_TABLE_NAMES = Object.freeze([
   "fleet_scope_lifecycle_child_ref",
 ]);
 
-function pragmaInteger(database: DatabaseSync, pragma: string): number {
+function assertNoTemporaryAuthorityObjects(
+  database: AuthoritySchemaSqlV12,
+  protectedTableNames: readonly string[],
+  authorityName: string,
+): void {
+  if (protectedTableNames.length === 0) throw new Error(authorityName + " has no protected names");
+  // The complete authority composition permits neither an auxiliary database nor any TEMP object.
+  const databases = database.prepare("PRAGMA database_list").all();
+  if (databases.some((row) => row.name !== "main" && row.name !== "temp") ||
+      databases.filter((row) => row.name === "main").length !== 1) {
+    throw new Error(authorityName + " rejects attached databases");
+  }
+  if (database.prepare("SELECT 1 FROM sqlite_temp_schema LIMIT 1").get() !== undefined) {
+    throw new Error(authorityName + " rejects TEMP objects");
+  }
+}
+
+function pragmaInteger(database: AuthoritySchemaSqlV12, pragma: string): number {
   const row = database.prepare(`PRAGMA ${pragma}`).get() as SqlRow | undefined;
   const value = row?.[pragma];
   if (typeof value !== "number" || !Number.isSafeInteger(value)) {
@@ -597,7 +697,7 @@ function pragmaInteger(database: DatabaseSync, pragma: string): number {
   return value;
 }
 
-function assertAuthorityConnection(database: DatabaseSync, requireWriter: boolean): void {
+function assertAuthorityConnection(database: AuthoritySchemaSqlV12, requireWriter: boolean): void {
   if (pragmaInteger(database, "foreign_keys") !== 1) {
     throw new Error("schema-v12 scope-command authority requires PRAGMA foreign_keys = 1");
   }
@@ -607,6 +707,12 @@ function assertAuthorityConnection(database: DatabaseSync, requireWriter: boolea
   if (pragmaInteger(database, "ignore_check_constraints") !== 0) {
     throw new Error("schema-v12 scope-command authority requires PRAGMA ignore_check_constraints = 0");
   }
+  if (pragmaInteger(database, "defer_foreign_keys") !== 0) {
+    throw new Error("schema-v12 authority requires PRAGMA defer_foreign_keys = 0");
+  }
+  if (pragmaInteger(database, "trusted_schema") !== 0) {
+    throw new Error("schema-v12 authority requires PRAGMA trusted_schema = 0");
+  }
   if (requireWriter && pragmaInteger(database, "query_only") !== 0) {
     throw new Error("schema-v12 scope-command authority installer requires a writer connection");
   }
@@ -615,7 +721,7 @@ function assertAuthorityConnection(database: DatabaseSync, requireWriter: boolea
 type RequiredColumn = readonly [name: string, type: "TEXT" | "INTEGER" | "BLOB", notNull: 0 | 1];
 
 function assertRequiredColumns(
-  database: DatabaseSync,
+  database: AuthoritySchemaSqlV12,
   tableName: string,
   required: readonly RequiredColumn[],
 ): void {
@@ -644,7 +750,7 @@ function assertRequiredColumns(
   }
 }
 
-function hasUniqueColumns(database: DatabaseSync, tableName: string, columns: readonly string[]): boolean {
+function hasUniqueColumns(database: AuthoritySchemaSqlV12, tableName: string, columns: readonly string[]): boolean {
   const indexes = database.prepare(
     `PRAGMA main.index_list(${JSON.stringify(tableName)})`,
   ).all() as Array<{
@@ -681,7 +787,7 @@ function hasUniqueColumns(database: DatabaseSync, tableName: string, columns: re
 }
 
 function assertUniqueColumns(
-  database: DatabaseSync,
+  database: AuthoritySchemaSqlV12,
   tableName: string,
   columns: readonly string[],
 ): void {
@@ -693,7 +799,7 @@ function assertUniqueColumns(
 }
 
 function assertDeferredForeignKeyText(
-  database: DatabaseSync,
+  database: AuthoritySchemaSqlV12,
   tableName: string,
   expectedSqlFragment: string,
 ): void {
@@ -709,7 +815,7 @@ function assertDeferredForeignKeyText(
 }
 
 function assertExactForeignKey(
-  database: DatabaseSync,
+  database: AuthoritySchemaSqlV12,
   tableName: string,
   parentTable: string,
   mappings: readonly (readonly [from: string, to: string])[],
@@ -745,12 +851,25 @@ function assertExactForeignKey(
   }
 }
 
-function assertParentContracts(database: DatabaseSync): void {
+function assertParentContracts(database: AuthoritySchemaSqlV12): void {
   assertRequiredColumns(database, "route_scopes", [
     ["scope_id", "TEXT", 1],
     ["next_command_claim_epoch", "INTEGER", 1],
   ]);
   assertUniqueColumns(database, "route_scopes", ["scope_id"]);
+
+  // The complete owner encodes Fleet's mandatory common-child link and both
+  // Session-local typed-owner arms. Nullable PRAGMA columns alone prove neither.
+  const expectedBatch = SESSION_ROUTE_V12_SCHEMA_OBJECTS.find(
+    (object) => object.type === "table" && object.name === "route_batches",
+  );
+  const actualBatch = database.prepare(
+    "SELECT sql FROM main.sqlite_schema WHERE type = 'table' AND name = ?",
+  ).get("route_batches");
+  if (expectedBatch === undefined || typeof actualBatch?.sql !== "string" ||
+      normalizeSqlStructure(actualBatch.sql) !== normalizeSqlStructure(expectedBatch.sql)) {
+    throw new Error("schema-v12 scope-command route batch branch contract is not exact");
+  }
 
   const lifecycleColumns: readonly RequiredColumn[] = [
     ["scope_id", "TEXT", 1],
@@ -764,7 +883,14 @@ function assertParentContracts(database: DatabaseSync): void {
   ];
   assertRequiredColumns(database, "route_batches", [
     ["batch_id", "TEXT", 1],
-    ...lifecycleColumns,
+    ["scope_id", "TEXT", 1],
+    ["scope_claim_id", "TEXT", 0],
+    ["scope_claim_epoch", "INTEGER", 0],
+    ["scope_claim_kind", "TEXT", 0],
+    ["scope_claim_shape", "TEXT", 0],
+    ["scope_claim_child_ordinal", "INTEGER", 0],
+    ["scope_claim_child_kind", "TEXT", 0],
+    ["state", "TEXT", 1],
   ]);
   assertUniqueColumns(database, "route_batches", [
     "batch_id", "scope_id", "scope_claim_id", "scope_claim_epoch", "scope_claim_kind",
@@ -872,7 +998,7 @@ function assertParentContracts(database: DatabaseSync): void {
 }
 
 function assertSchemaObjects(
-  database: DatabaseSync,
+  database: AuthoritySchemaSqlV12,
   composition: "standalone" | "rotate" | "full",
 ): void {
   // This owned table is the structural parent of the final-v12 claim-owned
@@ -962,7 +1088,7 @@ function assertSchemaObjects(
  * guards, mutation-admission guards, and concrete rotate authority before writing
  * the route-authority v12 migration row.
  */
-export function installScopeCommandAuthoritySchemaV12(database: DatabaseSync): void {
+export function installScopeCommandAuthoritySchemaV12(database: AuthoritySchemaSqlV12): void {
   assertAuthorityConnection(database, true);
   assertNoTemporaryAuthorityObjects(
     database,
@@ -996,7 +1122,7 @@ export function installScopeCommandAuthoritySchemaV12(database: DatabaseSync): v
  * is not a caller-supplied auxiliary-object allowlist.
  */
 export function assertScopeCommandAuthoritySchemaV12(
-  database: DatabaseSync,
+  database: AuthoritySchemaSqlV12,
   composition: "standalone" | "rotate" | "full" = "standalone",
 ): void {
   assertAuthorityConnection(database, false);

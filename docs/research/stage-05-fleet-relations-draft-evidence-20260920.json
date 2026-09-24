@@ -1,0 +1,118 @@
+{
+  "status": "PASS R-private Fleet relation draft with four explicit field projections; not selected reader ABI or full F15",
+  "inputs": [
+    {
+      "path": "docs/research/.stage-05-fleet-relations-draft-evidence-20260920.mjs",
+      "sha256": "04883a284f2c39b87501b03969663752fc915b51b07d0c9bcad520802da18d72"
+    },
+    {
+      "path": "docs/research/.stage-05-fleet-relations-literal-draft-20260920.ts",
+      "sha256": "cf016f26cee3f2b962e10dcb41986afabbb1979d65a4069426399fc89e58214c"
+    },
+    {
+      "path": "docs/research/.stage-05-fleet-relations-literal-draft-20260920.test.mjs",
+      "sha256": "305f6fa2de57537c1af05befed9c85eef46f167b5e76ac37f3be44a012af64e4"
+    },
+    {
+      "path": "docs/research/.stage-05-temporal-draft-evidence-20260920.mjs",
+      "sha256": "e4a05ad2014004fc1234b55792282a1815d1b216105e79292c2fc95a344375d4"
+    },
+    {
+      "path": "docs/research/.stage-05-temporal-literal-draft-20260920.test.mjs",
+      "sha256": "3ef0a1ca383a294cdcf5ccac57614cb30c357f3eccbbcc5015aa2b8857031861"
+    },
+    {
+      "path": "docs/research/.stage-05-frame-literal-draft-20260920.test.mjs",
+      "sha256": "f033da41380844d988dbb4282556daac71033cf7d910f14d5c1a700223ffe444"
+    },
+    {
+      "path": "docs/research/.stage-05-f04-literal-draft-20260920.test.mjs",
+      "sha256": "46a04f4b2411ee6d963ef8c054586afe6a268e159f12f809f2db3750d5492a29"
+    },
+    {
+      "path": "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-route-v12-schema.ts",
+      "sha256": "82810debef8bf4fe7d55750a3a2d2326de5fad2ed2cb4bf4c3adfb45e7e4b1fc"
+    }
+  ],
+  "before": {
+    "status": "PASS hashes/preservation; draft tests/mutants NOT rerun",
+    "frozenRuntimeFiles": 345,
+    "sha256": "7ee049406eaa312d57e2eef0dac8e50c12ba6af254ec0c4f42145492ee602cfe"
+  },
+  "after": {
+    "status": "PASS hashes/preservation; draft tests/mutants NOT rerun",
+    "frozenRuntimeFiles": 345,
+    "sha256": "7ee049406eaa312d57e2eef0dac8e50c12ba6af254ec0c4f42145492ee602cfe"
+  },
+  "run": {
+    "node": "v24.15.0",
+    "command": [
+      "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+      "--import",
+      "./skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+      "--test",
+      "--test-reporter=spec",
+      "docs/research/.stage-05-fleet-relations-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-temporal-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-frame-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-f04-literal-draft-20260920.test.mjs"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "stdout": "✔ public declaration shape matches the accepted F04 block, without an ambient implementation (7.669208ms)\n✔ the complete isolated draft typechecks without ambient replacements or emit (166.683333ms)\n✔ exact frozen surfaces, no extra visible state or symbol brand (0.142333ms)\n✔ active assertions repeat without consuming authority (0.196125ms)\n✔ every half is fresh and the acceptor rejects a genuine different active pair (0.082ms)\n✔ copied/proxied pair containers retain exact halves but confer no extra authority (0.067542ms)\n✔ fake, copied and proxied lifetime identities reject before traps or methods (0.092958ms)\n✔ acceptor receiver forgery, wrong half and detached use reject (0.062375ms)\n✔ invalidator forgery and detached use cannot change the shared state (0.064666ms)\n✔ first valid invalidation is irreversible and repeated use performs no recovery (0.10725ms)\n✔ invalidating one pair leaves a different pair active (0.060209ms)\n✔ independent evaluation of the exact draft cannot authenticate in the original maps (10.032167ms)\n✔ private isolated body typechecks and has no exported API or cross-owner imports (165.94975ms)\n✔ all four projection field sets map exactly to actual retained table columns (5.339ms)\n✔ exact independent batch/binding and route/member observations match (0.157708ms)\n✔ structural FK key lookup does not encode the independent trigger-only equality operands (0.95575ms)\n✔ every one of the ten independent route/member coordinates matters (0.106167ms)\n✔ every one of the five independent batch/binding coordinates matters (0.056ms)\n✔ missing parent, missing member, duplicate parent and duplicate member do not choose a winner (0.057916ms)\n✔ the same member may legitimately be required by several retained batches/routes (0.062083ms)\n✔ unreferenced valid retained binding members are not falsely required to have a route (0.062417ms)\n✔ same Session under different retained member C values is not replaced by a current/birth C assumption (0.090417ms)\n✔ integer coordinates above Number precision remain distinct exact bigint keys (0.057375ms)\n✔ text tuple boundaries and byte-sensitive spelling are not concatenated or normalized (0.053833ms)\n✔ independently omitting any of eight non-key comparisons admits a concrete mismatch (15.995959ms)\n✔ complete supplied arrays are examined without arbitrary truncation or input mutation (6.159458ms)\n✔ isolated source typechecks without placeholder or ambient implementation (170.030958ms)\n✔ accepted exported declarations and contiguous frame/bridge anchors are exact (6.594125ms)\n✔ bridge is frozen/methodless and one per exact genuine frame acceptor (0.438916ms)\n✔ missing bridge or unclaimed route rejects before target reservation (0.070125ms)\n✔ reservation failure preserves exact error and installs no invocation assignment (0.095292ms)\n✔ second issue rejects before reservation, even after retirement (0.102625ms)\n✔ assigned but unbound invocation cannot mint writer and can retire (0.117ms)\n✔ private binding rejects wrong route, invocation, half pair, proxies and invalid lifetime before mutation (0.125167ms)\n✔ one F04 session cannot bind two invocations; failed cross-bind consumes neither fresh invocation nor fresh session (0.089875ms)\n✔ F04 invalidation before accept fences writer mint but permits first retirement (0.097333ms)\n✔ F04 invalidation after accept fences every target command; another session remains usable (0.154208ms)\n✔ writeExactCurrentCompletion dispatches only its exact target command once (0.106667ms)\n✔ writeCleanAbsence dispatches only its exact target command once (0.052583ms)\n✔ writeForeignCollision dispatches only its exact target command once (0.050875ms)\n✔ writeCorruptStoredState dispatches only its exact target command once (0.052542ms)\n✔ target throw preserves exact identity, COMMAND_FAILED forbids retry and remains retirable (0.07625ms)\n✔ nested command rejects in COMMANDING before a second target dispatch (0.048583ms)\n✔ fake/copy/proxy/detached/cross writer receivers cannot dispatch or change either invocation (0.125625ms)\n✔ issuer/acceptor misuse and foreign invocation fail without consuming genuine invocation (0.122625ms)\n✔ retiring an accepted unused writer is irreversible and invalidation does not revive it (0.074166ms)\n✔ even a test-only reentrant target cannot undo retirement from COMMANDING (0.100458ms)\n✔ test-only fault immediately after RETIRED cannot revive accept, write, issue or bind (1.067959ms)\n✔ actual isolated source and its real imported declaration unit typecheck (175.292625ms)\n✔ one exact public factory, only explicit relative type imports, no R factory re-export (2.772333ms)\n✔ construction returns distinct frozen halves and exposes no state or classifier result (0.218416ms)\n✔ valid completion/activation/run delivers the exact object once with genuine operation receiver (0.17775ms)\n✔ all 12,288 six-event traces agree with the accepted state table in three operation modes (148.124583ms)\n✔ invalid completion shapes are terminal and do not invoke getters (0.315208ms)\n✔ throwing descriptor trap freezes its exact error without another property read (0.082208ms)\n✔ caught completion reentry from descriptor trap cannot replace the captured operation (0.071834ms)\n✔ early activation inside input inspection is terminal even if the proxy catches it (0.068917ms)\n✔ early classifier use inside operation inspection cannot be overwritten by successful completion (0.093125ms)\n✔ completion captures method and receiver once, not a later replacement or getter (0.07225ms)\n✔ caught IN_FLIGHT reentry leaves the outer operation live and invokes nothing twice (0.060459ms)\n✔ uncaught IN_FLIGHT reentry becomes the exact frozen terminal primary (0.052375ms)\n✔ caught late activation leaves IN_FLIGHT live; an escaping rejection is primary (0.094458ms)\n✔ late completion during dispatch cannot replace the operation; escaping rejection is primary (0.101875ms)\n✔ every non-undefined result, including Promise and hostile thenable, fails without then access (0.258458ms)\n✔ throwing undefined/null/primitives/objects preserves exact primary rather than sentinel truthiness (0.227834ms)\n✔ wrong, copied, proxied, detached and cross-factory receivers never consume genuine state (0.19675ms)\n✔ forged receiver after FAILED cannot replace the original primary (0.068875ms)\n✔ invocation stays opaque to temporal code: no field, proxy trap or class inspection (0.055792ms)\n✔ temporal transport composes with actual draft invocation, F04 fence and one retirement (6.949ms)\nℹ tests 69\nℹ suites 0\nℹ pass 69\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 613.226667\n",
+    "stderr": "",
+    "tests": 69,
+    "targeted": 14,
+    "adjacent": 55,
+    "pass": 69,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "nonKeyOmissionMutantsWithinOneTargetedRecord": 8
+  },
+  "fieldProof": {
+    "bindingProjectionFields": 5,
+    "batchProjectionFields": 5,
+    "memberProjectionFields": 10,
+    "routeProjectionFields": 10,
+    "sourceTables": [
+      "fleet_deployment_bindings",
+      "fleet_deployment_binding_members",
+      "route_batches",
+      "route_generations"
+    ],
+    "fkKeyArities": {
+      "batchToBinding": 3,
+      "routeToMember": 4
+    },
+    "separateEqualityOperands": {
+      "batchToBinding": [
+        "scopeId",
+        "declaredMemberCount"
+      ],
+      "routeToMember": [
+        "orgId",
+        "agentId",
+        "sessionId",
+        "configVersion",
+        "configurationDigest",
+        "resolvedBundleDigest"
+      ]
+    }
+  },
+  "limits": [
+    "Decoded research fixtures are not canonical native graphs, owner evidence identities, public API inputs or authorized operations.",
+    "Exact FK source proves key arity only; pure mismatches do not prove satisfaction of every other native constraint.",
+    "Four proposed field sets are sufficient for these two explicit joins, not a global minimum disclosure or exhaustive relation proof.",
+    "Full authenticated owner coverage, local semantics, native decoding and phase/recipient/F04 binding precede any future call.",
+    "No current-product eligibility, birth C, complete binding content, complete B1 membership or final classification claim.",
+    "The 10,001-member pure suffix stress fixture intentionally exceeds the canonical per-binding limit; not an admitted native binding.",
+    "Eight in-memory omission mutants admit corresponding mismatches; no mutant was installed or claimed as formal intended RED.",
+    "No new recipient authority, runtime edit, database execution, complete F15/F18/shared postimage, independent review or Stage5 gate."
+  ]
+}

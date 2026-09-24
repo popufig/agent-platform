@@ -1,0 +1,56 @@
+{
+  "status": "PASS bounded AST/source observations only",
+  "typescript": "5.9.3",
+  "generator": {
+    "path": "docs/research/.stage-05-recipient-projection-source-check-20260917.mjs",
+    "sha256": "95f8550bb1c57eb5ef3aa30a1d865f393a2ee4de3eb7c9febf21f6e801640397"
+  },
+  "frozenFilesVerified": 345,
+  "branch": "feat/assistant-ui-agent-messaging",
+  "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+  "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+  "runtimeStatus": {
+    "lines": 140,
+    "sha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d"
+  },
+  "queries": [
+    {
+      "path": "skeleton/runtime/src/platform/registry-agent-assets-v12-operations.ts",
+      "sha256": "7d2984252c758ce8c90b4344eca2fabdb3f6da6e3b267a9f696f1f18a8df2e57",
+      "declaration": "ASSET_ID_OCCUPANCY_SQL",
+      "line": 408,
+      "sql": "SELECT\n  (SELECT COUNT(*) FROM main.web_registry_write_operations\n    WHERE operation_id COLLATE BINARY = ? COLLATE BINARY) AS operation_id_count,\n  (SELECT COUNT(*) FROM main.platform_agent_asset_versions\n    WHERE asset_version_id COLLATE BINARY = ? COLLATE BINARY) AS asset_version_id_count,\n  (SELECT COUNT(*) FROM main.platform_actor_assertions\n    WHERE assertion_id COLLATE BINARY = ? COLLATE BINARY) AS assertion_id_count,\n  (SELECT COUNT(*) FROM main.platform_actor_audit_events\n    WHERE audit_event_id COLLATE BINARY = ? COLLATE BINARY) AS audit_event_id_count,\n  (SELECT COUNT(*) FROM main.web_registry_write_operations\n    WHERE trace_id COLLATE BINARY = ? COLLATE BINARY) AS trace_id_count",
+      "binds": 5,
+      "organizationFilter": false,
+      "meaning": "These existing local occupancy statements compare attempted IDs without a request-organization filter. This is not final Stage5 all-owner coverage."
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-agent-configuration-v12-operations.ts",
+      "sha256": "c0808f02a15652958dd420e7a509e30115bd1130895a3d81e992b612dc8c66d6",
+      "declaration": "CONFIGURATION_ID_OCCUPANCY_SQL",
+      "line": 482,
+      "sql": "SELECT\n  (SELECT COUNT(*) FROM main.web_registry_write_operations\n    WHERE operation_id COLLATE BINARY = ? COLLATE BINARY) AS operation_id_count,\n  (SELECT COUNT(*) FROM main.platform_actor_assertions\n    WHERE assertion_id COLLATE BINARY = ? COLLATE BINARY) AS assertion_id_count,\n  (SELECT COUNT(*) FROM main.platform_actor_audit_events\n    WHERE audit_event_id COLLATE BINARY = ? COLLATE BINARY) AS audit_event_id_count,\n  (SELECT COUNT(*) FROM main.web_registry_write_operations\n    WHERE trace_id COLLATE BINARY = ? COLLATE BINARY) AS trace_id_count,\n  (SELECT COUNT(*) FROM main.platform_agent_config_versions\n    WHERE created_by_actor_assertion_id COLLATE BINARY = ? COLLATE BINARY) AS config_creator_count",
+      "binds": 5,
+      "organizationFilter": false,
+      "meaning": "These existing local occupancy statements compare attempted IDs without a request-organization filter. This is not final Stage5 all-owner coverage."
+    }
+  ],
+  "sessionIdentity": {
+    "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+    "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f",
+    "declaration": "OBJECT_016",
+    "line": 562,
+    "primaryKey": [
+      "org_id",
+      "agent_id",
+      "session_id"
+    ],
+    "sessionIdAloneUnique": false
+  },
+  "limits": [
+    "No database or complete classifier executed.",
+    "No proof that copied same-Session IDs can be committed under every parent/cross-guard; only the inspected table declaration is asserted.",
+    "Global attempted-ID lookup does not authorize product disclosure of foreign organization or Session identities.",
+    "No final semantic-source/import closure, ABI selection, all-route classification, intended RED/GREEN or review credit."
+  ]
+}

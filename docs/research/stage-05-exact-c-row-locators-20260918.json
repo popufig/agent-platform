@@ -1,0 +1,963 @@
+{
+  "status": "RESEARCH fixed known-row C-arm literals; not discovery/authentication or source-owner selection",
+  "literals": [
+    {
+      "key": "fleet_deployment_binding_members__config_version",
+      "table": "fleet_deployment_binding_members",
+      "sourcePaths": [
+        "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "binding_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "binding_digest",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "publication_epoch",
+          "type": "INT64_BIGINT"
+        },
+        {
+          "name": "member_ordinal",
+          "type": "INT64_BIGINT"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.fleet_deployment_binding_members AS r\nWHERE CAST(r.binding_id AS BLOB) = ?\n  AND CAST(r.binding_digest AS BLOB) = ?\n  AND r.publication_epoch = ?\n  AND r.member_ordinal = ?"
+    },
+    {
+      "key": "mutations__config_version",
+      "table": "mutations",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-mutation-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "org_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "agent_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "session_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "turn_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.mutations AS r\nWHERE CAST(r.org_id AS BLOB) = ?\n  AND CAST(r.agent_id AS BLOB) = ?\n  AND CAST(r.session_id AS BLOB) = ?\n  AND CAST(r.turn_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_claim_cleanup_mutation_purposes__config_version",
+      "table": "platform_claim_cleanup_mutation_purposes",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "org_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "agent_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "session_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "admin_operation_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_claim_cleanup_mutation_purposes AS r\nWHERE CAST(r.org_id AS BLOB) = ?\n  AND CAST(r.agent_id AS BLOB) = ?\n  AND CAST(r.session_id AS BLOB) = ?\n  AND CAST(r.admin_operation_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_claim_restore_mutation_purposes__config_version",
+      "table": "platform_claim_restore_mutation_purposes",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-workspace-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "org_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "agent_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "session_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "admin_operation_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_claim_restore_mutation_purposes AS r\nWHERE CAST(r.org_id AS BLOB) = ?\n  AND CAST(r.agent_id AS BLOB) = ?\n  AND CAST(r.session_id AS BLOB) = ?\n  AND CAST(r.admin_operation_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_claim_route_retire_mutation_purposes__config_version",
+      "table": "platform_claim_route_retire_mutation_purposes",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-retirement-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "org_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "agent_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "session_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "admin_operation_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_claim_route_retire_mutation_purposes AS r\nWHERE CAST(r.org_id AS BLOB) = ?\n  AND CAST(r.agent_id AS BLOB) = ?\n  AND CAST(r.session_id AS BLOB) = ?\n  AND CAST(r.admin_operation_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_claim_scope_drain_mutation_purposes__config_version",
+      "table": "platform_claim_scope_drain_mutation_purposes",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-retirement-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "org_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "agent_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "session_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "admin_operation_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_claim_scope_drain_mutation_purposes AS r\nWHERE CAST(r.org_id AS BLOB) = ?\n  AND CAST(r.agent_id AS BLOB) = ?\n  AND CAST(r.session_id AS BLOB) = ?\n  AND CAST(r.admin_operation_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_claim_startup_mutation_purposes__config_version",
+      "table": "platform_claim_startup_mutation_purposes",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "org_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "agent_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "session_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "admin_operation_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_claim_startup_mutation_purposes AS r\nWHERE CAST(r.org_id AS BLOB) = ?\n  AND CAST(r.agent_id AS BLOB) = ?\n  AND CAST(r.session_id AS BLOB) = ?\n  AND CAST(r.admin_operation_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_claim_workspace_capture_mutation_purposes__config_version",
+      "table": "platform_claim_workspace_capture_mutation_purposes",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-workspace-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "org_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "agent_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "session_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "admin_operation_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_claim_workspace_capture_mutation_purposes AS r\nWHERE CAST(r.org_id AS BLOB) = ?\n  AND CAST(r.agent_id AS BLOB) = ?\n  AND CAST(r.session_id AS BLOB) = ?\n  AND CAST(r.admin_operation_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_ordinary_admin_mutation_purposes__target_config_version",
+      "table": "platform_ordinary_admin_mutation_purposes",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/ordinary-admin-mutation-purposes-v12-schema.ts"
+      ],
+      "nullableArm": true,
+      "binds": [
+        {
+          "name": "org_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "agent_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "session_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "admin_operation_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "target_config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "target_configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "target_resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.target_config_version) AS config_version_storage,\n  r.target_config_version AS config_version_value,\n  typeof(r.target_configuration_digest) AS configuration_digest_storage,\n  CAST(r.target_configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.target_resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.target_resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_ordinary_admin_mutation_purposes AS r\nWHERE CAST(r.org_id AS BLOB) = ?\n  AND CAST(r.agent_id AS BLOB) = ?\n  AND CAST(r.session_id AS BLOB) = ?\n  AND CAST(r.admin_operation_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_ordinary_admin_mutation_purposes__config_version",
+      "table": "platform_ordinary_admin_mutation_purposes",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/ordinary-admin-mutation-purposes-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "org_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "agent_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "session_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "admin_operation_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_ordinary_admin_mutation_purposes AS r\nWHERE CAST(r.org_id AS BLOB) = ?\n  AND CAST(r.agent_id AS BLOB) = ?\n  AND CAST(r.session_id AS BLOB) = ?\n  AND CAST(r.admin_operation_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_session_lazy_startups__config_version",
+      "table": "platform_session_lazy_startups",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "lazy_startup_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_session_lazy_startups AS r\nWHERE CAST(r.lazy_startup_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_session_lifecycle_recovery_operations__config_version",
+      "table": "platform_session_lifecycle_recovery_operations",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "recovery_operation_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_session_lifecycle_recovery_operations AS r\nWHERE CAST(r.recovery_operation_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_session_route_startups__config_version",
+      "table": "platform_session_route_startups",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "startup_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_session_route_startups AS r\nWHERE CAST(r.startup_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_sessions__created_config_version",
+      "table": "platform_sessions",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "org_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "agent_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "session_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "created_config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "created_configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "created_resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.created_config_version) AS config_version_storage,\n  r.created_config_version AS config_version_value,\n  typeof(r.created_configuration_digest) AS configuration_digest_storage,\n  CAST(r.created_configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.created_resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.created_resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_sessions AS r\nWHERE CAST(r.org_id AS BLOB) = ?\n  AND CAST(r.agent_id AS BLOB) = ?\n  AND CAST(r.session_id AS BLOB) = ?"
+    },
+    {
+      "key": "platform_workspace_manifest_candidates__config_version",
+      "table": "platform_workspace_manifest_candidates",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-workspace-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "org_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "agent_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "session_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "manifest_generation",
+          "type": "INT64_BIGINT"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.platform_workspace_manifest_candidates AS r\nWHERE CAST(r.org_id AS BLOB) = ?\n  AND CAST(r.agent_id AS BLOB) = ?\n  AND CAST(r.session_id AS BLOB) = ?\n  AND r.manifest_generation = ?"
+    },
+    {
+      "key": "prepared_restore_crash_recoveries__config_version",
+      "table": "prepared_restore_crash_recoveries",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "restore_recovery_operation_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.prepared_restore_crash_recoveries AS r\nWHERE CAST(r.restore_recovery_operation_id AS BLOB) = ?"
+    },
+    {
+      "key": "prepared_route_startup_cleanup_routes__config_version",
+      "table": "prepared_route_startup_cleanup_routes",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "recovery_operation_id",
+          "type": "UTF8_BLOB"
+        },
+        {
+          "name": "route_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.prepared_route_startup_cleanup_routes AS r\nWHERE CAST(r.recovery_operation_id AS BLOB) = ?\n  AND CAST(r.route_id AS BLOB) = ?"
+    },
+    {
+      "key": "prepared_route_startups__config_version",
+      "table": "prepared_route_startups",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "route_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.prepared_route_startups AS r\nWHERE CAST(r.route_id AS BLOB) = ?"
+    },
+    {
+      "key": "route_generations__config_version",
+      "table": "route_generations",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-route-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "route_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.route_generations AS r\nWHERE CAST(r.route_id AS BLOB) = ?"
+    },
+    {
+      "key": "route_retirements__config_version",
+      "table": "route_retirements",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-retirement-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "retirement_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.route_retirements AS r\nWHERE CAST(r.retirement_id AS BLOB) = ?"
+    },
+    {
+      "key": "startup_orphan_recovery__config_version",
+      "table": "startup_orphan_recovery",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "orphan_recovery_operation_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.startup_orphan_recovery AS r\nWHERE CAST(r.orphan_recovery_operation_id AS BLOB) = ?"
+    },
+    {
+      "key": "workspace_operations__config_version",
+      "table": "workspace_operations",
+      "sourcePaths": [
+        "skeleton/runtime/src/platform/session-workspace-v12-schema.ts"
+      ],
+      "nullableArm": false,
+      "binds": [
+        {
+          "name": "operation_id",
+          "type": "UTF8_BLOB"
+        }
+      ],
+      "coordinates": [
+        {
+          "from": "org_id",
+          "to": "org_id"
+        },
+        {
+          "from": "agent_id",
+          "to": "agent_id"
+        },
+        {
+          "from": "config_version",
+          "to": "config_version"
+        },
+        {
+          "from": "configuration_digest",
+          "to": "configuration_digest"
+        },
+        {
+          "from": "resolved_bundle_digest",
+          "to": "resolved_bundle_digest"
+        }
+      ],
+      "sql": "SELECT\n  typeof(r.org_id) AS org_id_storage,\n  CAST(r.org_id AS BLOB) AS org_id_value,\n  typeof(r.agent_id) AS agent_id_storage,\n  CAST(r.agent_id AS BLOB) AS agent_id_value,\n  typeof(r.config_version) AS config_version_storage,\n  r.config_version AS config_version_value,\n  typeof(r.configuration_digest) AS configuration_digest_storage,\n  CAST(r.configuration_digest AS BLOB) AS configuration_digest_value,\n  typeof(r.resolved_bundle_digest) AS resolved_bundle_digest_storage,\n  CAST(r.resolved_bundle_digest AS BLOB) AS resolved_bundle_digest_value\nFROM main.workspace_operations AS r\nWHERE CAST(r.operation_id AS BLOB) = ?"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "startedAt": "2026-09-15T03:19:33.818Z",
+  "cliVersion": "2.1.236 (Claude Code)",
+  "args": [
+    "--safe-mode",
+    "--model",
+    "claude-opus-5",
+    "--effort",
+    "high",
+    "--permission-mode",
+    "dontAsk",
+    "--tools",
+    "Read,Glob,Grep",
+    "--allowedTools",
+    "Read,Glob,Grep",
+    "--strict-mcp-config",
+    "--mcp-config",
+    "{\"mcpServers\":{}}",
+    "--disable-slash-commands",
+    "--no-chrome",
+    "--no-session-persistence",
+    "--autocompact",
+    "1M",
+    "--add-dir",
+    "/tmp/agent-platform-stage4-commit-keys-lifecycle-20260914/skeleton/runtime",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "-p"
+  ],
+  "pins": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "221464c9a68f41822f349799cddcd8f5b044525ba1633d9f54eaae277f5e738d"
+    },
+    {
+      "path": "docs/core-principles.md",
+      "sha256": "bae5def9dd80e73792765070136057bcb931070f6cb5059e2d3699cf18e89f10"
+    },
+    {
+      "path": "docs/decisions.md",
+      "sha256": "aa4c71076a11ed8ad1a336e43369c1e3d8bc345425b8336838e51b0f4b580a07"
+    },
+    {
+      "path": "docs/falsified.md",
+      "sha256": "f5a26ffdc3288ec874f54269e2ed353e15fd5fdb40221e8dd5778dd593786e86"
+    },
+    {
+      "path": "docs/specs/durable-store.md",
+      "sha256": "f52ff88032604c971dcadbbbe01a0e9dbe78862aa551791988fd94d579777301"
+    },
+    {
+      "path": "docs/specs/lifecycle.md",
+      "sha256": "6d475e2a60fe58c048b7a1b609706620bd0d5257b415b6dfbd756fe5c53f71f1"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sha256": "e836b66a71a345a0dc44a5a626eca89ea1b4a87329633e8801764b793bfc1738"
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "sha256": "d3961d13623c8d5edb9b48ad9e8d6f8cbee129f3929947ebb1fb42acab4a1a2f"
+    },
+    {
+      "path": "docs/research/stage-04-workspace-expiry-scope-packet-20260915.md",
+      "sha256": "fa63a2a9a3cd4e2c78b2953bd0c21b08a29e9fca35f4b933145e6440b542221d"
+    },
+    {
+      "path": "docs/research/stage-04-workspace-expiry-material-gap-20260914.md",
+      "sha256": "d0e81ecb5eb556f0dbf14d29913303f6cfc612ce22e814b437d4f0fc35ff7e83"
+    },
+    {
+      "path": "docs/research/stage-04-ordinary-expiry-scope-probe-20260914-r2.json",
+      "sha256": "435f8138ea8abde10ebc9f10658f37ea9e2220262e1a5b70a7159586bdd40271"
+    },
+    {
+      "path": "docs/research/stage-04-claim-purpose-parent-scope-successor-20260910.md",
+      "sha256": "1461b209dec61d01f6b12751af86bf21f4b126db6c01f414d82b0cb0e6c30544"
+    },
+    {
+      "path": "docs/research/stage-04-complete-source-and-test-annex-20260914-r2.json",
+      "sha256": "cbc55260fe72ab4de8ed6e3f04c8314ef36193bcf1a504754ee7e9a81d01c0e9"
+    }
+  ],
+  "input": {
+    "path": "docs/reviews/internal-alpha/stage-04-expiry-scope-20260915-input.md",
+    "sha256": "30a62b42409470c9f0e7940c758fbfa380b07d067d46d22943d6b8822ef35aca"
+  }
+}

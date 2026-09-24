@@ -1,5 +1,24 @@
 # Spec: durable per-session file store (CAS)
 
+## Decision #67 physical integration complete — 2026-09-16
+
+`[V]` Boss accepted dedicated Session-local lifecycle and recovery parents, full
+ordinary functionality, Fleet isolation and no Stage-8/9 behavior pull-forward. The
+previous no-new-table scope gate is closed. Decision #67 is the scope authority;
+`../research/stage-04-session-local-parent-contract-20260915.md` tracks the exact
+integration work and evidence. Earlier closed-owner matrices in this document are
+predecessor contracts to be explicitly extended by that cut, not a reason to impersonate
+a Fleet claim or omit ordinary restore/retirement.
+
+`[V]` Stage4's complete physical parent/lease/recovery/transaction generation is
+frozen and implemented at annex SHA-256
+`eb105305f987f7a5ea2f52e73ec8ea343ec110e9ea3cb036412306787681f643`.
+Exact receipt: `../reviews/internal-alpha/execution-stage-04-completion-20260916.md`.
+It records formal RED/GREEN, full dual-driver/aggregate/audit evidence and limits.
+Stage8/9 external operations remain unimplemented by this cut; SQL observations
+are synthetic. The earlier reviewed version is preserved in the exact context
+snapshot `../research/stage-04-reviewed-context-before-completion-20260916.json`.
+
 The tier that makes decision #3's "sandbox files" real. Consumed by
 [lifecycle.md](lifecycle.md) §1.
 
@@ -176,6 +195,76 @@ after a grace period. It never claims row-level reclamation inside a mixed pack.
 remains `[U]`.
 
 ### 4.2 Alpha bundle ingest versus GC
+
+`[V]` Corrected execution Decision #60 moves only the complete candidate/allocator physical-schema
+dependency into Stage 4, including exact BUILDING birth/one-increment coupling and the reject-only
+current-proof READY reverse guard. Its confirmed supplemental scope is SHA-256
+`61c399f53259b8eab10555d1b9be6449645acf7385e2f991dab37291a465dedd` (573 LF / 51,870 bytes).
+`[V]` Decision #67 additionally accepts Stage-4 physical authority for the named ordinary
+WORKSPACE_EXPIRE arm, explicitly attributed retention, atomic proof/PSE/candidate/mutation settlement,
+and the dedicated Session-local lifecycle/recovery parents. Stage 9 still owns the operational
+allocation/capture/PUT verification/publication/expiry/GC APIs and workflows below; Stage 8 retains its
+lifecycle behavior. Neither is implemented by schema drafting or private structural SQL tests.
+`[U]` The complete Stage-4 literal source/test annex, applicable single-model independent review,
+intended-reason RED and smallest fresh-only GREEN remain mandatory before formal application.
+`[V]` Decision #62 delegates routine whole-SHA acceptance; no repeated digest reply is required within
+accepted scope. Exact hashes, retained review findings, final gates and completion receipts remain
+required. No historical candidate or selector table becomes a second authority.
+
+#### 4.2.1 Corrected-v12 retention authority (accepted target, not implementation credit)
+
+`[V]` Decision #67 selects the scope packet's explicit Workspace-use events together
+with the sole scope review's F-8 paired-clock correction. PSE owns the retained pair
+`workspace_last_used_at_ms` / `workspace_last_use_mutation_id`, in that appended order.
+Genesis is null/null; later values are both non-null, with a nonnegative INTEGER time
+and exact same-Session mutation ancestry. The pair cannot be erased. A selected PRESENT
+proof requires the pair. General PSE update time is not a substitute or another selector.
+
+`[V]` The selected event rules are control-plane acceptance events, not observations of
+the guest's last filesystem read. Each qualifying event changes the pair in its existing
+PSE CAS; exact current authority and successful graph closure remain independently required:
+
+| Qualifying event | Exact attribution and boundary |
+|---|---|
+| Already-route-attached Turn admission | The newly admitted same-Session Turn, with its exact current route and deferred PSE-before-M admission closure. Model-only admission without a route is not use. |
+| Lazy Turn route attachment | The exact current Turn receiving the successfully restored/activated route; no second timestamp-only write. |
+| Current route-attached Turn terminal settlement | That current, unexpired Turn, including a valid failure outcome. A stale or expired writer cannot refresh the pair while being cleaned up. |
+| Successful durable Workspace publication | The exact current publisher selecting its next PRESENT proof and READY candidate, with COMMITTED publication closure. An unselected proof or failed capture does not count. |
+| Successful restore/activation | The exact successful per-Session restore owner and complete activation graph. Fleet activation uses that member's own successful RESTORE M under the current exact claim/batch authority, never a global claim, arbitrary historical M or another member. |
+
+`[V]` For a qualifying event, sample the existing authority SQL database-clock expression
+in that statement. If no prior pair exists, or database-now is at least the retained time,
+store `(database-now, exact event M)`. If database-now is earlier, preserve **both** prior
+fields. Equal-millisecond events may replace attribution because their actual event time
+equals the retained time. Never combine a later old timestamp with an unrelated new M and
+describe it as that M's actual event time. A qualifying event must not be omitted merely
+because another PSE payload field changed; a row-version increment alone is not a use event.
+
+`[V]` Lease renewal, model-only work without a route, failed startup/capture, configuration
+or Transcript-only maintenance, unknown-COMMIT inspection, archive, expiry, GC, cleanup,
+elapsed time and compute loss preserve the pair. A-local restore preserves its historical
+attribution while the current A epoch fences subsequent mutations. The pair is a current
+retention watermark, not a reconstructed per-event audit ledger.
+
+`[V]` WORKSPACE_EXPIRE is the eighth ordinary SERVICE/null-claim purpose. Admission and
+settlement require ACTIVE product identity/current C/A, COLD/DRAINING ownership, no route,
+an exact PRESENT proof/READY candidate, no competing RUNNING Fleet claim, and the exact
+ordinary-parent retention snapshot. Only expiry stores the two non-null expected-retention
+fields; all other ordinary purposes keep those fields null even after actual Workspace use.
+Due means integer `now >= last_used` and `now - last_used >= 2592000000`; exact equality
+is eligible. The final transaction publishes the next EXPIRED proof, selects it without
+its old manifest, orphans the exact formerly current READY candidate, and settles/clears
+the current expiry owner atomically. No external object deletion occurs in this transaction.
+Abort preserves the old current proof/candidate. Retained expiry history must permit later
+legal restore/publication and candidate GC; it must not permanently pin mutable states.
+An honest RESTORING-to-EXPIRED recovery return retains its original proof and does not
+impersonate a new expiry publisher. Existing whole-Fleet completion constraints are unchanged.
+
+`[U]` Complete literal SQL/key inventory, real-parent event/omission/race/rollback tests,
+expiry after actual use, and later EXPIRED restore/GC are implementation gates. Private
+test-process time control may exercise exact boundaries without changing the production
+SQL clock, connection policy or host clock; it is not a production time guarantee or a
+license to fabricate retained parents. No Stage-8/9 operational behavior is supplied here.
 
 Each manifest candidate owns one generation-unique object key of the form
 `org/<org>/agent/<agent>/session/<session>/manifest-generation/<manifest_generation>/<sha256>`.

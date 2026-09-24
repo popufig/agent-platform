@@ -1,0 +1,370 @@
+{
+  "status": "PASS bounded data-malformation vs execution-fault separation; not formal Stage5 gate",
+  "revision": "r2",
+  "createdAt": "2026-09-18T16:19:55.915Z",
+  "command": [
+    "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+    "--import",
+    "./skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+    "--test",
+    "--test-reporter=spec",
+    "docs/research/.stage-05-a-serialized-discovery-20260919-r2.test.ts",
+    "docs/research/.stage-05-b1-a-discovery-chain-20260919.test.ts"
+  ],
+  "exitCode": 0,
+  "stdout": "▶ node:sqlite: nonzero real C/Session/A dependency graph\n  ✔ frozen A known-row locator feeds exact C and both nonzero siblings (1.083125ms)\n  ✔ A reader matches both members; separate exact lookups find asset parents (0.373334ms)\n  ✔ typed lookup sees encoded assets, excludes decoy and preserves sibling/Session relations (0.195333ms)\n  ✔ A typed payload/envelope/member positions retain both Sessions and reject image-text decoys (0.536459ms)\n  ✔ member-only reverse selection misses a Tool still independently retained in payload and envelope (19.995375ms)\n  ✔ payload-only reverse selection misses a Tool still in envelope and both member projections (19.361583ms)\n  ✔ envelope-only reverse selection misses a Tool still in payload and member projections (18.570625ms)\n  ✔ normalized Agent/Session rows cannot exclude independent payload identity occupants (19.821959ms)\n  ✔ normalized Agent/Session rows and direct payload cannot exclude encoded envelope occupants (19.065792ms)\n  ✔ completely read malformed encoded positions cannot be converted into clean no-match (0.288458ms)\n  ✔ locator decoding deliberately does not replace full A semantic validation (0.420625ms)\n  ✔ unexpected locator execution faults preserve their exact identity instead of becoming source observations (0.17275ms)\n  ✔ non-native storage and Proxy protocol inputs reject without invoking caller traps (0.14425ms)\n  ✔ stored member digest mismatch survives physical checks but exact A reader rejects (5.731667ms)\n✔ node:sqlite: nonzero real C/Session/A dependency graph (475.367834ms)\n▶ better-sqlite3: nonzero real C/Session/A dependency graph\n  ✔ frozen A known-row locator feeds exact C and both nonzero siblings (0.664792ms)\n  ✔ A reader matches both members; separate exact lookups find asset parents (0.358458ms)\n  ✔ typed lookup sees encoded assets, excludes decoy and preserves sibling/Session relations (0.136583ms)\n  ✔ A typed payload/envelope/member positions retain both Sessions and reject image-text decoys (0.257792ms)\n  ✔ member-only reverse selection misses a Tool still independently retained in payload and envelope (16.8415ms)\n  ✔ payload-only reverse selection misses a Tool still in envelope and both member projections (16.741167ms)\n  ✔ envelope-only reverse selection misses a Tool still in payload and member projections (16.394125ms)\n  ✔ normalized Agent/Session rows cannot exclude independent payload identity occupants (16.428542ms)\n  ✔ normalized Agent/Session rows and direct payload cannot exclude encoded envelope occupants (17.009209ms)\n  ✔ completely read malformed encoded positions cannot be converted into clean no-match (0.619375ms)\n  ✔ locator decoding deliberately does not replace full A semantic validation (0.165625ms)\n  ✔ unexpected locator execution faults preserve their exact identity instead of becoming source observations (0.060875ms)\n  ✔ non-native storage and Proxy protocol inputs reject without invoking caller traps (0.084459ms)\n  ✔ stored member digest mismatch survives physical checks but exact A reader rejects (4.462458ms)\n✔ better-sqlite3: nonzero real C/Session/A dependency graph (408.997041ms)\n▶ node:sqlite: nonzero real C/Session/A dependency graph\n  ✔ frozen A known-row locator feeds exact C and both nonzero siblings (1.209875ms)\n  ✔ A reader matches both members; separate exact lookups find asset parents (0.397375ms)\n  ✔ typed lookup sees encoded assets, excludes decoy and preserves sibling/Session relations (0.199666ms)\n  ✔ B1 Session birth attribution selects exact Session C, including independent trace/assertion paths (0.800208ms)\n  ✔ B1 allocator source keys independently lead to both complete Session birth relations (0.436042ms)\n  ✔ A trace and member roots retain complete sibling membership and exact per-member C (0.932625ms)\n  ✔ all 13 B1/A fixed locators have positive native controls and no DML or parent JOIN (0.789292ms)\n  ✔ stored member digest mismatch survives physical checks but exact A reader rejects (6.567792ms)\n✔ node:sqlite: nonzero real C/Session/A dependency graph (379.754709ms)\n▶ better-sqlite3: nonzero real C/Session/A dependency graph\n  ✔ frozen A known-row locator feeds exact C and both nonzero siblings (0.709208ms)\n  ✔ A reader matches both members; separate exact lookups find asset parents (0.402833ms)\n  ✔ typed lookup sees encoded assets, excludes decoy and preserves sibling/Session relations (0.134833ms)\n  ✔ B1 Session birth attribution selects exact Session C, including independent trace/assertion paths (0.693291ms)\n  ✔ B1 allocator source keys independently lead to both complete Session birth relations (0.45875ms)\n  ✔ A trace and member roots retain complete sibling membership and exact per-member C (1.022125ms)\n  ✔ all 13 B1/A fixed locators have positive native controls and no DML or parent JOIN (0.67275ms)\n  ✔ stored member digest mismatch survives physical checks but exact A reader rejects (4.805584ms)\n✔ better-sqlite3: nonzero real C/Session/A dependency graph (327.2585ms)\nℹ tests 48\nℹ suites 0\nℹ pass 48\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1029.069333\n",
+  "stderr": "",
+  "node": "v24.15.0",
+  "files": [
+    {
+      "path": "docs/research/.stage-05-b2-discovery-literals-20260918.mjs",
+      "sha256": "241064fb9c2dcd8c37ef69341436740130ebbca07fa2da0c95b33134927c8f1c",
+      "bytes": 24040
+    },
+    {
+      "path": "docs/research/.stage-05-b2-discovery-chain-20260918.test.ts",
+      "sha256": "708af35f5f2f88c79682b474beb5c6386b5efb5db9234f557f8535661f80107a",
+      "bytes": 14853
+    },
+    {
+      "path": "docs/research/.stage-05-nonzero-binding-dependencies-20260918.test.ts",
+      "sha256": "2ce5cf356a2bb3008067eb8555b7f70daa2a454801dc12f7a647467148e7b8c4",
+      "bytes": 10291
+    },
+    {
+      "path": "docs/research/.stage-05-b2-configuration-discovery-gap-20260918.test.ts",
+      "sha256": "cad5ab4141d20e8acfd0700d13aedd85a308448d1fa4a5e3db36862f91c4996f",
+      "bytes": 4710
+    },
+    {
+      "path": "docs/research/.stage-05-nonzero-reference-fixture-render-20260918.mjs",
+      "sha256": "3e9a54d2cbd7cecc6969b21e56a4d8e739d481d3d02589e365250802b4ff4ebf",
+      "bytes": 4913
+    },
+    {
+      "path": "docs/research/.stage-05-nonzero-reference-assets-20260918.ts",
+      "sha256": "c54fee83bfccbbb1112890896661c46b38e63349024680d34680df4015c22865",
+      "bytes": 5345
+    },
+    {
+      "path": "docs/research/.stage-05-nonzero-reference-context-20260918.ts",
+      "sha256": "e96b92d81de694b0b41eea9a9532ec034cad2018d6d18b1a9e4275af6f730e18",
+      "bytes": 42873
+    },
+    {
+      "path": "docs/research/.stage-05-nonzero-reference-session-20260918.ts",
+      "sha256": "fe3e4edf728ad1121ed6ab9bd8d6d4ba36c6f3cd44221a5eb7dc1896a916ba27",
+      "bytes": 16595
+    },
+    {
+      "path": "docs/research/.stage-05-nonzero-reference-grant-20260918.ts",
+      "sha256": "3428e4c7fcb59f31aa7c4ff5bebd0077770963b2b55b9c08144b329a5277a4dd",
+      "bytes": 6363
+    },
+    {
+      "path": "docs/research/.stage-05-configuration-locators-20260918.mjs",
+      "sha256": "b8829bed4bf8e2ae55c18235f22db5ccd58fd8f3e0bd3d150c7715e8ef532b9c",
+      "bytes": 4956
+    },
+    {
+      "path": "docs/research/.stage-05-reference-queries-20260918.mjs",
+      "sha256": "07a77a53d0797e860fb25e9429924976543682c273d19d93fd711b42738feb39",
+      "bytes": 5457
+    },
+    {
+      "path": "docs/research/stage-05-exact-c-row-locators-20260918.json",
+      "sha256": "7da4db7fc995bdea6325e5d165973ade1b94e0a8e18830170ec44cd19ec28333",
+      "bytes": 38127
+    },
+    {
+      "path": "docs/research/.stage-05-common-operation-locator-20260918.mjs",
+      "sha256": "28d48e4769da09f52290dc1b7f9483c2703d301994fa47d676f9b15fe038a8ce",
+      "bytes": 4035
+    },
+    {
+      "path": "skeleton/runtime/src/platform/assertion-consumption-v12.ts",
+      "sha256": "e42a2f2d217affa91864e5ac67ae16ae9209adec758015d42292323c4baff139",
+      "bytes": 20585
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-mutation-v12-schema.ts",
+      "sha256": "4fa78d1682db3e3f52534a3abd267dbc51b9e7cf397e0759d16d9b82535bd224",
+      "bytes": 51966
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-interaction-event-v12-schema.ts",
+      "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8",
+      "bytes": 10744
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-tree-navigation-v12-schema.ts",
+      "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64",
+      "bytes": 10737
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-interaction-v12-real-parent-test-support.ts",
+      "sha256": "ecb41ec59658637689fcf8fb3a617ef4cca0719f15d2c154dcf51337cd39f1ff",
+      "bytes": 10557
+    },
+    {
+      "path": "skeleton/runtime/src/platform/ordinary-admin-mutation-purposes-v12-real-parent-test-support.ts",
+      "sha256": "4175de4ea643b6a1dcda792dc18c70d22c68309f0a7453b82f567776f951c7ac",
+      "bytes": 17416
+    },
+    {
+      "path": "docs/research/.stage-05-b2-discovery-chain-20260918-r2.test.ts",
+      "sha256": "027cb1888f463324ad0c8f38d1881dd022099f3fa5292d8865801c028c38951f",
+      "bytes": 16569
+    },
+    {
+      "path": "docs/research/.stage-05-b2-navigation-closure-literals-20260918.mjs",
+      "sha256": "38429e1c591aa50d06f0dddd8feb8f297571fc2886764c56e2a0d53849ea6a51",
+      "bytes": 2466
+    },
+    {
+      "path": "docs/research/stage-05-b2-discovery-chain-20260918-r2.json",
+      "sha256": "706faf80c06f8ea8f39b5a1633cc0e9b48335fa01b18ba56df5a223752231e0d",
+      "bytes": 10888
+    },
+    {
+      "path": "docs/research/.stage-05-b3-discovery-render-20260918.mjs",
+      "sha256": "931763957dbbe5ac7139d27c77392585affeeae5223987aae275056d16113fc7",
+      "bytes": 3565
+    },
+    {
+      "path": "docs/research/.stage-05-b3-discovery-literals-20260918.mjs",
+      "sha256": "53d3ab187fd2bd75670ce652228ec64e456ebc259c3f1287c38037c2b10cc378",
+      "bytes": 39844
+    },
+    {
+      "path": "docs/research/.stage-05-b3-discovery-fixture-render-20260918.mjs",
+      "sha256": "2e6124eff32064b73e7474e80d713f67ff2b956b3c9dca546bbf7ec4f22a3921",
+      "bytes": 1910
+    },
+    {
+      "path": "docs/research/.stage-05-b3-discovery-chain-20260918.test.ts",
+      "sha256": "4b4a145a72c5c2f3cbcf4745948d156e7239e02467f8b28111f0d73da7ca8f0e",
+      "bytes": 63435
+    },
+    {
+      "path": "docs/research/.stage-05-b3-discovery-checks-20260918.ts",
+      "sha256": "466f6a9199184cddeb5db6055dbb749e633fb66fe255b0a8b280bd2d4ad36242",
+      "bytes": 7334
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-cross-driver.test.ts",
+      "sha256": "73ef5cb9a77531120008917ac1119bea2da6d5063181a00172958ddb70677521",
+      "bytes": 62978
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-schema.ts",
+      "sha256": "3f86b5af9076735bf609fa23ae49c9d57c2c8112302cbd583a41de716e8bfb94",
+      "bytes": 41406
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-codec.ts",
+      "sha256": "ab9704629a6ae7a4eb26dc9a1ae7340a94a1ea976f915a38a7096b8512f713b2",
+      "bytes": 24691
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "sha256": "3cec219fc8c90d440a4b30f363be3dfb947ce7a343cb0bb4b3dcd5a98b7c2f79",
+      "bytes": 55455
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-effect-outbox-v12-operations.ts",
+      "sha256": "8fed5c462d01a204425ad91cff2d90a806d8e5d1b7b01b15e580f959b209a342",
+      "bytes": 8272
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-runtime-producer-v12-bridge.ts",
+      "sha256": "0f00806c824e66bec2d4b4cfdce918990c59e297490abbf33ba05b8b9c787142",
+      "bytes": 5117
+    },
+    {
+      "path": "docs/research/stage-05-b3-discovery-chain-20260918.json",
+      "sha256": "11e3e1cc941a5eb3f7b7da6be2d996e91521addeca13a1db87bf2c9501d51da1",
+      "bytes": 25053
+    },
+    {
+      "path": "docs/research/.stage-05-b1-a-discovery-render-20260919.mjs",
+      "sha256": "7ec8ff0189ae7fd861f9bfbd7bfee4494ee8a363d947d60b0c434572549c71dd",
+      "bytes": 2804
+    },
+    {
+      "path": "docs/research/.stage-05-b1-a-discovery-literals-20260919.mjs",
+      "sha256": "136b766753679aa7fdece8e4d106e06caf664d4518f70d84cab566477f3ed139",
+      "bytes": 11821
+    },
+    {
+      "path": "docs/research/.stage-05-b1-a-discovery-fixture-render-20260919.mjs",
+      "sha256": "db52983b3bc30a23f68adb71716e7b95c56fcb55bfaa4ccccbfffc7eb40bfe62",
+      "bytes": 1486
+    },
+    {
+      "path": "docs/research/.stage-05-b1-a-discovery-chain-20260919.test.ts",
+      "sha256": "65a3525f53fc7e41a93426508eb52078bf00b273b7ccd7aca1857ca2a0282884",
+      "bytes": 10497
+    },
+    {
+      "path": "docs/research/.stage-05-b1-a-discovery-checks-20260919.ts",
+      "sha256": "be382fc5389555a4490810fb885e1d32b791bd797d0f73933d4378fb67142839",
+      "bytes": 6164
+    },
+    {
+      "path": "docs/research/.stage-05-configuration-locators-20260918.test.ts",
+      "sha256": "719fe370ccb1ba5e4d1275660c6198c37949e0e823f12b22049e6875fa1376ec",
+      "bytes": 6670
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-genesis-v12.ts",
+      "sha256": "37c7786bca1bb7a7e8fa4004868d573002db7675a2695380efa3f38871d052ca",
+      "bytes": 35385
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+      "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f",
+      "bytes": 177925
+    },
+    {
+      "path": "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3",
+      "bytes": 17172
+    },
+    {
+      "path": "skeleton/runtime/src/deployment-binding-v4-authority.ts",
+      "sha256": "35bfdc44ee24c149db3950ca7293b7b571cef433f65f35aa216db5f1e2b4508a",
+      "bytes": 14319
+    },
+    {
+      "path": "docs/research/stage-05-b1-a-discovery-chain-20260919.json",
+      "sha256": "18f6a67d945b558e7d8a7fe6ff4751677cf71633a26576be0e53ff478d6bb0c6",
+      "bytes": 29025
+    },
+    {
+      "path": "docs/research/.stage-05-a-serialized-locators-20260919.mjs",
+      "sha256": "541bbc78c0201ec7974b69e6dd275d1885f63867bbb487371b86bdc900877759",
+      "bytes": 6265
+    },
+    {
+      "path": "docs/research/.stage-05-a-serialized-checks-20260919.ts",
+      "sha256": "ae561b1801ab856f8a429cdaad2dc3861e95d1964e2f776b669c4b7144270ae3",
+      "bytes": 10980
+    },
+    {
+      "path": "docs/research/.stage-05-a-serialized-fixture-render-20260919.mjs",
+      "sha256": "9f31488a36d32fbd46f2cf6acdf60f215a7d59153e4b91ecf4ebfca8061c9277",
+      "bytes": 1481
+    },
+    {
+      "path": "docs/research/.stage-05-a-serialized-discovery-20260919.test.ts",
+      "sha256": "b4eabdeca941dd8c31750f27efb53e991e22abf3d6a11acb45604a8b5b1f35b7",
+      "bytes": 10479
+    },
+    {
+      "path": "docs/research/stage-05-a-serialized-discovery-20260919.json",
+      "sha256": "556581ba0d21341c11d238e5bf141a50e44eca8e3135e95ab83dd9ea63c46618",
+      "bytes": 21000
+    },
+    {
+      "path": "docs/research/.stage-05-a-serialized-locators-20260919-r2.mjs",
+      "sha256": "0dcabebb59be9e1048372ee079a609916c97dbfaf0debc5400eceb7f4ac041d4",
+      "bytes": 6801
+    },
+    {
+      "path": "docs/research/.stage-05-a-serialized-checks-20260919-r2.ts",
+      "sha256": "d32f5744cdd2235b492b4e1e76e77d2d32f7151931b5386ca63df6f951ce2ba6",
+      "bytes": 12774
+    },
+    {
+      "path": "docs/research/.stage-05-a-serialized-discovery-20260919-r2.test.ts",
+      "sha256": "d33542b1635c8e940ee8be45f3d4ed3ae52a19135302ea37c07616ef4d1ec0ac",
+      "bytes": 10580
+    },
+    {
+      "path": "docs/research/final-v12-cross-owner-carrier-order-and-terminal-semantics-confirmation-packet.md",
+      "sha256": "99ae57ca91013bca789a96c40a319d6288449fb96185e2209aa381a2cf2bd92e",
+      "bytes": 62421
+    },
+    {
+      "path": "docs/research/final-v12-active-registry-operation-contribution-manifest-lower-bound-audit.md",
+      "sha256": "08f5b13f670aab586ff0437d26b8a03c5987f786121422a76616a105abc7e015",
+      "bytes": 33344
+    },
+    {
+      "path": "docs/research/final-v12-t1-r-configured-frame-seam-confirmation-packet.md",
+      "sha256": "948e467c554540a09e62da81a563cb002f5dda171db3a7da742d0d45286bf08d",
+      "bytes": 44654
+    }
+  ],
+  "preservation": {
+    "status": "PASS bounded AST/source observations only",
+    "typescript": "5.9.3",
+    "generator": {
+      "path": "docs/research/.stage-05-recipient-projection-source-check-20260917.mjs",
+      "sha256": "95f8550bb1c57eb5ef3aa30a1d865f393a2ee4de3eb7c9febf21f6e801640397"
+    },
+    "frozenFilesVerified": 345,
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "runtimeStatus": {
+      "lines": 140,
+      "sha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d"
+    },
+    "queries": [
+      {
+        "path": "skeleton/runtime/src/platform/registry-agent-assets-v12-operations.ts",
+        "sha256": "7d2984252c758ce8c90b4344eca2fabdb3f6da6e3b267a9f696f1f18a8df2e57",
+        "declaration": "ASSET_ID_OCCUPANCY_SQL",
+        "line": 408,
+        "sql": "SELECT\n  (SELECT COUNT(*) FROM main.web_registry_write_operations\n    WHERE operation_id COLLATE BINARY = ? COLLATE BINARY) AS operation_id_count,\n  (SELECT COUNT(*) FROM main.platform_agent_asset_versions\n    WHERE asset_version_id COLLATE BINARY = ? COLLATE BINARY) AS asset_version_id_count,\n  (SELECT COUNT(*) FROM main.platform_actor_assertions\n    WHERE assertion_id COLLATE BINARY = ? COLLATE BINARY) AS assertion_id_count,\n  (SELECT COUNT(*) FROM main.platform_actor_audit_events\n    WHERE audit_event_id COLLATE BINARY = ? COLLATE BINARY) AS audit_event_id_count,\n  (SELECT COUNT(*) FROM main.web_registry_write_operations\n    WHERE trace_id COLLATE BINARY = ? COLLATE BINARY) AS trace_id_count",
+        "binds": 5,
+        "organizationFilter": false,
+        "meaning": "These existing local occupancy statements compare attempted IDs without a request-organization filter. This is not final Stage5 all-owner coverage."
+      },
+      {
+        "path": "skeleton/runtime/src/platform/registry-agent-configuration-v12-operations.ts",
+        "sha256": "c0808f02a15652958dd420e7a509e30115bd1130895a3d81e992b612dc8c66d6",
+        "declaration": "CONFIGURATION_ID_OCCUPANCY_SQL",
+        "line": 482,
+        "sql": "SELECT\n  (SELECT COUNT(*) FROM main.web_registry_write_operations\n    WHERE operation_id COLLATE BINARY = ? COLLATE BINARY) AS operation_id_count,\n  (SELECT COUNT(*) FROM main.platform_actor_assertions\n    WHERE assertion_id COLLATE BINARY = ? COLLATE BINARY) AS assertion_id_count,\n  (SELECT COUNT(*) FROM main.platform_actor_audit_events\n    WHERE audit_event_id COLLATE BINARY = ? COLLATE BINARY) AS audit_event_id_count,\n  (SELECT COUNT(*) FROM main.web_registry_write_operations\n    WHERE trace_id COLLATE BINARY = ? COLLATE BINARY) AS trace_id_count,\n  (SELECT COUNT(*) FROM main.platform_agent_config_versions\n    WHERE created_by_actor_assertion_id COLLATE BINARY = ? COLLATE BINARY) AS config_creator_count",
+        "binds": 5,
+        "organizationFilter": false,
+        "meaning": "These existing local occupancy statements compare attempted IDs without a request-organization filter. This is not final Stage5 all-owner coverage."
+      }
+    ],
+    "sessionIdentity": {
+      "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+      "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f",
+      "declaration": "OBJECT_016",
+      "line": 562,
+      "primaryKey": [
+        "org_id",
+        "agent_id",
+        "session_id"
+      ],
+      "sessionIdAloneUnique": false
+    },
+    "limits": [
+      "No database or complete classifier executed.",
+      "No proof that copied same-Session IDs can be committed under every parent/cross-guard; only the inspected table declaration is asserted.",
+      "Global attempted-ID lookup does not authorize product disclosure of foreign organization or Session identities.",
+      "No final semantic-source/import closure, ABI selection, all-route classification, intended RED/GREEN or review credit."
+    ]
+  },
+  "coverage": {
+    "targetedRecords": 30,
+    "additionalNestedChecksVsR1": 4,
+    "adjacentRecords": 18,
+    "total": 48
+  },
+  "limits": [
+    "Preserves all r1 source/receipt bytes; r1 catch-all fault identity loss is deliberately demonstrated by fault injection.",
+    "R2 returns MALFORMED_SOURCE only for its private expected-data sentinel. Unexpected execution exceptions propagate unchanged; non-native byte inputs reject as protocol errors before caller Proxy traps.",
+    "MALFORMED_SOURCE is private discovery observation, not a durable corruption verdict. Selected-position relevance, later complete owner evidence and final R join remain required.",
+    "No fully implemented temporal/frame/native provider or pairwise cleanup schedule is tested. Accepted UNKNOWN/semantic-primary rules are source-derived requirements, not measured production results.",
+    "Original no-JOIN/disagreement/nonzero-parent/native-driver limits remain. The48 count includes repeated inherited controls and is not48 new independent requirements.",
+    "No new Boss gate, material selection, runtime mutation, compatibility path or external review; full F15/F16/F18 and source/test annex remain incomplete."
+  ]
+}

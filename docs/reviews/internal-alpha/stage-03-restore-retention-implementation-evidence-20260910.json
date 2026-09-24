@@ -1,0 +1,210 @@
+{
+  "packet": "28b7a2dc88f4defcd06d12c447139b583dafaac8bcd5d1ef5771b46fa972a58b",
+  "baseline": "stage-03-restore-retention-baseline-20260910.json",
+  "formalRed": "stage-03-restore-retention-formal-red-20260910.json",
+  "commands": {
+    "stage1": "npm run registry-admin-policy-v12-stage-1",
+    "stage2": "node --import tsx --test src/platform/registry-agent-configuration-v12-operations.test.ts src/platform/registry-agent-assets-v12-operations.test.ts src/platform/registry-admin-policy-v12-aggregate-reopen.test.ts",
+    "publication": "npm run registry-admin-policy-v12-publication-contribution",
+    "platform": "npm run platform-registry",
+    "foundation": "npm run sqlite-publication-foundation",
+    "cross": "node --import tsx --test src/platform/registry-configuration-c-v12-schema.test.ts src/platform/registry-configuration-c-v12-schema-cross-driver.test.ts src/platform/registry-operations-cross-guards-v12-schema.test.ts",
+    "adjacent": "node --import tsx --test src/scope-command-authority-schema-v12.test.ts src/rotate-authority-schema-v12.test.ts",
+    "diagnostic": "npm run stage-04-material",
+    "typecheck": "npm run typecheck"
+  },
+  "exits": [
+    {
+      "name": "material",
+      "exitCode": 0
+    },
+    {
+      "name": "stage1",
+      "exitCode": 0
+    },
+    {
+      "name": "stage2",
+      "exitCode": 0
+    },
+    {
+      "name": "publication",
+      "exitCode": 0
+    },
+    {
+      "name": "platform",
+      "exitCode": 0
+    },
+    {
+      "name": "foundation",
+      "exitCode": 0
+    },
+    {
+      "name": "cross",
+      "exitCode": 0
+    },
+    {
+      "name": "adjacent",
+      "exitCode": 0
+    },
+    {
+      "name": "diagnostic",
+      "exitCode": 1
+    },
+    {
+      "name": "typecheck",
+      "exitCode": 0
+    }
+  ],
+  "logs": [
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-adjacent.log",
+      "sha256": "0d347ff0501a6c6c300de815ced5bd212c2555ef30bfa34265643e647487806a",
+      "summary": [
+        "ℹ tests 80",
+        "ℹ pass 80",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-cross.log",
+      "sha256": "8372281a61e899bcb8e0df8906503c516566d552eaa678bbe04ec4c04921954b",
+      "summary": [
+        "ℹ tests 64",
+        "ℹ pass 64",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-diagnostic.log",
+      "sha256": "b2b5640b16abfc247df3f98138c477ebff08901363e44fd19db9e53a29434a0a",
+      "summary": [
+        "ℹ tests 13",
+        "ℹ pass 11",
+        "ℹ fail 2",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-foundation.log",
+      "sha256": "e10404915535b534131bbee6883026eb632289ce322e54a5678a1bc4de83ba72",
+      "summary": [
+        "ℹ tests 68",
+        "ℹ pass 68",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-identity-mutation-red.log",
+      "sha256": "1c3da2a8a2d524cff41de0d5e1727a1b55e655409a91580b24600c4e19798408",
+      "summary": [
+        "ℹ tests 4",
+        "ℹ pass 0",
+        "ℹ fail 4",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-material.log",
+      "sha256": "42618471d81a7dba7c942eab660d07dab088b7dabd0d4631e09981a0ebddcc78",
+      "summary": [
+        "ℹ tests 86",
+        "ℹ pass 86",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-platform.log",
+      "sha256": "11cec9e7707d82fad6204324c2e02cbea4c2114687f3eb03ef8be40367990079",
+      "summary": [
+        "ℹ tests 94",
+        "ℹ pass 94",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-publication.log",
+      "sha256": "1d9c33a6365379e11f9ce13a96f7ac86e9be4cb752484287ab8efb3d4c9d387f",
+      "summary": [
+        "ℹ tests 16",
+        "ℹ pass 16",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-red.log",
+      "sha256": "e2aaa4b664e25757247ff9e726ea692e4257ae9784ff762aef53b7b76d2b8027",
+      "summary": [
+        "ℹ tests 42",
+        "ℹ pass 4",
+        "ℹ fail 38",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-stage1.log",
+      "sha256": "bd112b9a1995ccc26831df56b25ad49f98ef991e9368ccaa22396962c0c8c232",
+      "summary": [
+        "ℹ tests 29",
+        "ℹ pass 29",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-stage2.log",
+      "sha256": "da6a3cb5ae7269c28055a19fb961f2431e27ccb1ad9ee128684540afc922b754",
+      "summary": [
+        "ℹ tests 24",
+        "ℹ pass 24",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-typecheck.log",
+      "sha256": "8dcf5f8db4c184ebde778588c827f399a2cbbdaf623bd06c3aec6cdd0d84c50c",
+      "summary": []
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/formal-uuid-only-red.log",
+      "sha256": "b321c00bfacefbb52d2eecf91e0d1aec6468ee6f4b2dc2d39ebbd25b46724a3f",
+      "summary": [
+        "ℹ tests 42",
+        "ℹ pass 8",
+        "ℹ fail 34",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    }
+  ],
+  "after": {
+    "aggregate": "5c8107abeea614b1c0e5dc7572f91aaebb7c5ae277d20dd0f1b1319557807d36",
+    "count": 261,
+    "index": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "changed": [
+      "skeleton/runtime/src/deployment-binding-authority-v4-schema.test.ts",
+      "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "skeleton/runtime/src/deployment-binding-v4-authority.test.ts",
+      "skeleton/runtime/src/deployment-binding-v4-authority.ts"
+    ],
+    "added": [],
+    "deleted": []
+  }
+}

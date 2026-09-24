@@ -1,0 +1,26 @@
+{
+  "status": "PRESERVATION AND LITERAL CHECKPOINT VERIFIED; MATERIAL GATE OPEN; NOT STAGE COMPLETION",
+  "at": "2026-09-14T06:14:51.563Z",
+  "branch": "feat/assistant-ui-agent-messaging",
+  "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+  "tree": "75b2511b64465a867b94f29af500c57d0ca193a2",
+  "parent": "96c58ca27f76a09da3f522cdd62cf1cf167eb092",
+  "gitIndexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+  "annexIndexSha256": "cbc55260fe72ab4de8ed6e3f04c8314ef36193bcf1a504754ee7e9a81d01c0e9",
+  "repositoryBaselineFiles": 261,
+  "repositoryRuntimeSha256": "4b4dd72cd9084d17d414d6d88c6ca78bac79bbb5f7ce037fffcd43ee559ee939",
+  "candidateFiles": 338,
+  "postimages": 104,
+  "oldReviewedRuntimeFiles": 330,
+  "oldReviewAnnexUnchanged": true,
+  "annex": {
+    "path": "docs/research/stage-04-complete-source-and-test-annex-20260914-r2.md",
+    "sha256": "17f59e69eb8ce271ac40eefe112f62c8c8983d4ae047ba9878be3dfd8e659dd5",
+    "bytes": 7893422,
+    "lf": 95951
+  },
+  "gate": {
+    "path": "docs/research/stage-04-workspace-expiry-material-gap-20260914.md",
+    "sha256": "d0e81ecb5eb556f0dbf14d29913303f6cfc612ce22e814b437d4f0fc35ff7e83"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "draft": "/tmp/agent-platform-stage4-commit-keys-20260911.Xr9v2e/skeleton/runtime",
+  "previousDraft": "/tmp/agent-platform-stage4-claim-purpose-20260911.UNAeg1/skeleton/runtime",
+  "sourceArchive": "docs/research/stage-04-claim-purpose-draft-archive-20260911-r2.json",
+  "verifiedFiles": 296,
+  "limits": "No repository runtime implementation; NUL-bearing conformance source is an unchanged symlink"
+}

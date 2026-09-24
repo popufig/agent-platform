@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';import {readFileSync,existsSync} from 'node:fs';import {createHash} from 'node:crypto';import {execFileSync} from 'node:child_process';
+import {SESSION_STARTUP_V12_SCHEMA_OBJECTS as startup} from '../../skeleton/runtime/src/platform/session-startup-v12-schema.ts';
+import {SESSION_RETIREMENT_V12_SCHEMA_OBJECTS as retirement} from '../../skeleton/runtime/src/platform/session-retirement-v12-schema.ts';
+import {SESSION_LIFECYCLE_V12_SCHEMA_OBJECTS as lifecycle} from '../../skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts';
+import {SESSION_ROUTE_V12_SCHEMA_OBJECTS as route} from '../../skeleton/runtime/src/platform/session-route-v12-schema.ts';
+import {SESSION_WORKSPACE_V12_SCHEMA_OBJECTS as workspace} from '../../skeleton/runtime/src/platform/session-workspace-v12-schema.ts';
+const root='docs/research/',hash=b=>createHash('sha256').update(b).digest('hex'),base='skeleton/runtime/src/platform/';
+for(const [name,sha]of [['session-context-v1.ts','41b36e6a03088a24a1d23fdd67cb699b542f2a6dfa22f09d2abbf8b5f4d2b906'],['session-startup-v12-schema.ts','47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af'],['session-retirement-v12-schema.ts','8322a90bef2f562bb34232c8c50b7d50a60b9ecc1db8519c44e6e2caaee1fff8'],['session-lifecycle-v12-schema.ts','923028f18234e40df79519c9e5508ba921847c829c536c7bc44b27dc86aa5969'],['session-route-v12-schema.ts','82810debef8bf4fe7d55750a3a2d2326de5fad2ed2cb4bf4c3adfb45e7e4b1fc'],['session-workspace-v12-schema.ts','10d3572f14a3921b9f82087a405f3ce9c0649b8b929d30ae4e2415b89f77d7bf']])assert.equal(hash(readFileSync(base+name)),sha);
+let text=readFileSync(root+'.stage-05-b1-capture-recovery-draft-20260924.ts','utf8');assert.equal(hash(text),'c244adcfcb420945261c7cc110d9b96ef73c8e08250198773fa37b29de7d4b06');
+const objects=[...startup,...retirement,...lifecycle,...route,...workspace],projections=[];
+const definitions=[['STARTUP','platform_session_route_startups','startup_id'],['RETIREMENT','platform_session_route_retirements','retirement_id'],['FLEET_RETIREMENT','route_retirements','retirement_id'],['LAZY','platform_session_lazy_startups','lazy_startup_id'],['FAILED','platform_session_lifecycle_recovery_operations','recovery_operation_id'],['ROUTE','route_generations','route_id']];
+const census=objects.filter(o=>o.type==='table'&&/^  (?:fleet_)?(?:source_)?agent_env_json TEXT/m.test(o.sql)).map(o=>o.name).sort();assert.deepEqual(census,[...definitions.map(d=>d[1]),'platform_workspace_capture_recoveries'].sort());
+for(const [suffix,table,id]of definitions){const sql=objects.find(o=>o.type==='table'&&o.name===table).sql,all=[...sql.matchAll(/^  ([a-z_]+) (TEXT|INTEGER|BLOB)\b/gm)].map(m=>({name:m[1],type:m[2]}));
+ const names=suffix==='ROUTE'?['org_id','agent_id','session_id',id,'scope_kind','fleet_source_lifecycle_state','fleet_source_cwd','fleet_source_agent_env_json']:['org_id','agent_id','session_id',id,'source_cwd','source_agent_env_json',...(suffix==='FLEET_RETIREMENT'?[]:['source_context_digest'])];
+ const fields=names.map(name=>{const found=all.find(c=>c.name===name);assert(found);assert.equal(found.type,'TEXT');return found;});
+ const query='SELECT\n'+fields.map(c=>'  typeof('+c.name+') AS '+c.name+'_storage,\n  CAST('+c.name+' AS BLOB) AS '+c.name+'_value').join(',\n')+'\nFROM main.'+table+'\nORDER BY CAST(org_id AS BLOB), CAST(agent_id AS BLOB), CAST(session_id AS BLOB), CAST('+id+' AS BLOB)';
+ text+='\nconst B1_CONTEXT_'+suffix+'_SQL_CANDIDATE='+JSON.stringify(query)+';\nconst B1_CONTEXT_'+suffix+'_KEYS_CANDIDATE=Object.freeze('+JSON.stringify(fields.flatMap(c=>[c.name+'_storage',c.name+'_value']),null,2)+');\n';projections.push({suffix,table,fields});
+}
+text+='\n'+readFileSync(root+'.stage-05-b1-context-body-20260924.ts','utf8');const path=root+'.stage-05-b1-context-draft-20260924.ts';
+if(process.argv.includes('--check')||existsSync(path))assert.equal(readFileSync(path,'utf8'),text);else execFileSync('apply_patch',[],{input:'*** Begin Patch\n*** Add File: '+path+'\n'+text.trimEnd().split('\n').map(s=>'+'+s).join('\n')+'\n*** End Patch'});
+console.log(JSON.stringify({path,sha256:hash(text),census,projections}));

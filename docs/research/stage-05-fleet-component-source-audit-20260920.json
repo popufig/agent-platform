@@ -1,0 +1,424 @@
+{
+  "status": "PASS source audit only; no native tests, Stage5 implementation or review credit",
+  "inputs": [
+    {
+      "path": "docs/research/.stage-05-fleet-component-source-audit-20260920.mjs",
+      "sha256": "e644ecffa7f3c914a93d16967d051b33ac31ef2cac684737fa239b38d1dce232"
+    },
+    {
+      "path": "docs/research/stage-05-lifecycle-parent-evidence-20260920.json",
+      "sha256": "712c972e746e7d9d481ec6626608e6d346d2e469ea3dd20279db62fac44e362b"
+    },
+    {
+      "path": "docs/research/.stage-05-lifecycle-parent-evidence-20260920.mjs",
+      "sha256": "a03b2f65734a263ce8fadafa7c2e57581e510cd8dcda0a67790237a96bb6d561"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-route-v12-schema.ts",
+      "sha256": "82810debef8bf4fe7d55750a3a2d2326de5fad2ed2cb4bf4c3adfb45e7e4b1fc"
+    },
+    {
+      "path": "skeleton/runtime/src/scope-command-authority-schema-v12.ts",
+      "sha256": "80a3f47515adbd3825026a595afcc01c5c399764acba931841d27f43942011ea"
+    },
+    {
+      "path": "skeleton/runtime/src/scope-claim-recovery-authority-schema-v12.ts",
+      "sha256": "44afa7a2fc390b2cd1344efa6d75cbd04e38585bbc6287dabf4e4c734479e15e"
+    },
+    {
+      "path": "skeleton/runtime/src/rotate-authority-schema-v12.ts",
+      "sha256": "9cc0aa7eea1b6e9a58390760d51a08db3dcd024fca12560d4584db026f55ea10"
+    },
+    {
+      "path": "skeleton/runtime/src/deployment-binding-v4-authority.ts",
+      "sha256": "35bfdc44ee24c149db3950ca7293b7b571cef433f65f35aa216db5f1e2b4508a"
+    },
+    {
+      "path": "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-route-discovery-literals-20260919.mjs",
+      "sha256": "31c26de0762da8b790cd9282550668ac845fe172f38392aa96b7596dda1b1150"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-cleanup-discovery-literals-20260919.mjs",
+      "sha256": "2717de0bf9c4feafb82b9c6e22ce6aa2247f4606782baf6d073150892788d66e"
+    }
+  ],
+  "preservation": {
+    "status": "PASS receipt/source/preservation check; native tests NOT rerun",
+    "sourceCuts": 13,
+    "inputs": 17,
+    "frozenRuntimeFiles": 345,
+    "sha256": "712c972e746e7d9d481ec6626608e6d346d2e469ea3dd20279db62fac44e362b"
+  },
+  "cuts": [
+    {
+      "path": "skeleton/runtime/src/platform/session-route-v12-schema.ts",
+      "name": "route_batches_birth_exact",
+      "line": 389,
+      "sha256": "bf528e4e413acf80143444b942a8febb28ea5e7f94a0b3f9a4498f997d77d40e",
+      "source": "`CREATE TRIGGER route_batches_birth_exact\nBEFORE INSERT ON route_batches\nWHEN NEW.state IS NOT 'PREPARED' OR NEW.activated_at_ms IS NOT NULL\n  OR NOT EXISTS (SELECT 1 FROM route_scopes AS s\n    WHERE s.scope_id IS NEW.scope_id AND s.scope_kind IS NEW.scope_kind\n      AND (\n        (NEW.batch_kind IN ('SESSION_LAZY','SESSION_ADMIN') AND s.state IS 'IDLE' AND s.current_batch_id IS NULL\n          AND s.epoch < 9223372036854775807 AND NEW.scope_epoch IS s.epoch + 1)\n        OR (NEW.batch_kind IN ('FLEET', 'FAILED_RECOVERY') AND s.state IS 'PREPARING'\n          AND s.epoch IS NEW.scope_epoch AND s.current_batch_id IS NEW.batch_id)\n      ))\n  OR (SELECT count(*) FROM route_generations AS r WHERE r.batch_id IS NEW.batch_id) <> NEW.declared_member_count\n  OR (SELECT coalesce(min(batch_member_ordinal), -1) FROM route_generations WHERE batch_id IS NEW.batch_id) <> 0\n  OR (SELECT coalesce(max(batch_member_ordinal), -1) FROM route_generations WHERE batch_id IS NEW.batch_id) <> NEW.declared_member_count - 1\n  OR EXISTS (SELECT 1 FROM route_generations AS r WHERE r.batch_id IS NEW.batch_id AND (\n    r.scope_id IS NOT NEW.scope_id OR r.scope_kind IS NOT NEW.scope_kind OR r.scope_epoch IS NOT NEW.scope_epoch\n    OR r.batch_kind IS NOT NEW.batch_kind OR r.state IS NOT 'PREPARED'\n    OR r.session_lazy_startup_id IS NOT NEW.session_lazy_startup_id\n    OR r.failed_recovery_operation_id IS NOT NEW.failed_recovery_operation_id\n    OR r.session_admin_startup_id IS NOT NEW.session_admin_startup_id\n    OR r.binding_id IS NOT NEW.binding_id OR r.binding_digest IS NOT NEW.binding_digest\n    OR r.binding_publication_epoch IS NOT NEW.binding_publication_epoch\n    OR (NEW.scope_kind IS 'SESSION_LAZY' AND (r.org_id IS NOT NEW.org_id\n      OR r.agent_id IS NOT NEW.agent_id OR r.session_id IS NOT NEW.session_id))\n  ))\nBEGIN SELECT RAISE(ABORT, 'batch birth requires the exact complete child-first member set'); END`"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-route-v12-schema.ts",
+      "name": "route_batches_fleet_binding_exact",
+      "line": 415,
+      "sha256": "b2e1394ea3ab7cbd45379b21c415a07cc10f96432e1b8862f382b35a845dfd86",
+      "source": "`CREATE TRIGGER route_batches_fleet_binding_exact\nBEFORE INSERT ON route_batches\nWHEN NEW.scope_kind IS 'FLEET' AND NOT EXISTS (\n  SELECT 1 FROM fleet_deployment_bindings AS b JOIN platform_authority_state AS a ON a.singleton = 1\n  WHERE b.binding_id IS NEW.binding_id AND b.binding_digest IS NEW.binding_digest\n    AND b.publication_epoch IS NEW.binding_publication_epoch AND b.scope_id IS NEW.scope_id\n    AND b.declared_member_count IS NEW.declared_member_count\n    AND a.active_binding_id IS b.binding_id AND a.active_binding_digest IS b.binding_digest\n    AND a.active_binding_publication_epoch IS b.publication_epoch\n)\nBEGIN SELECT RAISE(ABORT, 'Fleet batch requires the complete active binding'); END`"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-route-v12-schema.ts",
+      "name": "route_batches_identity_immutable",
+      "line": 366,
+      "sha256": "bab71c67b973a610e8763aca6d5762b3502c847e2580fec49995b4ae44ba7386",
+      "source": "`CREATE TRIGGER route_batches_identity_immutable\nBEFORE UPDATE ON route_batches\nWHEN NEW.rowid IS NOT OLD.rowid\n  OR NEW.batch_id IS NOT OLD.batch_id\n  OR NEW.scope_id IS NOT OLD.scope_id\n  OR NEW.scope_kind IS NOT OLD.scope_kind\n  OR NEW.scope_epoch IS NOT OLD.scope_epoch\n  OR NEW.batch_kind IS NOT OLD.batch_kind\n  OR NEW.declared_member_count IS NOT OLD.declared_member_count\n  OR NEW.org_id IS NOT OLD.org_id\n  OR NEW.agent_id IS NOT OLD.agent_id\n  OR NEW.session_id IS NOT OLD.session_id\n  OR NEW.session_lazy_startup_id IS NOT OLD.session_lazy_startup_id\n  OR NEW.failed_recovery_operation_id IS NOT OLD.failed_recovery_operation_id\n  OR NEW.session_admin_startup_id IS NOT OLD.session_admin_startup_id\n  OR NEW.binding_id IS NOT OLD.binding_id\n  OR NEW.binding_digest IS NOT OLD.binding_digest\n  OR NEW.binding_publication_epoch IS NOT OLD.binding_publication_epoch\n  OR NEW.batch_secret_hash IS NOT OLD.batch_secret_hash\n  OR NEW.prepare_expires_at_ms IS NOT OLD.prepare_expires_at_ms\n  OR NEW.route_ttl_ms IS NOT OLD.route_ttl_ms\n  OR NEW.created_at_ms IS NOT OLD.created_at_ms\nBEGIN SELECT RAISE(ABORT, 'batch identity is immutable'); END`"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-route-v12-schema.ts",
+      "name": "route_generations_fleet_member_exact",
+      "line": 713,
+      "sha256": "ccb721fbd34de25f1955db7a9349fdb8872c195d369cca92c1d1b9778228392c",
+      "source": "`CREATE TRIGGER route_generations_fleet_member_exact\nBEFORE INSERT ON route_generations\nWHEN NEW.scope_kind IS 'FLEET' AND NOT EXISTS (\n  SELECT 1 FROM fleet_deployment_binding_members AS m\n  WHERE m.binding_id IS NEW.binding_id AND m.binding_digest IS NEW.binding_digest\n    AND m.publication_epoch IS NEW.binding_publication_epoch AND m.member_ordinal IS NEW.binding_member_ordinal\n    AND m.org_id IS NEW.org_id AND m.agent_id IS NEW.agent_id AND m.session_id IS NEW.session_id\n    AND m.config_version IS NEW.config_version AND m.configuration_digest IS NEW.configuration_digest\n    AND m.resolved_bundle_digest IS NEW.resolved_bundle_digest\n)\nBEGIN SELECT RAISE(ABORT, 'Fleet route requires the exact derived Session and C member'); END`"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-route-v12-schema.ts",
+      "name": "route_generations_current_allocation",
+      "line": 684,
+      "sha256": "ee997b7f67429556ac9991aa67e4ad2a03c1a377612328f76a09f290ea1095b0",
+      "source": "`CREATE TRIGGER route_generations_current_allocation\nBEFORE INSERT ON route_generations\nWHEN NOT EXISTS (\n  SELECT 1 FROM platform_session_execution AS p\n  WHERE p.org_id IS NEW.org_id AND p.agent_id IS NEW.agent_id AND p.session_id IS NEW.session_id\n    AND ((NEW.batch_kind<>'FAILED_RECOVERY' AND p.next_generation IS NEW.generation)\n      OR (NEW.batch_kind='FAILED_RECOVERY' AND NEW.generation<9223372036854775807 AND p.next_generation=NEW.generation+1\n        AND p.lifecycle_state='FAILED' AND p.admission_state='DRAINING' AND p.current_turn_id IS NULL\n        AND p.prepared_route_id IS NULL AND p.current_route_id IS NULL\n        AND EXISTS (SELECT 1 FROM platform_session_lifecycle_recovery_operations recovery\n          WHERE recovery.org_id IS p.org_id AND recovery.agent_id IS p.agent_id AND recovery.session_id IS p.session_id\n            AND recovery.recovery_operation_id IS NEW.failed_recovery_operation_id AND recovery.state='RUNNING'\n            AND recovery.admin_operation_id IS p.current_admin_operation_id AND recovery.expected_failed_row_version IS p.row_version\n            AND recovery.expected_previous_reconciliation_id IS p.last_lifecycle_reconciliation_id\n            AND recovery.prepared_route_id IS NEW.route_id AND recovery.route_generation IS NEW.generation\n            AND recovery.sandbox_instance_id IS NEW.sandbox_instance_id AND recovery.batch_id IS NEW.batch_id\n            AND recovery.scope_id IS NEW.scope_id AND recovery.scope_epoch IS NEW.scope_epoch)))\n)\nBEGIN SELECT RAISE(ABORT, 'route birth requires the current Session generation allocation'); END`"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-route-v12-schema.ts",
+      "name": "route_generations_fleet_source_immutable",
+      "line": 661,
+      "sha256": "0609fe96fb159a5f354f3c104c8e4323bf67118a879cb31a5840fbd8cd3064ad",
+      "source": "`CREATE TRIGGER route_generations_fleet_source_immutable\nBEFORE UPDATE ON route_generations\nWHEN NEW.fleet_source_lifecycle_state IS NOT OLD.fleet_source_lifecycle_state\n  OR NEW.fleet_source_cwd IS NOT OLD.fleet_source_cwd\n  OR NEW.fleet_source_agent_env_json IS NOT OLD.fleet_source_agent_env_json\nBEGIN SELECT RAISE(ABORT, 'Fleet source lifecycle snapshot is immutable'); END`"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-route-v12-schema.ts",
+      "name": "currentFleetClaim",
+      "line": 22,
+      "sha256": "45fedac62327bc57ee012c1ca582300b9eaccabdc68145dabfda9f7a3afff629",
+      "source": "function currentFleetClaim(extraIdentity: string): string {\n  return `EXISTS (\n    SELECT 1 FROM fleet_scope_command_claim AS c\n    JOIN platform_authority_state AS a ON a.singleton = 1\n    WHERE c.scope_id IS NEW.scope_id AND c.state IS 'RUNNING'\n      AND c.owner_deployment_epoch IS a.deployment_epoch\n      AND c.lease_deadline_at_ms > CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)\n      ${extraIdentity}\n      AND ((c.kind IS 'UP' AND c.claim_shape IS 'UP_FROM_IDLE'\n        AND c.initial_child_kind IS 'STARTUP_BATCH' AND c.initial_child_ordinal IS 1\n        AND c.initial_child_authority_id IS NEW.batch_id\n        AND c.accepted_scope_epoch < 9223372036854775807\n        AND NEW.scope_epoch IS c.accepted_scope_epoch + 1)\n      OR (c.kind IS 'ROTATE' AND c.claim_shape IS 'ROTATE_ACTIVE' AND EXISTS (\n        SELECT 1 FROM fleet_rotate_operation AS o\n        WHERE o.operation_id IS c.rotate_operation_id AND o.scope_claim_id IS c.claim_id\n          AND o.scope_claim_epoch IS c.claim_epoch AND o.scope_id IS c.scope_id\n          AND o.scope_claim_kind IS c.kind AND o.scope_claim_shape IS c.claim_shape\n          AND o.state IS 'RUNNING' AND o.executor_epoch IS c.owner_epoch\n          AND o.executor_deployment_epoch IS c.owner_deployment_epoch\n          AND o.executor_lease_owner_id IS c.lease_owner_id\n          AND o.executor_lease_deadline_at_ms IS c.lease_deadline_at_ms\n          AND o.executor_lease_verifier IS NOT c.lease_verifier\n          AND o.deployment_binding_id IS NEW.binding_id\n          AND o.deployment_binding_digest IS NEW.binding_digest\n          AND o.deployment_binding_publication_epoch IS NEW.binding_publication_epoch\n      )))\n  )`;\n}"
+    },
+    {
+      "path": "skeleton/runtime/src/scope-command-authority-schema-v12.ts",
+      "name": "fleet_scope_command_claim_birth_authority",
+      "line": 380,
+      "sha256": "92b9d72495e4a5f8fcfca96e6910e0eb5920de0117677863fa2d4c0a1fd6fccc",
+      "source": "`\n    CREATE TRIGGER fleet_scope_command_claim_birth_authority\n    BEFORE INSERT ON fleet_scope_command_claim\n    WHEN NEW.owner_epoch IS NOT 1\n      OR NEW.created_at_ms IS NOT CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)\n      OR NEW.lease_deadline_at_ms <= CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)\n      OR NOT EXISTS (\n        SELECT 1 FROM route_scopes AS scope\n        JOIN platform_authority_state AS authority ON authority.singleton = 1\n        WHERE scope.scope_id COLLATE BINARY IS NEW.scope_id COLLATE BINARY\n          AND scope.scope_kind COLLATE BINARY IS 'FLEET'\n          AND scope.next_command_claim_epoch > 1\n          AND NEW.claim_epoch IS scope.next_command_claim_epoch - 1\n          AND scope.state COLLATE BINARY IS NEW.accepted_scope_state COLLATE BINARY\n          AND scope.epoch IS NEW.accepted_scope_epoch\n          AND scope.current_batch_id COLLATE BINARY IS NEW.accepted_batch_id COLLATE BINARY\n          AND NEW.created_deployment_epoch IS authority.deployment_epoch\n          AND NEW.owner_deployment_epoch IS authority.deployment_epoch\n      )\n    BEGIN\n      SELECT RAISE(ABORT, 'scope claim birth authority is not exact');\n    END\n  `"
+    },
+    {
+      "path": "skeleton/runtime/src/scope-command-authority-schema-v12.ts",
+      "name": "fleet_scope_command_claim_identity_immutable",
+      "line": 467,
+      "sha256": "16188296578397558189e39cd185fbb69e486463025cc5caeef378f577c4930a",
+      "source": "`\n    CREATE TRIGGER fleet_scope_command_claim_identity_immutable\n    BEFORE UPDATE ON fleet_scope_command_claim\n    WHEN NEW.rowid IS NOT OLD.rowid\n      OR NEW.claim_id IS NOT OLD.claim_id\n      OR NEW.scope_id IS NOT OLD.scope_id\n      OR NEW.claim_epoch IS NOT OLD.claim_epoch\n      OR NEW.kind IS NOT OLD.kind\n      OR NEW.claim_shape IS NOT OLD.claim_shape\n      OR NEW.command_id IS NOT OLD.command_id\n      OR NEW.immutable_request_digest IS NOT OLD.immutable_request_digest\n      OR NEW.accepted_scope_state IS NOT OLD.accepted_scope_state\n      OR NEW.accepted_scope_epoch IS NOT OLD.accepted_scope_epoch\n      OR NEW.accepted_batch_id IS NOT OLD.accepted_batch_id\n      OR NEW.no_lifecycle_child_mode IS NOT OLD.no_lifecycle_child_mode\n      OR NEW.initial_child_ordinal IS NOT OLD.initial_child_ordinal\n      OR NEW.initial_child_kind IS NOT OLD.initial_child_kind\n      OR NEW.initial_child_authority_id IS NOT OLD.initial_child_authority_id\n      OR NEW.rotate_operation_id IS NOT OLD.rotate_operation_id\n      OR NEW.rotate_step_ordinal IS NOT OLD.rotate_step_ordinal\n      OR NEW.rotate_scope_claim_id IS NOT OLD.rotate_scope_claim_id\n      OR NEW.rotate_scope_claim_epoch IS NOT OLD.rotate_scope_claim_epoch\n      OR NEW.rotate_scope_id IS NOT OLD.rotate_scope_id\n      OR NEW.rotate_scope_claim_kind IS NOT OLD.rotate_scope_claim_kind\n      OR NEW.rotate_scope_claim_shape IS NOT OLD.rotate_scope_claim_shape\n      OR NEW.rotate_immutable_request_digest IS NOT OLD.rotate_immutable_request_digest\n      OR NEW.rotate_child_kind IS NOT OLD.rotate_child_kind\n      OR NEW.rotate_child_authority_id IS NOT OLD.rotate_child_authority_id\n      OR NEW.rotate_creator_executor_epoch IS NOT OLD.rotate_creator_executor_epoch\n      OR NEW.rotate_creator_deployment_epoch IS NOT OLD.rotate_creator_deployment_epoch\n      OR NEW.rotate_immutable_child_digest IS NOT OLD.rotate_immutable_child_digest\n      OR NEW.created_deployment_epoch IS NOT OLD.created_deployment_epoch\n      OR NEW.close_turn_admission IS NOT OLD.close_turn_admission\n      OR NEW.close_non_lifecycle_admin_admission IS NOT OLD.close_non_lifecycle_admin_admission\n      OR NEW.created_at_ms IS NOT OLD.created_at_ms\n    BEGIN\n      SELECT RAISE(ABORT, 'scope claim identity is immutable');\n    END\n  `"
+    },
+    {
+      "path": "skeleton/runtime/src/scope-claim-recovery-authority-schema-v12.ts",
+      "name": "fleet_scope_claim_recovery_snapshot_exact",
+      "line": 164,
+      "sha256": "045b01e17a1fc957bd51837f22ab8ab06f3eb6d7fc468c7b7f561ce9643a8559",
+      "source": "`\n    CREATE TRIGGER fleet_scope_claim_recovery_snapshot_exact\n    BEFORE INSERT ON fleet_scope_claim_recovery\n    WHEN NOT EXISTS (\n      SELECT 1 FROM fleet_scope_command_claim c\n      WHERE c.claim_id = NEW.scope_claim_id\n        AND c.claim_epoch = NEW.expected_claim_epoch\n        AND c.kind = NEW.expected_kind\n        AND c.claim_shape = NEW.expected_claim_shape\n        AND c.command_id = NEW.expected_command_id\n        AND c.immutable_request_digest = NEW.expected_request_digest\n        AND c.accepted_scope_state = NEW.expected_accepted_scope_state\n        AND c.accepted_scope_epoch = NEW.expected_accepted_scope_epoch\n        AND c.accepted_batch_id IS NEW.expected_accepted_batch_id\n        AND c.no_lifecycle_child_mode IS NEW.expected_no_lifecycle_child_mode\n        AND c.owner_epoch = NEW.expected_owner_epoch\n        AND c.owner_deployment_epoch = NEW.expected_owner_deployment_epoch\n        AND c.lease_owner_id = NEW.expected_lease_owner_id\n        AND c.lease_verifier = NEW.expected_lease_verifier\n        AND c.lease_deadline_at_ms = NEW.expected_lease_deadline_at_ms\n        AND c.state = 'RUNNING'\n    )\n    BEGIN\n      SELECT RAISE(ABORT, 'scope claim recovery snapshot mismatch');\n    END\n  `"
+    },
+    {
+      "path": "skeleton/runtime/src/scope-claim-recovery-authority-schema-v12.ts",
+      "name": "fleet_scope_claim_recovery_release_cas",
+      "line": 246,
+      "sha256": "ea13e79f54d4eaf3848eb0a8adfc7ebc34390aad767043bd05b910147db10acd",
+      "source": "`\n    CREATE TRIGGER fleet_scope_claim_recovery_release_cas\n    AFTER INSERT ON fleet_scope_claim_recovery\n    WHEN NEW.action = 'RELEASE_EXPIRED_NO_EFFECT'\n    BEGIN\n      SELECT CASE WHEN NEW.rowid <= 0\n        THEN RAISE(ABORT, 'scope claim recovery private rowid must be positive') END;\n      UPDATE fleet_scope_command_claim\n      SET state = 'RELEASED',\n          release_reason = 'EXPIRED_NO_EFFECT',\n          released_at_ms = NEW.completed_at_ms\n      WHERE claim_id = NEW.scope_claim_id\n        AND claim_epoch = NEW.expected_claim_epoch\n        AND kind = NEW.expected_kind\n        AND claim_shape = NEW.expected_claim_shape\n        AND command_id = NEW.expected_command_id\n        AND immutable_request_digest = NEW.expected_request_digest\n        AND accepted_scope_state = NEW.expected_accepted_scope_state\n        AND accepted_scope_epoch = NEW.expected_accepted_scope_epoch\n        AND accepted_batch_id IS NEW.expected_accepted_batch_id\n        AND no_lifecycle_child_mode = NEW.expected_no_lifecycle_child_mode\n        AND owner_epoch = NEW.expected_owner_epoch\n        AND owner_deployment_epoch = NEW.expected_owner_deployment_epoch\n        AND lease_owner_id = NEW.expected_lease_owner_id\n        AND lease_verifier = NEW.expected_lease_verifier\n        AND lease_deadline_at_ms = NEW.expected_lease_deadline_at_ms\n        AND state = 'RUNNING'\n        AND (\n          NEW.expected_lease_deadline_at_ms <=\n            CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)\n          OR NEW.expected_owner_deployment_epoch <>\n            (SELECT deployment_epoch FROM platform_authority_state WHERE singleton=1)\n        )\n        AND EXISTS (\n          SELECT 1 FROM route_scopes s\n          WHERE s.scope_id = fleet_scope_command_claim.scope_id\n            AND s.state = NEW.expected_accepted_scope_state\n            AND s.epoch = NEW.expected_accepted_scope_epoch\n            AND s.current_batch_id IS NEW.expected_accepted_batch_id\n        )\n        AND NOT EXISTS (\n          SELECT 1 FROM fleet_scope_lifecycle_child_ref l\n          WHERE l.scope_claim_id = NEW.scope_claim_id\n            AND l.scope_claim_epoch = NEW.expected_claim_epoch\n        )\n        AND NOT EXISTS (\n          SELECT 1 FROM mutations a\n          WHERE a.kind = 'ADMIN'\n            AND a.scope_claim_id = NEW.scope_claim_id\n            AND a.scope_claim_epoch = NEW.expected_claim_epoch\n        );\n      SELECT CASE WHEN changes() <> 1\n        THEN RAISE(ABORT, 'scope claim no-effect release CAS lost') END;\n    END\n  `"
+    },
+    {
+      "path": "skeleton/runtime/src/rotate-authority-schema-v12.ts",
+      "name": "fleet_rotate_child_ref_strictly_increasing",
+      "line": 1077,
+      "sha256": "ccaaa43a3690890261545e7e37819681607da6f7d3376d52bd14873a52c32987",
+      "source": "`\n    CREATE TRIGGER fleet_rotate_child_ref_strictly_increasing\n    BEFORE INSERT ON fleet_rotate_child_ref\n    WHEN EXISTS (\n      SELECT 1 FROM fleet_rotate_child_ref r\n      WHERE r.operation_id = NEW.operation_id\n        AND r.step_ordinal >= NEW.step_ordinal\n    )\n    BEGIN\n      SELECT RAISE(ABORT, 'rotate child ordinal must increase');\n    END\n  `"
+    },
+    {
+      "path": "skeleton/runtime/src/rotate-authority-schema-v12.ts",
+      "name": "fleet_rotate_recovery",
+      "line": 310,
+      "sha256": "fc3afa00db06e99e006544aa663a5c0fd9a26aa4b6d61a3053e579ef5dc9cd0e",
+      "source": "`\n  CREATE TABLE fleet_rotate_recovery (\n    recovery_operation_id TEXT PRIMARY KEY CHECK (${UUID_CHECK(\"recovery_operation_id\")}),\n    rotate_operation_id TEXT NOT NULL,\n    service_principal_id TEXT NOT NULL CHECK (${BOUNDED_TEXT_CHECK(\"service_principal_id\")}),\n    trace_id TEXT NOT NULL CHECK (${BOUNDED_TEXT_CHECK(\"trace_id\")}),\n    reason TEXT NOT NULL CHECK (${BOUNDED_TEXT_CHECK(\"reason\")}),\n    expected_request_digest TEXT NOT NULL CHECK (${HEX_DIGEST_CHECK(\"expected_request_digest\")}),\n    expected_executor_epoch INTEGER NOT NULL CHECK (expected_executor_epoch > 0),\n    expected_executor_deployment_epoch INTEGER NOT NULL\n      CHECK (expected_executor_deployment_epoch > 0),\n    expected_executor_lease_owner_id TEXT NOT NULL\n      CHECK (${BOUNDED_TEXT_CHECK(\"expected_executor_lease_owner_id\")}),\n    expected_executor_lease_verifier BLOB NOT NULL\n      CHECK (typeof(expected_executor_lease_verifier) = 'blob'\n        AND length(expected_executor_lease_verifier) = 32),\n    expected_executor_lease_deadline_at_ms INTEGER NOT NULL\n      CHECK (expected_executor_lease_deadline_at_ms >= 0),\n    expected_recovery_eligible_cause TEXT\n      CHECK (expected_recovery_eligible_cause IS NULL\n        OR expected_recovery_eligible_cause = 'DEPLOYMENT_RESTORED'),\n    expected_recovery_eligible_at_ms INTEGER\n      CHECK (expected_recovery_eligible_at_ms IS NULL\n        OR expected_recovery_eligible_at_ms >= 0),\n    expected_scope_claim_id TEXT NOT NULL CHECK (${UUID_CHECK(\"expected_scope_claim_id\")}),\n    expected_scope_claim_epoch INTEGER NOT NULL CHECK (expected_scope_claim_epoch > 0),\n    expected_scope_id TEXT NOT NULL CHECK (${SCOPE_ID_CHECK(\"expected_scope_id\")}),\n    expected_scope_claim_kind TEXT NOT NULL CHECK (expected_scope_claim_kind = 'ROTATE'),\n    expected_scope_claim_shape TEXT NOT NULL\n      CHECK (expected_scope_claim_shape = 'ROTATE_ACTIVE'),\n    expected_scope_claim_owner_epoch INTEGER NOT NULL\n      CHECK (expected_scope_claim_owner_epoch > 0),\n    expected_scope_claim_owner_deployment_epoch INTEGER NOT NULL\n      CHECK (expected_scope_claim_owner_deployment_epoch > 0),\n    expected_scope_claim_lease_owner_id TEXT NOT NULL\n      CHECK (${BOUNDED_TEXT_CHECK(\"expected_scope_claim_lease_owner_id\")}),\n    expected_scope_claim_lease_verifier BLOB NOT NULL\n      CHECK (typeof(expected_scope_claim_lease_verifier) = 'blob'\n        AND length(expected_scope_claim_lease_verifier) = 32),\n    expected_scope_claim_lease_deadline_at_ms INTEGER NOT NULL\n      CHECK (expected_scope_claim_lease_deadline_at_ms >= 0),\n    claimed_executor_epoch INTEGER NOT NULL CHECK (claimed_executor_epoch > 0),\n    claimed_executor_deployment_epoch INTEGER NOT NULL\n      CHECK (claimed_executor_deployment_epoch > 0),\n    claimed_executor_lease_owner_id TEXT NOT NULL\n      CHECK (${BOUNDED_TEXT_CHECK(\"claimed_executor_lease_owner_id\")}),\n    claimed_executor_lease_verifier BLOB NOT NULL\n      CHECK (typeof(claimed_executor_lease_verifier) = 'blob'\n        AND length(claimed_executor_lease_verifier) = 32),\n    claimed_executor_lease_deadline_at_ms INTEGER NOT NULL\n      CHECK (claimed_executor_lease_deadline_at_ms >= 0),\n    claimed_scope_claim_owner_epoch INTEGER NOT NULL\n      CHECK (claimed_scope_claim_owner_epoch > 0),\n    claimed_scope_claim_owner_deployment_epoch INTEGER NOT NULL\n      CHECK (claimed_scope_claim_owner_deployment_epoch > 0),\n    claimed_scope_claim_lease_owner_id TEXT NOT NULL\n      CHECK (${BOUNDED_TEXT_CHECK(\"claimed_scope_claim_lease_owner_id\")}),\n    claimed_scope_claim_lease_verifier BLOB NOT NULL\n      CHECK (typeof(claimed_scope_claim_lease_verifier) = 'blob'\n        AND length(claimed_scope_claim_lease_verifier) = 32),\n    claimed_scope_claim_lease_deadline_at_ms INTEGER NOT NULL\n      CHECK (claimed_scope_claim_lease_deadline_at_ms >= 0),\n    immutable_input_digest TEXT NOT NULL CHECK (${HEX_DIGEST_CHECK(\"immutable_input_digest\")}),\n    state TEXT NOT NULL CHECK (state IN ('CLAIMED', 'COMPLETED', 'SUPERSEDED')),\n    created_at_ms INTEGER NOT NULL CHECK (created_at_ms >= 0),\n    completed_at_ms INTEGER\n      CHECK (completed_at_ms IS NULL OR completed_at_ms >= created_at_ms),\n    eligible_executor_epoch INTEGER GENERATED ALWAYS AS\n      (CASE WHEN state IN ('CLAIMED', 'COMPLETED') THEN claimed_executor_epoch END) VIRTUAL,\n    pending_executor_epoch INTEGER GENERATED ALWAYS AS\n      (CASE WHEN state = 'CLAIMED' THEN claimed_executor_epoch END) VIRTUAL,\n    completed_executor_epoch INTEGER GENERATED ALWAYS AS\n      (CASE WHEN state = 'COMPLETED' THEN claimed_executor_epoch END) VIRTUAL,\n    UNIQUE (rotate_operation_id, eligible_executor_epoch),\n    UNIQUE (rotate_operation_id, completed_executor_epoch),\n    FOREIGN KEY (rotate_operation_id, pending_executor_epoch)\n      REFERENCES fleet_rotate_operation(operation_id, recovery_executor_epoch)\n      DEFERRABLE INITIALLY DEFERRED,\n    FOREIGN KEY (rotate_operation_id, completed_executor_epoch)\n      REFERENCES fleet_rotate_operation(operation_id, terminal_recovery_executor_epoch)\n      DEFERRABLE INITIALLY DEFERRED,\n    UNIQUE (rotate_operation_id, expected_executor_epoch),\n    CHECK (\n      (state = 'CLAIMED' AND completed_at_ms IS NULL)\n      OR (state IN ('COMPLETED', 'SUPERSEDED') AND completed_at_ms IS NOT NULL)\n    ),\n    CHECK (\n      (expected_recovery_eligible_cause IS NULL\n        AND expected_recovery_eligible_at_ms IS NULL)\n      OR\n      (expected_recovery_eligible_cause = 'DEPLOYMENT_RESTORED'\n        AND expected_recovery_eligible_at_ms IS NOT NULL)\n    ),\n    CHECK (expected_executor_epoch = expected_scope_claim_owner_epoch\n      AND expected_executor_epoch < 9223372036854775807),\n    CHECK (claimed_executor_epoch = expected_executor_epoch + 1\n      AND claimed_scope_claim_owner_epoch = claimed_executor_epoch),\n    CHECK (expected_executor_deployment_epoch =\n      expected_scope_claim_owner_deployment_epoch),\n    CHECK (claimed_executor_deployment_epoch =\n      claimed_scope_claim_owner_deployment_epoch),\n    CHECK (expected_executor_lease_owner_id = expected_scope_claim_lease_owner_id\n      AND expected_executor_lease_deadline_at_ms = expected_scope_claim_lease_deadline_at_ms\n      AND expected_executor_lease_verifier <> expected_scope_claim_lease_verifier),\n    CHECK (claimed_executor_lease_owner_id = claimed_scope_claim_lease_owner_id\n      AND claimed_executor_lease_deadline_at_ms = claimed_scope_claim_lease_deadline_at_ms\n      AND claimed_executor_lease_verifier <> claimed_scope_claim_lease_verifier),\n    FOREIGN KEY (\n      rotate_operation_id, expected_scope_claim_id, expected_scope_claim_epoch,\n      expected_scope_id, expected_scope_claim_kind, expected_scope_claim_shape,\n      expected_request_digest\n    ) REFERENCES fleet_rotate_operation (\n      operation_id, scope_claim_id, scope_claim_epoch, scope_id,\n      scope_claim_kind, scope_claim_shape, immutable_request_digest\n    ),\n    FOREIGN KEY (\n      rotate_operation_id, expected_scope_claim_id, expected_scope_claim_epoch,\n      expected_scope_id, expected_scope_claim_kind, expected_scope_claim_shape,\n      expected_request_digest\n    ) REFERENCES fleet_scope_command_claim (\n      rotate_operation_id, claim_id, claim_epoch, scope_id,\n      kind, claim_shape, immutable_request_digest\n    )\n  ) STRICT\n`"
+    },
+    {
+      "path": "skeleton/runtime/src/deployment-binding-v4-authority.ts",
+      "name": "createALocalDatabasePublicationPort",
+      "line": 119,
+      "sha256": "eef2e1c1e75437ea9fc17ab4fcd2c2060367f11d6a72d1ac95e578a6ddc15a57",
+      "source": "export function createALocalDatabasePublicationPort(database: BindingDatabase): ALocalDatabasePublicationPortV1 {\n  let closed = false;\n  const ensureOpen = (): void => { if (closed) throw authority(\"UNAVAILABLE\", \"database capability is closed\"); };\n  const beginBindingPublication = (input: { readonly binding: CanonicalBindingV4; readonly expectedPointer: BindingPointerV4; readonly attribution: BindingAttributionV4; }): BindingPublicationOutcomeV4 => {\n    ensureOpen();\n    const { binding, expectedPointer, attribution } = input;\n    if (!isCanonicalBindingV4(binding) || typeof attribution.servicePrincipalId !== \"string\" || typeof attribution.traceId !== \"string\" || typeof attribution.reason !== \"string\") throw authority(\"INVALID_ARGUMENT\", \"binding publication input is invalid\");\n    let started = false;\n    try {\n      requireForeignKeys(database);\n      database.exec(\"BEGIN IMMEDIATE\");\n      started = true;\n      const state = database.prepare(\"SELECT active_binding_id AS bindingId, active_binding_digest AS bindingDigest, active_binding_publication_epoch AS publicationEpoch, next_binding_publication_epoch AS nextEpoch, CAST(deployment_epoch AS TEXT) AS deploymentEpoch FROM platform_authority_state WHERE singleton = 1\").get() as Record<string, unknown> | undefined;\n      if (state === undefined) throw authority(\"UNAVAILABLE\", \"authority singleton is absent\");\n      const current: BindingPointerV4 = state.bindingId === null && state.bindingDigest === null && state.publicationEpoch === null\n        ? { bindingId: null, bindingDigest: null, publicationEpoch: null }\n        : { bindingId: rowText(state, \"bindingId\") as `bdg_${string}`, bindingDigest: rowText(state, \"bindingDigest\") as `sha256:${string}`, publicationEpoch: rowNumber(state, \"publicationEpoch\") };\n      if (!samePointer(current, expectedPointer)) throw authority(\"STALE_POINTER\", \"observed binding pointer is stale\");\n      const existing = database.prepare(\"SELECT canonical_payload_bytes AS payloadBytes, canonical_envelope_bytes AS envelopeBytes, publication_epoch AS publicationEpoch FROM fleet_deployment_bindings WHERE binding_id = ?\").get(binding.bindingId) as Record<string, unknown> | undefined;\n      if (existing !== undefined) {\n        const payloadBytes = Buffer.from(existing.payloadBytes as Uint8Array);\n        const envelopeBytes = Buffer.from(existing.envelopeBytes as Uint8Array);\n        if (!payloadBytes.equals(binding.payloadBytes) || !envelopeBytes.equals(binding.envelopeBytes)) throw authority(\"ID_CONFLICT\", \"binding id exists with different bytes\");\n        if (current.bindingId !== binding.bindingId) throw authority(\"REACTIVATION_FORBIDDEN\", \"retained binding cannot be reactivated\");\n        readStored(database, binding.bindingId);\n        database.exec(\"COMMIT\");\n        return Object.freeze({ outcome: \"ALREADY_ACTIVE\" as const, activePointer: { bindingId: binding.bindingId, bindingDigest: binding.bindingDigest, publicationEpoch: rowNumber(existing, \"publicationEpoch\") } });\n      }\n      const publicationEpoch = rowNumber(state, \"nextEpoch\");\n      const deploymentEpoch = BigInt(rowText(state, \"deploymentEpoch\"));\n      if (deploymentEpoch < 1n || deploymentEpoch > 9223372036854775807n) throw authority(\"UNAVAILABLE\", \"invalid deployment epoch\");\n      const authorityNow = rowNumber(database.prepare(\"SELECT CAST(unixepoch('subsec') * 1000 AS INTEGER) AS now\").get() as Record<string, unknown>, \"now\");\n      const payload = binding.payload;\n      for (const [memberOrdinal, member] of payload.product_members.entries()) {\n        database.prepare(\"INSERT INTO fleet_deployment_binding_members (binding_id,binding_digest,publication_epoch,member_ordinal,org_id,agent_id,agent_key,session_id,session_key,slot_id,slot_ordinal,config_version,configuration_digest,resolved_bundle_digest,daemon_port,web_port,asset_count,assets_canonical_bytes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)\").run(binding.bindingId, binding.bindingDigest, publicationEpoch, memberOrdinal, member.org_id, member.agent_id, member.agent_key, member.session_id, member.session_key, member.slot_id, member.slot_ordinal, member.config_version, fullToBareSha256V4(member.configuration_digest), fullToBareSha256V4(member.resolved_bundle_digest), member.daemon_port, member.web_port, member.assets.length, Buffer.from(JSON.stringify(member.assets), \"utf8\"));\n      }\n      assertMembers(database, binding, publicationEpoch);\n      database.prepare(\"INSERT INTO fleet_deployment_bindings (binding_id,scope_id,fleet_owner,document_version,canonical_payload_bytes,binding_digest,canonical_envelope_bytes,configured_image_reference,full_image_identity,immutable_product_set_digest,declared_member_count,created_by_service_principal_id,created_trace_id,created_reason,created_deployment_epoch,publication_epoch,created_at_ms) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)\").run(binding.bindingId, payload.scope_id, payload.fleet_owner, 4, binding.payloadBytes, binding.bindingDigest, binding.envelopeBytes, payload.configured_image_reference, payload.full_image_identity, payload.immutable_product_set_digest, payload.product_members.length, attribution.servicePrincipalId, attribution.traceId, attribution.reason, deploymentEpoch, publicationEpoch, authorityNow);\n      readStored(database, binding.bindingId);\n      const pointerUpdate = database.prepare(\"UPDATE platform_authority_state SET active_binding_id = ?, active_binding_digest = ?, active_binding_publication_epoch = ?, next_binding_publication_epoch = ?, updated_at_ms = ? WHERE singleton = 1 AND next_binding_publication_epoch = ?\").run(binding.bindingId, binding.bindingDigest, publicationEpoch, publicationEpoch + 1, authorityNow, publicationEpoch) as { readonly changes?: number | bigint };\n      if (pointerUpdate.changes !== 1 && pointerUpdate.changes !== 1n) throw authority(\"STALE_POINTER\", \"binding pointer update lost its CAS\");\n      database.exec(\"COMMIT\");\n      return Object.freeze({ outcome: \"PUBLISHED\" as const, activePointer: { bindingId: binding.bindingId, bindingDigest: binding.bindingDigest, publicationEpoch } });\n    } catch (error) {\n      if (started) { try { database.exec(\"ROLLBACK\"); } catch { /* preserve original closed error */ } }\n      if (error instanceof BindingAuthorityErrorV4) throw error;\n      throw authority(\"UNAVAILABLE\", \"binding publication failed closed\", error);\n    }\n  };\n  const readCompleteBinding = (bindingId: `bdg_${string}`): CanonicalBindingV4 => {\n    ensureOpen();\n    let started = false;\n    try {\n      requireForeignKeys(database);\n      database.exec(\"BEGIN\");\n      started = true;\n      const binding = readStored(database, bindingId);\n      database.exec(\"COMMIT\");\n      return binding;\n    } catch (error) {\n      if (started) { try { database.exec(\"ROLLBACK\"); } catch { /* preserve the read failure */ } }\n      if (error instanceof BindingAuthorityErrorV4) throw error;\n      throw authority(\"UNAVAILABLE\", \"binding read failed closed\", error);\n    }\n  };\n  const close = (): void => { if (!closed) { closed = true; database.close(); } };\n  return Object.freeze({ beginBindingPublication, readCompleteBinding, close });\n}"
+    },
+    {
+      "path": "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "name": "fleet_deployment_binding_members",
+      "line": 5,
+      "sha256": "daa0b4c004a287e684194badc31a61c9931d38c02db424a3418fe65dd7fb9ec5",
+      "source": "`CREATE TABLE fleet_deployment_binding_members (\n    binding_id TEXT COLLATE BINARY NOT NULL,\n    binding_digest TEXT COLLATE BINARY NOT NULL CHECK (typeof(binding_digest) = 'text' AND length(CAST(binding_digest AS BLOB)) = 71 AND instr(binding_digest, char(0)) = 0 AND substr(binding_digest, 1, 7) = 'sha256:' AND substr(binding_digest, 8) NOT GLOB '*[^0-9a-f]*'),\n    publication_epoch INTEGER NOT NULL CHECK (publication_epoch > 0), member_ordinal INTEGER NOT NULL CHECK (member_ordinal >= 0),\n    org_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(org_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(org_id, char(0)) = 0),\n    agent_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(agent_id AS BLOB)) = 26 AND substr(agent_id, 1, 4) = 'agt_' AND instr(agent_id, char(0)) = 0),\n    agent_key TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(agent_key AS BLOB)) BETWEEN 1 AND 16),\n    session_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(session_id AS BLOB)) = 26 AND substr(session_id, 1, 4) = 'ses_' AND instr(session_id, char(0)) = 0),\n    session_key TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(session_key AS BLOB)) BETWEEN 1 AND 16),\n    slot_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(slot_id AS BLOB)) BETWEEN 1 AND 16), slot_ordinal INTEGER NOT NULL CHECK (slot_ordinal >= 0), config_version INTEGER NOT NULL CHECK (config_version > 0),\n    configuration_digest TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(configuration_digest AS BLOB)) = 64 AND instr(configuration_digest, char(0)) = 0 AND configuration_digest NOT GLOB '*[^0-9a-f]*'),\n    resolved_bundle_digest TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(resolved_bundle_digest AS BLOB)) = 64 AND instr(resolved_bundle_digest, char(0)) = 0 AND resolved_bundle_digest NOT GLOB '*[^0-9a-f]*'),\n    daemon_port INTEGER NOT NULL CHECK (daemon_port BETWEEN 1024 AND 65535), web_port INTEGER NOT NULL CHECK (web_port BETWEEN 1024 AND 65535),\n    asset_count INTEGER NOT NULL CHECK (asset_count BETWEEN 0 AND 10000), assets_canonical_bytes BLOB NOT NULL CHECK (length(assets_canonical_bytes) BETWEEN 2 AND 8388608),\n    PRIMARY KEY (binding_id, binding_digest, publication_epoch, member_ordinal),\n    UNIQUE (binding_id, binding_digest, publication_epoch, slot_ordinal),\n    UNIQUE (binding_id, binding_digest, publication_epoch, org_id, agent_id, session_id),\n    FOREIGN KEY (binding_id, binding_digest, publication_epoch) REFERENCES fleet_deployment_bindings(binding_id, binding_digest, publication_epoch) DEFERRABLE INITIALLY DEFERRED,\n    FOREIGN KEY (org_id, agent_id, session_id) REFERENCES platform_sessions(org_id, agent_id, session_id),\n    FOREIGN KEY (org_id, agent_id, config_version, configuration_digest, resolved_bundle_digest) REFERENCES platform_agent_config_versions(org_id, agent_id, config_version, configuration_digest, resolved_bundle_digest)\n  ) STRICT, WITHOUT ROWID`"
+    },
+    {
+      "path": "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "name": "platform_authority_state",
+      "line": 57,
+      "sha256": "8d6b5b5d4c219a6679c9502a6e758c4e6acc76f55a917eec63ad1e4d1d19643f",
+      "source": "`CREATE TABLE platform_authority_state (\n    singleton INTEGER PRIMARY KEY CHECK (singleton = 1), deployment_epoch INTEGER NOT NULL CHECK (deployment_epoch > 0), model_profile_digest TEXT COLLATE BINARY NOT NULL,\n    active_sandbox_profile_id TEXT COLLATE BINARY NOT NULL, active_sandbox_profile_digest TEXT COLLATE BINARY NOT NULL, active_binding_id TEXT COLLATE BINARY,\n    active_binding_digest TEXT COLLATE BINARY CHECK (active_binding_digest IS NULL OR (length(CAST(active_binding_digest AS BLOB)) = 71 AND instr(active_binding_digest, char(0)) = 0 AND substr(active_binding_digest, 1, 7) = 'sha256:' AND substr(active_binding_digest, 8) NOT GLOB '*[^0-9a-f]*')),\n    active_binding_publication_epoch INTEGER CHECK (active_binding_publication_epoch IS NULL OR active_binding_publication_epoch > 0), next_binding_publication_epoch INTEGER NOT NULL DEFAULT 1 CHECK (next_binding_publication_epoch > 0), updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= 0),\n    CHECK ((active_binding_id IS NULL AND active_binding_digest IS NULL AND active_binding_publication_epoch IS NULL) OR (active_binding_id IS NOT NULL AND active_binding_digest IS NOT NULL AND active_binding_publication_epoch IS NOT NULL)), CHECK (next_binding_publication_epoch > COALESCE(active_binding_publication_epoch, 0)),\n    FOREIGN KEY (model_profile_digest) REFERENCES platform_authority_state_model_profile(model_profile_digest), FOREIGN KEY (active_sandbox_profile_id, active_sandbox_profile_digest) REFERENCES platform_sandbox_profiles(sandbox_profile_id, sandbox_profile_digest), FOREIGN KEY (active_binding_id, active_binding_digest, active_binding_publication_epoch) REFERENCES fleet_deployment_bindings(binding_id, binding_digest, publication_epoch)\n  ) STRICT`"
+    }
+  ],
+  "locators": {
+    "scopeByKey": {
+      "table": "route_scopes",
+      "fields": [
+        "scope_id",
+        "org_id",
+        "agent_id",
+        "session_id",
+        "epoch",
+        "current_batch_id"
+      ],
+      "binds": [
+        "scope_id"
+      ]
+    },
+    "batchByKey": {
+      "table": "route_batches",
+      "fields": [
+        "batch_id",
+        "scope_id",
+        "scope_epoch",
+        "org_id",
+        "agent_id",
+        "session_id",
+        "session_lazy_startup_id",
+        "session_admin_startup_id",
+        "failed_recovery_operation_id",
+        "binding_id",
+        "binding_digest",
+        "binding_publication_epoch",
+        "scope_claim_id",
+        "scope_claim_epoch",
+        "rotate_operation_id"
+      ],
+      "binds": [
+        "batch_id"
+      ]
+    },
+    "generationByKey": {
+      "table": "route_generations",
+      "fields": [
+        "route_id",
+        "org_id",
+        "agent_id",
+        "session_id",
+        "generation",
+        "scope_id",
+        "scope_epoch",
+        "batch_id",
+        "batch_member_ordinal",
+        "session_lazy_startup_id",
+        "session_admin_startup_id",
+        "failed_recovery_operation_id",
+        "binding_id",
+        "binding_digest",
+        "binding_publication_epoch",
+        "binding_member_ordinal",
+        "sandbox_profile_id",
+        "sandbox_profile_digest"
+      ],
+      "binds": [
+        "route_id"
+      ]
+    },
+    "scopeClaimByKey": {
+      "table": "fleet_scope_command_claim",
+      "fields": [
+        "claim_id",
+        "scope_id",
+        "claim_epoch",
+        "kind",
+        "claim_shape",
+        "accepted_batch_id",
+        "initial_child_ordinal",
+        "initial_child_kind",
+        "initial_child_authority_id",
+        "rotate_operation_id"
+      ],
+      "binds": [
+        "claim_id"
+      ]
+    },
+    "claimChildrenByClaim": {
+      "table": "fleet_scope_lifecycle_child_ref",
+      "fields": [
+        "scope_claim_id",
+        "scope_claim_epoch",
+        "scope_id",
+        "child_ordinal",
+        "child_kind",
+        "child_authority_id",
+        "rotate_operation_id",
+        "batch_id",
+        "drain_id"
+      ],
+      "binds": [
+        "scope_claim_id",
+        "scope_claim_epoch",
+        "scope_id"
+      ]
+    },
+    "rotationChildrenByOperation": {
+      "table": "fleet_rotate_child_ref",
+      "fields": [
+        "operation_id",
+        "scope_claim_id",
+        "scope_claim_epoch",
+        "scope_id",
+        "step_ordinal",
+        "child_kind",
+        "child_authority_id",
+        "lifecycle_ref_authority_id"
+      ],
+      "binds": [
+        "operation_id"
+      ]
+    },
+    "generationsByBatch": {
+      "table": "route_generations",
+      "fields": [
+        "route_id",
+        "org_id",
+        "agent_id",
+        "session_id",
+        "generation",
+        "scope_id",
+        "scope_epoch",
+        "batch_id",
+        "batch_member_ordinal",
+        "session_lazy_startup_id",
+        "session_admin_startup_id",
+        "failed_recovery_operation_id",
+        "binding_id",
+        "binding_digest",
+        "binding_publication_epoch",
+        "binding_member_ordinal",
+        "sandbox_profile_id",
+        "sandbox_profile_digest"
+      ],
+      "binds": [
+        "batch_id"
+      ]
+    },
+    "preparedByBatch": {
+      "table": "prepared_route_startups",
+      "fields": [
+        "route_id",
+        "org_id",
+        "agent_id",
+        "session_id",
+        "generation",
+        "scope_id",
+        "scope_epoch",
+        "batch_id",
+        "session_lazy_startup_id",
+        "session_admin_startup_id",
+        "failed_recovery_operation_id",
+        "workspace_manifest_id",
+        "workspace_revision",
+        "sandbox_profile_id",
+        "sandbox_profile_digest",
+        "rotate_operation_id",
+        "rotate_scope_claim_id",
+        "rotate_scope_claim_epoch"
+      ],
+      "binds": [
+        "batch_id"
+      ]
+    },
+    "claimRecoveriesByClaim": {
+      "table": "fleet_scope_claim_recovery",
+      "fields": [
+        "recovery_operation_id",
+        "scope_claim_id",
+        "expected_claim_epoch",
+        "expected_accepted_batch_id"
+      ],
+      "binds": [
+        "scope_claim_id",
+        "expected_claim_epoch"
+      ]
+    },
+    "drainByKey": {
+      "table": "scope_drains",
+      "fields": [
+        "drain_id",
+        "scope_id",
+        "scope_epoch",
+        "batch_id",
+        "scope_claim_id",
+        "scope_claim_epoch",
+        "scope_claim_child_ordinal",
+        "rotate_operation_id",
+        "rotate_step_ordinal",
+        "rotate_scope_claim_id",
+        "rotate_scope_claim_epoch",
+        "rotate_scope_id"
+      ],
+      "binds": [
+        "drain_id"
+      ]
+    },
+    "fleetRetirementsByDrain": {
+      "table": "route_retirements",
+      "fields": [
+        "retirement_id",
+        "drain_id",
+        "org_id",
+        "agent_id",
+        "session_id",
+        "scope_id",
+        "scope_epoch",
+        "batch_id",
+        "route_id",
+        "generation",
+        "expected_manifest_id",
+        "expected_workspace_revision",
+        "captured_manifest_id",
+        "captured_workspace_revision",
+        "capture_operation_id",
+        "compute_lost_operation_id",
+        "terminal_admin_operation_id",
+        "rotate_operation_id",
+        "rotate_step_ordinal",
+        "rotate_scope_claim_id",
+        "rotate_scope_claim_epoch",
+        "rotate_scope_id"
+      ],
+      "binds": [
+        "drain_id"
+      ]
+    }
+  },
+  "normative": [
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 3919,
+      "source": "Canonical retained payload/envelope bytes are the **sole content authority**. Fresh v12 also materializes a\nlogical `fleet_deployment_binding_members` projection so route/batch FKs can close exact Session, C, member\nordinal, placement, ports, and selected assets without parsing JSON in a trigger. The projection is never an\nindependent writer input. Trusted code derives every row from the canonical member bytes; fixed readers and\nexact-complete reopen decode the parent, reconstruct the whole ordered projection, and byte-compare both\ndirections. A projection-only match, a parent count, or aggregate digest never authorizes use.\n\nFor a new binding, derived member rows are inserted first with contiguous ordinals. Each has an immediate\nexact FK to the product Session and sealed configuration C, and a deferred FK to the absent binding parent.\nThe retained binding parent is inserted last with its derived declared-member count. Parent birth rejects a\nmissing, extra, duplicate, noncontiguous, cross-Session, wrong-C, or byte-different projection; the active\npointer cannot publish before that seal. Route/batch authority then references the exact binding\nid/digest/publication-epoch/member-ordinal key. Binding members are immutable, retained, and protected across\nevery PK/UNIQUE/partial-UNIQUE conflict domain by the same no-replace requirements as the parent. The exact\nprojection column order, physical keys, FK timing SQL, trigger split/count and manifest entries remain `[U]`.\n\nAuthority verifies canonical bytes, exact digests, envelope reconstruction, full image identity, current\nAgent status/config, current Session status, and every referenced committed immutable product row before\ninsert and again on read. Binding rows have unconditional SQLite `BEFORE UPDATE` and `BEFORE DELETE` abort\ntriggers. The singleton `(active_binding_id, active_binding_digest, active_binding_publication_epoch)` is an\nall-null/all-non-null composite FK and the only active pointer. `publication_epoch` is immutable audit metadata\noutside the content hash. The singleton allocates it from `next_binding_publication_epoch`; gaps are forbidden\nfor this publication counter because row insertion itself publishes and increments it atomically.\n\n",
+      "sha256": "970f367f220591dd6bb664ebca55c962e2e822cbc26e98d06fd1a36c2b322024"
+    },
+    {
+      "path": "docs/research/final-v12-active-registry-operation-contribution-manifest-lower-bound-audit.md",
+      "line": 88,
+      "source": "## 3. Vocabulary and owner-coverage notation\n\n`[M]` A **random-id position** is an owning or reverse-reference position in the same random-id domain. A\nposition can be absent, belong to the exact current graph, belong to a foreign graph, or be partial/mixed.\n\n`[M]` A **closure parent** is not itself a collision position merely because an operation graph references it.\nFor example, the deployment service-principal seed is a mandatory parent of Registry attribution, but the\nservice-principal id is not one of the submitted handle's random ids.\n\n`[C]` The audit uses these semantic coverage symbols:\n\n```text\nR     R-local O/A/E plus R-owned fact and owner/reverse positions\nCFG   configuration-purpose fact, C/reference, and purpose-local positions\nAST   asset-purpose fact, child/parent/content, and purpose-local positions\nB1    Session-genesis and other B1 owner/reverse positions and graph closure\nB2    consumable assertion, consumption, mutation/event/navigation positions and reverse closure\nB3    Action/source/attempt/entry/proof/effect positions and reverse closure\nA     A-local singleton/binding/member/restore positions and closure\nPP    P sandbox-profile parent and its creation-attribution positions\nPM    P singleton model-profile parent, when a selected foreign mutation/Action graph requires it\nPS    P service-principal seed parent required by service-attributed Registry and imported facts\n```\n\n`[M]` These are semantic coverage obligations, not a selected runtime node list. A later accepted coverage map\nmay prove that one owner contribution discharges an imported parent without adding a separate invocation. It\nmay not omit the semantic obligation, duplicate its owner, or move another owner's SQL into the classifier.\n\n",
+      "sha256": "a5edf485824e2078154aa1655a5e93208c7ac1a836605706b24f0555ad59fa65"
+    }
+  ],
+  "limits": [
+    "Birth constraints are not perpetual current-state predicates.",
+    "Strict rotate step ordering does not prove contiguous ordinals.",
+    "Scoped claim/recovery epochs are not a global cross-owner rank.",
+    "Existing locator keys do not carry the missing semantic/order fields.",
+    "No new recipient, selection traversal, currentness waiver or accepted material decision."
+  ]
+}

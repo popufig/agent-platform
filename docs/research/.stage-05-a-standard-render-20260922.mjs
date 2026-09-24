@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const root='docs/research/',hash=b=>createHash('sha256').update(b).digest('hex');
+const prefix=readFileSync(root+'.stage-05-a-restore-draft-20260922.ts','utf8');assert.equal(hash(prefix),'78f2405193e6b360938b09be641a069f0c92621ef248a335a7c5dca3a3ec1fe2');
+const from="'../../skeleton/runtime/src/platform/canonical-final-v12-model-profile.ts'",to="'./.stage-05-model-origin-draft-20260922.ts'";
+assert.equal(prefix.split(from).length,2);
+const text=prefix.replace(from,to)+'\n'+readFileSync(root+'.stage-05-a-standard-body-20260922.ts','utf8'),path=root+'.stage-05-a-standard-draft-20260922.ts';
+if(process.argv.includes('--check')||existsSync(path))assert.equal(readFileSync(path,'utf8'),text);
+else execFileSync('apply_patch',[],{input:'*** Begin Patch\n*** Add File: '+path+'\n'+text.trimEnd().split('\n').map(s=>'+'+s).join('\n')+'\n*** End Patch'});
+console.log(JSON.stringify({path,sha256:hash(text),soleModelOwnerImport:{from,to}}));

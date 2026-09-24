@@ -5,6 +5,724 @@ not re-proposed. Most were falsified by executing the attack, not by reasoning a
 
 Every entry here cost real time to discover. Read this before proposing an isolation mechanism.
 
+## Same-process mixed native SQLite writers are not a proven lock boundary — 2026-09-16
+
+[R] On the complete Stage-4 candidate, a node:sqlite connection holding BEGIN
+IMMEDIATE did not prevent a same-process better-sqlite3 connection from committing
+expiry admission, and the reverse direction also committed. Both same-driver
+cells rejected the contender. Receipt
+research/stage-04-expiry-concurrency-20260916-r2.json preserves the two missing
+lock rejections; r1 instead stopped those cells at a row-prototype comparison.
+The underlying library/OS cause is unverified. Do not infer mutual exclusion from
+the fact that each engine separately passes its transaction tests.
+
+[V] Separate-process contenders pass all four driver combinations, including
+write-lock refusal, refusal after another expiry owner commits, and refusal after
+that owner completes expiry. Receipt
+research/stage-04-expiry-concurrency-20260916-r3.json pins the worker and candidate.
+This is cross-process evidence, not a repair or passing result for mixed writers
+inside one process.
+
+[V] The retained Registry runtime opens configured writers with node:sqlite and
+checks that startup Better snapshots are closed before activating those writers
+(skeleton/runtime/src/platform/registry-admin-policy-v12-production-runtime.ts:501,
+:909). Its Better reopen connection is read-only (:482). These source facts do not
+prove every future process composition safe; preserve the sequential driver handoff
+and configured writer ownership rather than broadening driver-conformance credit.
+No production opener, driver fallback or schema change was added by this probe.
+
+## Stage-4 expiry needs a current purpose-specific owner, not an EXPIRED label — 2026-09-16
+
+`[R]` Current-source dual-driver RED r2 commits both ownerless COLD-to-EXPIRED
+and current COMPACTION publication of a new EXPIRED proof after an admission-mode
+flip. All four attacks complete COMMIT and clean FK checks; four real history and
+COMPACTION controls pass. The first probe's two earlier mode rejections are not
+intended RED. See `research/stage-04-expiry-current-owner-red-20260915-r2.json`.
+
+`[V]` The isolated repair adds the selected eighth ordinary purpose, exact due/use
+snapshot/current authority and bidirectional proof/owner settlement, not a purpose
+alias. Both attacks now reject on their intended guard. A separate progressing-
+clock positive exposed an overly strict same-millisecond terminal check; orphan
+time is now checked at its own write. Current expiry 8+48, adjacent 75 and audit
+gates are recorded with remaining exclusions in
+`research/stage-04-expiry-first-green-checkpoint-20260915.md`. This is not formal
+Stage completion or an authenticated external-effect claim.
+
+## Stage-4 HOT admission cannot claim attached use with a route-less mutation — 2026-09-16
+
+`[R]` A PSE-side attached-use event plus the existing deferred owner FK did not
+prove that the subsequently inserted Turn actually carried the current route.
+Both native drivers committed a complete new attributed ingress Turn with an
+all-null route tuple while its HOT Session retained an ACTIVE route and recorded
+that new Turn as Workspace use. The exact current-route positive controls also
+committed. `research/stage-04-retention-hot-admission-20260915-r1.json` records
+2 passing controls and 2 missing-rejection assertions, not setup failures.
+
+`[V]` The isolated mutation owner now checks the accepted beginTurn snapshot at
+birth: HOT requires the exact current ACTIVE route/generation/sandbox/deployment/C;
+NEW/WARM/COLD/EXPIRED require the all-null route tuple. This closes the future-M
+edge without a new authority parent or test-only production clock. The same
+four-case dual-driver probe passes in r2. The existing one-time lazy route attach
+remains a separate exact transition. This is draft evidence, not formal Stage-4
+completion. Current retention work and its remaining gates are recorded in
+`research/stage-04-retention-first-green-checkpoint-20260915.md`.
+
+## Stage-4 replacement ancestry must include the actual durable checkpoint — 2026-09-16
+
+`[R]` On both drivers, two complete ordinary capture/retirement cycles leave a
+new current Workspace, but ROUTE_REPLACE still admits an older unused retirement
+with matching Session/C/Transcript/context. Matching those fields does not prove
+Workspace ancestry. Twenty controls pass and two missing rejections fail in
+`research/stage-04-session-local-replace-ancestry-red-20260915.json`.
+
+`[V]` The existing startup birth guard now matches the selected retirement's
+captured pair, or unchanged base pair when recovery completed without capture.
+The resulting 28-case matrix includes COLD success/recovery, two-cycle reuse,
+replacement after compute loss with empty/persisted Workspace, capture failure,
+foreign/wrong-purpose retirement and stale Workspace ancestry. Current full-gate
+status: `research/stage-04-session-local-cold-replace-checkpoint-20260915.md`.
+
+`[R]` Those real loss histories also expose a null-owner mistake: a retained
+COMPLETED retirement without a terminal owner matches ownerless PSE by NULL IS
+NULL and incorrectly blocks the next pending-owner admission. The terminal-release
+guard now requires a non-null OLD owner before applying its complete release
+checks. Independent post-release guards still reject unowned context edits.
+This is a legal-history correction, not permission to relax current owner release.
+
+## Stage-4 retained late container observations are ownership facts — 2026-09-16
+
+`[R]` Both drivers allow a later allocation or a different startup recovery to
+claim a container id retained only in an earlier recovery observation. Same-Session
+and cross-Session histories both reproduce it. Existing prepared-to-prepared checks
+do not cover that temporal direction. Repeated recovery of the same attempt also
+can change or forget that late identity, while honest ABSENT with its known id is
+wrongly refused. All three RED receipts and complete controls are preserved in
+`research/stage-04-session-local-startup-reuse-checkpoint-20260915.md`.
+
+`[V]` Existing reject-only allocation and observation guards now include retained
+recovery identities. Different attempts cannot share one id; repeated recovery of
+one attempt keeps the known id and may honestly observe it absent. The combined
+30-case selection passes on both drivers. Current-byte aggregate/audit remains
+required; synthetic SQL observations are not authenticated external effects.
+
+## Stage-4 explicit capture failure is not abandonment-result equality — 2026-09-16
+
+`[R]` A legal current-owner W FAILED result cannot enter ordinary recovery when
+the admission predicate insists every failed W equals its abandoned M status.
+Both drivers reproduce legitimate HOT and COLD recovery rejection. The corrected
+predicate preserves explicit FAILED with original M ABORTED/EXPIRED, retaining
+exact equality for W ABORTED/EXPIRED and all original source/owner/candidate checks.
+
+`[V]` The full capture file passes 212/212, including repeat recovery, immutable
+failure history, missing orphan settlement and forbidden split W-result COMMIT.
+The initial test-branch mistake is explicitly excluded from evidence. Details:
+`research/stage-04-session-local-failed-capture-checkpoint-20260915.md`.
+
+## Stage-4 ordinary recovery: current Session ownership does not retain the local scope — 2026-09-15
+
+`[R]` Both drivers COMMIT scope IDLE/current-batch clearance/next epoch while the
+real ordinary startup and its selected recovery remain RECOVERING/RUNNING and
+PSE remains RESTORING. The two missing-exception assertions and two passing
+admission controls are retained in
+`research/stage-04-session-local-startup-recovery-scope-red-20260915.json`.
+PSE ownership and prepared-route identity alone did not close that reverse edge.
+
+`[V]` A live S now requires its exact current scope/batch/epoch through a deferred
+reverse FK and exact ordered scope UNIQUE key. It disarms for terminal S history,
+not early scope release, so it does not pin future scope reuse. The two-driver
+scope/cleanup-entry rerun passes 6/6. The complete cleanup matrix subsequently
+passes 258/258, including actual lease expiry, repeated cleanup recovery, exact
+absence/residue tuples, all terminal omissions and restored-A fencing. Twelve
+additional entry/observation/terminal-retention controls also pass. Current-byte
+aggregate status is in
+`research/stage-04-session-local-startup-cleanup-checkpoint-20260915.md`; these
+are private SQL receipts, not authenticated host or full lifecycle evidence.
+
+## Stage-4 ordinary startup recovery: success-only ownership cannot admit an abandoned attempt — 2026-09-15
+
+`[R]` On both drivers, complete real ordinary NEW startup admission succeeds but
+the necessary fresh-owner recovery prefix is rejected by the old RESTORING source
+guard after RUNNING, SUCCEEDED or FAILED restore histories. The 2 passing source
+controls and 6 failed positive-prefix assertions are retained in
+`research/stage-04-session-local-startup-recovery-prefix-red-20260915.json`.
+This is a functionality counterexample at the actual PSE update, not an
+absent-table failure or full terminal-transaction RED.
+
+`[R]` The first successor also wrongly required retained timestamps from separate
+SQL statements to equal the current statement's millisecond. Database NOW is
+not frozen for the whole transaction. Each birth/terminal write remains clock
+checked; subsequent statements validate retained times are not in the future.
+The source-authority, current-A and exact lease checks are not replaced by time.
+
+`[V]` The dedicated startup recovery admission and retained startup matrix pass
+202/202 in `research/stage-04-session-local-startup-recovery-current-target-20260915.json`.
+Complete first/repeated takeover preserves already-terminal restore rows, uses a
+fresh exact ordinary owner and rejects partial publication/owner release. Q/S
+deferred keys close both selection and running-owner directions. This is isolated
+admission evidence only: physical cleanup, honest stable-source return, actual
+startup-recovery lease expiry and later reuse remain required. See
+`research/stage-04-session-local-startup-recovery-checkpoint-20260915.md`.
+
+## Stage-4 ordinary startup: an ordinary RESTORE label is not a complete startup graph — 2026-09-15
+
+`[R]` Both native drivers commit a fresh ordinary RESTORE M and its ordinary
+purpose parent on a real NEW Session without any dedicated startup, prepared
+route or restore W. `research/stage-04-session-local-startup-parent-red-20260915.json`
+records two passing real-source controls and two missing-expected-exception
+failures spanning actual M INSERT/COMMIT. No missing-table or loader failure is
+used as RED. The complete physical composition and original security PRAGMAs
+remain in force.
+
+`[V]` The isolated NEW admission/activation draft now rejects that parentless M
+and admits the complete ordinary startup graph without impersonating a lazy or
+Fleet owner. Its current two-file target passes 120/120, including exact fourth-arm
+declarations, source/owner attacks, restored-A fences and all omitted activation
+components. Evidence is
+`research/stage-04-session-local-startup-admission-activation-green-20260915.json`.
+No COLD/EXPIRED/ROUTE_REPLACE/recovery or external-effect completion is implied.
+
+`[U]` The full correction remains the dedicated startup/recovery graph authorized
+by Decision #67, not rejection of all ordinary RESTORE or a metadata-only restore.
+Preserve full restore/Health/activation and exact parent-first timing as specified
+in `research/stage-04-session-local-startup-contract-20260915.md`. The startup
+implementation is not yet fully GREEN; preceding retirement/recovery gates do not
+provide its missing functionality or a Stage-4 completion receipt.
+
+## Stage-4 local recovery: source return and failed capture results need exact retained authority — 2026-09-15
+
+`[R]` Both native drivers accepted an ownerless cwd change after an otherwise
+complete RETURNED_SOURCE retirement recovery. The two actual missing-exception
+failures and twenty passing controls are preserved in
+`research/stage-04-session-local-recovery-release-red-20260915.json`.
+The retained post-release context guard now covers RETURNED_SOURCE as well as
+COMPLETED; returning an honest HOT route does not grant context-write authority.
+
+`[R]` Both drivers also committed recovery from CAPTURING with the abandoned
+capture W marked EXPIRED but its original capture M marked ABORTED. The two
+actual failures and eighteen controls are in
+`research/stage-04-session-local-recovery-capture-result-red-20260915.json`.
+Recovery birth now requires the exact W result to equal the original capture-M
+terminal result. A later recovery of a recovery still checks that original pair,
+not the result of its immediately abandoned recovery M.
+
+`[V]` The complete two-file recovery matrix passes 346/346 in
+`research/stage-04-session-local-recovery-complete-green-20260915.json`, including
+actual lease expiry and restored-A fencing. Earlier wrong-error expectations and
+a foreign-container vector that equaled the fixture container are test defects,
+not security RED. All successful physical-observation receipts are private
+synthetic SQL facts, not proof of authenticated external effects. Current-byte
+aggregate and preservation status is tracked in
+`research/stage-04-session-local-recovery-checkpoint-20260915.md`.
+
+## Stage-4 local terminalization: removal and owner release cannot be untyped — 2026-09-15
+
+`[R]` Both native drivers committed an unowned local HOT-to-COLD / route RETIRED /
+batch RETIRED / scope IDLE transaction with no retirement parent. Both also allowed
+an ownerless cwd change after an otherwise complete retirement release. The four
+actual missing-exception failures, with 172 passing controls, are retained in
+`research/stage-04-session-local-terminal-bypass-red-20260915.json`.
+
+`[R]` A separate two-driver counterexample released the published local scope
+without retiring its active batch. The earlier generated reverse key applied only
+to Fleet. `research/stage-04-session-local-scope-release-red-20260915.json` records
+two intended scope failures and two test-expectation mismatches: the latter were
+rejected by the earlier selected-route guard and are not RED credit.
+
+`[V]` The isolated successor requires the exact current local removal owner and
+absence receipt before route retirement. Completed retirement does not permit
+ownerless context changes. Every published batch, including the local arm, now
+requires its exact published scope; the key disarms for retired history rather
+than pinning future scope reuse. Fresh cleanup admission retains the existing
+ordinary purpose parent, a distinct M, current A, and null Fleet claim ancestry.
+No committed publisher is revived and no external removal API is exported.
+
+`[V]` The combined real-parent matrix passes 178/178 at unchanged pins in
+`research/stage-04-session-local-cleanup-complete-green-20260915.json`. It covers
+missing parents, wrong purpose/trace/base/claim, restore-epoch fencing, removal
+receipt shape, every omitted terminal component, split COMMIT prefixes, and
+context injection before/during/after release. Successful absence/residue facts
+are private synthetic SQL receipts, not verified external effects. Recovery,
+startup, expiry/retention and the complete reviewed annex remain separate open work.
+
+## Stage-4 local capture: a committed publisher alone is not a retained transition blocker — 2026-09-15
+
+`[R]` After a complete real Session-local capture publication and publishing M
+COMMITTED/owner clearance, both drivers accepted a changed cwd, changed environment
+or a spliced historical ABORTED Turn pointer at actual COMMIT. The six intended
+failures and 44 passing controls are in
+`research/stage-04-session-local-published-blocker-red-20260915.json`.
+
+`[V]` The new local-source guard retains frozen context/Transcript during live
+retirement phases and the exact published CAPTURING/current-route/proof/no-Turn
+shape after publication. The successful publication must also select its exact
+PRESENT proof and retained capture result before M can COMMIT. Its old M is not
+revived for later cleanup. GREEN passes 50/50; the expanded authority matrix
+passes 90/90, including actual A-local restore-epoch fencing with an unexpired old
+lease. Complete retirement/removal/recovery remains unfinished as tracked in
+`research/stage-04-session-local-publication-checkpoint-20260915.md`.
+
+`[R]` Both drivers separately allowed ROUTE_REPLACE retirement with no retained
+target C. The target RED records those two intended failures plus an unrelated
+test-setup scope-timestamp rejection; the latter is not RED credit. The corrected
+birth requires the existing ordinary parent's complete target tuple and does not
+copy it onto R or M. Test-only scope timestamps now preserve their monotonic
+contract with `max(updated_at_ms, database_now)`, without changing production
+constraints, PRAGMAs or clock functions. Corresponding GREEN passes 84/84.
+
+## Stage-4 local retirement: an admission parent alone does not retain the source graph — 2026-09-15
+
+`[R]` Actual COMMIT on both drivers accepted ACTIVE-to-DRAINING while the local
+retirement was still INTENDED (two failures, 42 controls), and separately accepted
+draining an entirely unowned local route (two failures, 36 controls). After the new
+capture-entry draft, both drivers also accepted retiring its batch or releasing its
+scope while R/M/W/candidate remained in the live capture graph (four failures,
+38 controls). Exact receipts are `research/stage-04-session-retirement-freeze-red-20260915.json`,
+`research/stage-04-session-local-unowned-drain-red-20260915.json` and
+`research/stage-04-session-local-parent-detach-red-20260915.json`.
+
+`[V]` The isolated successor adds conditional route/PSE/owner/Workspace phase keys,
+an exact current ordinary-owner local-drain guard, and conditional published
+batch/scope keys. The latter disappear only for completed/returned history; they
+do not permanently pin a later scope epoch. Freeze stores the exact startup's
+container/workspace/image and quiescence receipt shape, not inferred freeze from
+a route label. Synthetic test receipts do not prove authenticated external effects.
+The respective targeted matrices pass; current-byte aggregate and remaining
+publication/removal/recovery work are tracked in
+`research/stage-04-session-local-freeze-capture-checkpoint-20260915.md`.
+
+`[R]` A short initial M lease and replacement SQLite clock were invalid test setups,
+not security counterexamples. The first violates ordinary M's exact 60-second
+admission; the second is rejected by trusted_schema=OFF. The corrected expiry test
+waits for the real database lease with those security settings unchanged.
+
+## Stage-4 Session retirement draft: byte length plus GLOB does not reject embedded NUL — 2026-09-15
+
+`[R]` The first new Session-local retirement declaration checked its independent context/input
+digests with 64-byte BLOB length and `NOT GLOB '*[^0-9a-f]*'`, but omitted the explicit NUL
+predicate. Both actual SQLite drivers accepted each NUL-containing 64-byte digest at INSERT
+under a real pending ordinary-owner graph. `research/stage-04-session-retirement-digest-red-20260915.json`
+records 38 passing controls and four intended missing-exception failures. No missing-table
+or loader failure counts, and this probe does not claim a completed malicious transaction.
+
+`[V]` The corrected draft adds `instr(value,char(0))=0` to each exact field CHECK; it does
+not normalize bytes or accept a compatibility form. The corresponding digest GREEN
+passes 42/42 on both drivers. Full phase/recovery and final-annex
+requirements remain open. Retained evidence and current gate status are tracked in
+`research/stage-04-session-local-retirement-admission-checkpoint-20260915.md`.
+
+## Stage-4 draft: an EXPIRED proof with a historical publisher is not expiry authority — 2026-09-15
+
+`[R]` After a complete real Fleet DOWN/COMPUTE_LOST/claim-release history, both native
+drivers accept a new EXPIRED Workspace proof attributed to an old COMMITTED ROUTE_RETIRE
+Admin, then accept ownerless PSE selection of that proof and COLD-to-EXPIRED at actual
+COMMIT. `research/stage-04-expiry-proof-scope-probe-20260915.json` retains the exact
+derived source, two intended assertion failures and unchanged hashes for all 338 candidate
+files. This is independent of the earlier proof-less label probe; no loader failure counts.
+
+`[V]` route-turn-authority.md:1504–1521 already requires exact current publisher, next
+version, real pointer/state change, READY candidate and selector reverse authority.
+`[U]` Enforce the complete birth/selector graph, including the selected expiry arm, before
+claiming closure. A permanent retained-proof FK to candidate READY would instead prevent
+later legitimate orphan/GC; keep live-state obligations on the current selector and retain
+historical identity. See `research/stage-04-expiry-and-ordinary-local-audit-20260915.md`
+and `reviews/internal-alpha/stage-04-expiry-scope-20260915-disposition.md`.
+
+## Stage-4 draft: a legal lifecycle label is not Workspace-expiry authority — 2026-09-14
+
+`[R]` After a complete real Fleet DOWN/compute-loss and claim-release history, both drivers
+commit a naked COLD-to-EXPIRED PSE update with no Admin and no EXPIRED Workspace proof.
+`stage-04-ordinary-expiry-scope-probe-20260914-r2.json` preserves the two intended behavioral
+failures; the first probe's syntax error is excluded from that evidence. A legal-edge enum
+and ACTIVE-route reverse key cannot authorize or validate a route-less expiry transaction.
+
+`[V]` The corrected requirement remains one exact fenced Admin, due-time authority and
+atomic proof/manifest/candidate settlement. `[U]` The final seven-purpose Admin package has
+no selected expiry arm, so the material choice must be explicit before implementation.
+See `research/stage-04-workspace-expiry-material-gap-20260914.md`. Neither generic reuse of
+another purpose nor importing historical WORKSPACE_EXPIRE as an alias is an accepted fix.
+
+## Stage-4 draft: labels and self-derived catalogues are not exhaustive manifest evidence — 2026-09-14
+
+`[R]` The retained semantic records used strings such as `CODEC:CanonicalFinalV12SandboxProfile`
+as constraint signatures and export names as digest domains. Owner-private functions had no independent
+positions. Two intended failures are frozen in `stage-04-semantic-manifest-intended-drafting-red-20260912.json`.
+`[V]` The isolated generator now emits actual declarations/function bodies, installed physical metadata
+for parent/guard slots, the source's literal digest domains and explicit type-only contracts. Its required
+55 semantic slots and sixteen-group order are frozen independently of the generated output, so deleting
+an output cannot remove the generator's obligation. The targeted correction passes 6/6. Complete-annex
+review and formal implementation remain uncredited.
+
+## Stage-4 draft: simulated referrals did not prove owner order or synchronous completion — 2026-09-14
+
+`[R]` Six independent real-parent failures (B1/B2/B3 times two drivers) show the owners had no temporal
+referral method. After adding owner-local sealed referrals, a second real-parent matrix found six missed
+refusals: swapped B1/B2 slots and asynchronous attach/seal returns on both drivers. Exact evidence:
+`stage-04-real-owner-referral-intended-drafting-red-20260912.json` and
+`stage-04-carrier-slot-sync-intended-drafting-red-20260912.json` (16 controls pass, 6 failures).
+
+`[V]` The isolated correction binds referrals to their real role and a construction-private provider
+snapshot guard, validates all three before any owner read, checks the literal owner slot, consumes once,
+and transports only owner-local opaque contributions. The provider supplies its empty private frame;
+the carrier does not open a database. Failure invalidates every captured referral and the frame while
+preserving the original error. Non-void asynchronous results are protocol failures. Actual test-only
+adapters observe complete real parents in one read transaction and prove zero DML, unchanged second
+Session state, closed-owner/foreign-provider/foreign-Session rejection and partial failure cleanup.
+The carrier/owner/layout/boundary target passes 38/38. This is neither a Stage-5 configured provider,
+F15 global evidence arity, R final classifier, publisher nor formal Stage-4 implementation.
+
+## Stage-4 draft: terminal JSON guards cannot rely on evaluation or trigger order — 2026-09-14
+
+`[R]` Twelve terminal graph matrices produced 36 `malformed JSON` engine errors for malformed bytes,
+invalid UTF-8 and scalar route entries. No invalid state committed; the defect violates the required
+owned error contract, not a proven authorization bypass. The exact second RED is
+`stage-04-rotate-terminal-intended-drafting-red-20260912-r2.json` (202 controls pass, 12 failures).
+`[V]` Lazy CASE branches in the existing cross-owner terminal guard avoid parsing invalid whole JSON
+or non-object route entries. The existing local JSON guard remains mandatory; neither trigger order nor
+a relaxed error matcher is the fix. Targeted real-parent terminal/declaration/composition checks pass
+728/728 in `stage-04-rotate-terminal-drafting-result-20260912-r1.json`. Tables, keys, FKs and object
+count remain unchanged; complete-annex review and formal implementation are still required.
+
+## Stage-4 draft: scope-recovery history and completion require NULL-safe/conflict guards — 2026-09-12
+
+`[R]` Complete actual graphs committed twelve missed refusals across both drivers: two rowid
+rewrites during otherwise legal completion, two COMPLETED receipts with NULL outcome, and eight
+recursive-OFF REPLACE/INSERT OR REPLACE attacks against earlier PK or independent rowid identities.
+The replacement input used the newly eligible current claim snapshot after a real second A-local
+restore; it did not rely on a stale snapshot or deleted parent. All twelve reached actual COMMIT.
+Evidence: `stage-04-scope-recovery-retention-intended-drafting-red-20260912.json` (12 failures,
+20 passing controls). These are twelve occurrences, not twelve distinct defects.
+
+`[V]` The isolated correction retains one table/eight triggers, exact installation order and all
+existing columns/keys/FKs. The existing initial-state guard rejects occupied PK, rowid and retained
+claim/expected-owner UNIQUE identities before implicit replacement. The existing transition guard
+freezes rowid and uses NULL-safe positive state/outcome comparisons. The two existing action-specific
+AFTER INSERT bodies reject nonpositive private rowids before their claim CAS; this prevents retained
+nonpositive storage from poisoning the pre-insert identity check of a later implicit allocation.
+No new schema object, semantic authority, automatic terminalizer or seventh DML path is introduced.
+
+`[V]` Targeted retention plus initial-state/four-shape recovery r1 passes 59/59; the correct completed
+and SUPERSEDED forms, fresh later recovery id and retained prior receipt remain valid. Further alias,
+24-state transition, UNIQUE/UPSERT/UPDATE OR REPLACE and both-action storage controls are included in
+the current checkpoint. These are isolated drafting corrections, not reviewed repository postimages,
+formal RED/GREEN, full-annex review or Stage-4 completion. Exact final evidence:
+`docs/research/stage-04-scope-recovery-real-parent-checkpoint-20260912.md`.
+
+## Stage-4 draft: core ROTATE retention still needed explicit conflict guards — 2026-09-12
+
+`[R]` Complete real-parent tests committed REPLACE and INSERT OR REPLACE of operation-key,
+operation and preflight history with recursive_triggers=OFF. Operation and preflight rowid changes
+also committed, the latter during an otherwise legal INTENDED -> VERIFIED transition. The frozen
+`stage-04-rotate-core-retention-intended-drafting-red-20260912.json` records **16 missing-rejection
+occurrences and 28 passing controls** across both drivers; these are not sixteen distinct defects.
+
+`[V]` Under #66's retained-conflict requirement, the existing owner gains three reject-only
+no-replace guards and two explicit rowid identity comparisons. Key/preflight cover PK + rowid;
+operation also covers the independent scope_claim_id UNIQUE domain, with its remaining composite
+keys dominated by operation_id. The local taxonomy is now 5 tables + 1 view + 46 triggers = 52
+objects. No table, key, FK, authority owner or seventh data-changing path is added. Targeted r1
+passes 44/44; targeted r2 with lifecycle/recovery passes 266/266. Further independent rowid/claim,
+UPSERT/UPDATE OR REPLACE and legal-transition immutability controls pass 46/46 in r3. Their final
+strict type annotation and full aggregate are tracked in the current rotate checkpoint; no review,
+formal repository implementation or Stage completion is claimed.
+
+## Stage-4 draft: local rotate/recovery exactness is not complete Session composition — 2026-09-12
+
+`[R]` Calling the old local `full` checker on the real complete Session graph rejected the already-
+required `fleet_rotate_operation_terminal_scope_exact` cross-owner trigger as an unexpected auxiliary.
+Removing that trigger or accepting arbitrary extras would conceal the boundary mismatch. Dedicated
+dual-driver intended drafting RED records two failures in
+`stage-04-rotate-session-composition-intended-drafting-red-20260912.json`.
+
+`[V]` An explicit `session` assertion mode now requires exact declaration-owned rotate-targeted
+cross-owner guards; missing/renamed/rewritten/wrong-target/unknown-extra controls are mandatory.
+Local fragment modes remain strict and separate. The first corrected positive gate passes 2/2;
+the enlarged declaration/composition gate r3 passes 396/396. No physical SQL, authority owner,
+data-changing trigger or publisher changed. This remains isolated drafting, not global reopen,
+full-annex review or implementation credit. Current evidence and open mapping:
+`docs/research/stage-04-rotate-real-parent-checkpoint-20260912.md`.
+
+## Stage-4 draft: legacy scope fixtures and recursive-OFF conclusions are not current authority evidence — 2026-09-12
+
+`[V]` 2026-09-16 proof-ledger successor applies the same distinction to all old proof
+cases: `research/stage-04-workspace-proof-adjacent-20260915-r8.json` passes 75/75
+with real Transcript/ordinary Workspace history and no abbreviated parent DDL.
+Complete-parent tests preserve exact missing-table, unsafe-PRAGMA, NOCASE, STRICT,
+immutability, scope-substitution, parent-retention and full publication-rollback
+obligations. Schema-only coercion counterexamples now explicitly report orphan rows,
+not clean-FK authority. Current gate status and interpretation:
+`research/stage-04-proof-complete-parent-port-checkpoint-20260915.md`.
+
+`[R]` A parent-complete historical publisher still does not authorize new ABSENT or
+EXPIRED history. The old fixture-backed positive vectors are rejected by the exact
+current-publisher guard in the real graph; authorized expiry remains separate work.
+Full parent/state guards may reject replacement before the local no-replace trigger.
+That is valid complete-composition rejection, not proof that a particular trigger ran.
+
+`[V]` Subsequent scope replacement maps all 25 old intents to current real-parent checks. Targeted
+checks pass 488/488; aggregate r36 passes 1,372/1,372 and typecheck r33 passes. The old rotate suite
+has now been read fully and its unchanged baseline is 3 PASS / 52 setup FAIL, not authority RED.
+Current mapping and remaining work: `docs/research/stage-04-scope-adjacent-complete-mapping-20260912.md`.
+The following 274-check description records the earlier partial checkpoint.
+
+`[R]` The old 25-case scope suite fails first on connection setup and also uses abbreviated
+parents, synthetic state transitions and SELECT-star replacement across now-generated columns.
+Adding trusted_schema=OFF alone would not make those graphs valid. New tests use complete actual
+R/P/A/B parents; schema decoys are explicit sacrificial corruption, never positive fixture tables.
+
+`[V]` The two real-parent scope tests pass 48 declaration and 226 behavior checks on both
+drivers. The current claim no-replace trigger rejects replacement with recursive_triggers=OFF;
+only a sacrificial test that removes that trigger accepts it. Historical child/batch attempts
+may hit earlier current-parent guards, which are recorded as such rather than called no-replace
+execution. Mandatory-child absence reaches a real failed COMMIT; a rolled-back savepoint with
+valid FK rows is only a statement/FK check, never equivalent COMMIT evidence.
+
+`[U]` These checks do not yet close the entire old-to-new scope/rotate mapping or the full
+Stage-4 annex. Exact artifacts and remaining controls are recorded in
+`docs/research/stage-04-scope-real-parent-checkpoint-20260912.md`.
+
+## Stage-4 draft: a public type name does not encode its fixed RAW1 projection — 2026-09-12
+
+`[R]` The expanded manifest named B3 raw-row aliases but left projection_columns at NOT_APPLICABLE.
+The independent source-array check failed (1 RED / 16 controls) in
+`stage-04-b3-raw-projection-drafting-red-20260912.json`. The generator now parses the referenced
+literal column arrays and freezes their exact order; NOT_APPLICABLE, omission and reversal controls
+are rejected. Naming an exported interface is also not a substitute for its actual signature.
+
+`[V]` The selected physical manifest families now cover 393 objects, 38 B0 declarations,
+84 imported/B1/B2/B3 public declarations and 50 qualified fixed methods. The current candidate
+has 620 positions, including seven exact B3 RAW1 projections. Targeted checks pass 23/23 after
+13 family/declaration REDs and one intermediate RAW1 omission RED; regeneration is byte-exact.
+Details: `docs/research/stage-04-active-physical-manifest-checkpoint-20260912.md`.
+`[U]` The other 55 positions and full semantic/provider/referral/codec coverage remain to audit.
+A separate B-role adjacent run is 5 PASS / 4 FAIL: abbreviated-parent B2/B3 adapters cannot resolve
+`platform_session_lifecycle_reconciliations`. This is an explicit repair gate outside the green
+aggregate, not authority RED. No new provider/opener or full-annex review is claimed.
+
+## Stage-4 draft: fixed manifest count and source substrings do not prove physical coverage — 2026-09-12
+
+`[R]` Both real SQLite drivers rejected the old B0 manifest object set as incomplete. A hash-only
+repair would still omit the 319 actual objects and the moved route-scopes owner. Generated trigger
+names may also be absent as contiguous strings in their owner file: lexical presence is neither
+necessary nor sufficient evidence of exact physical ownership. The new tests compare the complete
+declared name vectors with installed objects, exact columns/keys/SQL and primary sources.
+
+`[V]` The manifest's B0 slice now enumerates 319 real physical objects and 38 public schema
+declarations; the current sixteen-group candidate has 449 positions. The obsolete B1 lazy-scope
+position is removed, actual route-scopes ownership is explicit, and all source hashes/direct
+inputs are refreshed. Two real-driver missing-set REDs precede literal generation. Targeted
+manifest/physical/carrier checks pass 9/9, including omitted/duplicate objects and declarations,
+wrong owners, columns, keys, signatures and SQL. Read-only regeneration matches exact bytes.
+Evidence and remaining gates: `docs/research/stage-04-active-physical-manifest-checkpoint-20260912.md`.
+The prior 5/6 adjacent failure is repaired for these current bytes, not retroactively erased.
+`[U]` The other 92 positions still require their complete semantic metadata audit; 449 is not
+the final frozen count. Full carrier/referral, role/adjacent/layout and remaining fault gates
+remain open. No full-annex review or Stage-4 completion is claimed.
+
+## Stage-4 draft: recovery cause and receipt times cannot be trusted as supplied — 2026-09-12
+
+`[V]` Restore recovery time/cause checks now pass 222/222 targeted tests. Both drivers had
+accepted premature DB_EXPIRY, future/pre-Workspace birth, future completion and completion before
+the durable Workspace receipt (10 RED / 182 controls). Existing source/terminal guards now bind
+those order/bounds to database time; real deadline expiry remains a valid positive. Evidence:
+`stage-04-restore-recovery-time-drafting-red-20260912.json` and
+`stage-04-restore-recovery-time-drafting-result-20260912-r1.json`. No new schema object or
+automatic action. These bounds do not prove authenticated cause selection or the operational writer.
+
+`[R]` The separate manifest/carrier adjacent run passes 5/6, failing stale source pins. A full
+read-only gap audit finds six stale source hashes, the removed B1 lazy-scope operation string,
+and eleven installed input modules without a primary position (including one publication aggregator
+that needs classification, not automatically a new slot). Artifacts:
+`stage-04-manifest-carrier-adjacent-drafting-result-20260912-r1.json`,
+`stage-04-active-manifest-gap-20260912.json`. This failure is outside the passing 37-file aggregate.
+Repair complete ownership/projections/keys/signatures and the expanded position set, not only hashes
+or the obsolete fixed count 100. Carrier's two local stub controls are not complete referral proof.
+
+## Stage-4 draft: terminal Admin does not imply terminal Workspace restore — 2026-09-12
+
+`[R]` After a RESTORE Admin became ABORTED and cleared its Session owner pointer, its Workspace
+operation remained RUNNING but another same-route RESTORE could commit. Both drivers reproduced
+the admission (2 RED / 178 controls): `stage-04-unsettled-restore-owner-drafting-red-20260912.json`.
+The existing typed-RESTORE birth guard now excludes a pending same-route Workspace, without a
+new object or one-restore-per-route history UNIQUE. The r1 run repeated unchanged RED after an
+ambiguous edit anchor was rejected; it is not an additional defect or GREEN.
+
+`[V]` Targeted ROTATE/recovery passes 206/206 in
+`stage-04-unsettled-restore-owner-drafting-result-20260912-r2.json`. The complete recovery control
+retains the old ABORTED Admin unchanged through trusted abort, cleanup and failed ROTATE. Four
+cross-Session controls pass in `stage-04-restore-concurrency-drafting-result-20260912-r1.json`:
+another Session can restore whether the first Admin is live or abandoned, with distinct route,
+instance and writable/staging sources. This does not prove allowed-cause establishment, all
+currentness/time cases or canonical whole-history receipt binding.
+
+## Stage-4 draft: recovery completion does not reopen RESTORE or erase later history — 2026-09-12
+
+`[R]` After FINISHED or TRUSTED_ABORTED recovery, a new RESTORE Admin and Workspace operation
+could commit for the abandoned preparation. Both drivers reproduced both outcomes (4 RED /
+168 controls): `stage-04-restore-reentry-drafting-red-20260912.json`. A reject-only typed-RESTORE
+birth guard now fences every member of a recovered batch, as Decision #36 requires.
+
+`[R]` Sequential pre-recovery restore history exposed a separate omission: cleanup could name
+the earlier successful restore and NULL recovery, hiding the later same-route recovery. Both
+drivers accepted it (2 RED / 174 controls): `stage-04-restore-history-receipt-drafting-red-20260912.json`.
+The NULL-recovery branch now checks the route's recovery history, not only the selected operation.
+
+`[V]` Targeted tests pass 202/202 in `stage-04-restore-history-receipt-drafting-result-20260912-r1.json`.
+The positive retains both restores, names the second restore and its actual recovery, and completes
+cleanup/failed ROTATE settlement. No unaccepted one-restore-per-route UNIQUE, alias or history
+deletion was added. Multiple pending/recovered histories and the canonical all-history terminal
+set remain separate unverified gates; a scalar child reference is not their proof.
+
+## Stage-4 draft: cleanup entry lacks complete-set and exact-receipt closure — 2026-09-12
+
+`[R]` After restore recovery settled correctly, batch-only, batch/startup and parent-without-child
+cleanup prefixes still committed. Cleanup children could omit the Workspace or recovery receipt,
+claim the wrong result, name the old route's restore, use the wrong ordinal or replace the intended
+Workspace mount source. Both drivers accepted all nine attacks (18 RED / 150 controls):
+`stage-04-cleanup-entry-drafting-red-20260912.json`.
+
+`[V]` The isolated Decision-66 correction adds four row-local state projections/four deferred
+edges and two exact keys in existing batch/startup/cleanup owners. Two reject-only guards check
+the whole current prepared member set and exact child source/receipts. The targeted ROTATE suite
+plus recovery passes 194/194; two-Session cleanup plus terminal tests pass 60/60, including first
+member/parent/child entry prefixes, all four generated-write rejections and recursive-OFF child
+replacement preservation. Evidence: `stage-04-cleanup-entry-drafting-result-20260912-r1.json` and
+`stage-04-cleanup-entry-multi-member-drafting-result-20260912-r1.json`.
+No new owner/table, data-changing trigger or canonical digest claim is introduced. Multiple
+restores per route, broader source/cause/currentness and complete independent-annex review remain
+unverified; these successful single-restore schedules must not be generalized to those gates.
+
+## Stage-4 draft: restore settlement alone does not fence cleanup or old startup — 2026-09-12
+
+`[R]` With a real RUNNING restore and CLAIMED recovery, whole cleanup entry, batch-only CLEANING,
+startup-only CLEANUP_REQUIRED and cleanup-parent-only COMMIT all succeeded on both drivers
+(8 RED / 136 controls): `stage-04-pending-restore-cleanup-drafting-red-20260912.json`.
+An old RESTORE owner could also renew its lease after recovery birth, with a successful normal
+renewal immediately before birth as the control (2 RED / 146 controls):
+`stage-04-restore-old-owner-drafting-red-20260912.json`.
+
+`[R]` The prior FINISHED-recovery-to-ACTIVE positive contradicted Decision #36 and spec section
+2.2.2: FINISHED is a restore receipt, not permission to reuse the abandoned preparation. The
+revised denial test reproduced old-candidate STARTUP admission on both drivers
+(`stage-04-recovered-startup-resume-drafting-red-20260912.json`: two new resume failures plus
+two repeated lease failures, 146 controls). That former positive is not target-alignment credit.
+
+`[V]` Five reject-only guards now exclude premature cleanup, freeze old-owner renewal and deny
+STARTUP ownership for any member of a batch with a restore-recovery record. Phase and batch
+guards preserve the prohibition on startup/activation even after recovery completion. FINISHED
+and TRUSTED_ABORTED controls both traverse complete cleanup to FAILED generation, ABORTED batch,
+IDLE scope and released ROTATE while retaining history. A terminal Workspace with still-pending
+recovery also cannot start cleanup. Targeted tests pass 176/176 in
+`stage-04-restore-cleanup-owner-drafting-result-20260912-r1.json`.
+These private SQL schedules are not authenticated opaque-handle or external-action API evidence;
+multi-member isolation, full cleanup-entry prefix closure and all allowed causes remain open.
+
+## Stage-4 draft: declared restore state and one-way receipts do not close recovery — 2026-09-12
+
+`[R]` A literal expected RUNNING field plus identity FKs accepted recovery over an already
+terminal Workspace restore, forged scope/epoch/batch/member identity and a FINISHED receipt while
+Workspace remained RUNNING. Both drivers reproduced all six cases (12 missing rejections / 118
+passing controls) in `stage-04-restore-recovery-first-drafting-result-20260912.json`. After adding
+exact source and terminal guards, both still committed Workspace completion/owner clearing while
+the attributed recovery remained CLAIMED (2 RED / 130 PASS), recorded in
+`stage-04-restore-recovery-commit-drafting-red-20260912.json`.
+
+`[V]` The isolated successor matches full real prepared parents, compares terminal receipts
+with durable Workspace state, and uses one non-null generated required state with an initially
+deferred FK to the existing Workspace operation/state key. The tested Workspace-completion and
+owner-clearing prefix cannot commit without the recovery receipt. No new owner, conflict domain or data-changing
+trigger is introduced. The targeted ROTATE/recovery suite passes 160/160, including success,
+ABORTED, rollback and generated-write denial. `[R]` That run also treated later successful startup
+with retained recovery as a positive; Decision #36 and spec section 2.2.2 require cleanup even
+after FINISHED. That positive's interpretation is withdrawn and corrected in the current draft.
+This does not prove trusted external finish/abort, old captured-handle fencing, allowed-cause
+establishment, complete cleanup/activation schedules or the still-unused full-annex Opus review.
+
+## Stage-4 draft: terminal batch and route identity FKs do not settle orphan children — 2026-09-12
+
+`[R]` After complete failed-replacement cleanup, a BOUND orphan child did not prevent ROTATE
+terminal result/claim release. Separately, existing identity FKs allowed orphan birth with forged
+scope, batch or member ordinal, or a RETIRED rather than FAILED source. Both drivers accepted the
+five counterexamples (10 RED / 104 PASS):
+`docs/research/stage-04-rotate-orphan-first-drafting-result-20260912.json`.
+
+`[V]` The isolated successor matches complete retained source identity and FAILED/FAILED/ABORTED
+states, excludes current/nonterminal compute ownership, and requires owned orphan children to be
+REMOVED or ABSENT before ROTATE completion. Targeted ROTATE/recovery tests pass 140/140 in
+`docs/research/stage-04-rotate-orphan-drafting-result-20260912-r1.json`. These private SQL schedules
+do not prove authenticated external observation/removal, all identity-collision cases or complete
+eleven-kind child recovery; the full annex and single independent review remain pending.
+
+## Stage-4 draft: rotate recovery ownership CAS does not close terminal or supersession COMMIT — 2026-09-12
+
+`[R]` Complete real-parent tests using the frozen A-local restore path proved that a coupled
+executor/claim CAS alone allowed terminal result without recovery completion, recovery completion
+without terminal result, standalone supersession and a new recovery with the previous recovery
+still CLAIMED. Both drivers accepted all four prefixes. Evidence:
+`docs/research/stage-04-rotate-recovery-commit-intended-red-20260912.json` (14 PASS / 8 RED).
+
+`[V]` The isolated Decision-66 correction uses five derived state columns, exact parent UNIQUEs
+and four initially deferred edges between the existing operation/recovery owners. It permits the
+complete terminal transaction and a new recovery plus prior supersession, but not their committed
+prefixes. No additional data-changing trigger or operational recovery API is introduced.
+
+`[R]` A retained DELETE trigger also failed to prevent a later valid recovery from replacing the
+prior row by PK or rowid with recursive triggers OFF. Four actual committed replacements are recorded
+in `docs/research/stage-04-rotate-recovery-retention-intended-red-20260912.json` (22 controls passed).
+The successor explicitly rejects every occupied insert conflict domain and freezes physical rowid;
+targeted recovery plus ROTATE tests pass 126/126. This is isolated draft evidence, not formal reviewed
+implementation, complete recovery/retention coverage or Stage-4 completion.
+
+## Stage-4 draft: a correct terminal graph does not validate the stored ROTATE result — 2026-09-12
+
+`[R]` A seven-key outer JSON check plus a settled-scope predicate still accepted incorrect scope
+identity/epoch/batch/state, incomplete or forged routes, nested duplicate/unknown/missing fields,
+incorrect integer types and failure code/phase pairs. Both real-parent drivers accepted all 36
+mutations (72 missing autocommit rejections), while 24 original controls passed. Evidence:
+`docs/research/stage-04-rotate-terminal-result-intended-red-20260912.json`.
+
+`[V]` The isolated successor extends the existing JSON guard and terminal-scope guard with exact
+nested structure and durable-row equality. The 96-case targeted suite passes in
+`docs/research/stage-04-rotate-terminal-result-drafting-result-20260912-r2.json`. This remains
+unreviewed pre-annex evidence, not repository implementation. It does not close canonical UTF-8,
+serialization/digest, every failure provenance or recovery/child-order gate. JSON1 remains a
+structural backstop; no authority is delegated to caller-provided result bytes.
+
+`[R]` Valid failure-code spelling and scope shape also did not prove failure provenance: a VERIFIED
+preflight could be labelled PREFLIGHT_FAILED, and an old retired fleet with no replacement batch
+could be labelled NEW_FLEET_START_FAILED. Both drivers committed both counterexamples; 96 controls
+passed (`docs/research/stage-04-rotate-failure-provenance-intended-red-20260912.json`).
+
+`[V]` The existing isolated terminal guard now requires exact FAILED preflight/no lifecycle child,
+retired old-drain evidence, or an ABORTED replacement as applicable. All 100 ROTATE cases pass in
+`docs/research/stage-04-rotate-failure-provenance-drafting-result-20260912-r1.json`. This closes
+these named facts, not the still-open full recovery and uncommon child-accounting matrices.
+
+## Stage-4 draft: retirement proof alone does not preserve source context — 2026-09-12
+
+`[R]` Matching the last durable Workspace version/manifest at DOWN retirement did not constrain
+the retained cwd and agent environment. Two-member real-parent tests committed forged cwd/env
+in four cases across both drivers; 22 controls passed. Evidence:
+`docs/research/stage-04-down-loss-context-intended-red-20260912.json`.
+
+`[V]` The Decision-66 bounded isolated correction adds birth-verified immutable cwd/env snapshots
+to the existing retirement owner and requires exact equality at per-Session terminal settlement
+and whole-drain completion. Birth/null/immutability and terminal-forgery tests pass 34/34 in
+`docs/research/stage-04-down-source-snapshot-drafting-result-20260912-r1.json`.
+This is pre-annex draft evidence, not reviewed repository implementation or Stage-4 exit credit.
+
+`[R]` A ROTATE result JSON and claim-release trigger alone also admitted success while its old
+drain was unfinished or while no replacement existed. Four actual COMMIT missing rejections are
+recorded in `docs/research/stage-04-rotate-intermediate-drain-intended-red-20260912.json`.
+Those original controls used the historical v1 predicate. After exclusive accepted-v2 alignment,
+a sacrificial fresh database removing only the mandatory terminal-scope guard reproduces unsafe
+v2 success; normal guarded graphs reject it. Neither the BigInt serialization setup failures nor
+the nonexistent startup-column setup failures are intended authority RED evidence.
+
+`[V]` The current isolated reject-only terminal guard binds current claim/executor, settled scope
+and common children, and replacement ACTIVE authority for success. The 24-case ROTATE suite
+passes within aggregate r14 (705/705). This does not establish exhaustive canonical result,
+uncommon child, multi-member or recovery closure; those remain explicit open work.
+
 ---
 
 ## Configuration cannot police an agent that can write configuration
@@ -1259,3 +1977,224 @@ table, v1 digest, migration, alias, dual reader/write, compatibility fallback, o
 The superseded preparation packet is retained only as `[R]` history. Fresh final-v12 has no historical
 identity ingress, legacy digest/key domain, migration, alias, dual read/write, compatibility fallback, or
 repair path.
+
+## Stage-4 row guards do not imply terminal COMMIT closure (2026-09-11)
+
+- **A successful rollback schedule is not proof that an incomplete COMMIT is rejected.** `[R]`
+  Two complete real R/P/A/B1 Fleet graphs on both supported SQLite drivers refute this conflation.
+  W SUCCEEDED + M COMMITTED can commit while PSE still selects the terminal M; a healthy, fully
+  authorized startup can commit route-only ACTIVE while PSE/startup/batch remain transitional.
+  All composed guards remain enabled and foreign_key_check is empty. The four exact expected-
+  rejection failures are retained in
+  `docs/research/stage-04-two-commit-prefixes-drafting-red-20260911.json` and the full test source
+  in `stage-04-claim-purpose-draft-archive-20260911-r2.json`.
+- **Identity-only deferred FKs do not encode state-dependent finality.** `[R]` Terminal M identity
+  still satisfies the accepted PSE owner FK. Immediate reject-only guards cannot inspect a future
+  COMMIT; rejecting every legitimate intermediate row would prevent the complete transaction too.
+  `[U]` A bounded physical commit-state key/FK correction needs material selection; no automatic
+  terminalizer, generic deferred-check framework, second opener or weakened guarantee was added.
+  See `docs/research/stage-04-commit-boundary-material-gate-20260911.md` for exact counterexamples,
+  source restrictions, rejected alternatives and the recommended unselected correction boundary.
+
+## Stage-4 capture commit-state and old-writer counterexamples (2026-09-12)
+
+- **Closing W/candidate/PSE edges does not close an expired RUNNING M prefix.** `[R]` With all
+  complete parents and the original 60-second M lease left untouched, both SQLite drivers admit
+  a capture recovery after actual database-time expiry. M EXPIRED plus PSE owner clearing still
+  commits while W and recovery remain RUNNING/CLAIMED. The complete settlement also commits.
+  `stage-04-capture-expiry-commit-intended-red-20260912.json` contains two intended failures and
+  two positive controls (the failed enclosing test is not another counterexample).
+  `[V]` Decision #66 already authorizes the necessary state-key correction. The isolated successor
+  birth-verifies and retains source M status, requires it through an initially deferred FK while
+  recovery remains CLAIMED, and removes only that eligibility obligation on completion. Original
+  retained M identity remains referenced. This is draft evidence, not reviewed implementation.
+- **Fencing W and candidate writes does not fence the old M writer.** `[R]` Following recovery
+  birth, ordinary monotonic deadline update can revive the expired original M. Both drivers fail
+  the expected-rejection assertion in `stage-04-capture-expiry-old-writer-intended-red-20260912.json`;
+  the other 46 checks pass, including corrected prefix rejection and complete settlement. The
+  complete draft successor adds a reject-only cross-owner guard permitting only terminal
+  ABORTED/EXPIRED classification with unchanged lease and sequence. No same-M takeover,
+  replacement lease, automatic terminalizer or Stage-9 reconciler is introduced.
+
+## Stage-4 retirement and claim-renewal counterexamples (2026-09-12)
+
+- **Capture recovery constraints do not prove retirement without recovery R.** `[R]` In a
+  complete successful-capture graph with zero capture recovery rows, PSE detach, G RETIRED and
+  retirement CLEANED prefixes all COMMIT on both drivers. Complete Session/whole-scope controls
+  also pass. Six missing rejections are retained in `stage-04-down-captured-first-drafting-result-20260912.json`.
+  `[V]` Under #66 the isolated successor couples DRAINING G to current PSE, RETIRED G to retained
+  CLEANED retirement, and its exact terminal ROUTE_RETIRE id to COMMITTED M through deferred
+  state keys. Null/forged/early/immutable-id controls and the 626-case aggregate pass. This is
+  unreviewed drafting evidence, not a completed publisher or Stage receipt.
+- **Monotonic claim renewal can revive an expired owner unless currentness is checked.** `[R]`
+  After real database-time expiry, both drivers accept extending the old claim lease without
+  the existing recovery CAS. `stage-04-capture-claim-recovery-first-drafting-result-20260912.json`
+  retains two missing rejections; the six live-takeover/expired-completion/recovered-completion
+  controls pass. The failed enclosing test is not a third counterexample. `[U]` The isolated
+  existing owner guard now requires current deployment and an unexpired old lease for ordinary
+  renewal; the existing attributed recovery branches remain. Expanded aggregate verification
+  is pending, with no new trigger-owned DML or M takeover introduced.
+
+
+## Stage-4 ACTIVE metadata completeness counterexamples (2026-09-12)
+
+- **Selected B-family coverage is not the complete physical manifest.** `[R]` Twenty upstream
+  and whole-union checks fail on the 393-object candidate on both drivers. Exact frozen P/R/A
+  declarations add the missing 170 objects; the complete active union is 563, excluding exactly
+  four Stage-6 catalog objects. No object or provider is created by adding metadata. Evidence:
+  `stage-04-upstream-physical-position-drafting-red-20260912.json`.
+- **A few named codec/role slots are not all public declarations.** `[R]` Twenty-one sources
+  fail complete declaration-set checks with all 20 physical controls passing. The corrected
+  candidate carries every actual public declaration and qualified fixed-method signature from
+  those sources. Enum element aliases are not RAW1 column projections. Missing/duplicate/wrong-
+  group/trivial-signature controls and all targeted checks pass 64/64. Evidence:
+  `stage-04-upstream-public-declaration-drafting-red-20260912.json` and result r1.
+- **Complete declarations do not establish private predicates or temporal authority.** `[U]`
+  The 55 retained semantic positions, real owner-minted carrier/referral composition and failed
+  B2/B3 adjacent adapters still require closure. The passing 979-test isolated aggregate is not
+  the complete annex, independent review, repository implementation or Stage-4 completion.
+
+
+## Stage-4 abbreviated B-role setup repair (2026-09-12)
+
+- **Installing the immediate B2/B3 fragments is not a real-parent proof.** `[R]` The old four
+  adjacent failures combined missing transitive declarations with short identities, unbacked
+  actor assertions and missing PSE/purpose roots. Complete R/P/A/B setup, retained grant/identity
+  facts and exact mutation admission now pass 97/97 targeted checks on both drivers. This closes
+  those setup failures, not production identity, provider, classifier or full-annex gates.
+- **A common zero digest can hide mismatched Action and Request inputs.** `[R]` After replacing
+  the zero ingress digest with its actual hash, the old navigation Action inherited that ingress
+  digest while its Request retained zero. Both real-driver tests correctly rejected the mismatch.
+  Test data now hashes the navigation bytes once for both records. No guard changed, and the two
+  test-input failures are not authority RED evidence. Artifacts: B3 real-parent result r1/r2/r3.
+- **Repair must retain fault coverage and real disjoint owners.** `[V]` All 42 original nested
+  B3 controls per driver execute, alongside second-Actor contribution and added second-Session/
+  closed-role checks. Final graphs have no FK violations; the second Session stays unchanged.
+  Aggregate r33 passes 1,076/1,076, typecheck r30 passes, all 313 pins unchanged. Exact evidence:
+  `docs/research/stage-04-b-role-real-parent-checkpoint-20260912.md`.
+
+## Stage-5 pre-bind native observations (2026-09-17)
+
+- **A successful native state getter authenticates the exact raw receiver.** `[R]`
+  Better SQLite 13.0.3's captured `open` and `readonly` getters accept a transparent
+  Proxy around the genuine connection. Getter success therefore does not prove
+  exact receiver identity or construction provenance. `[V]` The pinned Node
+  24.15.0 `isOpen` getter and intrinsic `location` reject the Node Proxy in the
+  same nine-shape corpus; Node has no own readonly property in that observation.
+  Evidence: `docs/research/stage-05-prebind-native-observation-20260917.json`,
+  SHA-256 `52ee99af8648b1ec3a8c3bf571891db3c4f1522c23e1153687625c18134915e7`.
+  `[U]` These in-memory observations do not select a replacement native-admission
+  mechanism, establish existing-only/readonly/query-only policy, authenticate a
+  first foreign association or close F07/F18. They are not intended RED evidence.
+- **The frozen owner-only manifest must reproduce the predecessor's 87-table
+  catalog-inclusive count.** `[R]` Replaying the 656 owner objects on both pinned
+  drivers yields 86 tables and no `sqlite_sequence`. The separate publication
+  catalog owns the additional table and three triggers. `[V]` Both replays agree
+  on 1,908 columns and 2,178 FK column rows. Four index enumeration `seq` values
+  differ from original installation order and are explicitly retained, not
+  silently normalized into a byte-exact claim. Evidence:
+  `docs/research/stage-05-table-position-census-20260917.json`, SHA-256
+  `25168cf342a9c841332dadae4cf3f67afa88c8d39c8a8296883f298c72a4fa11`.
+  `[U]` Empty-table introspection is not a real-parent semantic test, publication
+  proof, selected F15 arity or authority to alter production canonicalization.
+
+## Stage-5 physical-domain derivation counterexamples (2026-09-17)
+
+- **Direct ROTATE binding/route fields exclude all serialized occupants.**
+  `[R]` Both-driver complete-parent diagnostics alter request Session/Tool or
+  terminal Session bytes while retaining direct operation fields, original A
+  payload, exact restored schema and clean FK/quick checks. Independent encoded
+  position reads find the changed coordinates; direct-parent-only selection
+  misses them. Duplicate-key request bytes remain MALFORMED_SOURCE rather than
+  collapsing to a negative match. Evidence:
+  `docs/research/stage-05-rotate-serialized-discovery-20260919.json` (46 targeted,
+  including 28 restored-schema mutant checks; 385 combined).
+  `[U]` Mutants retain stale digests and synthetic missing coordinates; this is
+  not valid foreign-graph, recipient-authority or full-classifier evidence.
+
+- **The existing B3 count classifier proves complete stored Action semantics.**
+  `[R]` On both drivers, eight restored-schema typed-reference mutants retain
+  clean FK/quick checks and unchanged count-classifier output, while retained
+  Action replay rejects `STORED_CORRUPTION`. Fixed locators keep the source and
+  missing/scoped target observations separate. Evidence:
+  `docs/research/stage-05-entry-reference-20260919.json` (114 targeted records,
+  16 new nested checks; 179 combined). `[U]` These intentionally stale plan/digest
+  mutants prove neither valid ancestry nor a dedicated cycle/missing-target
+  first failure; full Stage5 B3 semantics and finite traversal remain unbuilt.
+
+- **A catch-all locator result preserves the operational/stored-state boundary.**
+  `[R]` A serialized locator r1 catches an injected execution exception and
+  returns `UNREADABLE`, discarding its identity. The r2 candidate catches only
+  its private expected-malformation sentinel and propagates that exact exception;
+  native-byte protocol rejects run before Proxy traps. Both-driver complete-parent
+  successor controls pass 30/30, with 18 adjacent records. Evidence:
+  `docs/research/stage-05-a-serialized-discovery-20260919-r2.json`. `[U]` These
+  are private preparation helpers, not a built production classifier or proof
+  of the full composed failure/cleanup matrix.
+
+- **One A binding representation can exclude occupants of the others before
+  correspondence validation.** `[R]` Complete-parent, restored-schema probes on
+  both drivers change member-assets, direct payload or encoded envelope bytes
+  independently. Each sole-source Tool selector misses occupants in the other
+  representations; payload/envelope-only Agent/Session occupants also escape
+  normalized member predicates. FKs and quick_check still pass. Evidence:
+  `docs/research/stage-05-a-serialized-discovery-20260919.json` (26 targeted records,
+  including 16 new nested checks, plus 18 adjacent records). `[U]` This proves
+  independent source selection is necessary, not a production classifier,
+  reachable exploit, recipient authorization or final failure precedence.
+
+- **Committed Fleet prefixes with clean FKs prove actor/service authorization.**
+  `[R]` Complete real-parent operation/claim/preflight prefixes commit on both
+  drivers with a retained or nonexistent non-NULL assertion, or with an unseeded
+  service spelling. No assertion was consumed; FKs remain clean. Eight controls
+  are retained in `docs/research/stage-05-fleet-attribution-probe-20260917.json`.
+  `[U]` These are physical observations, not valid completed-store semantics,
+  authenticated external Fleet operations, a demonstrated external exploit or
+  authority to widen Fleet. Exact semantic/parent validation remains mandatory.
+- **All stored trace fields must use the Registry random-ID grammar.** `[R]`
+  Complete real-parent graphs on both drivers retain `seed` in profile attribution
+  and `lazy-recovery-test` in service recovery/Admin attribution, while actor and
+  Registry fact projections retain their own exact trace. Configuration prestate
+  preserves Agent birth trace, not the current publication trace. Evidence:
+  `docs/research/stage-05-trace-domain-probe-20260917-r2.json` (14/14).
+  `[U]` Bounded grammar does not exclude attempted-ID reverse coverage or classify
+  current/foreign state; canonical decoder and complete graph proofs remain.
+- **An immutable-field UPDATE necessarily reaches the identity guard first.**
+  `[R]` Initial trace-only recovery UPDATE hit the state/lease guard, invalidating
+  the diagnostic's expected failure reason (10/14). A fresh successor uses a legal
+  coupled renewal positive control and then reaches the exact identity rejection.
+  `[V]` Both original and r2 evidence are retained; no production code changed.
+  This is diagnostic repair, not Stage5 intended RED/GREEN.
+- **Every service-attributed table has a direct service-principal FK.** `[R]`
+  Frozen Fleet rotation, rotation recovery and scope-claim recovery metadata lack
+  that direct edge. Their service columns alone do not prove a complete parent.
+  Evidence: `docs/research/stage-05-trace-provenance-ledger-20260917.json`.
+  `[U]` Accepted P_SERVICE completeness remains mandatory; no new FK/privilege
+  or inferred valid service graph is authorized by the source observation.
+- **A conversation-shaped field or coincidental fixture reuse proves Registry
+  conversation identity.** `[R]` Both real-parent B3 driver variants accept and
+  retain a provider conversation different from the actual Registry authorization
+  conversation. The four physical source-tuple positions need no Registry row for
+  that provider label. The diagnostic passes 94/94 with original negative controls
+  retained. Evidence: `docs/research/stage-05-provider-source-domain-probe-20260917.json`.
+  `[U]` Direct domain separation does not waive B2/B3 route-07 reverse closure,
+  provider authentication, current authorization or exact source/parent joins.
+- **FK connectivity is the complete random-ID position manifest.** `[R]` The
+  frozen graph connects only the R operation's TRACE column to its seed, leaving
+  45 trace-name candidates outside the graph. Full owner/source reasoning is
+  required. Evidence: `docs/research/stage-05-domain-position-map-20260917.json`.
+  `[U]` A name hint is not automatically proof of the same semantic domain.
+- **Raw substring matching can find exact embedded binding identities.** `[R]`
+  An actual Tool ID is encoded inside the canonical envelope's base64 payload,
+  while an unrelated image-reference string can contain a Skill-shaped ID.
+  Seven frozen A-codec diagnostics prove this false-negative/false-positive pair
+  and typed kind/ordinal/tamper rejection. Evidence:
+  `docs/research/stage-05-binding-embedded-id-probe-20260917.json`.
+  `[U]` These pure-codec checks do not prove stored-row/parent validation or grant
+  the provider another owner's decoder or raw bytes.
+- **Different audit tables imply disjoint accepted bytes.** `[R]` Both drivers
+  admit one actual Registry audit ID into B3 effect audit in the complete real-
+  parent diagnostic suite (92/92). Evidence:
+  `docs/research/stage-05-effect-audit-domain-probe-20260917.json`.
+  `[U]` Byte overlap alone does not merge semantic namespaces; exact F15 inclusion
+  or exclusion still requires its accepted owner/domain evidence.

@@ -1,0 +1,265 @@
+{
+  "status": "OBSERVATIONS ONLY; no F07/F18 selection or production role gate",
+  "node": "24.15.0",
+  "better": "13.0.3",
+  "createdAt": "2026-09-16T16:39:16.902Z",
+  "source": {
+    "path": "docs/research/.stage-05-prebind-native-observation-20260917.mjs",
+    "sha256": "63cf641faace8dee47c45ea8e2917447122734d25012ba6421956252d8dd10ce"
+  },
+  "nodeOwnProperties": {
+    "isOpen": {
+      "getter": true,
+      "valueType": "undefined",
+      "configurable": false,
+      "enumerable": true
+    },
+    "isTransaction": {
+      "getter": true,
+      "valueType": "undefined",
+      "configurable": false,
+      "enumerable": true
+    },
+    "limits": {
+      "getter": true,
+      "valueType": "undefined",
+      "configurable": false,
+      "enumerable": true
+    }
+  },
+  "nodeReadonlyOwnProperty": false,
+  "rows": [
+    {
+      "name": "node-open",
+      "nodeIntrinsicLocation": {
+        "returned": true,
+        "value": null
+      },
+      "nodeCapturedOpenGetter": {
+        "returned": true,
+        "value": true
+      },
+      "betterCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Cannot read properties of undefined (reading 'open')"
+      },
+      "betterCapturedReadonlyGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Cannot read properties of undefined (reading 'readonly')"
+      }
+    },
+    {
+      "name": "better-open",
+      "nodeIntrinsicLocation": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "nodeCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "betterCapturedOpenGetter": {
+        "returned": true,
+        "value": true
+      },
+      "betterCapturedReadonlyGetter": {
+        "returned": true,
+        "value": false
+      }
+    },
+    {
+      "name": "node-closed",
+      "nodeIntrinsicLocation": {
+        "returned": false,
+        "errorName": "Error",
+        "errorCode": "ERR_INVALID_STATE",
+        "message": "database is not open"
+      },
+      "nodeCapturedOpenGetter": {
+        "returned": true,
+        "value": false
+      },
+      "betterCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Cannot read properties of undefined (reading 'open')"
+      },
+      "betterCapturedReadonlyGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Cannot read properties of undefined (reading 'readonly')"
+      }
+    },
+    {
+      "name": "better-closed",
+      "nodeIntrinsicLocation": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "nodeCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "betterCapturedOpenGetter": {
+        "returned": true,
+        "value": false
+      },
+      "betterCapturedReadonlyGetter": {
+        "returned": true,
+        "value": false
+      }
+    },
+    {
+      "name": "node-proxy",
+      "nodeIntrinsicLocation": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "nodeCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "betterCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Cannot read properties of undefined (reading 'open')"
+      },
+      "betterCapturedReadonlyGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Cannot read properties of undefined (reading 'readonly')"
+      }
+    },
+    {
+      "name": "better-proxy",
+      "nodeIntrinsicLocation": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "nodeCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "betterCapturedOpenGetter": {
+        "returned": true,
+        "value": true
+      },
+      "betterCapturedReadonlyGetter": {
+        "returned": true,
+        "value": false
+      }
+    },
+    {
+      "name": "node-prototype-lookalike",
+      "nodeIntrinsicLocation": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "nodeCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "betterCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Cannot read properties of undefined (reading 'open')"
+      },
+      "betterCapturedReadonlyGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Cannot read properties of undefined (reading 'readonly')"
+      }
+    },
+    {
+      "name": "better-prototype-lookalike",
+      "nodeIntrinsicLocation": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "nodeCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "betterCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Cannot read properties of undefined (reading 'open')"
+      },
+      "betterCapturedReadonlyGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Cannot read properties of undefined (reading 'readonly')"
+      }
+    },
+    {
+      "name": "plain-state-lookalike",
+      "nodeIntrinsicLocation": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "nodeCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Illegal invocation"
+      },
+      "betterCapturedOpenGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Cannot read properties of undefined (reading 'open')"
+      },
+      "betterCapturedReadonlyGetter": {
+        "returned": false,
+        "errorName": "TypeError",
+        "errorCode": null,
+        "message": "Cannot read properties of undefined (reading 'readonly')"
+      }
+    }
+  ],
+  "limits": [
+    "In-memory synthetic connections, not existing-only production openers or readonly/query-only admission.",
+    "A copied property or instanceof is not authenticated native policy.",
+    "Captured per-instance getters may close over their original instance; successful alien receiver must not be called receiver provenance.",
+    "No R/F04 bind, owner statement, transaction, shared snapshot, lifecycle, source closure or intended RED is executed.",
+    "No promise of future same-process mixed-driver writer exclusion."
+  ]
+}

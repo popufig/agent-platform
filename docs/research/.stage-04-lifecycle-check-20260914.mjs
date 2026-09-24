@@ -1,0 +1,23 @@
+// Append-only isolated evidence, never formal implementation credit.
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {spawnSync,execFileSync} from 'node:child_process';
+const [cwd,destination,mode,...files]=process.argv.slice(2);
+assert.match(cwd??'',/^\/tmp\/agent-platform-stage4-[a-zA-Z0-9./-]+\/skeleton\/runtime$/u);
+assert.match(destination??'',/^docs\/research\/stage-04-[a-z0-9-]+-20260914(?:-r[0-9]+)?\.json$/u);
+assert.equal(existsSync(destination),false);
+assert.ok(mode==='test'||mode==='typecheck');
+assert.ok(files.length>0&&files.every(f=>/^src\/[a-zA-Z0-9/_.-]+\.ts$/u.test(f)));
+const pins=()=>execFileSync('rg',['--files','--hidden','-g','!node_modules','-g','!dist'],{cwd,encoding:'utf8'}).trim().split('\n').sort().map(path=>({path,sha256:createHash('sha256').update(readFileSync(cwd+'/'+path)).digest('hex')}));
+const inputPins=pins(),startedAt=new Date().toISOString();
+const args=['exec','--yes','--package=node@24.15.0','--','node',...(mode==='test'?['--import','tsx','--test','--test-reporter=tap']:['node_modules/typescript/bin/tsc','--ignoreConfig','--noEmit','--target','ES2022','--module','ESNext','--moduleResolution','bundler','--strict','--noUncheckedIndexedAccess','--skipLibCheck','--allowImportingTsExtensions','--types','node']),...files];
+const r=spawnSync('npm',args,{cwd,encoding:'utf8',maxBuffer:30*1024*1024});
+const outputPins=pins(),inputsUnchanged=JSON.stringify(inputPins)===JSON.stringify(outputPins);
+const bytes=JSON.stringify({status:'ISOLATED DRAFT ONLY; NOT FORMAL RED/GREEN, IMPLEMENTATION OR STAGE COMPLETION',cwd,args,startedAt,finishedAt:new Date().toISOString(),inputPins,outputPins,inputsUnchanged,exitCode:r.status,stdout:r.stdout,stderr:r.stderr},null,2)+'\n';
+const patch=spawnSync('apply_patch',[],{input:'*** Begin Patch\n*** Add File: '+destination+'\n'+bytes.trimEnd().split('\n').map(l=>'+'+l).join('\n')+'\n*** End Patch\n',encoding:'utf8'});
+assert.equal(patch.status,0,patch.stderr);
+console.log(JSON.stringify({destination,exitCode:r.status,inputsUnchanged,files:files.length}));
+console.log(r.stdout.split('\n').filter(l=>/^# (tests|pass|fail|duration)|^not ok|^  error:/.test(l)).join('\n'));
+if(r.status&&mode==='typecheck')console.log(r.stdout);
+if(r.stderr)console.log(r.stderr);

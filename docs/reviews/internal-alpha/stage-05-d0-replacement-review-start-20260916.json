@@ -1,0 +1,48 @@
+{
+  "status": "STARTING; not proof of live process",
+  "startedAt": "2026-09-16T15:32:24.544Z",
+  "args": [
+    "--safe-mode",
+    "--model",
+    "claude-opus-5",
+    "--effort",
+    "high",
+    "--permission-mode",
+    "dontAsk",
+    "--tools",
+    "Read,Glob,Grep",
+    "--allowedTools",
+    "Read,Glob,Grep",
+    "--strict-mcp-config",
+    "--mcp-config",
+    "{\"mcpServers\":{}}",
+    "--disable-slash-commands",
+    "--no-chrome",
+    "--no-session-persistence",
+    "--autocompact",
+    "1M",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "-p"
+  ],
+  "cliVersion": "2.1.267 (Claude Code)",
+  "packet": {
+    "path": "docs/research/stage-05-d0-replacement-topology-packet-20260916-r1.md",
+    "sha256": "f8795c2c5713d9119c2889051a08a197a01ae2be8e90e1ccf942858cea6672c7",
+    "bytes": 24886,
+    "lf": 314
+  },
+  "index": {
+    "path": "docs/research/stage-05-d0-replacement-review-index-20260916-r1.json",
+    "sha256": "5d62d87dcd4a5dead583683109106660375b7cbccdf1664f5125e9839f34e48d",
+    "bytes": 170420,
+    "lf": 2255
+  },
+  "prompt": {
+    "path": "docs/reviews/internal-alpha/stage-05-d0-replacement-review-input-20260916.md",
+    "sha256": "ea189b8637739bbeb0d081753bd64216ab85ac3f274512d968103585e67688d1",
+    "bytes": 3624,
+    "lf": 15
+  }
+}

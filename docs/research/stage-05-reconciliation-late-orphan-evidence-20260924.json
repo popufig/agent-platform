@@ -1,0 +1,98 @@
+{
+  "status": "REFUTED §6.36 all-current-related-orphans requirement for historical sealed reconciliation; material scope decision required",
+  "recordedAt": "2026-09-24T05:01:45.461Z",
+  "inputs": [
+    {
+      "path": "docs/research/.stage-05-reconciliation-late-orphan-evidence-20260924.mjs",
+      "sha256": "634306278922013dd82ad7d75e2e9f8aa822c1de1bb43ec52a22eb5eedfcf60f"
+    },
+    {
+      "path": "docs/research/stage-05-b1-reconciliation-children-evidence-20260924.json",
+      "sha256": "526ebb776f770865be7167c8c4af2927a3b54d3190aa5dc38e96bbfb33d104a1"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-children-evidence-20260924.mjs",
+      "sha256": "aef70ac977da9b31bbb397afda1b6f3576875f2d64e604ee8cecf145ec287ef4"
+    },
+    {
+      "path": "docs/research/.stage-05-reconciliation-late-orphan-probe-20260924.test.mjs",
+      "sha256": "5339fe0f12826ea4b63e09129d9c5f1b7755d36f00aac82974d1a79be39a323f"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-children-20260924.test.mjs",
+      "sha256": "b19b30ce5e1111dbba4d834147b27313a482d4ad42483e647b195ad47ee7d2d1"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-children-draft-20260924.ts",
+      "sha256": "30f7a042a4e564fc2456eeb0b8599d1274c9f788aa3e5ce39afa316f7ca3198d"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sha256": "de4cae1e0d51d0a6adcfb2b902b6fbda001ac0f23bde2fb8d950dcbde910fcbd"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-startup-v12-schema.ts",
+      "sha256": "47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-authority-v12-cross-guards.ts",
+      "sha256": "6ed2198572dca00244bc03e0740d698b71250988807926732f87d623eee9e1f6"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-lifecycle-v12-real-parent-test-support.ts",
+      "sha256": "67d80d08d1c9001ad79d2700ff3308818a0d73cb1b77c67420d65d1253e3a0f9"
+    }
+  ],
+  "before": {
+    "status": "PASS B1 reconciliation child/source association and R capture-publication relation candidates; predecessor pins verified; tests NOT rerun",
+    "sha256": "526ebb776f770865be7167c8c4af2927a3b54d3190aa5dc38e96bbfb33d104a1",
+    "frozenRuntimeFiles": 345
+  },
+  "after": {
+    "status": "PASS B1 reconciliation child/source association and R capture-publication relation candidates; predecessor pins verified; tests NOT rerun",
+    "sha256": "526ebb776f770865be7167c8c4af2927a3b54d3190aa5dc38e96bbfb33d104a1",
+    "frozenRuntimeFiles": 345
+  },
+  "run": {
+    "node": "v24.15.0",
+    "command": [
+      "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+      "--import",
+      "./skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+      "--test",
+      "--test-reporter=spec",
+      "docs/research/.stage-05-reconciliation-late-orphan-probe-20260924.test.mjs"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "stdout": "✔ node:sqlite: late orphan after sealed FAILED, bound timestamp delta 0 (473.751833ms)\nℹ {\"driver\":\"node:sqlite\",\"timestampDelta\":\"0\",\"lateOrphanBirth\":\"COMMITTED\",\"terminal\":\"ABSENT\",\"oldSealedRefCount\":5,\"unchangedSealedRefs\":true,\"precedingPredicates\":\"PASS independent digest copies\",\"newAssociation\":\"FALSE CORRUPTION at BOUND and ABSENT\",\"schemaSha256\":\"47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af\"}\n✔ node:sqlite: late orphan after sealed FAILED, bound timestamp delta 1 (437.676334ms)\nℹ {\"driver\":\"node:sqlite\",\"timestampDelta\":\"1\",\"lateOrphanBirth\":\"COMMITTED\",\"terminal\":\"ABSENT\",\"oldSealedRefCount\":5,\"unchangedSealedRefs\":true,\"precedingPredicates\":\"PASS independent digest copies\",\"newAssociation\":\"FALSE CORRUPTION at BOUND and ABSENT\",\"schemaSha256\":\"47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af\"}\n✔ better-sqlite3: late orphan after sealed FAILED, bound timestamp delta 0 (434.994541ms)\nℹ {\"driver\":\"better-sqlite3\",\"timestampDelta\":\"0\",\"lateOrphanBirth\":\"COMMITTED\",\"terminal\":\"ABSENT\",\"oldSealedRefCount\":5,\"unchangedSealedRefs\":true,\"precedingPredicates\":\"PASS independent digest copies\",\"newAssociation\":\"FALSE CORRUPTION at BOUND and ABSENT\",\"schemaSha256\":\"47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af\"}\n✔ better-sqlite3: late orphan after sealed FAILED, bound timestamp delta 1 (427.08275ms)\nℹ {\"driver\":\"better-sqlite3\",\"timestampDelta\":\"1\",\"lateOrphanBirth\":\"COMMITTED\",\"terminal\":\"ABSENT\",\"oldSealedRefCount\":5,\"unchangedSealedRefs\":true,\"precedingPredicates\":\"PASS independent digest copies\",\"newAssociation\":\"FALSE CORRUPTION at BOUND and ABSENT\",\"schemaSha256\":\"47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af\"}\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 2287.088333\n",
+    "stderr": "",
+    "tests": 4,
+    "pass": 4,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "meaning": "Four successful counterexample probes, NOT four validator acceptance/implementation GREEN cases."
+  },
+  "priorAttempt": {
+    "testSha256": "ea719768cf65667f5b356afead5d743f947a43d3667c9ea1f479ba62a08abebf",
+    "tests": 2,
+    "pass": 0,
+    "fail": 2,
+    "cause": "The FAILED-recovery-intent fixture already introduced a new PREPARED route, violating the unowned-compute prerequisite through copied transport. Corrected setup seals the existing lazy FAILED boundary and does not start another preparation; no guard/schema edit."
+  },
+  "observations": [
+    "Both frozen native drivers commit a new startup_orphan_recovery after the FAILED aggregate and refs are already sealed, then commit BOUND to ABSENT, with unchanged old aggregate/refs and clean FK/quick checks. No trigger is dropped or altered.",
+    "The four cases use bound_at_ms equal to aggregate.created_at_ms or one greater. Therefore a timestamp tie is not evidence that orphan birth preceded sealing; using <= or < as a historical membership cutoff is not justified.",
+    "Independent test-memory hash corrections make prior aggregate and child digest predicates pass before and after this real native history. The new §6.36 association passes before orphan birth, then rejects both BOUND and ABSENT because the historical ref set lacks the new orphan. This measures false corruption, not a missing schema guard or malformed digest.",
+    "The specification explicitly allows attributed binding on retained FAILED/ABORTED tombstones and freezes old refs at the aggregate seal. Its exact evidence-universe requirement applies immediately before sealing. Treating the later present-day orphan set as that old boundary set is disproved."
+  ],
+  "disposition": [
+    "Do not implement or promote the §6.36 complete association candidate. Preserve its 82-case receipt as bounded history; those tests did not cover this allowed late history.",
+    "Do not silently forbid late orphan recovery, append/rewrite sealed refs, accept an arbitrary orphan subset, discard exact missing-member detection, or invent a timestamp/rowid cutoff. These would alter accepted behavior or weaken the evidence obligation.",
+    "Recommend a minimal fresh-only sealed-membership provenance correction retaining late recovery, with exact representation/ownership/birth-order and reopen rules in a complete proposal. This may change frozen predecessor physical/source contracts and is a genuine new material scope, not a routine SHA or #69/#72 permission replay.",
+    "Boss scope direction is required before selecting or implementing that correction. Include the resulting full source/test vector in the one applicable Stage5 Opus review; no extra model vote or Stage8/9 behavior. No DDL/new API/authority recipient has been selected by this probe."
+  ],
+  "remaining": "Stage5 incomplete; formal intended RED/GREEN, full external review and runtime implementation not started. Original goal remains active, first new material-gate observation in a turn with concrete progress. Runtime345/branch/HEAD/index and all prior artifacts are preserved."
+}

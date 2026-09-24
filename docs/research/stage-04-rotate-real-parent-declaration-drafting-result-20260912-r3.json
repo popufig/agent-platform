@@ -1,0 +1,2553 @@
+{
+  "status": "ISOLATED DRAFT ONLY; NOT FORMAL RED/GREEN, IMPLEMENTATION OR STAGE COMPLETION",
+  "cwd": "/tmp/agent-platform-stage4-commit-keys-20260911.Xr9v2e/skeleton/runtime",
+  "args": [
+    "exec",
+    "--yes",
+    "--package=node@24.15.0",
+    "--",
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "src/rotate-authority-v12-real-parent-declaration.test.ts",
+    "src/rotate-authority-v12-session-composition.test.ts"
+  ],
+  "inputPins": [
+    {
+      "path": "package.json",
+      "sha256": "21745f27383b8873800bef018ee72f69a052a66b82a01821a6837ccef0699b2c"
+    },
+    {
+      "path": "src/agent.ts",
+      "sha256": "730e1aa0bc1a4224c8f9e549c73e00c9deba7007e8aeec40e5ef2b4cefa3a2f6"
+    },
+    {
+      "path": "src/authority-session-backend.ts",
+      "sha256": "2b81b63f5f60fb5c92b42abc1dad256e7bfcb2dfc58105581088ca96685fd153"
+    },
+    {
+      "path": "src/authority-test-route-support.ts",
+      "sha256": "bcf026100d710aaa963db2371ec37a32bc4e2a7bb532075c95bb655b00502adb"
+    },
+    {
+      "path": "src/console.ts",
+      "sha256": "d68800c03c8f7a32e352c32a33aa45c77d97ae70c1456acc3c2eebdf7a1905b2"
+    },
+    {
+      "path": "src/control-auth-check.ts",
+      "sha256": "329124b568ccd24685108bc7780e2e34a97172d11d14768e95d79e5a5129cdfc"
+    },
+    {
+      "path": "src/control-auth.ts",
+      "sha256": "4ea93a985a69ebba94cfe010b76a9376f265f16b6a79a8e1ea792ae5426e72a5"
+    },
+    {
+      "path": "src/control-plane-authority-ordering-child.ts",
+      "sha256": "348394ed6afe87242608c51dce3135110ad43d17ea84d02e1cf56c08f11ad979"
+    },
+    {
+      "path": "src/control-plane-authority-race-child.ts",
+      "sha256": "f08389bd6ce123bd84892bbfba390a7920bdc3a7a48a0a85346df0a154727b17"
+    },
+    {
+      "path": "src/control-plane-authority.test.ts",
+      "sha256": "3786ef7a86794f9b0e66e907edf57cc38c7c83c162b50e4d82f09a1dc7dd905c"
+    },
+    {
+      "path": "src/control-plane-authority.ts",
+      "sha256": "76b88d820c2fbf8eb418eb79f98642b75dbc53401f1256134e7587adba6466bc"
+    },
+    {
+      "path": "src/control-plane-env.ts",
+      "sha256": "c7484f037015a67c88f16fefdf9cc9aa1c2bff3aef9dfc7024e36164ce323212"
+    },
+    {
+      "path": "src/deployment-binding-authority-schema-v12.test.ts",
+      "sha256": "114c2ffb04955e1b17f8a84e32e3a6814d4a8b58a2375e5bc44df09ecea179f5"
+    },
+    {
+      "path": "src/deployment-binding-authority-schema-v12.ts",
+      "sha256": "2e0847f892209b4ebf36620c7dcb50fd11a3bb43546943c57d14bc646748a923"
+    },
+    {
+      "path": "src/deployment-binding-authority-v12.test.ts",
+      "sha256": "6d34e37d735830a2913f0ffc990f7ddfce70b7372a352c1e236ce999369758d7"
+    },
+    {
+      "path": "src/deployment-binding-authority-v12.ts",
+      "sha256": "83a8e19cb5319b529807817b8846ae7b739acdeaade36ef1416389308de1de09"
+    },
+    {
+      "path": "src/deployment-binding-authority-v4-schema.test.ts",
+      "sha256": "492fccd17253ff47307421a58979a3d64f7842fed2395364758a5ce0b2a4f8ad"
+    },
+    {
+      "path": "src/deployment-binding-authority-v4-schema.ts",
+      "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+    },
+    {
+      "path": "src/deployment-binding-file-repair-v4.test.ts",
+      "sha256": "f0d9a625f60525e4a7bdb1b31dc0426e53364811028dbe3d27cc482f61257afd"
+    },
+    {
+      "path": "src/deployment-binding-file-v4.ts",
+      "sha256": "c8df7477a40d895c3e6ff040c70021f0684e41f8167d0b2ff313c38f7399510f"
+    },
+    {
+      "path": "src/deployment-binding-repair-v4.ts",
+      "sha256": "fdf2c6eb0f7579fb002e5d57a4499987e9073a60bc6aa5f09bc692157e5e6298"
+    },
+    {
+      "path": "src/deployment-binding-v3.test.ts",
+      "sha256": "5448829652ee178227c62b3f72c1da8a80a29efff2b3f1947e7aad2823b405e5"
+    },
+    {
+      "path": "src/deployment-binding-v3.ts",
+      "sha256": "73a76ca3e11313c8245eaf6fc0c2d6ebc14a3729ce338c9c2ce0436a1aba72c5"
+    },
+    {
+      "path": "src/deployment-binding-v4-authority.test.ts",
+      "sha256": "7cfb3413b0902615c7c160f3b7a70a8ea2cc6dc2e859b7b8878ef42216280aa1"
+    },
+    {
+      "path": "src/deployment-binding-v4-authority.ts",
+      "sha256": "35bfdc44ee24c149db3950ca7293b7b571cef433f65f35aa216db5f1e2b4508a"
+    },
+    {
+      "path": "src/deployment-binding-v4.test.ts",
+      "sha256": "caf214e76c95c3a46a3b80524d0b16a68206c06023aab153205844d7bcf14a3d"
+    },
+    {
+      "path": "src/deployment-binding-v4.ts",
+      "sha256": "d07b948885a94585ccf9245ff8d6bb20030ec750e106f9158d052b479fb095dc"
+    },
+    {
+      "path": "src/deployment-model-profile.test.ts",
+      "sha256": "f80a6b0ceef85628deca75781c584856b17996bb71d5392091546736fbea0922"
+    },
+    {
+      "path": "src/deployment-model-profile.ts",
+      "sha256": "5b07ea560d57593f7308149b8f623fc4834ed92ef410e30eae8209e4abc36fea"
+    },
+    {
+      "path": "src/dialer.ts",
+      "sha256": "ba5decea76eb1fb6e2506d03fb57bf8c895237cf79682bfe9902c7b4630141aa"
+    },
+    {
+      "path": "src/docker-workspace-controller.test.ts",
+      "sha256": "37f534d7280ca7d9597c44319d9af4c5ecf6eb9edcf794877bc525c4450241ca"
+    },
+    {
+      "path": "src/docker-workspace-controller.ts",
+      "sha256": "5aecf6a0e9625a9a773cb6798bef451e622bddcf34fbb391f9a36fb7ae73bed7"
+    },
+    {
+      "path": "src/fenced-session-storage.test.ts",
+      "sha256": "d000b0ad15e859adc6e1f09a7166a1694d10eb7fef55e5df137485690ffd7aab"
+    },
+    {
+      "path": "src/fenced-session-storage.ts",
+      "sha256": "e9dda8929879ea92584d6a3883390634688bbedc5f64c42e4bffb5017d8ab597"
+    },
+    {
+      "path": "src/fleet-authority.test.ts",
+      "sha256": "ac5e43d887a6f34cd09f25f6cf6d180d77253a92d36a24f24a7ba2091786cabe"
+    },
+    {
+      "path": "src/fleet-crash-matrix.ts",
+      "sha256": "3f1d424c31455e8db25d1928178dc0c20e3955525a134480f011550ae6246b45"
+    },
+    {
+      "path": "src/fleet-hard-loss-runtime-child.ts",
+      "sha256": "ad5d05ecb6992933d5bac637b165203bf5ff70fb4d3c6a411a979bd432492d17"
+    },
+    {
+      "path": "src/fleet-isolation.ts",
+      "sha256": "a0d4404202007a9c5f3c06f5897d8c15678583013a53ea54ad796a182db9472f"
+    },
+    {
+      "path": "src/fleet-lifecycle-check.ts",
+      "sha256": "0180c7f79e291014777991d851c91cf428786036255de60b2082076e783c77c2"
+    },
+    {
+      "path": "src/fleet-mutation-lock-child.ts",
+      "sha256": "45f61700a4d70dc3492d077a99fc06a51bd543c45dcfa7d1069dc492e3b552a3"
+    },
+    {
+      "path": "src/fleet-mutation-lock.test.ts",
+      "sha256": "edbad5334fb20eb7992d718d258d5a6aba7ba7841306545ecfe7092ae09657cd"
+    },
+    {
+      "path": "src/fleet-route-rotation.ts",
+      "sha256": "12137abd9dbecbac1bb85661f863e717a1de92026e6487f7c4542157d7298e08"
+    },
+    {
+      "path": "src/fleet-server-http-authority.test.ts",
+      "sha256": "4942debca31658bd43f4ef84d697b483ba1d3fe197a01f0408b43cd518ebc0d8"
+    },
+    {
+      "path": "src/fleet-server-http-test-support.ts",
+      "sha256": "85a3b74497a901146fd263dbb08e75eec9719e5c56de9a3911361a10373888f5"
+    },
+    {
+      "path": "src/fleet-server-http-tool-authority.test.ts",
+      "sha256": "fe19c88a2a29084fa23631947177c20024ec745e07c235f51a01f05f7c0d36b6"
+    },
+    {
+      "path": "src/fleet-server-renewal.test.ts",
+      "sha256": "574961e1df079603d1e7128dc018c3e20308e9ad1b7f6a1bb9513ae2b875295d"
+    },
+    {
+      "path": "src/fleet-server-shutdown-child.ts",
+      "sha256": "3243f92a51cd634135bbc88be3dedf83ff65d3d454503e5c7738bc796bb5c38c"
+    },
+    {
+      "path": "src/fleet-server-shutdown.test.ts",
+      "sha256": "1226d9e5d61196f46a369f9ac9774752ee4658473f9f1c212fea4a249c8eda98"
+    },
+    {
+      "path": "src/fleet-server-workspace-durability.test.ts",
+      "sha256": "ac902672e29a7b2ad0299e2e93dc02eb5313e9a79d8d25528e63d3be7fe54799"
+    },
+    {
+      "path": "src/fleet-server.ts",
+      "sha256": "cf3da36ce772f64685decb140e98fc4617af63c8ea201bd6aa3ae3646263c575"
+    },
+    {
+      "path": "src/fleet-state-root.test.ts",
+      "sha256": "52436e1f684beb37a67b1547a31c408108c80412bb800a47147b291dfdff87a0"
+    },
+    {
+      "path": "src/fleet.html",
+      "sha256": "c39b73c63a602be2bd290c88a60d03ac66a44f63809ba5ecb6f8fcf1c0294fef"
+    },
+    {
+      "path": "src/fleet.ts",
+      "sha256": "92b1178e24b7fca58fd2bca9fe2821a94424e917ee47272acfb5304ad8a415f2"
+    },
+    {
+      "path": "src/gate-2-permission-grpc-tls.ts",
+      "sha256": "22a904adb171d85f9d738e58095675890d9289d28a4b893441a8e7f93da51eaf"
+    },
+    {
+      "path": "src/latency.ts",
+      "sha256": "da8d82ea52ed882158dd3c725f1f5c05af44064913858ae5295fcad54e2033fe"
+    },
+    {
+      "path": "src/manifest-check.ts",
+      "sha256": "5e0e2834eb5be554a52a8ecf7d2b4f9b963b7350a998b759c19aa72b749ad68a"
+    },
+    {
+      "path": "src/manifest-tools.test.ts",
+      "sha256": "07314992382b19416524ab9bd0bec15b1c54103ea1da13c7e98bd00d4bd338ba"
+    },
+    {
+      "path": "src/manifest-tools.ts",
+      "sha256": "d32b21ad81600f08fc29424f24c575433dc6222b32a6373083a2ce6c6e0eb068"
+    },
+    {
+      "path": "src/mutation-link-authority-schema-v12.test.ts",
+      "sha256": "0abe7e04f65044aeb91ebdebeff093306b44676573dfabad819f45876402b453"
+    },
+    {
+      "path": "src/mutation-link-authority-schema-v12.ts",
+      "sha256": "a6735c2da1a3ff07cbc852df7af2a5221295467ec3aa8afd723bae7a2feea046"
+    },
+    {
+      "path": "src/mux.ts",
+      "sha256": "fd273ff73b0cbfe33b7e877016dc5267765773210413e53e0891e8d199525eb7"
+    },
+    {
+      "path": "src/node-package-root-agreement.test.ts",
+      "sha256": "b7310192435b0cd37407501860f46824b57c16740359844164426193515d7b14"
+    },
+    {
+      "path": "src/path-policy.ts",
+      "sha256": "b6efb5b032a7ddadb4c996283e3214aad412a612b458873384871f7472d32fd0"
+    },
+    {
+      "path": "src/platform/agent-assets.test.ts",
+      "sha256": "cca5bf6439f1152feb4ccb35cb60d62d3d33f675a1568c5a48deffa8312a41bd"
+    },
+    {
+      "path": "src/platform/agent-config-v1.test.ts",
+      "sha256": "db8d81cb27a4e38b9310aa6fa45816b8dd97b1e18761dbedba1209c3c0981e14"
+    },
+    {
+      "path": "src/platform/agent-config-v1.ts",
+      "sha256": "9c73eea323c8a56ab44af2fbafa05abc73f669cfc14f9c0643ca4f254440914a"
+    },
+    {
+      "path": "src/platform/assertion-consumption-v12-cross-driver.test.ts",
+      "sha256": "e1318d9fee2a71a1db674c3fbd617992f3be5a62fa459655359baddc91475b51"
+    },
+    {
+      "path": "src/platform/assertion-consumption-v12.ts",
+      "sha256": "dd4e0a6b1923b3f3b1ecf7bb283ccc5c441929593288ee76a3367a88e0208ceb"
+    },
+    {
+      "path": "src/platform/canonical-final-v12-model-profile.test.ts",
+      "sha256": "dc770670703682c639f34edd11c0116c5b8a58a163e6fa1d5bf9b3c6218c8369"
+    },
+    {
+      "path": "src/platform/canonical-final-v12-model-profile.ts",
+      "sha256": "7b7cbaaf7d5918be7e5e7de39212fef3fbd25b06dc46eab3161f9ff31119fad7"
+    },
+    {
+      "path": "src/platform/control-plane-publication-bootstrap.test.ts",
+      "sha256": "610fe2e63d0bebd3cf646d08e12396b70822211605accbc4e0ed0767eb3aa57c"
+    },
+    {
+      "path": "src/platform/control-plane-publication-bootstrap.ts",
+      "sha256": "f2d62d60908b7f8328190a9cee1e037fbb75645525e8f9e228f3cb10c0eaea3f"
+    },
+    {
+      "path": "src/platform/control-plane-publication-catalog-v12.test.ts",
+      "sha256": "ab8a2c01c5b345a1054f32d474bb03e4e913054f1989d8f04bc110bfbdc59d42"
+    },
+    {
+      "path": "src/platform/control-plane-publication-catalog-v12.ts",
+      "sha256": "f00b0eaf0d63baf7585da76a1b43b41e2d138e4cbaa8e60244b3e81a49fe0e0f"
+    },
+    {
+      "path": "src/platform/control-plane-publication-kernel.test.ts",
+      "sha256": "4b4116a401d49c0a7922fac7faaeafbcc7caa8d5b1b6f75238511e421051bc0a"
+    },
+    {
+      "path": "src/platform/control-plane-publication-kernel.ts",
+      "sha256": "f8d1945eb65877ff433d68004363036113b61dcb813af947e2dd095e42967874"
+    },
+    {
+      "path": "src/platform/final-v12-active-physical-position.test.ts",
+      "sha256": "57108668ec32544f8481d52f9aa14e3049d377a359ab48bb265da5525d6c292c"
+    },
+    {
+      "path": "src/platform/final-v12-active-position-manifest.test.ts",
+      "sha256": "c011ea116374cde9f8bd08cb8d7191293d013378d2b56b5a92a0eac6f165cc26"
+    },
+    {
+      "path": "src/platform/final-v12-active-position-manifest.ts",
+      "sha256": "e84f24dbb46b4940a4acc6a4a643db3e6c206dcdb3a95c41084557b4d96ed266"
+    },
+    {
+      "path": "src/platform/final-v12-active-upstream-position.test.ts",
+      "sha256": "a85550067add068675cb53d667764eb3d6e44b8ffbb73fbf4d79b964b26c5658"
+    },
+    {
+      "path": "src/platform/final-v12-p-parent-schema.test.ts",
+      "sha256": "caf5de3dfc57a39b1ae051b3ab467b40a2e93a0a158af405732c23bfbddfba4a"
+    },
+    {
+      "path": "src/platform/final-v12-unknown-commit-temporal-carrier.test.ts",
+      "sha256": "26c391b140e916e60d3d80c10d3d2f28f13bc664a08a7cdd4882b9ae1ed997a1"
+    },
+    {
+      "path": "src/platform/final-v12-unknown-commit-temporal-carrier.ts",
+      "sha256": "67f02b351b09f3629489c9a0d6c040223492390d6775d0045298025096ca2257"
+    },
+    {
+      "path": "src/platform/identity-ingress-crypto-v2.test.ts",
+      "sha256": "6ea7dc8116c6d8f188d31a88bba629ddf2a8fdf5b3db93695caef3eda025a5c3"
+    },
+    {
+      "path": "src/platform/identity-ingress-crypto-v2.ts",
+      "sha256": "3984206f62e14a4b9be47ecb697f99415dbf1ba181f652124cbe79010e1743da"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema-cross-driver.test.ts",
+      "sha256": "2fdce83d978bec3578259103f725ab580b22fce0831bd4a3d19123f0a57a9034"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema.test.ts",
+      "sha256": "abb37bcb3269d7f9cb7ea1e6ce339c1bf8b50f885f3e2c449eb3267e7de35355"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema.ts",
+      "sha256": "f33b6a46f4feb4da26519597b281fc1dea1c026ad7d6b87582f48d25e390ddab"
+    },
+    {
+      "path": "src/platform/policy-recovery.test.ts",
+      "sha256": "2c02e177e59ced55d2de5585dbf501f72d6163ac365506c41ff4f060c1bb5934"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-agent-create-sqlite.test.ts",
+      "sha256": "ffe3c12865f8f71d8611a5e6c871201e75340a0843d2ab63a5c151585c7a6abc"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-agent-create-sqlite.ts",
+      "sha256": "b0650450c0ae3bcd1f37aca66611cddaba958c15627d8ec4202283ef4d165684"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-aggregate-reopen.test.ts",
+      "sha256": "ac3436babb195261f0e6cb9b3e787971c909bda54e36cc0f265f84ad01efaf69"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-aggregate-reopen.ts",
+      "sha256": "5911b1963a48f8886a87eb292208d67ef9423482bba667b4279eed5320849f75"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-authority-wiring.test.ts",
+      "sha256": "fa47da2403ad12adc8b03ff186d39a97015889be0c57e7b2ce973d4aa4c30faf"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-conversation-policy-sqlite.test.ts",
+      "sha256": "847ec2a4cd88754c9d8e09cb3153d21a2842a5144a7ae923e51535a74585377c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-conversation-policy-sqlite.ts",
+      "sha256": "3b183e10b2eb9a13cffe8b2344c5a568f3af14702c9bd8dd3cf3828f6d0d9b61"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-dev-preview.test.ts",
+      "sha256": "5a085f9a3f3adb69d3853245e7f3f58bee0b50c937edaf18e275231dfc11cc82"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-dev-preview.ts",
+      "sha256": "d8e820552e095f32a7d530b4bba3f7afa710b00fa9d3042b58deea52d27adc65"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-kernel.test.ts",
+      "sha256": "00d1b6101e08441472f6a34b02d78a276cd7fa7c7a5af41e72ece94b1908a8ef"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-live-reader-sqlite.test.ts",
+      "sha256": "753157af20ff5d21391e6ea625f2e2e3b7827d6b7c52acd01ae2411abe8c4ce0"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-live-reader-sqlite.ts",
+      "sha256": "3b87b693c48de613e70be8f12ed184ac1e4be7084801fc34e5fc0c0d30029922"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-local-kernel.ts",
+      "sha256": "91597c27970280de3b7ecce9f6b7b65f6ce332aeac0b8610e67b52e08dcc71f1"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-local-reopen-sqlite.test.ts",
+      "sha256": "3170a2b107824b26d333bf846c77114efccbc9c1ce57a31f4e833eb1c38efccc"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-local-reopen-sqlite.ts",
+      "sha256": "2ffd90e84e07a24329697b9be2c60aba9cd3095bd628c15286f10004300972ff"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-mainline-test-support.test.ts",
+      "sha256": "4547828663cce3e1b3a5ddb4ce04090974012961d87c39714f689df1469fd32a"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-mainline-test-support.ts",
+      "sha256": "d4d8fdf2992c7708d1a30938bde277e62a2c059225131a58597cdc1361840a1c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-policy-grants-sqlite.test.ts",
+      "sha256": "b02d3ce37cb931f9415dd1dc82b91a899581f2dedf385bce223e5d6aecdd0942"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-policy-grants-sqlite.ts",
+      "sha256": "e95af2fb6e2f082e84fbdba33815184966c709680f86b589e895b259251abf62"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-assembly.test.ts",
+      "sha256": "c1d6054b4c195ec1ab9faef6941b8906ad52c29fa5f2ec211737e5f4228e4604"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-assembly.ts",
+      "sha256": "952c2725c06ed4bf9102202a0f329313639451ffba7c8facbb4199103cd73399"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-runtime-e2e.test.ts",
+      "sha256": "f53ff27aec9699d83a0b6a4c82f7c57df542e70bd4e5f1f1b0323c21cdf110d8"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-runtime.test.ts",
+      "sha256": "6b34890696b8a4cdadf68f3486f541813e7b57694b2dc89f4fa593b808a3b8a5"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-runtime.ts",
+      "sha256": "7366a7bfa95a5a21f84ac0c3725c977d44656f65718de5b810b5012717467a09"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-publication-contribution.test.ts",
+      "sha256": "c88b2d994dede0e28fb9beda242919c0041c2b353ab9afc7f6d9d11e9e2ab8aa"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-publication-contribution.ts",
+      "sha256": "70256936c48bfc167ad8b5fd585368928376075da2e3ca5c80ed70b5b5d9564c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-random-id.test.ts",
+      "sha256": "ca5c92cc4b6ceb3aab21700085194fcc037e5628d0baa285693020b7d2a3a32c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-schema.test.ts",
+      "sha256": "11ae32340d8325e6cd12b9b4f2873d0b37ccc372e5fec1dcc429aa11aaab9812"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-schema.ts",
+      "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-session-create-sqlite.test.ts",
+      "sha256": "e70392fdcb604c7d5e06e1a2d9f9a1bf2dec2518fad0e8df233b02c059039642"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-session-create-sqlite.ts",
+      "sha256": "1653480a9521b32c6a832d6ccbd0f72ddab48629b11e79ebf37a6dcce084ed10"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-boundary.test.ts",
+      "sha256": "331cf3af962c57dc9d47fe98ad85bf1aceba378bb0d2ca8083245d48445a6ba8"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-canonical.test.ts",
+      "sha256": "b5a417b8b599631da60358e86bd5fa95e938bb7fd01e1be86051bc19b54b34f7"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-session-authority.test.ts",
+      "sha256": "041ca798e62a5a4329e82a81404834bd34c48fd341ef8e857cda309ebf39a615"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-surface.test.ts",
+      "sha256": "c21fa7ef4b4c1a6edb41048c3286ace926a8f64906d14aaccdc43e59a4c56123"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.test.ts",
+      "sha256": "cce7d32d4ea506df6a065cbdd1e07ce4c3c6bac62bc8a8e3f80a03a5072cc88e"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts",
+      "sha256": "ac5ac6da734f75d44b49a6288341c3cff65aa6b32067c931ba3e0dbdf093d0f3"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12.ts",
+      "sha256": "590d8e5a7e38b7032d0dfe2a2d5c774e719044b28e82158e65206c67c75a5ae8"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-operations.test.ts",
+      "sha256": "349ec39543148dcc103324e6bc0e28febc6d82779823de28fcfaae48e3a6945a"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-operations.ts",
+      "sha256": "7d2984252c758ce8c90b4344eca2fabdb3f6da6e3b267a9f696f1f18a8df2e57"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-schema-cross-driver.test.ts",
+      "sha256": "26b311e88b9acdf50b708536452a62f1cb9159ac040fc6f3ce3fd58519354915"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-schema.test.ts",
+      "sha256": "71fd9be049c339754a58a503502711ad9169503ba20485de100300e6b803c283"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-schema.ts",
+      "sha256": "85c638cf5e83f543bb1147cc74e8537538e4dc944f1c1419fc691bb6ee12d444"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v2.test.ts",
+      "sha256": "fa587e66edefb04baccbd1ecc9b43dd6b2dca503b08162bb0fe89ed85ff0f49f"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v2.ts",
+      "sha256": "5bc76abac187115ea553b97d24f149606a53c4e65a3f1672ccba3cbb8a56c924"
+    },
+    {
+      "path": "src/platform/registry-agent-configuration-v12-operations.test.ts",
+      "sha256": "5117fdc5fd14e6dd442b30a1d2ef30f71c4a77ab7898c553687ddec78f3fd2a1"
+    },
+    {
+      "path": "src/platform/registry-agent-configuration-v12-operations.ts",
+      "sha256": "c0808f02a15652958dd420e7a509e30115bd1130895a3d81e992b612dc8c66d6"
+    },
+    {
+      "path": "src/platform/registry-configuration-c-v12-schema-cross-driver.test.ts",
+      "sha256": "07608404f6a33be8d4fac75b3b534ad5a17d98406f217168d61cb68f35215f21"
+    },
+    {
+      "path": "src/platform/registry-configuration-c-v12-schema.test.ts",
+      "sha256": "71403cefcd75e9b4893d6c153a8fbd91a280aac25ff32af1816bb32fe56a5d04"
+    },
+    {
+      "path": "src/platform/registry-configuration-c-v12-schema.ts",
+      "sha256": "43cb86f47b9d4733a54b1c92c9911669823386ee6431265cbc5feb49628f49cc"
+    },
+    {
+      "path": "src/platform/registry-configuration-v2.test.ts",
+      "sha256": "4f7c228d83d45c1e0f00cc87e376a2043e65ae750defd0ca0b72fe37870ebc5e"
+    },
+    {
+      "path": "src/platform/registry-configuration-v2.ts",
+      "sha256": "d091a658ede0822d2685912572f3d042c424f9390cdca3c0f763942de187b017"
+    },
+    {
+      "path": "src/platform/registry-identity-ingress-v12-schema-cross-driver.test.ts",
+      "sha256": "b08bf544ea0a7a0451e20acf29c36ad102aa7749cbbeb869b70969beb84b5706"
+    },
+    {
+      "path": "src/platform/registry-identity-ingress-v12-schema.test.ts",
+      "sha256": "4e086b109ff74c8308e63d6747829f5e484d15f6cae19db6ca2b8589eeb998f8"
+    },
+    {
+      "path": "src/platform/registry-identity-ingress-v12-schema.ts",
+      "sha256": "cc4607b99cd7501e3f20954c5fb1ab598acbb40b748055e07656ed7d06eb1ddd"
+    },
+    {
+      "path": "src/platform/registry-model-only-message-preview-v12.test.ts",
+      "sha256": "14f3cf520e4d75952b3ba832b9114a7ce64ed9515afded4bff7ddd495fc4c8fd"
+    },
+    {
+      "path": "src/platform/registry-model-only-message-preview-v12.ts",
+      "sha256": "d9b5947af93196249f179da7ca41fb87de1838e10ce9c983ba598546c37d92dc"
+    },
+    {
+      "path": "src/platform/registry-operations-cross-guards-v12-schema.test.ts",
+      "sha256": "6d10d331a7ad5898cb603cefbac29d408086309bf537872113ecfd999aba867f"
+    },
+    {
+      "path": "src/platform/registry-operations-cross-guards-v12-schema.ts",
+      "sha256": "5be17db86a8b7306d61ee429828bf739440d02dcaf8b42cbf6134d26b820f675"
+    },
+    {
+      "path": "src/platform/registry-test-support.ts",
+      "sha256": "9f2c97bf98d98d3c2c2c35028d7622d26349257a7e190b3b21508e89397c6de4"
+    },
+    {
+      "path": "src/platform/registry-v7-core-schema-cross-driver.test.ts",
+      "sha256": "0c231e767bb9e7f02077ac48aef382bca04745f9052b31ca77670e78ab6452fc"
+    },
+    {
+      "path": "src/platform/registry-v7-core-schema.test.ts",
+      "sha256": "d7402de6fd485fb0645f439cc3c72b51b6ad90f88665e0a89b74e183f6e267e2"
+    },
+    {
+      "path": "src/platform/registry-v7-core-schema.ts",
+      "sha256": "255f313b04d99b2983745b06d9194c7fc8f034f4b92fd760c65c99f43aeb81e4"
+    },
+    {
+      "path": "src/platform/registry-v7-replacement-exclusion.test.ts",
+      "sha256": "c2ab9081c6e15a458f340d7666a092b71a5c7e2ff7dc7d3ff020e2d11aacde04"
+    },
+    {
+      "path": "src/platform/registry-v7-schema-primitives.test.ts",
+      "sha256": "1b6ca65c5ea64fcbdfb1658ebda8dd88ca19477d4f0bd47bc617d821532cff08"
+    },
+    {
+      "path": "src/platform/registry-v7-schema-primitives.ts",
+      "sha256": "dfa0c4b6318d4ac69f9452a2b4fbacee3cdf403e5e6a8f6d40b54ac48eaacb4f"
+    },
+    {
+      "path": "src/platform/registry.test.ts",
+      "sha256": "3ed70ed6d697e8f27bdf3dd353735bfe69496afb7a93e7014f7da84dda48c4c5"
+    },
+    {
+      "path": "src/platform/registry.ts",
+      "sha256": "f4bf385885fa7a7478e426bdde1432eb7132f297a71f0edb16d76c19ac4eef1d"
+    },
+    {
+      "path": "src/platform/sandbox-profile-v1.test.ts",
+      "sha256": "6e1bdad8344e50b91ad1c9170da96ff047108ed126407b2d0f09f89cd5427a8a"
+    },
+    {
+      "path": "src/platform/sandbox-profile-v1.ts",
+      "sha256": "7c124cfabcc1ebc46dfb54e824cdb3f52115b4c42cd4efa0acacf89ea728293e"
+    },
+    {
+      "path": "src/platform/service-principal-namespace-v12-schema-cross-driver.test.ts",
+      "sha256": "b220f5b2dde39fb3f9e83d2a13d427d64e1d9ee18f29039d36af85875faac7eb"
+    },
+    {
+      "path": "src/platform/service-principal-namespace-v12-schema.test.ts",
+      "sha256": "061a277fdad8422f7b3488d83bcdbdbfbea443327e13f65eb0b227df850454a5"
+    },
+    {
+      "path": "src/platform/service-principal-namespace-v12-schema.ts",
+      "sha256": "1daa5968d5a0126306564c8b705efa79560c02e333be1dc271747cca30bb8483"
+    },
+    {
+      "path": "src/platform/service-principal-seed-v1.test.ts",
+      "sha256": "53971c56f9295e22f20dc58bf711cdcc5bccf4fd5a7f961e73f7c8caf478041a"
+    },
+    {
+      "path": "src/platform/service-principal-seed-v1.ts",
+      "sha256": "580f2fef7051c2f1fdf3f052548845c2099ca553e285e0f9ded51ab319c78b32"
+    },
+    {
+      "path": "src/platform/session-authority-composition-v12-draft.test.ts",
+      "sha256": "c571155afdb583ed7194a2f32eee7575f1a096bcb07a43e0fcb1d69bf793e2af"
+    },
+    {
+      "path": "src/platform/session-authority-schema-facade-v12.test.ts",
+      "sha256": "9bf726bd29f351912fe6c09de21948848cbae4242bc9d7fbe32bc7c70b19fd17"
+    },
+    {
+      "path": "src/platform/session-authority-v12-cross-guards.ts",
+      "sha256": "a7ef1e6c483f348d0e7974f95cde2173f3b2c0b7aef1602788eb570749481f79"
+    },
+    {
+      "path": "src/platform/session-authority-v12-real-session-test-support.ts",
+      "sha256": "5864fc706d97739ab37943563cca21ad562f3acab6cee5eadc94ef4e0a10c53b"
+    },
+    {
+      "path": "src/platform/session-capture-claim-recovery-v12.test.ts",
+      "sha256": "0e278b07b77d8f02286e64dd3b958b00900cf7798ab27895c604174c9560c722"
+    },
+    {
+      "path": "src/platform/session-capture-expiry-v12-commit.test.ts",
+      "sha256": "817bf961a009dbcdb3fbbf9cdf5b8e2f1b75f3f36c7362253d2d22a5558783ca"
+    },
+    {
+      "path": "src/platform/session-capture-restored-claim-v12.test.ts",
+      "sha256": "46ecda469fdecc76901ccbbd7bcefa24a156b267dac698bf523583cbf186c757"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-blocker-reverse.test.ts",
+      "sha256": "2999f85e0c0a8d3c098404831eb006021c1ca4e84f79387195286ef59583e1ee"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-capture-recovery.test.ts",
+      "sha256": "8bf2a57d9743f0d1775afd1a78dbd5403a897d20b06fbfacb03b90b2167d85d0"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-capture-test-support.ts",
+      "sha256": "4cdfef87a4ffc670b038a43b7be9bcffe70897fbb35d45c4ade4416539b355ed"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-commit-prefix.test.ts",
+      "sha256": "ed579fda7fe85a2aa90d19e7471caeb6d8258c9c43e46ab9080e13725325e582"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-declaration.test.ts",
+      "sha256": "8a95b0590a455205dfa7c6a9a0f359b4930fceaf2cd64c9520bb98e49d6740b1"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-fleet-test-support.ts",
+      "sha256": "4eb7d7a68f3eb90ab2f8b0558e20e0a785342949c86a3d300895182f9853dcc0"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-restore-birth.test.ts",
+      "sha256": "a2e7b72ce66f2e08a4c9b55dc28b940276af818a31bde6f1641e60c9ce3d0a4b"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-secondary-owner.test.ts",
+      "sha256": "059ecd0a86db3c23f55b59f845fe82a4d748f4cb0d0192f131f8f7e41fb5aebb"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-terminal.test.ts",
+      "sha256": "cf6c24efa7aeeb05907be5df9397a84482a13661f4e1a56deea7dd9bf890eaca"
+    },
+    {
+      "path": "src/platform/session-claim-recovery-v12-test-support.ts",
+      "sha256": "7dfb242f07d85dc7acb420b578d3e105e5e229344d07b7061582597d7a997311"
+    },
+    {
+      "path": "src/platform/session-commit-state-v12-declaration.test.ts",
+      "sha256": "cb77cbf2f8f21e29e64919f97a54c3d874cfcd5e8e0772cd697062401609df16"
+    },
+    {
+      "path": "src/platform/session-context-v1.test.ts",
+      "sha256": "9f48de62bba9c977a8354cb10e8529d8d2661589416d9ab3fcbd05fc7d6dcb65"
+    },
+    {
+      "path": "src/platform/session-context-v1.ts",
+      "sha256": "41b36e6a03088a24a1d23fdd67cb699b542f2a6dfa22f09d2abbf8b5f4d2b906"
+    },
+    {
+      "path": "src/platform/session-effect-outbox-v12-operations.ts",
+      "sha256": "5b6604a7cf94e09ac60c114171282f5dc20dcefc3e0f17ec84de6c7eddb12e7d"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema-cross-driver.test.ts",
+      "sha256": "c6ba9efb4c8cee7675c0e319b0e2a4d569bf6f2c3078eb694b387dd488b609fc"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema.test.ts",
+      "sha256": "0114b6009cda25f51f59603fdcbcc48b784d9cc203af485aa8c66e8828c06ff6"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema.ts",
+      "sha256": "c20b2d88b12caca2adca90f1eeca81a280b0bcc0ad6e54fab1c727ea45aad337"
+    },
+    {
+      "path": "src/platform/session-fleet-cleanup-v12-multi-member.test.ts",
+      "sha256": "4cbab3573c1e0eb3be640548bf23ad36558d78187f956ba029944b7e56ddf7c8"
+    },
+    {
+      "path": "src/platform/session-fleet-cleanup-v12-terminal.test.ts",
+      "sha256": "2f2f2b54ab5f2e532f7ad566642570403fe28f15b28e77e69062608b27b3f693"
+    },
+    {
+      "path": "src/platform/session-fleet-down-v12-captured-terminal.test.ts",
+      "sha256": "bde1806a1230c316c33ab405c78f9534eeeb3fb8f2e2bca84c30d53809c53350"
+    },
+    {
+      "path": "src/platform/session-fleet-down-v12-loss-terminal.test.ts",
+      "sha256": "28bbff276305b94f1b3202f7ad78646b499f439c5af55116ec9ea88b760b80f6"
+    },
+    {
+      "path": "src/platform/session-fleet-down-v12-multi-member.test.ts",
+      "sha256": "a73ce42c6b562aa07029cc313ef144199453be35144f68aa4e166778758a5c32"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-drain.test.ts",
+      "sha256": "14aef13d5930a95efda52ee363ace06e45222412e8c58b0fc4140b7eb4483a02"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-recovery.test.ts",
+      "sha256": "ac2bca660c156784fbe84b74be027cf15b41196f8f74dcb29d0484a7c562a51a"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-test-support.ts",
+      "sha256": "2088dbd8017c9df390ea4e0ed033853867aa20dfd19b92e8ffe3c6eecf59ec27"
+    },
+    {
+      "path": "src/platform/session-fleet-up-v12-first-graph.test.ts",
+      "sha256": "a7409f085486451cb67d1c3988d7a7807b0323550b89e06ddfc2305648ee61b4"
+    },
+    {
+      "path": "src/platform/session-fleet-up-v12-multi-member.test.ts",
+      "sha256": "bf6e42e2084804d204bab50d9a4eb3c955e88090bf4b0fbbf0510bf987f294fe"
+    },
+    {
+      "path": "src/platform/session-genesis-v12-binding-last.test.ts",
+      "sha256": "6707dcd67bc5038a6e1a9fc53cbd6326c7c535a8101797cf9b1d1d3fc787cdfc"
+    },
+    {
+      "path": "src/platform/session-genesis-v12-real-parent-test-support.ts",
+      "sha256": "a899138753c45469c249a08792be04df2791092de2d1516fa7f7367ddd0b44b1"
+    },
+    {
+      "path": "src/platform/session-genesis-v12.test.ts",
+      "sha256": "cd7b6290376cb9861e36d8c07e597451363c90ec2d202ea1e00763fce29ad79e"
+    },
+    {
+      "path": "src/platform/session-genesis-v12.ts",
+      "sha256": "bb29bbda9574aac509b8d7c6a22eded2cd8087d95d7482f7b8856edce6489244"
+    },
+    {
+      "path": "src/platform/session-interaction-event-v12-schema.ts",
+      "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8"
+    },
+    {
+      "path": "src/platform/session-interaction-v12-real-parent-test-support.ts",
+      "sha256": "447540ea9af454f6be981707a5041ce7fa2b4e6c444043e50bb1f69283f9309e"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-declaration.test.ts",
+      "sha256": "544b8e3291df90518d2496b93ebef6a50570e276da0020bcc4232b416f4fb6b0"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-schema.ts",
+      "sha256": "672e26272e829ec08b1f44914c2a64d749b198965decdfe99df8137eb27fdf75"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-birth-authority.test.ts",
+      "sha256": "9c37af958f613bfdd561edb59cc798c393e697dfb931c7b20669c06a1ef9c807"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-birth-predicates.test.ts",
+      "sha256": "ae50e7d47476d64c27561813f3522ff6b7b6de33793fda6925d7b008a6bcc943"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-parent-contract.test.ts",
+      "sha256": "a3752b6915b0d0de0cd8994feb07dc376f5a471e1e9fbc5633cb4e9895e404f1"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-schema.ts",
+      "sha256": "9ee1110a9aa7279079c874b18fe24e91746da1d15722a837f01d08f926baaecd"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema-cross-driver.test.ts",
+      "sha256": "9e6d42816c8080313653b5e896c8282025dad9dfef90b1df74a9cbca4077d9e8"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema.test.ts",
+      "sha256": "7f9f072842ffd3ead1b87700b493bf58839199a92b955831a41f9658aac4b0e2"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema.ts",
+      "sha256": "52ad5c07e1dc5e86b8797064ee99d1e68a9e6b41ddd108117f6a3b43bdc94efc"
+    },
+    {
+      "path": "src/platform/session-restore-v12-concurrency.test.ts",
+      "sha256": "3aaad912038e4b98817763720d5fe565112759a653acbb1b92b7ed2336564c8a"
+    },
+    {
+      "path": "src/platform/session-retirement-v12-declaration.test.ts",
+      "sha256": "7b25b277e137ba940f2f82edb0eb7491474c0f40995e62929988c2a479395e7d"
+    },
+    {
+      "path": "src/platform/session-retirement-v12-schema.ts",
+      "sha256": "74ddd1dd27b9ff82cfb2f1714cce2a7716cb92fa6329923927414153ac6291c5"
+    },
+    {
+      "path": "src/platform/session-route-v12-currentness-predicates.test.ts",
+      "sha256": "0e6599d7458efef3239ad19f8d85b1dbedfc4da177b495629524e06f8f5d3e52"
+    },
+    {
+      "path": "src/platform/session-route-v12-member-declaration.test.ts",
+      "sha256": "b95ec35f2e31246b08f49010c04c847d03b6e393014c0922c82b95defcf98d90"
+    },
+    {
+      "path": "src/platform/session-route-v12-pointer-predicates.test.ts",
+      "sha256": "cd22decae7d6a56e8cbc067dda822b560dd205e537118987e987860fe6f8817b"
+    },
+    {
+      "path": "src/platform/session-route-v12-schema.ts",
+      "sha256": "8f038b20297c0e898e4cb65aa88eaecea2b22d413e6a5d5852ca1ab077dfdd1a"
+    },
+    {
+      "path": "src/platform/session-route-v12-scope-declaration.test.ts",
+      "sha256": "012f64ea3342d39c4f80d681d9177a5c88cd9921b6abfbea91f6ceb48eb0c7b8"
+    },
+    {
+      "path": "src/platform/session-runtime-producer-v12-bridge.ts",
+      "sha256": "0f00806c824e66bec2d4b4cfdce918990c59e297490abbf33ba05b8b9c787142"
+    },
+    {
+      "path": "src/platform/session-scope-claim-v12-birth.test.ts",
+      "sha256": "d7a9956fcdd0f8c0a788f2eae2e9df2188329c6a8926371cc152f452508be29e"
+    },
+    {
+      "path": "src/platform/session-source-parents-v12-cross-driver.test.ts",
+      "sha256": "7adfa0212c88ecc632e505ecb963ef777ee4f674d7e54f5b9f119202a3c0f373"
+    },
+    {
+      "path": "src/platform/session-startup-v12-declaration.test.ts",
+      "sha256": "8b4c7e240caac9f853c0f039ea0941730fa24734c85ef5cb30308f95a098f91c"
+    },
+    {
+      "path": "src/platform/session-startup-v12-schema.ts",
+      "sha256": "cd68343489210c0c4c660544fb493306bfb4e24aa5ced7c6b8e9f1315a050dbc"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-codec.ts",
+      "sha256": "ab9704629a6ae7a4eb26dc9a1ae7340a94a1ea976f915a38a7096b8512f713b2"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-cross-driver.test.ts",
+      "sha256": "ff6dbff9ca0cf0e0100523535adb95f4e20d82463c3292a4ae572c0b2454caa4"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-operations.ts",
+      "sha256": "7a69d7d6c8df24c2e9b935dafd8a46c19988f3362e61584d4985492c0f3ddd90"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-schema.ts",
+      "sha256": "3426d2375ec698b83d57671ed14933e063163d0b0ef0cb55e037d0a3f28b8d14"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12.test.ts",
+      "sha256": "3e0e519e77623b380c1fc4c33157e874650f59d96d27b8e5ff96bbe643dc46b6"
+    },
+    {
+      "path": "src/platform/session-tree-navigation-v12-schema.ts",
+      "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-allocation-guards.test.ts",
+      "sha256": "026de4a679ab83742600724dc050db0a5a1ab546ff74cbb021f4726c1772b632"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-declaration.test.ts",
+      "sha256": "3284d538c2f4801354f39ebbde39e1dff224c9e18f1c741e808ca80c62ae1bf4"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-schema.ts",
+      "sha256": "1cdb93a084e468d9ef796c4b33f4d63d0f9fe783a1a39754e45b4495633a5c3c"
+    },
+    {
+      "path": "src/platform/sqlite-control-plane-roles.test.ts",
+      "sha256": "08fc21afdf5c890888ca2cd7a67921768d50178c4f83c25f20d4275bcc79fe41"
+    },
+    {
+      "path": "src/platform/sqlite-control-plane.ts",
+      "sha256": "3b60f55b232c573c0cea59985f08b7f30b02af78ebb18446a5203b9aa5556e2e"
+    },
+    {
+      "path": "src/platform/sqlite-driver-conformance.test.ts",
+      "sha256": "f6d55fa3ffe70c0b2f2bb74feb1f18189a11d0c88ebe42cbe77c93860e2dd29e"
+    },
+    {
+      "path": "src/platform/sqlite-publication-handoff.test.ts",
+      "sha256": "0d951b4b90b42985b13acae57253e88d40777162f5901849e9547db94dc75430"
+    },
+    {
+      "path": "src/platform/verified-web-identity.test.ts",
+      "sha256": "a2f7d2a54ce2f087afc122fad5e96fca0937b8db0b17919415ddd00bf981deb2"
+    },
+    {
+      "path": "src/platform/verified-web-identity.ts",
+      "sha256": "36d031362181183ffd445c821f9720ec8fa4c805ca7960fecacb0f7f597ba52b"
+    },
+    {
+      "path": "src/platform/verified-web-interaction.test.ts",
+      "sha256": "17dae546c6467ac50522afe685b7d6b4509e38151513871d64fadadc67cb6105"
+    },
+    {
+      "path": "src/platform/verified-web-interaction.ts",
+      "sha256": "6cd8f94f175cea4f2a9f2e338155b91d27a2e81a79b21fe7867b75b16f08db97"
+    },
+    {
+      "path": "src/platform/web-authorization.test.ts",
+      "sha256": "2fa47a20d30efab83b26dfa78e97c7a4976eace07d7aac43197a9a2bc7607940"
+    },
+    {
+      "path": "src/policy-check.ts",
+      "sha256": "cd3111798f574e832241bf1d8fee453f5ead9f5789da4ad5eda0e4d47c8e209f"
+    },
+    {
+      "path": "src/registry-web-app/.gitignore",
+      "sha256": "6357d8cfc2c6e49b5cba69b71938c004cda2c400db1ed8ee28e2242eb506fa7a"
+    },
+    {
+      "path": "src/registry-web-app/.npmrc",
+      "sha256": "7151cf397def0c2cb0ab65643701d27d335a72c90f775675b5f826bc7005818a"
+    },
+    {
+      "path": "src/registry-web-app/BACKEND-INTEGRATION.md",
+      "sha256": "963f1cab1f76d4d41777b8c4931523c27c3b443ae97f8697a79cded57723ddab"
+    },
+    {
+      "path": "src/registry-web-app/index.html",
+      "sha256": "10c73f5ae8d86c76eeb5013527c186c57eeeac61057239ee21bd8c93c722009a"
+    },
+    {
+      "path": "src/registry-web-app/package-lock.json",
+      "sha256": "d6b66421fbc12c620cc26981dced9ea69247b9206efba611c31e74c76127b2a5"
+    },
+    {
+      "path": "src/registry-web-app/package.json",
+      "sha256": "ef4be581fb0da94810e01143e6704951f27c089c4347a590cba624c82dfd5dad"
+    },
+    {
+      "path": "src/registry-web-app/src/abortable-delay.ts",
+      "sha256": "d8da5463c885b9c30b695c8dcf8653e0a90da441e7c0e14872c5f8ac0f874c77"
+    },
+    {
+      "path": "src/registry-web-app/src/api-client.test.ts",
+      "sha256": "65d8177aabe528926c32747063b0d502983193a2acb91fd53f292c405e4f85ae"
+    },
+    {
+      "path": "src/registry-web-app/src/api-client.ts",
+      "sha256": "4080a52af0134a9d89ecccb4be8f2a038d0648b91cff5b51ddce258d0ff1c2ed"
+    },
+    {
+      "path": "src/registry-web-app/src/app.tsx",
+      "sha256": "7a3e957bc483acd48fe7e5450d1ebdadb18daf6462ef9b8250224a6fbba3c2ea"
+    },
+    {
+      "path": "src/registry-web-app/src/assets.d.ts",
+      "sha256": "35d26ea66c86da9701e4f4b467913481ffeae910761cea34c775c5dacb7f8eaa"
+    },
+    {
+      "path": "src/registry-web-app/src/auth.ts",
+      "sha256": "7d8497f17c8734971162479cb87b2a4f177fe5da0c5de98a2bacb5522c0c2ac7"
+    },
+    {
+      "path": "src/registry-web-app/src/composer-submit.test.ts",
+      "sha256": "69afe21d6ad59673824b39fc3094712e4ffd637983735f4a7274c57cdc49a13b"
+    },
+    {
+      "path": "src/registry-web-app/src/composer-submit.ts",
+      "sha256": "c0876ee554e0591fb65389ed18ada61605e35e475c31fa3031fe0d3183536034"
+    },
+    {
+      "path": "src/registry-web-app/src/contracts.test.ts",
+      "sha256": "3f1f6b6a3bec574391ea4ccbf752399080cc98c2b8f6606c22262a2e7b34f0eb"
+    },
+    {
+      "path": "src/registry-web-app/src/contracts.ts",
+      "sha256": "c16943b0dd2a6dbda93ecf2a2e8d9e774d35e61ae4fd902e54991a045c5a9f16"
+    },
+    {
+      "path": "src/registry-web-app/src/main.tsx",
+      "sha256": "9961b4699b9283222791981211177e93d49999f6519ecbc39a66d5b76fc6f3d8"
+    },
+    {
+      "path": "src/registry-web-app/src/runtime-provider.test.ts",
+      "sha256": "6bf4cc235229136b28f7faed60a9d3c5c892b66e8fcd98b111513260f08871bc"
+    },
+    {
+      "path": "src/registry-web-app/src/runtime-provider.tsx",
+      "sha256": "1a57dd60b21aa671730c6f1ef2d672cb0c94db137b946233a4cb8edb4644309b"
+    },
+    {
+      "path": "src/registry-web-app/src/sse.test.ts",
+      "sha256": "bc70804533a76c4df125a49e6a9fcd1742a1a20cd02a5e9459440d43ffab4346"
+    },
+    {
+      "path": "src/registry-web-app/src/sse.ts",
+      "sha256": "dcf674c88d476130cca65714bbbdfd9e8b57f05b2b51acce3134f5fc73551f8a"
+    },
+    {
+      "path": "src/registry-web-app/src/styles.css",
+      "sha256": "483f6c41b52d165e14cdbed8a90436c2ea2e6d5a551286cc1e34106ba5465b83"
+    },
+    {
+      "path": "src/registry-web-app/src/thread-state.test.ts",
+      "sha256": "11fb3b44050a825a83b2475f2a023dd79ea0034e99f5413aff75829c3cc6c437"
+    },
+    {
+      "path": "src/registry-web-app/src/thread-state.ts",
+      "sha256": "986cd1b13c56f12fc940e93ce7ab0f6fe21c19070c7b83a4be60111f04e83924"
+    },
+    {
+      "path": "src/registry-web-app/tsconfig.json",
+      "sha256": "67702d8efe6964d8d8a9bda8f498ab30d50b6cc2fe5e7f4075681a291bd5669d"
+    },
+    {
+      "path": "src/registry-web-app/vite.config.ts",
+      "sha256": "b0af4ba2c5decd1a01865dbf2fc5896c3fef25e9d5d4a781eb7c7d30c19ec22e"
+    },
+    {
+      "path": "src/registry-web-bounded-responses-provider.ts",
+      "sha256": "0e09c5c3d565cd20ceabf12e61449c26a10326ee057f08c24f2f2998ebaf8dab"
+    },
+    {
+      "path": "src/registry-web-message-adapter.test.ts",
+      "sha256": "48d057899ec02c8d4e60c02cb3a9ac14708febba2e09afede5714dda04d10a82"
+    },
+    {
+      "path": "src/registry-web-message-adapter.ts",
+      "sha256": "f80ad22897123caf01287e2efe202e472f7f2a8548d4b59002bdbabed232a385"
+    },
+    {
+      "path": "src/registry-web-message-service.test.ts",
+      "sha256": "608eb2c7a7c629726920bc7d2d441ace1a252c8f2f4d2c7653d92427e617f200"
+    },
+    {
+      "path": "src/registry-web-message-service.ts",
+      "sha256": "ba0a5ef34578dcfd8b2daa26eb117ee1bd15b6e53923107a8c27205c95c5485e"
+    },
+    {
+      "path": "src/registry-web-model-runner.test.ts",
+      "sha256": "7785af1d7b16b6f2aa608713808b261d8fbb9fc08ea0138cafe0c03ab630cca4"
+    },
+    {
+      "path": "src/registry-web-model-runner.ts",
+      "sha256": "fadbd6cea951692b7ece2df69c9ea28cb7384b873e7ed1b8a9c4c13cdb1e3ec2"
+    },
+    {
+      "path": "src/registry-web-server.test.ts",
+      "sha256": "589d679a45cfdecf9ea3876e5b2709a0855c6c5785f596ed1bb6de20534990da"
+    },
+    {
+      "path": "src/registry-web-server.ts",
+      "sha256": "f486207d5e34320e2274c1005c95834b8e781e320ff9b9411a261be1829d7523"
+    },
+    {
+      "path": "src/registry-web-wire-limits.ts",
+      "sha256": "dcf768278e39693a62efaf1c49e8afef754d93278a5ea51064018217357c8917"
+    },
+    {
+      "path": "src/resolved-agent-assets.ts",
+      "sha256": "0d8ac0183a8f713b01079a5614fb836dca8195fdd44a24bd62668a14b2704be9"
+    },
+    {
+      "path": "src/rig-product-bootstrap.ts",
+      "sha256": "0c3b60211ebcfc46c27a8677dc9c9595f588cd982a5cd46b1b244eb7c4bb7663"
+    },
+    {
+      "path": "src/rotate-authority-schema-v12.test.ts",
+      "sha256": "fcea9a11746f69f9c8fe2df31e1b813a7a4b8e8f600428a3993bb5608387aa8b"
+    },
+    {
+      "path": "src/rotate-authority-schema-v12.ts",
+      "sha256": "1621e37e1849d96d9c6901f6983c93ad52ab385152d026c2e242e2c6493ac4f1"
+    },
+    {
+      "path": "src/rotate-authority-v12-real-parent-declaration.test.ts",
+      "sha256": "0fb0d2b8f31e1c2872ee3f507749f0421bbce9b9ef1e4f965ff840fc9b3e87e4"
+    },
+    {
+      "path": "src/rotate-authority-v12-session-composition.test.ts",
+      "sha256": "f47eddf31300f6fdc1c06a64e17e11175938fece997bed6568f9bb84195c22b4"
+    },
+    {
+      "path": "src/scope-claim-recovery-authority-schema-v12.ts",
+      "sha256": "ade1d2486fb08a9d02ded0b491dd17935101800d0a19a8b9cc32963957bf12e0"
+    },
+    {
+      "path": "src/scope-command-authority-schema-v12.test.ts",
+      "sha256": "9ed9767f8f54670f30b0f2634ab8b4305afdb1be8f0e8c380bb377b01aa8ed20"
+    },
+    {
+      "path": "src/scope-command-authority-schema-v12.ts",
+      "sha256": "80a3f47515adbd3825026a595afcc01c5c399764acba931841d27f43942011ea"
+    },
+    {
+      "path": "src/scope-command-authority-v12-real-parent-declaration.test.ts",
+      "sha256": "4e27dabc3eeaa62448361f4ff04ae8467ac8274ec2f9adb8200bf1f43da9515e"
+    },
+    {
+      "path": "src/scope-command-rotate-composition-schema-v12.ts",
+      "sha256": "2f4cb07532728b7c7852ac7d85f0213d9fcecadb9ba8db30d33c768ac37af214"
+    },
+    {
+      "path": "src/session-route-env.ts",
+      "sha256": "c2de7c2b98b3f4c9205f3566a280e7877c89ee41f2b0ebd39d2233e2428d101f"
+    },
+    {
+      "path": "src/sqlite-schema-sql.test.ts",
+      "sha256": "0533f17c983e369e08690dea3bd3286b6deb41938779467ade245dfe613b9d48"
+    },
+    {
+      "path": "src/sqlite-schema-sql.ts",
+      "sha256": "e8793c4a7aa0eb2f01794a3b4a7ec09cefe9ff6799fb3d87b7198abbf337c8aa"
+    },
+    {
+      "path": "src/stage-03-intended-red.test.ts",
+      "sha256": "161d1c60a31ef23f0bfaf2b303b4fab99e5f23edcb305c85f73b790731f268c3"
+    },
+    {
+      "path": "src/stage-03-owner-boundary.test.ts",
+      "sha256": "e7f223ed77b491103a44997b4f81412b4bb33f73787b086771544a7a8a112c09"
+    },
+    {
+      "path": "src/stage-04-intended-red.test.ts",
+      "sha256": "3bbd3e529f6acec520e4736d77b8f86524d32d01a77c58ba6ea52310a417cb60"
+    },
+    {
+      "path": "src/stage-04-owner-boundary.test.ts",
+      "sha256": "37b76674695c675228bafee81b18bfdd787831ff1b9743b4f9712e3dd8455169"
+    },
+    {
+      "path": "src/tool-execution-surface-owner.test.ts",
+      "sha256": "0fe59840f0dbc3469d40dbcf7ee0fb877e209a7e4ebe7490ee92fc46dbef53aa"
+    },
+    {
+      "path": "src/tools.ts",
+      "sha256": "7af685eba98494c9504dfe34ff5aeb0384052f831dc3d73414ce547ec4e9cabf"
+    },
+    {
+      "path": "src/turn-authority-harness.test.ts",
+      "sha256": "f17446db24f820007840c2b711a02838d08e6d59605921128f70f610c22c3f47"
+    },
+    {
+      "path": "src/ui.html",
+      "sha256": "28c30ef06a71c0a32335c9a01b6cfeb18d50b2b10bd6fee95427cba7c0e11730"
+    },
+    {
+      "path": "src/vsock-env.ts",
+      "sha256": "4da215595847fb960ac2894d0b472df316a52786c4a86fd9841f4c3af1a5a221"
+    },
+    {
+      "path": "src/web-docker-route-binding.ts",
+      "sha256": "b0215bc1fa267a001e202d703fcbed7ef02031795fc3fde036de1229868fa3c8"
+    },
+    {
+      "path": "src/web.ts",
+      "sha256": "6d40eef10311e7354658a7e4da62f63cb355b074fe661aacec62359a478a8b21"
+    },
+    {
+      "path": "src/workspace-backup.ts",
+      "sha256": "ce92d785391949e71bb4a60a4096dc3f79630c8fbb5b5ed3d26affbe8cbc17f6"
+    },
+    {
+      "path": "src/workspace-bundle-store.ts",
+      "sha256": "78fba5ded3a1dbec863b7ad461b46092ca82868053c7584c9cfca053a2c422cf"
+    },
+    {
+      "path": "src/workspace-bundle.test.ts",
+      "sha256": "08a74d0c840118298bce277ddc2ff5dfe2786a9bfe5bb02190fbfbe2cd63d475"
+    },
+    {
+      "path": "src/workspace-bundle.ts",
+      "sha256": "d6ac3afb7e2fd678d73ed37d98a61041e2206bd135d98af8fa7eb2d0668e6196"
+    },
+    {
+      "path": "src/workspace-durability-authority.test.ts",
+      "sha256": "4f53926c8de7ebd4b77aee984a6af4910522db74859f8b6b44a82b3edc7b77e2"
+    },
+    {
+      "path": "src/workspace-durability-service.test.ts",
+      "sha256": "3ca2fd51c14178140e5a3148adb280f8d00521c9568b4f338d7b1670a54cf5f1"
+    },
+    {
+      "path": "src/workspace-durability-service.ts",
+      "sha256": "573c7bac1a58d9a402ea55427739ccd6f004ec0518f9ff5ef05e791fe10be978"
+    },
+    {
+      "path": "src/workspace-preview-policy.ts",
+      "sha256": "d464a9dec7d8b81f40595418e794c8252990538a06c5590967998adf9fc747a9"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "eb0756d95071768886b3ac7ed7e1445e0d9b81ef9a6d559e255c7ea32f61069d"
+    },
+    {
+      "path": "tsconfig.stages-03-04.json",
+      "sha256": "496b270b7af79579cdcf1bb0a84909d84b615975719357e2979496d10bd31b93"
+    }
+  ],
+  "outputPins": [
+    {
+      "path": "package.json",
+      "sha256": "21745f27383b8873800bef018ee72f69a052a66b82a01821a6837ccef0699b2c"
+    },
+    {
+      "path": "src/agent.ts",
+      "sha256": "730e1aa0bc1a4224c8f9e549c73e00c9deba7007e8aeec40e5ef2b4cefa3a2f6"
+    },
+    {
+      "path": "src/authority-session-backend.ts",
+      "sha256": "2b81b63f5f60fb5c92b42abc1dad256e7bfcb2dfc58105581088ca96685fd153"
+    },
+    {
+      "path": "src/authority-test-route-support.ts",
+      "sha256": "bcf026100d710aaa963db2371ec37a32bc4e2a7bb532075c95bb655b00502adb"
+    },
+    {
+      "path": "src/console.ts",
+      "sha256": "d68800c03c8f7a32e352c32a33aa45c77d97ae70c1456acc3c2eebdf7a1905b2"
+    },
+    {
+      "path": "src/control-auth-check.ts",
+      "sha256": "329124b568ccd24685108bc7780e2e34a97172d11d14768e95d79e5a5129cdfc"
+    },
+    {
+      "path": "src/control-auth.ts",
+      "sha256": "4ea93a985a69ebba94cfe010b76a9376f265f16b6a79a8e1ea792ae5426e72a5"
+    },
+    {
+      "path": "src/control-plane-authority-ordering-child.ts",
+      "sha256": "348394ed6afe87242608c51dce3135110ad43d17ea84d02e1cf56c08f11ad979"
+    },
+    {
+      "path": "src/control-plane-authority-race-child.ts",
+      "sha256": "f08389bd6ce123bd84892bbfba390a7920bdc3a7a48a0a85346df0a154727b17"
+    },
+    {
+      "path": "src/control-plane-authority.test.ts",
+      "sha256": "3786ef7a86794f9b0e66e907edf57cc38c7c83c162b50e4d82f09a1dc7dd905c"
+    },
+    {
+      "path": "src/control-plane-authority.ts",
+      "sha256": "76b88d820c2fbf8eb418eb79f98642b75dbc53401f1256134e7587adba6466bc"
+    },
+    {
+      "path": "src/control-plane-env.ts",
+      "sha256": "c7484f037015a67c88f16fefdf9cc9aa1c2bff3aef9dfc7024e36164ce323212"
+    },
+    {
+      "path": "src/deployment-binding-authority-schema-v12.test.ts",
+      "sha256": "114c2ffb04955e1b17f8a84e32e3a6814d4a8b58a2375e5bc44df09ecea179f5"
+    },
+    {
+      "path": "src/deployment-binding-authority-schema-v12.ts",
+      "sha256": "2e0847f892209b4ebf36620c7dcb50fd11a3bb43546943c57d14bc646748a923"
+    },
+    {
+      "path": "src/deployment-binding-authority-v12.test.ts",
+      "sha256": "6d34e37d735830a2913f0ffc990f7ddfce70b7372a352c1e236ce999369758d7"
+    },
+    {
+      "path": "src/deployment-binding-authority-v12.ts",
+      "sha256": "83a8e19cb5319b529807817b8846ae7b739acdeaade36ef1416389308de1de09"
+    },
+    {
+      "path": "src/deployment-binding-authority-v4-schema.test.ts",
+      "sha256": "492fccd17253ff47307421a58979a3d64f7842fed2395364758a5ce0b2a4f8ad"
+    },
+    {
+      "path": "src/deployment-binding-authority-v4-schema.ts",
+      "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+    },
+    {
+      "path": "src/deployment-binding-file-repair-v4.test.ts",
+      "sha256": "f0d9a625f60525e4a7bdb1b31dc0426e53364811028dbe3d27cc482f61257afd"
+    },
+    {
+      "path": "src/deployment-binding-file-v4.ts",
+      "sha256": "c8df7477a40d895c3e6ff040c70021f0684e41f8167d0b2ff313c38f7399510f"
+    },
+    {
+      "path": "src/deployment-binding-repair-v4.ts",
+      "sha256": "fdf2c6eb0f7579fb002e5d57a4499987e9073a60bc6aa5f09bc692157e5e6298"
+    },
+    {
+      "path": "src/deployment-binding-v3.test.ts",
+      "sha256": "5448829652ee178227c62b3f72c1da8a80a29efff2b3f1947e7aad2823b405e5"
+    },
+    {
+      "path": "src/deployment-binding-v3.ts",
+      "sha256": "73a76ca3e11313c8245eaf6fc0c2d6ebc14a3729ce338c9c2ce0436a1aba72c5"
+    },
+    {
+      "path": "src/deployment-binding-v4-authority.test.ts",
+      "sha256": "7cfb3413b0902615c7c160f3b7a70a8ea2cc6dc2e859b7b8878ef42216280aa1"
+    },
+    {
+      "path": "src/deployment-binding-v4-authority.ts",
+      "sha256": "35bfdc44ee24c149db3950ca7293b7b571cef433f65f35aa216db5f1e2b4508a"
+    },
+    {
+      "path": "src/deployment-binding-v4.test.ts",
+      "sha256": "caf214e76c95c3a46a3b80524d0b16a68206c06023aab153205844d7bcf14a3d"
+    },
+    {
+      "path": "src/deployment-binding-v4.ts",
+      "sha256": "d07b948885a94585ccf9245ff8d6bb20030ec750e106f9158d052b479fb095dc"
+    },
+    {
+      "path": "src/deployment-model-profile.test.ts",
+      "sha256": "f80a6b0ceef85628deca75781c584856b17996bb71d5392091546736fbea0922"
+    },
+    {
+      "path": "src/deployment-model-profile.ts",
+      "sha256": "5b07ea560d57593f7308149b8f623fc4834ed92ef410e30eae8209e4abc36fea"
+    },
+    {
+      "path": "src/dialer.ts",
+      "sha256": "ba5decea76eb1fb6e2506d03fb57bf8c895237cf79682bfe9902c7b4630141aa"
+    },
+    {
+      "path": "src/docker-workspace-controller.test.ts",
+      "sha256": "37f534d7280ca7d9597c44319d9af4c5ecf6eb9edcf794877bc525c4450241ca"
+    },
+    {
+      "path": "src/docker-workspace-controller.ts",
+      "sha256": "5aecf6a0e9625a9a773cb6798bef451e622bddcf34fbb391f9a36fb7ae73bed7"
+    },
+    {
+      "path": "src/fenced-session-storage.test.ts",
+      "sha256": "d000b0ad15e859adc6e1f09a7166a1694d10eb7fef55e5df137485690ffd7aab"
+    },
+    {
+      "path": "src/fenced-session-storage.ts",
+      "sha256": "e9dda8929879ea92584d6a3883390634688bbedc5f64c42e4bffb5017d8ab597"
+    },
+    {
+      "path": "src/fleet-authority.test.ts",
+      "sha256": "ac5e43d887a6f34cd09f25f6cf6d180d77253a92d36a24f24a7ba2091786cabe"
+    },
+    {
+      "path": "src/fleet-crash-matrix.ts",
+      "sha256": "3f1d424c31455e8db25d1928178dc0c20e3955525a134480f011550ae6246b45"
+    },
+    {
+      "path": "src/fleet-hard-loss-runtime-child.ts",
+      "sha256": "ad5d05ecb6992933d5bac637b165203bf5ff70fb4d3c6a411a979bd432492d17"
+    },
+    {
+      "path": "src/fleet-isolation.ts",
+      "sha256": "a0d4404202007a9c5f3c06f5897d8c15678583013a53ea54ad796a182db9472f"
+    },
+    {
+      "path": "src/fleet-lifecycle-check.ts",
+      "sha256": "0180c7f79e291014777991d851c91cf428786036255de60b2082076e783c77c2"
+    },
+    {
+      "path": "src/fleet-mutation-lock-child.ts",
+      "sha256": "45f61700a4d70dc3492d077a99fc06a51bd543c45dcfa7d1069dc492e3b552a3"
+    },
+    {
+      "path": "src/fleet-mutation-lock.test.ts",
+      "sha256": "edbad5334fb20eb7992d718d258d5a6aba7ba7841306545ecfe7092ae09657cd"
+    },
+    {
+      "path": "src/fleet-route-rotation.ts",
+      "sha256": "12137abd9dbecbac1bb85661f863e717a1de92026e6487f7c4542157d7298e08"
+    },
+    {
+      "path": "src/fleet-server-http-authority.test.ts",
+      "sha256": "4942debca31658bd43f4ef84d697b483ba1d3fe197a01f0408b43cd518ebc0d8"
+    },
+    {
+      "path": "src/fleet-server-http-test-support.ts",
+      "sha256": "85a3b74497a901146fd263dbb08e75eec9719e5c56de9a3911361a10373888f5"
+    },
+    {
+      "path": "src/fleet-server-http-tool-authority.test.ts",
+      "sha256": "fe19c88a2a29084fa23631947177c20024ec745e07c235f51a01f05f7c0d36b6"
+    },
+    {
+      "path": "src/fleet-server-renewal.test.ts",
+      "sha256": "574961e1df079603d1e7128dc018c3e20308e9ad1b7f6a1bb9513ae2b875295d"
+    },
+    {
+      "path": "src/fleet-server-shutdown-child.ts",
+      "sha256": "3243f92a51cd634135bbc88be3dedf83ff65d3d454503e5c7738bc796bb5c38c"
+    },
+    {
+      "path": "src/fleet-server-shutdown.test.ts",
+      "sha256": "1226d9e5d61196f46a369f9ac9774752ee4658473f9f1c212fea4a249c8eda98"
+    },
+    {
+      "path": "src/fleet-server-workspace-durability.test.ts",
+      "sha256": "ac902672e29a7b2ad0299e2e93dc02eb5313e9a79d8d25528e63d3be7fe54799"
+    },
+    {
+      "path": "src/fleet-server.ts",
+      "sha256": "cf3da36ce772f64685decb140e98fc4617af63c8ea201bd6aa3ae3646263c575"
+    },
+    {
+      "path": "src/fleet-state-root.test.ts",
+      "sha256": "52436e1f684beb37a67b1547a31c408108c80412bb800a47147b291dfdff87a0"
+    },
+    {
+      "path": "src/fleet.html",
+      "sha256": "c39b73c63a602be2bd290c88a60d03ac66a44f63809ba5ecb6f8fcf1c0294fef"
+    },
+    {
+      "path": "src/fleet.ts",
+      "sha256": "92b1178e24b7fca58fd2bca9fe2821a94424e917ee47272acfb5304ad8a415f2"
+    },
+    {
+      "path": "src/gate-2-permission-grpc-tls.ts",
+      "sha256": "22a904adb171d85f9d738e58095675890d9289d28a4b893441a8e7f93da51eaf"
+    },
+    {
+      "path": "src/latency.ts",
+      "sha256": "da8d82ea52ed882158dd3c725f1f5c05af44064913858ae5295fcad54e2033fe"
+    },
+    {
+      "path": "src/manifest-check.ts",
+      "sha256": "5e0e2834eb5be554a52a8ecf7d2b4f9b963b7350a998b759c19aa72b749ad68a"
+    },
+    {
+      "path": "src/manifest-tools.test.ts",
+      "sha256": "07314992382b19416524ab9bd0bec15b1c54103ea1da13c7e98bd00d4bd338ba"
+    },
+    {
+      "path": "src/manifest-tools.ts",
+      "sha256": "d32b21ad81600f08fc29424f24c575433dc6222b32a6373083a2ce6c6e0eb068"
+    },
+    {
+      "path": "src/mutation-link-authority-schema-v12.test.ts",
+      "sha256": "0abe7e04f65044aeb91ebdebeff093306b44676573dfabad819f45876402b453"
+    },
+    {
+      "path": "src/mutation-link-authority-schema-v12.ts",
+      "sha256": "a6735c2da1a3ff07cbc852df7af2a5221295467ec3aa8afd723bae7a2feea046"
+    },
+    {
+      "path": "src/mux.ts",
+      "sha256": "fd273ff73b0cbfe33b7e877016dc5267765773210413e53e0891e8d199525eb7"
+    },
+    {
+      "path": "src/node-package-root-agreement.test.ts",
+      "sha256": "b7310192435b0cd37407501860f46824b57c16740359844164426193515d7b14"
+    },
+    {
+      "path": "src/path-policy.ts",
+      "sha256": "b6efb5b032a7ddadb4c996283e3214aad412a612b458873384871f7472d32fd0"
+    },
+    {
+      "path": "src/platform/agent-assets.test.ts",
+      "sha256": "cca5bf6439f1152feb4ccb35cb60d62d3d33f675a1568c5a48deffa8312a41bd"
+    },
+    {
+      "path": "src/platform/agent-config-v1.test.ts",
+      "sha256": "db8d81cb27a4e38b9310aa6fa45816b8dd97b1e18761dbedba1209c3c0981e14"
+    },
+    {
+      "path": "src/platform/agent-config-v1.ts",
+      "sha256": "9c73eea323c8a56ab44af2fbafa05abc73f669cfc14f9c0643ca4f254440914a"
+    },
+    {
+      "path": "src/platform/assertion-consumption-v12-cross-driver.test.ts",
+      "sha256": "e1318d9fee2a71a1db674c3fbd617992f3be5a62fa459655359baddc91475b51"
+    },
+    {
+      "path": "src/platform/assertion-consumption-v12.ts",
+      "sha256": "dd4e0a6b1923b3f3b1ecf7bb283ccc5c441929593288ee76a3367a88e0208ceb"
+    },
+    {
+      "path": "src/platform/canonical-final-v12-model-profile.test.ts",
+      "sha256": "dc770670703682c639f34edd11c0116c5b8a58a163e6fa1d5bf9b3c6218c8369"
+    },
+    {
+      "path": "src/platform/canonical-final-v12-model-profile.ts",
+      "sha256": "7b7cbaaf7d5918be7e5e7de39212fef3fbd25b06dc46eab3161f9ff31119fad7"
+    },
+    {
+      "path": "src/platform/control-plane-publication-bootstrap.test.ts",
+      "sha256": "610fe2e63d0bebd3cf646d08e12396b70822211605accbc4e0ed0767eb3aa57c"
+    },
+    {
+      "path": "src/platform/control-plane-publication-bootstrap.ts",
+      "sha256": "f2d62d60908b7f8328190a9cee1e037fbb75645525e8f9e228f3cb10c0eaea3f"
+    },
+    {
+      "path": "src/platform/control-plane-publication-catalog-v12.test.ts",
+      "sha256": "ab8a2c01c5b345a1054f32d474bb03e4e913054f1989d8f04bc110bfbdc59d42"
+    },
+    {
+      "path": "src/platform/control-plane-publication-catalog-v12.ts",
+      "sha256": "f00b0eaf0d63baf7585da76a1b43b41e2d138e4cbaa8e60244b3e81a49fe0e0f"
+    },
+    {
+      "path": "src/platform/control-plane-publication-kernel.test.ts",
+      "sha256": "4b4116a401d49c0a7922fac7faaeafbcc7caa8d5b1b6f75238511e421051bc0a"
+    },
+    {
+      "path": "src/platform/control-plane-publication-kernel.ts",
+      "sha256": "f8d1945eb65877ff433d68004363036113b61dcb813af947e2dd095e42967874"
+    },
+    {
+      "path": "src/platform/final-v12-active-physical-position.test.ts",
+      "sha256": "57108668ec32544f8481d52f9aa14e3049d377a359ab48bb265da5525d6c292c"
+    },
+    {
+      "path": "src/platform/final-v12-active-position-manifest.test.ts",
+      "sha256": "c011ea116374cde9f8bd08cb8d7191293d013378d2b56b5a92a0eac6f165cc26"
+    },
+    {
+      "path": "src/platform/final-v12-active-position-manifest.ts",
+      "sha256": "e84f24dbb46b4940a4acc6a4a643db3e6c206dcdb3a95c41084557b4d96ed266"
+    },
+    {
+      "path": "src/platform/final-v12-active-upstream-position.test.ts",
+      "sha256": "a85550067add068675cb53d667764eb3d6e44b8ffbb73fbf4d79b964b26c5658"
+    },
+    {
+      "path": "src/platform/final-v12-p-parent-schema.test.ts",
+      "sha256": "caf5de3dfc57a39b1ae051b3ab467b40a2e93a0a158af405732c23bfbddfba4a"
+    },
+    {
+      "path": "src/platform/final-v12-unknown-commit-temporal-carrier.test.ts",
+      "sha256": "26c391b140e916e60d3d80c10d3d2f28f13bc664a08a7cdd4882b9ae1ed997a1"
+    },
+    {
+      "path": "src/platform/final-v12-unknown-commit-temporal-carrier.ts",
+      "sha256": "67f02b351b09f3629489c9a0d6c040223492390d6775d0045298025096ca2257"
+    },
+    {
+      "path": "src/platform/identity-ingress-crypto-v2.test.ts",
+      "sha256": "6ea7dc8116c6d8f188d31a88bba629ddf2a8fdf5b3db93695caef3eda025a5c3"
+    },
+    {
+      "path": "src/platform/identity-ingress-crypto-v2.ts",
+      "sha256": "3984206f62e14a4b9be47ecb697f99415dbf1ba181f652124cbe79010e1743da"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema-cross-driver.test.ts",
+      "sha256": "2fdce83d978bec3578259103f725ab580b22fce0831bd4a3d19123f0a57a9034"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema.test.ts",
+      "sha256": "abb37bcb3269d7f9cb7ea1e6ce339c1bf8b50f885f3e2c449eb3267e7de35355"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema.ts",
+      "sha256": "f33b6a46f4feb4da26519597b281fc1dea1c026ad7d6b87582f48d25e390ddab"
+    },
+    {
+      "path": "src/platform/policy-recovery.test.ts",
+      "sha256": "2c02e177e59ced55d2de5585dbf501f72d6163ac365506c41ff4f060c1bb5934"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-agent-create-sqlite.test.ts",
+      "sha256": "ffe3c12865f8f71d8611a5e6c871201e75340a0843d2ab63a5c151585c7a6abc"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-agent-create-sqlite.ts",
+      "sha256": "b0650450c0ae3bcd1f37aca66611cddaba958c15627d8ec4202283ef4d165684"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-aggregate-reopen.test.ts",
+      "sha256": "ac3436babb195261f0e6cb9b3e787971c909bda54e36cc0f265f84ad01efaf69"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-aggregate-reopen.ts",
+      "sha256": "5911b1963a48f8886a87eb292208d67ef9423482bba667b4279eed5320849f75"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-authority-wiring.test.ts",
+      "sha256": "fa47da2403ad12adc8b03ff186d39a97015889be0c57e7b2ce973d4aa4c30faf"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-conversation-policy-sqlite.test.ts",
+      "sha256": "847ec2a4cd88754c9d8e09cb3153d21a2842a5144a7ae923e51535a74585377c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-conversation-policy-sqlite.ts",
+      "sha256": "3b183e10b2eb9a13cffe8b2344c5a568f3af14702c9bd8dd3cf3828f6d0d9b61"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-dev-preview.test.ts",
+      "sha256": "5a085f9a3f3adb69d3853245e7f3f58bee0b50c937edaf18e275231dfc11cc82"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-dev-preview.ts",
+      "sha256": "d8e820552e095f32a7d530b4bba3f7afa710b00fa9d3042b58deea52d27adc65"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-kernel.test.ts",
+      "sha256": "00d1b6101e08441472f6a34b02d78a276cd7fa7c7a5af41e72ece94b1908a8ef"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-live-reader-sqlite.test.ts",
+      "sha256": "753157af20ff5d21391e6ea625f2e2e3b7827d6b7c52acd01ae2411abe8c4ce0"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-live-reader-sqlite.ts",
+      "sha256": "3b87b693c48de613e70be8f12ed184ac1e4be7084801fc34e5fc0c0d30029922"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-local-kernel.ts",
+      "sha256": "91597c27970280de3b7ecce9f6b7b65f6ce332aeac0b8610e67b52e08dcc71f1"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-local-reopen-sqlite.test.ts",
+      "sha256": "3170a2b107824b26d333bf846c77114efccbc9c1ce57a31f4e833eb1c38efccc"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-local-reopen-sqlite.ts",
+      "sha256": "2ffd90e84e07a24329697b9be2c60aba9cd3095bd628c15286f10004300972ff"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-mainline-test-support.test.ts",
+      "sha256": "4547828663cce3e1b3a5ddb4ce04090974012961d87c39714f689df1469fd32a"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-mainline-test-support.ts",
+      "sha256": "d4d8fdf2992c7708d1a30938bde277e62a2c059225131a58597cdc1361840a1c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-policy-grants-sqlite.test.ts",
+      "sha256": "b02d3ce37cb931f9415dd1dc82b91a899581f2dedf385bce223e5d6aecdd0942"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-policy-grants-sqlite.ts",
+      "sha256": "e95af2fb6e2f082e84fbdba33815184966c709680f86b589e895b259251abf62"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-assembly.test.ts",
+      "sha256": "c1d6054b4c195ec1ab9faef6941b8906ad52c29fa5f2ec211737e5f4228e4604"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-assembly.ts",
+      "sha256": "952c2725c06ed4bf9102202a0f329313639451ffba7c8facbb4199103cd73399"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-runtime-e2e.test.ts",
+      "sha256": "f53ff27aec9699d83a0b6a4c82f7c57df542e70bd4e5f1f1b0323c21cdf110d8"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-runtime.test.ts",
+      "sha256": "6b34890696b8a4cdadf68f3486f541813e7b57694b2dc89f4fa593b808a3b8a5"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-runtime.ts",
+      "sha256": "7366a7bfa95a5a21f84ac0c3725c977d44656f65718de5b810b5012717467a09"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-publication-contribution.test.ts",
+      "sha256": "c88b2d994dede0e28fb9beda242919c0041c2b353ab9afc7f6d9d11e9e2ab8aa"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-publication-contribution.ts",
+      "sha256": "70256936c48bfc167ad8b5fd585368928376075da2e3ca5c80ed70b5b5d9564c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-random-id.test.ts",
+      "sha256": "ca5c92cc4b6ceb3aab21700085194fcc037e5628d0baa285693020b7d2a3a32c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-schema.test.ts",
+      "sha256": "11ae32340d8325e6cd12b9b4f2873d0b37ccc372e5fec1dcc429aa11aaab9812"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-schema.ts",
+      "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-session-create-sqlite.test.ts",
+      "sha256": "e70392fdcb604c7d5e06e1a2d9f9a1bf2dec2518fad0e8df233b02c059039642"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-session-create-sqlite.ts",
+      "sha256": "1653480a9521b32c6a832d6ccbd0f72ddab48629b11e79ebf37a6dcce084ed10"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-boundary.test.ts",
+      "sha256": "331cf3af962c57dc9d47fe98ad85bf1aceba378bb0d2ca8083245d48445a6ba8"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-canonical.test.ts",
+      "sha256": "b5a417b8b599631da60358e86bd5fa95e938bb7fd01e1be86051bc19b54b34f7"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-session-authority.test.ts",
+      "sha256": "041ca798e62a5a4329e82a81404834bd34c48fd341ef8e857cda309ebf39a615"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-surface.test.ts",
+      "sha256": "c21fa7ef4b4c1a6edb41048c3286ace926a8f64906d14aaccdc43e59a4c56123"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.test.ts",
+      "sha256": "cce7d32d4ea506df6a065cbdd1e07ce4c3c6bac62bc8a8e3f80a03a5072cc88e"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts",
+      "sha256": "ac5ac6da734f75d44b49a6288341c3cff65aa6b32067c931ba3e0dbdf093d0f3"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12.ts",
+      "sha256": "590d8e5a7e38b7032d0dfe2a2d5c774e719044b28e82158e65206c67c75a5ae8"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-operations.test.ts",
+      "sha256": "349ec39543148dcc103324e6bc0e28febc6d82779823de28fcfaae48e3a6945a"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-operations.ts",
+      "sha256": "7d2984252c758ce8c90b4344eca2fabdb3f6da6e3b267a9f696f1f18a8df2e57"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-schema-cross-driver.test.ts",
+      "sha256": "26b311e88b9acdf50b708536452a62f1cb9159ac040fc6f3ce3fd58519354915"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-schema.test.ts",
+      "sha256": "71fd9be049c339754a58a503502711ad9169503ba20485de100300e6b803c283"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-schema.ts",
+      "sha256": "85c638cf5e83f543bb1147cc74e8537538e4dc944f1c1419fc691bb6ee12d444"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v2.test.ts",
+      "sha256": "fa587e66edefb04baccbd1ecc9b43dd6b2dca503b08162bb0fe89ed85ff0f49f"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v2.ts",
+      "sha256": "5bc76abac187115ea553b97d24f149606a53c4e65a3f1672ccba3cbb8a56c924"
+    },
+    {
+      "path": "src/platform/registry-agent-configuration-v12-operations.test.ts",
+      "sha256": "5117fdc5fd14e6dd442b30a1d2ef30f71c4a77ab7898c553687ddec78f3fd2a1"
+    },
+    {
+      "path": "src/platform/registry-agent-configuration-v12-operations.ts",
+      "sha256": "c0808f02a15652958dd420e7a509e30115bd1130895a3d81e992b612dc8c66d6"
+    },
+    {
+      "path": "src/platform/registry-configuration-c-v12-schema-cross-driver.test.ts",
+      "sha256": "07608404f6a33be8d4fac75b3b534ad5a17d98406f217168d61cb68f35215f21"
+    },
+    {
+      "path": "src/platform/registry-configuration-c-v12-schema.test.ts",
+      "sha256": "71403cefcd75e9b4893d6c153a8fbd91a280aac25ff32af1816bb32fe56a5d04"
+    },
+    {
+      "path": "src/platform/registry-configuration-c-v12-schema.ts",
+      "sha256": "43cb86f47b9d4733a54b1c92c9911669823386ee6431265cbc5feb49628f49cc"
+    },
+    {
+      "path": "src/platform/registry-configuration-v2.test.ts",
+      "sha256": "4f7c228d83d45c1e0f00cc87e376a2043e65ae750defd0ca0b72fe37870ebc5e"
+    },
+    {
+      "path": "src/platform/registry-configuration-v2.ts",
+      "sha256": "d091a658ede0822d2685912572f3d042c424f9390cdca3c0f763942de187b017"
+    },
+    {
+      "path": "src/platform/registry-identity-ingress-v12-schema-cross-driver.test.ts",
+      "sha256": "b08bf544ea0a7a0451e20acf29c36ad102aa7749cbbeb869b70969beb84b5706"
+    },
+    {
+      "path": "src/platform/registry-identity-ingress-v12-schema.test.ts",
+      "sha256": "4e086b109ff74c8308e63d6747829f5e484d15f6cae19db6ca2b8589eeb998f8"
+    },
+    {
+      "path": "src/platform/registry-identity-ingress-v12-schema.ts",
+      "sha256": "cc4607b99cd7501e3f20954c5fb1ab598acbb40b748055e07656ed7d06eb1ddd"
+    },
+    {
+      "path": "src/platform/registry-model-only-message-preview-v12.test.ts",
+      "sha256": "14f3cf520e4d75952b3ba832b9114a7ce64ed9515afded4bff7ddd495fc4c8fd"
+    },
+    {
+      "path": "src/platform/registry-model-only-message-preview-v12.ts",
+      "sha256": "d9b5947af93196249f179da7ca41fb87de1838e10ce9c983ba598546c37d92dc"
+    },
+    {
+      "path": "src/platform/registry-operations-cross-guards-v12-schema.test.ts",
+      "sha256": "6d10d331a7ad5898cb603cefbac29d408086309bf537872113ecfd999aba867f"
+    },
+    {
+      "path": "src/platform/registry-operations-cross-guards-v12-schema.ts",
+      "sha256": "5be17db86a8b7306d61ee429828bf739440d02dcaf8b42cbf6134d26b820f675"
+    },
+    {
+      "path": "src/platform/registry-test-support.ts",
+      "sha256": "9f2c97bf98d98d3c2c2c35028d7622d26349257a7e190b3b21508e89397c6de4"
+    },
+    {
+      "path": "src/platform/registry-v7-core-schema-cross-driver.test.ts",
+      "sha256": "0c231e767bb9e7f02077ac48aef382bca04745f9052b31ca77670e78ab6452fc"
+    },
+    {
+      "path": "src/platform/registry-v7-core-schema.test.ts",
+      "sha256": "d7402de6fd485fb0645f439cc3c72b51b6ad90f88665e0a89b74e183f6e267e2"
+    },
+    {
+      "path": "src/platform/registry-v7-core-schema.ts",
+      "sha256": "255f313b04d99b2983745b06d9194c7fc8f034f4b92fd760c65c99f43aeb81e4"
+    },
+    {
+      "path": "src/platform/registry-v7-replacement-exclusion.test.ts",
+      "sha256": "c2ab9081c6e15a458f340d7666a092b71a5c7e2ff7dc7d3ff020e2d11aacde04"
+    },
+    {
+      "path": "src/platform/registry-v7-schema-primitives.test.ts",
+      "sha256": "1b6ca65c5ea64fcbdfb1658ebda8dd88ca19477d4f0bd47bc617d821532cff08"
+    },
+    {
+      "path": "src/platform/registry-v7-schema-primitives.ts",
+      "sha256": "dfa0c4b6318d4ac69f9452a2b4fbacee3cdf403e5e6a8f6d40b54ac48eaacb4f"
+    },
+    {
+      "path": "src/platform/registry.test.ts",
+      "sha256": "3ed70ed6d697e8f27bdf3dd353735bfe69496afb7a93e7014f7da84dda48c4c5"
+    },
+    {
+      "path": "src/platform/registry.ts",
+      "sha256": "f4bf385885fa7a7478e426bdde1432eb7132f297a71f0edb16d76c19ac4eef1d"
+    },
+    {
+      "path": "src/platform/sandbox-profile-v1.test.ts",
+      "sha256": "6e1bdad8344e50b91ad1c9170da96ff047108ed126407b2d0f09f89cd5427a8a"
+    },
+    {
+      "path": "src/platform/sandbox-profile-v1.ts",
+      "sha256": "7c124cfabcc1ebc46dfb54e824cdb3f52115b4c42cd4efa0acacf89ea728293e"
+    },
+    {
+      "path": "src/platform/service-principal-namespace-v12-schema-cross-driver.test.ts",
+      "sha256": "b220f5b2dde39fb3f9e83d2a13d427d64e1d9ee18f29039d36af85875faac7eb"
+    },
+    {
+      "path": "src/platform/service-principal-namespace-v12-schema.test.ts",
+      "sha256": "061a277fdad8422f7b3488d83bcdbdbfbea443327e13f65eb0b227df850454a5"
+    },
+    {
+      "path": "src/platform/service-principal-namespace-v12-schema.ts",
+      "sha256": "1daa5968d5a0126306564c8b705efa79560c02e333be1dc271747cca30bb8483"
+    },
+    {
+      "path": "src/platform/service-principal-seed-v1.test.ts",
+      "sha256": "53971c56f9295e22f20dc58bf711cdcc5bccf4fd5a7f961e73f7c8caf478041a"
+    },
+    {
+      "path": "src/platform/service-principal-seed-v1.ts",
+      "sha256": "580f2fef7051c2f1fdf3f052548845c2099ca553e285e0f9ded51ab319c78b32"
+    },
+    {
+      "path": "src/platform/session-authority-composition-v12-draft.test.ts",
+      "sha256": "c571155afdb583ed7194a2f32eee7575f1a096bcb07a43e0fcb1d69bf793e2af"
+    },
+    {
+      "path": "src/platform/session-authority-schema-facade-v12.test.ts",
+      "sha256": "9bf726bd29f351912fe6c09de21948848cbae4242bc9d7fbe32bc7c70b19fd17"
+    },
+    {
+      "path": "src/platform/session-authority-v12-cross-guards.ts",
+      "sha256": "a7ef1e6c483f348d0e7974f95cde2173f3b2c0b7aef1602788eb570749481f79"
+    },
+    {
+      "path": "src/platform/session-authority-v12-real-session-test-support.ts",
+      "sha256": "5864fc706d97739ab37943563cca21ad562f3acab6cee5eadc94ef4e0a10c53b"
+    },
+    {
+      "path": "src/platform/session-capture-claim-recovery-v12.test.ts",
+      "sha256": "0e278b07b77d8f02286e64dd3b958b00900cf7798ab27895c604174c9560c722"
+    },
+    {
+      "path": "src/platform/session-capture-expiry-v12-commit.test.ts",
+      "sha256": "817bf961a009dbcdb3fbbf9cdf5b8e2f1b75f3f36c7362253d2d22a5558783ca"
+    },
+    {
+      "path": "src/platform/session-capture-restored-claim-v12.test.ts",
+      "sha256": "46ecda469fdecc76901ccbbd7bcefa24a156b267dac698bf523583cbf186c757"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-blocker-reverse.test.ts",
+      "sha256": "2999f85e0c0a8d3c098404831eb006021c1ca4e84f79387195286ef59583e1ee"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-capture-recovery.test.ts",
+      "sha256": "8bf2a57d9743f0d1775afd1a78dbd5403a897d20b06fbfacb03b90b2167d85d0"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-capture-test-support.ts",
+      "sha256": "4cdfef87a4ffc670b038a43b7be9bcffe70897fbb35d45c4ade4416539b355ed"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-commit-prefix.test.ts",
+      "sha256": "ed579fda7fe85a2aa90d19e7471caeb6d8258c9c43e46ab9080e13725325e582"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-declaration.test.ts",
+      "sha256": "8a95b0590a455205dfa7c6a9a0f359b4930fceaf2cd64c9520bb98e49d6740b1"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-fleet-test-support.ts",
+      "sha256": "4eb7d7a68f3eb90ab2f8b0558e20e0a785342949c86a3d300895182f9853dcc0"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-restore-birth.test.ts",
+      "sha256": "a2e7b72ce66f2e08a4c9b55dc28b940276af818a31bde6f1641e60c9ce3d0a4b"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-secondary-owner.test.ts",
+      "sha256": "059ecd0a86db3c23f55b59f845fe82a4d748f4cb0d0192f131f8f7e41fb5aebb"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-terminal.test.ts",
+      "sha256": "cf6c24efa7aeeb05907be5df9397a84482a13661f4e1a56deea7dd9bf890eaca"
+    },
+    {
+      "path": "src/platform/session-claim-recovery-v12-test-support.ts",
+      "sha256": "7dfb242f07d85dc7acb420b578d3e105e5e229344d07b7061582597d7a997311"
+    },
+    {
+      "path": "src/platform/session-commit-state-v12-declaration.test.ts",
+      "sha256": "cb77cbf2f8f21e29e64919f97a54c3d874cfcd5e8e0772cd697062401609df16"
+    },
+    {
+      "path": "src/platform/session-context-v1.test.ts",
+      "sha256": "9f48de62bba9c977a8354cb10e8529d8d2661589416d9ab3fcbd05fc7d6dcb65"
+    },
+    {
+      "path": "src/platform/session-context-v1.ts",
+      "sha256": "41b36e6a03088a24a1d23fdd67cb699b542f2a6dfa22f09d2abbf8b5f4d2b906"
+    },
+    {
+      "path": "src/platform/session-effect-outbox-v12-operations.ts",
+      "sha256": "5b6604a7cf94e09ac60c114171282f5dc20dcefc3e0f17ec84de6c7eddb12e7d"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema-cross-driver.test.ts",
+      "sha256": "c6ba9efb4c8cee7675c0e319b0e2a4d569bf6f2c3078eb694b387dd488b609fc"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema.test.ts",
+      "sha256": "0114b6009cda25f51f59603fdcbcc48b784d9cc203af485aa8c66e8828c06ff6"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema.ts",
+      "sha256": "c20b2d88b12caca2adca90f1eeca81a280b0bcc0ad6e54fab1c727ea45aad337"
+    },
+    {
+      "path": "src/platform/session-fleet-cleanup-v12-multi-member.test.ts",
+      "sha256": "4cbab3573c1e0eb3be640548bf23ad36558d78187f956ba029944b7e56ddf7c8"
+    },
+    {
+      "path": "src/platform/session-fleet-cleanup-v12-terminal.test.ts",
+      "sha256": "2f2f2b54ab5f2e532f7ad566642570403fe28f15b28e77e69062608b27b3f693"
+    },
+    {
+      "path": "src/platform/session-fleet-down-v12-captured-terminal.test.ts",
+      "sha256": "bde1806a1230c316c33ab405c78f9534eeeb3fb8f2e2bca84c30d53809c53350"
+    },
+    {
+      "path": "src/platform/session-fleet-down-v12-loss-terminal.test.ts",
+      "sha256": "28bbff276305b94f1b3202f7ad78646b499f439c5af55116ec9ea88b760b80f6"
+    },
+    {
+      "path": "src/platform/session-fleet-down-v12-multi-member.test.ts",
+      "sha256": "a73ce42c6b562aa07029cc313ef144199453be35144f68aa4e166778758a5c32"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-drain.test.ts",
+      "sha256": "14aef13d5930a95efda52ee363ace06e45222412e8c58b0fc4140b7eb4483a02"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-recovery.test.ts",
+      "sha256": "ac2bca660c156784fbe84b74be027cf15b41196f8f74dcb29d0484a7c562a51a"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-test-support.ts",
+      "sha256": "2088dbd8017c9df390ea4e0ed033853867aa20dfd19b92e8ffe3c6eecf59ec27"
+    },
+    {
+      "path": "src/platform/session-fleet-up-v12-first-graph.test.ts",
+      "sha256": "a7409f085486451cb67d1c3988d7a7807b0323550b89e06ddfc2305648ee61b4"
+    },
+    {
+      "path": "src/platform/session-fleet-up-v12-multi-member.test.ts",
+      "sha256": "bf6e42e2084804d204bab50d9a4eb3c955e88090bf4b0fbbf0510bf987f294fe"
+    },
+    {
+      "path": "src/platform/session-genesis-v12-binding-last.test.ts",
+      "sha256": "6707dcd67bc5038a6e1a9fc53cbd6326c7c535a8101797cf9b1d1d3fc787cdfc"
+    },
+    {
+      "path": "src/platform/session-genesis-v12-real-parent-test-support.ts",
+      "sha256": "a899138753c45469c249a08792be04df2791092de2d1516fa7f7367ddd0b44b1"
+    },
+    {
+      "path": "src/platform/session-genesis-v12.test.ts",
+      "sha256": "cd7b6290376cb9861e36d8c07e597451363c90ec2d202ea1e00763fce29ad79e"
+    },
+    {
+      "path": "src/platform/session-genesis-v12.ts",
+      "sha256": "bb29bbda9574aac509b8d7c6a22eded2cd8087d95d7482f7b8856edce6489244"
+    },
+    {
+      "path": "src/platform/session-interaction-event-v12-schema.ts",
+      "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8"
+    },
+    {
+      "path": "src/platform/session-interaction-v12-real-parent-test-support.ts",
+      "sha256": "447540ea9af454f6be981707a5041ce7fa2b4e6c444043e50bb1f69283f9309e"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-declaration.test.ts",
+      "sha256": "544b8e3291df90518d2496b93ebef6a50570e276da0020bcc4232b416f4fb6b0"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-schema.ts",
+      "sha256": "672e26272e829ec08b1f44914c2a64d749b198965decdfe99df8137eb27fdf75"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-birth-authority.test.ts",
+      "sha256": "9c37af958f613bfdd561edb59cc798c393e697dfb931c7b20669c06a1ef9c807"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-birth-predicates.test.ts",
+      "sha256": "ae50e7d47476d64c27561813f3522ff6b7b6de33793fda6925d7b008a6bcc943"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-parent-contract.test.ts",
+      "sha256": "a3752b6915b0d0de0cd8994feb07dc376f5a471e1e9fbc5633cb4e9895e404f1"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-schema.ts",
+      "sha256": "9ee1110a9aa7279079c874b18fe24e91746da1d15722a837f01d08f926baaecd"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema-cross-driver.test.ts",
+      "sha256": "9e6d42816c8080313653b5e896c8282025dad9dfef90b1df74a9cbca4077d9e8"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema.test.ts",
+      "sha256": "7f9f072842ffd3ead1b87700b493bf58839199a92b955831a41f9658aac4b0e2"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema.ts",
+      "sha256": "52ad5c07e1dc5e86b8797064ee99d1e68a9e6b41ddd108117f6a3b43bdc94efc"
+    },
+    {
+      "path": "src/platform/session-restore-v12-concurrency.test.ts",
+      "sha256": "3aaad912038e4b98817763720d5fe565112759a653acbb1b92b7ed2336564c8a"
+    },
+    {
+      "path": "src/platform/session-retirement-v12-declaration.test.ts",
+      "sha256": "7b25b277e137ba940f2f82edb0eb7491474c0f40995e62929988c2a479395e7d"
+    },
+    {
+      "path": "src/platform/session-retirement-v12-schema.ts",
+      "sha256": "74ddd1dd27b9ff82cfb2f1714cce2a7716cb92fa6329923927414153ac6291c5"
+    },
+    {
+      "path": "src/platform/session-route-v12-currentness-predicates.test.ts",
+      "sha256": "0e6599d7458efef3239ad19f8d85b1dbedfc4da177b495629524e06f8f5d3e52"
+    },
+    {
+      "path": "src/platform/session-route-v12-member-declaration.test.ts",
+      "sha256": "b95ec35f2e31246b08f49010c04c847d03b6e393014c0922c82b95defcf98d90"
+    },
+    {
+      "path": "src/platform/session-route-v12-pointer-predicates.test.ts",
+      "sha256": "cd22decae7d6a56e8cbc067dda822b560dd205e537118987e987860fe6f8817b"
+    },
+    {
+      "path": "src/platform/session-route-v12-schema.ts",
+      "sha256": "8f038b20297c0e898e4cb65aa88eaecea2b22d413e6a5d5852ca1ab077dfdd1a"
+    },
+    {
+      "path": "src/platform/session-route-v12-scope-declaration.test.ts",
+      "sha256": "012f64ea3342d39c4f80d681d9177a5c88cd9921b6abfbea91f6ceb48eb0c7b8"
+    },
+    {
+      "path": "src/platform/session-runtime-producer-v12-bridge.ts",
+      "sha256": "0f00806c824e66bec2d4b4cfdce918990c59e297490abbf33ba05b8b9c787142"
+    },
+    {
+      "path": "src/platform/session-scope-claim-v12-birth.test.ts",
+      "sha256": "d7a9956fcdd0f8c0a788f2eae2e9df2188329c6a8926371cc152f452508be29e"
+    },
+    {
+      "path": "src/platform/session-source-parents-v12-cross-driver.test.ts",
+      "sha256": "7adfa0212c88ecc632e505ecb963ef777ee4f674d7e54f5b9f119202a3c0f373"
+    },
+    {
+      "path": "src/platform/session-startup-v12-declaration.test.ts",
+      "sha256": "8b4c7e240caac9f853c0f039ea0941730fa24734c85ef5cb30308f95a098f91c"
+    },
+    {
+      "path": "src/platform/session-startup-v12-schema.ts",
+      "sha256": "cd68343489210c0c4c660544fb493306bfb4e24aa5ced7c6b8e9f1315a050dbc"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-codec.ts",
+      "sha256": "ab9704629a6ae7a4eb26dc9a1ae7340a94a1ea976f915a38a7096b8512f713b2"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-cross-driver.test.ts",
+      "sha256": "ff6dbff9ca0cf0e0100523535adb95f4e20d82463c3292a4ae572c0b2454caa4"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-operations.ts",
+      "sha256": "7a69d7d6c8df24c2e9b935dafd8a46c19988f3362e61584d4985492c0f3ddd90"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-schema.ts",
+      "sha256": "3426d2375ec698b83d57671ed14933e063163d0b0ef0cb55e037d0a3f28b8d14"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12.test.ts",
+      "sha256": "3e0e519e77623b380c1fc4c33157e874650f59d96d27b8e5ff96bbe643dc46b6"
+    },
+    {
+      "path": "src/platform/session-tree-navigation-v12-schema.ts",
+      "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-allocation-guards.test.ts",
+      "sha256": "026de4a679ab83742600724dc050db0a5a1ab546ff74cbb021f4726c1772b632"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-declaration.test.ts",
+      "sha256": "3284d538c2f4801354f39ebbde39e1dff224c9e18f1c741e808ca80c62ae1bf4"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-schema.ts",
+      "sha256": "1cdb93a084e468d9ef796c4b33f4d63d0f9fe783a1a39754e45b4495633a5c3c"
+    },
+    {
+      "path": "src/platform/sqlite-control-plane-roles.test.ts",
+      "sha256": "08fc21afdf5c890888ca2cd7a67921768d50178c4f83c25f20d4275bcc79fe41"
+    },
+    {
+      "path": "src/platform/sqlite-control-plane.ts",
+      "sha256": "3b60f55b232c573c0cea59985f08b7f30b02af78ebb18446a5203b9aa5556e2e"
+    },
+    {
+      "path": "src/platform/sqlite-driver-conformance.test.ts",
+      "sha256": "f6d55fa3ffe70c0b2f2bb74feb1f18189a11d0c88ebe42cbe77c93860e2dd29e"
+    },
+    {
+      "path": "src/platform/sqlite-publication-handoff.test.ts",
+      "sha256": "0d951b4b90b42985b13acae57253e88d40777162f5901849e9547db94dc75430"
+    },
+    {
+      "path": "src/platform/verified-web-identity.test.ts",
+      "sha256": "a2f7d2a54ce2f087afc122fad5e96fca0937b8db0b17919415ddd00bf981deb2"
+    },
+    {
+      "path": "src/platform/verified-web-identity.ts",
+      "sha256": "36d031362181183ffd445c821f9720ec8fa4c805ca7960fecacb0f7f597ba52b"
+    },
+    {
+      "path": "src/platform/verified-web-interaction.test.ts",
+      "sha256": "17dae546c6467ac50522afe685b7d6b4509e38151513871d64fadadc67cb6105"
+    },
+    {
+      "path": "src/platform/verified-web-interaction.ts",
+      "sha256": "6cd8f94f175cea4f2a9f2e338155b91d27a2e81a79b21fe7867b75b16f08db97"
+    },
+    {
+      "path": "src/platform/web-authorization.test.ts",
+      "sha256": "2fa47a20d30efab83b26dfa78e97c7a4976eace07d7aac43197a9a2bc7607940"
+    },
+    {
+      "path": "src/policy-check.ts",
+      "sha256": "cd3111798f574e832241bf1d8fee453f5ead9f5789da4ad5eda0e4d47c8e209f"
+    },
+    {
+      "path": "src/registry-web-app/.gitignore",
+      "sha256": "6357d8cfc2c6e49b5cba69b71938c004cda2c400db1ed8ee28e2242eb506fa7a"
+    },
+    {
+      "path": "src/registry-web-app/.npmrc",
+      "sha256": "7151cf397def0c2cb0ab65643701d27d335a72c90f775675b5f826bc7005818a"
+    },
+    {
+      "path": "src/registry-web-app/BACKEND-INTEGRATION.md",
+      "sha256": "963f1cab1f76d4d41777b8c4931523c27c3b443ae97f8697a79cded57723ddab"
+    },
+    {
+      "path": "src/registry-web-app/index.html",
+      "sha256": "10c73f5ae8d86c76eeb5013527c186c57eeeac61057239ee21bd8c93c722009a"
+    },
+    {
+      "path": "src/registry-web-app/package-lock.json",
+      "sha256": "d6b66421fbc12c620cc26981dced9ea69247b9206efba611c31e74c76127b2a5"
+    },
+    {
+      "path": "src/registry-web-app/package.json",
+      "sha256": "ef4be581fb0da94810e01143e6704951f27c089c4347a590cba624c82dfd5dad"
+    },
+    {
+      "path": "src/registry-web-app/src/abortable-delay.ts",
+      "sha256": "d8da5463c885b9c30b695c8dcf8653e0a90da441e7c0e14872c5f8ac0f874c77"
+    },
+    {
+      "path": "src/registry-web-app/src/api-client.test.ts",
+      "sha256": "65d8177aabe528926c32747063b0d502983193a2acb91fd53f292c405e4f85ae"
+    },
+    {
+      "path": "src/registry-web-app/src/api-client.ts",
+      "sha256": "4080a52af0134a9d89ecccb4be8f2a038d0648b91cff5b51ddce258d0ff1c2ed"
+    },
+    {
+      "path": "src/registry-web-app/src/app.tsx",
+      "sha256": "7a3e957bc483acd48fe7e5450d1ebdadb18daf6462ef9b8250224a6fbba3c2ea"
+    },
+    {
+      "path": "src/registry-web-app/src/assets.d.ts",
+      "sha256": "35d26ea66c86da9701e4f4b467913481ffeae910761cea34c775c5dacb7f8eaa"
+    },
+    {
+      "path": "src/registry-web-app/src/auth.ts",
+      "sha256": "7d8497f17c8734971162479cb87b2a4f177fe5da0c5de98a2bacb5522c0c2ac7"
+    },
+    {
+      "path": "src/registry-web-app/src/composer-submit.test.ts",
+      "sha256": "69afe21d6ad59673824b39fc3094712e4ffd637983735f4a7274c57cdc49a13b"
+    },
+    {
+      "path": "src/registry-web-app/src/composer-submit.ts",
+      "sha256": "c0876ee554e0591fb65389ed18ada61605e35e475c31fa3031fe0d3183536034"
+    },
+    {
+      "path": "src/registry-web-app/src/contracts.test.ts",
+      "sha256": "3f1f6b6a3bec574391ea4ccbf752399080cc98c2b8f6606c22262a2e7b34f0eb"
+    },
+    {
+      "path": "src/registry-web-app/src/contracts.ts",
+      "sha256": "c16943b0dd2a6dbda93ecf2a2e8d9e774d35e61ae4fd902e54991a045c5a9f16"
+    },
+    {
+      "path": "src/registry-web-app/src/main.tsx",
+      "sha256": "9961b4699b9283222791981211177e93d49999f6519ecbc39a66d5b76fc6f3d8"
+    },
+    {
+      "path": "src/registry-web-app/src/runtime-provider.test.ts",
+      "sha256": "6bf4cc235229136b28f7faed60a9d3c5c892b66e8fcd98b111513260f08871bc"
+    },
+    {
+      "path": "src/registry-web-app/src/runtime-provider.tsx",
+      "sha256": "1a57dd60b21aa671730c6f1ef2d672cb0c94db137b946233a4cb8edb4644309b"
+    },
+    {
+      "path": "src/registry-web-app/src/sse.test.ts",
+      "sha256": "bc70804533a76c4df125a49e6a9fcd1742a1a20cd02a5e9459440d43ffab4346"
+    },
+    {
+      "path": "src/registry-web-app/src/sse.ts",
+      "sha256": "dcf674c88d476130cca65714bbbdfd9e8b57f05b2b51acce3134f5fc73551f8a"
+    },
+    {
+      "path": "src/registry-web-app/src/styles.css",
+      "sha256": "483f6c41b52d165e14cdbed8a90436c2ea2e6d5a551286cc1e34106ba5465b83"
+    },
+    {
+      "path": "src/registry-web-app/src/thread-state.test.ts",
+      "sha256": "11fb3b44050a825a83b2475f2a023dd79ea0034e99f5413aff75829c3cc6c437"
+    },
+    {
+      "path": "src/registry-web-app/src/thread-state.ts",
+      "sha256": "986cd1b13c56f12fc940e93ce7ab0f6fe21c19070c7b83a4be60111f04e83924"
+    },
+    {
+      "path": "src/registry-web-app/tsconfig.json",
+      "sha256": "67702d8efe6964d8d8a9bda8f498ab30d50b6cc2fe5e7f4075681a291bd5669d"
+    },
+    {
+      "path": "src/registry-web-app/vite.config.ts",
+      "sha256": "b0af4ba2c5decd1a01865dbf2fc5896c3fef25e9d5d4a781eb7c7d30c19ec22e"
+    },
+    {
+      "path": "src/registry-web-bounded-responses-provider.ts",
+      "sha256": "0e09c5c3d565cd20ceabf12e61449c26a10326ee057f08c24f2f2998ebaf8dab"
+    },
+    {
+      "path": "src/registry-web-message-adapter.test.ts",
+      "sha256": "48d057899ec02c8d4e60c02cb3a9ac14708febba2e09afede5714dda04d10a82"
+    },
+    {
+      "path": "src/registry-web-message-adapter.ts",
+      "sha256": "f80ad22897123caf01287e2efe202e472f7f2a8548d4b59002bdbabed232a385"
+    },
+    {
+      "path": "src/registry-web-message-service.test.ts",
+      "sha256": "608eb2c7a7c629726920bc7d2d441ace1a252c8f2f4d2c7653d92427e617f200"
+    },
+    {
+      "path": "src/registry-web-message-service.ts",
+      "sha256": "ba0a5ef34578dcfd8b2daa26eb117ee1bd15b6e53923107a8c27205c95c5485e"
+    },
+    {
+      "path": "src/registry-web-model-runner.test.ts",
+      "sha256": "7785af1d7b16b6f2aa608713808b261d8fbb9fc08ea0138cafe0c03ab630cca4"
+    },
+    {
+      "path": "src/registry-web-model-runner.ts",
+      "sha256": "fadbd6cea951692b7ece2df69c9ea28cb7384b873e7ed1b8a9c4c13cdb1e3ec2"
+    },
+    {
+      "path": "src/registry-web-server.test.ts",
+      "sha256": "589d679a45cfdecf9ea3876e5b2709a0855c6c5785f596ed1bb6de20534990da"
+    },
+    {
+      "path": "src/registry-web-server.ts",
+      "sha256": "f486207d5e34320e2274c1005c95834b8e781e320ff9b9411a261be1829d7523"
+    },
+    {
+      "path": "src/registry-web-wire-limits.ts",
+      "sha256": "dcf768278e39693a62efaf1c49e8afef754d93278a5ea51064018217357c8917"
+    },
+    {
+      "path": "src/resolved-agent-assets.ts",
+      "sha256": "0d8ac0183a8f713b01079a5614fb836dca8195fdd44a24bd62668a14b2704be9"
+    },
+    {
+      "path": "src/rig-product-bootstrap.ts",
+      "sha256": "0c3b60211ebcfc46c27a8677dc9c9595f588cd982a5cd46b1b244eb7c4bb7663"
+    },
+    {
+      "path": "src/rotate-authority-schema-v12.test.ts",
+      "sha256": "fcea9a11746f69f9c8fe2df31e1b813a7a4b8e8f600428a3993bb5608387aa8b"
+    },
+    {
+      "path": "src/rotate-authority-schema-v12.ts",
+      "sha256": "1621e37e1849d96d9c6901f6983c93ad52ab385152d026c2e242e2c6493ac4f1"
+    },
+    {
+      "path": "src/rotate-authority-v12-real-parent-declaration.test.ts",
+      "sha256": "0fb0d2b8f31e1c2872ee3f507749f0421bbce9b9ef1e4f965ff840fc9b3e87e4"
+    },
+    {
+      "path": "src/rotate-authority-v12-session-composition.test.ts",
+      "sha256": "f47eddf31300f6fdc1c06a64e17e11175938fece997bed6568f9bb84195c22b4"
+    },
+    {
+      "path": "src/scope-claim-recovery-authority-schema-v12.ts",
+      "sha256": "ade1d2486fb08a9d02ded0b491dd17935101800d0a19a8b9cc32963957bf12e0"
+    },
+    {
+      "path": "src/scope-command-authority-schema-v12.test.ts",
+      "sha256": "9ed9767f8f54670f30b0f2634ab8b4305afdb1be8f0e8c380bb377b01aa8ed20"
+    },
+    {
+      "path": "src/scope-command-authority-schema-v12.ts",
+      "sha256": "80a3f47515adbd3825026a595afcc01c5c399764acba931841d27f43942011ea"
+    },
+    {
+      "path": "src/scope-command-authority-v12-real-parent-declaration.test.ts",
+      "sha256": "4e27dabc3eeaa62448361f4ff04ae8467ac8274ec2f9adb8200bf1f43da9515e"
+    },
+    {
+      "path": "src/scope-command-rotate-composition-schema-v12.ts",
+      "sha256": "2f4cb07532728b7c7852ac7d85f0213d9fcecadb9ba8db30d33c768ac37af214"
+    },
+    {
+      "path": "src/session-route-env.ts",
+      "sha256": "c2de7c2b98b3f4c9205f3566a280e7877c89ee41f2b0ebd39d2233e2428d101f"
+    },
+    {
+      "path": "src/sqlite-schema-sql.test.ts",
+      "sha256": "0533f17c983e369e08690dea3bd3286b6deb41938779467ade245dfe613b9d48"
+    },
+    {
+      "path": "src/sqlite-schema-sql.ts",
+      "sha256": "e8793c4a7aa0eb2f01794a3b4a7ec09cefe9ff6799fb3d87b7198abbf337c8aa"
+    },
+    {
+      "path": "src/stage-03-intended-red.test.ts",
+      "sha256": "161d1c60a31ef23f0bfaf2b303b4fab99e5f23edcb305c85f73b790731f268c3"
+    },
+    {
+      "path": "src/stage-03-owner-boundary.test.ts",
+      "sha256": "e7f223ed77b491103a44997b4f81412b4bb33f73787b086771544a7a8a112c09"
+    },
+    {
+      "path": "src/stage-04-intended-red.test.ts",
+      "sha256": "3bbd3e529f6acec520e4736d77b8f86524d32d01a77c58ba6ea52310a417cb60"
+    },
+    {
+      "path": "src/stage-04-owner-boundary.test.ts",
+      "sha256": "37b76674695c675228bafee81b18bfdd787831ff1b9743b4f9712e3dd8455169"
+    },
+    {
+      "path": "src/tool-execution-surface-owner.test.ts",
+      "sha256": "0fe59840f0dbc3469d40dbcf7ee0fb877e209a7e4ebe7490ee92fc46dbef53aa"
+    },
+    {
+      "path": "src/tools.ts",
+      "sha256": "7af685eba98494c9504dfe34ff5aeb0384052f831dc3d73414ce547ec4e9cabf"
+    },
+    {
+      "path": "src/turn-authority-harness.test.ts",
+      "sha256": "f17446db24f820007840c2b711a02838d08e6d59605921128f70f610c22c3f47"
+    },
+    {
+      "path": "src/ui.html",
+      "sha256": "28c30ef06a71c0a32335c9a01b6cfeb18d50b2b10bd6fee95427cba7c0e11730"
+    },
+    {
+      "path": "src/vsock-env.ts",
+      "sha256": "4da215595847fb960ac2894d0b472df316a52786c4a86fd9841f4c3af1a5a221"
+    },
+    {
+      "path": "src/web-docker-route-binding.ts",
+      "sha256": "b0215bc1fa267a001e202d703fcbed7ef02031795fc3fde036de1229868fa3c8"
+    },
+    {
+      "path": "src/web.ts",
+      "sha256": "6d40eef10311e7354658a7e4da62f63cb355b074fe661aacec62359a478a8b21"
+    },
+    {
+      "path": "src/workspace-backup.ts",
+      "sha256": "ce92d785391949e71bb4a60a4096dc3f79630c8fbb5b5ed3d26affbe8cbc17f6"
+    },
+    {
+      "path": "src/workspace-bundle-store.ts",
+      "sha256": "78fba5ded3a1dbec863b7ad461b46092ca82868053c7584c9cfca053a2c422cf"
+    },
+    {
+      "path": "src/workspace-bundle.test.ts",
+      "sha256": "08a74d0c840118298bce277ddc2ff5dfe2786a9bfe5bb02190fbfbe2cd63d475"
+    },
+    {
+      "path": "src/workspace-bundle.ts",
+      "sha256": "d6ac3afb7e2fd678d73ed37d98a61041e2206bd135d98af8fa7eb2d0668e6196"
+    },
+    {
+      "path": "src/workspace-durability-authority.test.ts",
+      "sha256": "4f53926c8de7ebd4b77aee984a6af4910522db74859f8b6b44a82b3edc7b77e2"
+    },
+    {
+      "path": "src/workspace-durability-service.test.ts",
+      "sha256": "3ca2fd51c14178140e5a3148adb280f8d00521c9568b4f338d7b1670a54cf5f1"
+    },
+    {
+      "path": "src/workspace-durability-service.ts",
+      "sha256": "573c7bac1a58d9a402ea55427739ccd6f004ec0518f9ff5ef05e791fe10be978"
+    },
+    {
+      "path": "src/workspace-preview-policy.ts",
+      "sha256": "d464a9dec7d8b81f40595418e794c8252990538a06c5590967998adf9fc747a9"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "eb0756d95071768886b3ac7ed7e1445e0d9b81ef9a6d559e255c7ea32f61069d"
+    },
+    {
+      "path": "tsconfig.stages-03-04.json",
+      "sha256": "496b270b7af79579cdcf1bb0a84909d84b615975719357e2979496d10bd31b93"
+    }
+  ],
+  "inputsUnchanged": true,
+  "exitCode": 0,
+  "stdout": "TAP version 13\n# Subtest: node:sqlite: exact 49 rotate / 9 recovery objects, full composition and read-only assertion\nok 1 - node:sqlite: exact 49 rotate / 9 recovery objects, full composition and read-only assertion\n  ---\n  duration_ms: 343.259417\n  type: 'test'\n  ...\n# Subtest: node:sqlite: isolated fragment reinstall retains actual parents and publishes no marker\nok 2 - node:sqlite: isolated fragment reinstall retains actual parents and publishes no marker\n  ---\n  duration_ms: 376.494416\n  type: 'test'\n  ...\n# Subtest: node:sqlite: rotate foreign_keys drift is zero-write\nok 3 - node:sqlite: rotate foreign_keys drift is zero-write\n  ---\n  duration_ms: 244.458042\n  type: 'test'\n  ...\n# Subtest: node:sqlite: recovery foreign_keys drift is zero-write\nok 4 - node:sqlite: recovery foreign_keys drift is zero-write\n  ---\n  duration_ms: 253.758375\n  type: 'test'\n  ...\n# Subtest: node:sqlite: rotate recursive_triggers drift is zero-write\nok 5 - node:sqlite: rotate recursive_triggers drift is zero-write\n  ---\n  duration_ms: 235.615375\n  type: 'test'\n  ...\n# Subtest: node:sqlite: recovery recursive_triggers drift is zero-write\nok 6 - node:sqlite: recovery recursive_triggers drift is zero-write\n  ---\n  duration_ms: 225.652167\n  type: 'test'\n  ...\n# Subtest: node:sqlite: rotate ignore_check_constraints drift is zero-write\nok 7 - node:sqlite: rotate ignore_check_constraints drift is zero-write\n  ---\n  duration_ms: 229.30025\n  type: 'test'\n  ...\n# Subtest: node:sqlite: recovery ignore_check_constraints drift is zero-write\nok 8 - node:sqlite: recovery ignore_check_constraints drift is zero-write\n  ---\n  duration_ms: 225.703833\n  type: 'test'\n  ...\n# Subtest: node:sqlite: rotate defer_foreign_keys drift is zero-write\nok 9 - node:sqlite: rotate defer_foreign_keys drift is zero-write\n  ---\n  duration_ms: 230.366584\n  type: 'test'\n  ...\n# Subtest: node:sqlite: recovery defer_foreign_keys drift is zero-write\nok 10 - node:sqlite: recovery defer_foreign_keys drift is zero-write\n  ---\n  duration_ms: 226.447625\n  type: 'test'\n  ...\n# Subtest: node:sqlite: rotate trusted_schema drift is zero-write\nok 11 - node:sqlite: rotate trusted_schema drift is zero-write\n  ---\n  duration_ms: 232.5125\n  type: 'test'\n  ...\n# Subtest: node:sqlite: recovery trusted_schema drift is zero-write\nok 12 - node:sqlite: recovery trusted_schema drift is zero-write\n  ---\n  duration_ms: 227.998333\n  type: 'test'\n  ...\n# Subtest: node:sqlite: rotate query_only drift is zero-write\nok 13 - node:sqlite: rotate query_only drift is zero-write\n  ---\n  duration_ms: 229.790416\n  type: 'test'\n  ...\n# Subtest: node:sqlite: recovery query_only drift is zero-write\nok 14 - node:sqlite: recovery query_only drift is zero-write\n  ---\n  duration_ms: 225.414084\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual scope_drains rejects type ownership contract\nok 15 - node:sqlite: actual scope_drains rejects type ownership contract\n  ---\n  duration_ms: 231.278167\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual scope_drains rejects nullable ownership contract\nok 16 - node:sqlite: actual scope_drains rejects nullable ownership contract\n  ---\n  duration_ms: 232.507375\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual scope_drains rejects CHECK ownership contract\nok 17 - node:sqlite: actual scope_drains rejects CHECK ownership contract\n  ---\n  duration_ms: 235.470416\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual scope_drains rejects deferred ownership contract\nok 18 - node:sqlite: actual scope_drains rejects deferred ownership contract\n  ---\n  duration_ms: 233.283625\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual scope_drains rejects mapping ownership contract\nok 19 - node:sqlite: actual scope_drains rejects mapping ownership contract\n  ---\n  duration_ms: 231.474166\n  type: 'test'\n  ...\n# Subtest: node:sqlite: scope_drains NULL-safe ownership and conditional retention trigger pairs\nok 20 - node:sqlite: scope_drains NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 222.90325\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual route_retirements rejects type ownership contract\nok 21 - node:sqlite: actual route_retirements rejects type ownership contract\n  ---\n  duration_ms: 232.006709\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual route_retirements rejects nullable ownership contract\nok 22 - node:sqlite: actual route_retirements rejects nullable ownership contract\n  ---\n  duration_ms: 232.245583\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual route_retirements rejects CHECK ownership contract\nok 23 - node:sqlite: actual route_retirements rejects CHECK ownership contract\n  ---\n  duration_ms: 232.813041\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual route_retirements rejects deferred ownership contract\nok 24 - node:sqlite: actual route_retirements rejects deferred ownership contract\n  ---\n  duration_ms: 233.116792\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual route_retirements rejects mapping ownership contract\nok 25 - node:sqlite: actual route_retirements rejects mapping ownership contract\n  ---\n  duration_ms: 243.541875\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_retirements NULL-safe ownership and conditional retention trigger pairs\nok 26 - node:sqlite: route_retirements NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 223.202458\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual workspace_operations rejects type ownership contract\nok 27 - node:sqlite: actual workspace_operations rejects type ownership contract\n  ---\n  duration_ms: 233.432458\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual workspace_operations rejects nullable ownership contract\nok 28 - node:sqlite: actual workspace_operations rejects nullable ownership contract\n  ---\n  duration_ms: 232.69725\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual workspace_operations rejects CHECK ownership contract\nok 29 - node:sqlite: actual workspace_operations rejects CHECK ownership contract\n  ---\n  duration_ms: 238.627\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual workspace_operations rejects deferred ownership contract\nok 30 - node:sqlite: actual workspace_operations rejects deferred ownership contract\n  ---\n  duration_ms: 235.504458\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual workspace_operations rejects mapping ownership contract\nok 31 - node:sqlite: actual workspace_operations rejects mapping ownership contract\n  ---\n  duration_ms: 233.632333\n  type: 'test'\n  ...\n# Subtest: node:sqlite: workspace_operations NULL-safe ownership and conditional retention trigger pairs\nok 32 - node:sqlite: workspace_operations NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 220.75425\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual route_batches rejects type ownership contract\nok 33 - node:sqlite: actual route_batches rejects type ownership contract\n  ---\n  duration_ms: 240.71125\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual route_batches rejects nullable ownership contract\nok 34 - node:sqlite: actual route_batches rejects nullable ownership contract\n  ---\n  duration_ms: 234.703417\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual route_batches rejects CHECK ownership contract\nok 35 - node:sqlite: actual route_batches rejects CHECK ownership contract\n  ---\n  duration_ms: 234.930958\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual route_batches rejects deferred ownership contract\nok 36 - node:sqlite: actual route_batches rejects deferred ownership contract\n  ---\n  duration_ms: 234.1045\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual route_batches rejects mapping ownership contract\nok 37 - node:sqlite: actual route_batches rejects mapping ownership contract\n  ---\n  duration_ms: 235.66925\n  type: 'test'\n  ...\n# Subtest: node:sqlite: route_batches NULL-safe ownership and conditional retention trigger pairs\nok 38 - node:sqlite: route_batches NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 222.215166\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_route_startups rejects type ownership contract\nok 39 - node:sqlite: actual prepared_route_startups rejects type ownership contract\n  ---\n  duration_ms: 233.509\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_route_startups rejects nullable ownership contract\nok 40 - node:sqlite: actual prepared_route_startups rejects nullable ownership contract\n  ---\n  duration_ms: 234.37475\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_route_startups rejects CHECK ownership contract\nok 41 - node:sqlite: actual prepared_route_startups rejects CHECK ownership contract\n  ---\n  duration_ms: 235.994625\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_route_startups rejects deferred ownership contract\nok 42 - node:sqlite: actual prepared_route_startups rejects deferred ownership contract\n  ---\n  duration_ms: 236.193333\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_route_startups rejects mapping ownership contract\nok 43 - node:sqlite: actual prepared_route_startups rejects mapping ownership contract\n  ---\n  duration_ms: 236.555625\n  type: 'test'\n  ...\n# Subtest: node:sqlite: prepared_route_startups NULL-safe ownership and conditional retention trigger pairs\nok 44 - node:sqlite: prepared_route_startups NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 222.023042\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_restore_crash_recoveries rejects type ownership contract\nok 45 - node:sqlite: actual prepared_restore_crash_recoveries rejects type ownership contract\n  ---\n  duration_ms: 235.080417\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_restore_crash_recoveries rejects nullable ownership contract\nok 46 - node:sqlite: actual prepared_restore_crash_recoveries rejects nullable ownership contract\n  ---\n  duration_ms: 238.438458\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_restore_crash_recoveries rejects CHECK ownership contract\nok 47 - node:sqlite: actual prepared_restore_crash_recoveries rejects CHECK ownership contract\n  ---\n  duration_ms: 237.180667\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_restore_crash_recoveries rejects deferred ownership contract\nok 48 - node:sqlite: actual prepared_restore_crash_recoveries rejects deferred ownership contract\n  ---\n  duration_ms: 237.016833\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_restore_crash_recoveries rejects mapping ownership contract\nok 49 - node:sqlite: actual prepared_restore_crash_recoveries rejects mapping ownership contract\n  ---\n  duration_ms: 233.190125\n  type: 'test'\n  ...\n# Subtest: node:sqlite: prepared_restore_crash_recoveries NULL-safe ownership and conditional retention trigger pairs\nok 50 - node:sqlite: prepared_restore_crash_recoveries NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 220.169875\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_route_startup_cleanup_operations rejects type ownership contract\nok 51 - node:sqlite: actual prepared_route_startup_cleanup_operations rejects type ownership contract\n  ---\n  duration_ms: 238.650458\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_route_startup_cleanup_operations rejects nullable ownership contract\nok 52 - node:sqlite: actual prepared_route_startup_cleanup_operations rejects nullable ownership contract\n  ---\n  duration_ms: 237.091792\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_route_startup_cleanup_operations rejects CHECK ownership contract\nok 53 - node:sqlite: actual prepared_route_startup_cleanup_operations rejects CHECK ownership contract\n  ---\n  duration_ms: 238.1655\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_route_startup_cleanup_operations rejects deferred ownership contract\nok 54 - node:sqlite: actual prepared_route_startup_cleanup_operations rejects deferred ownership contract\n  ---\n  duration_ms: 238.856166\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual prepared_route_startup_cleanup_operations rejects mapping ownership contract\nok 55 - node:sqlite: actual prepared_route_startup_cleanup_operations rejects mapping ownership contract\n  ---\n  duration_ms: 239.047292\n  type: 'test'\n  ...\n# Subtest: node:sqlite: prepared_route_startup_cleanup_operations NULL-safe ownership and conditional retention trigger pairs\nok 56 - node:sqlite: prepared_route_startup_cleanup_operations NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 222.652458\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual startup_orphan_recovery rejects type ownership contract\nok 57 - node:sqlite: actual startup_orphan_recovery rejects type ownership contract\n  ---\n  duration_ms: 236.035291\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual startup_orphan_recovery rejects nullable ownership contract\nok 58 - node:sqlite: actual startup_orphan_recovery rejects nullable ownership contract\n  ---\n  duration_ms: 237.032791\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual startup_orphan_recovery rejects CHECK ownership contract\nok 59 - node:sqlite: actual startup_orphan_recovery rejects CHECK ownership contract\n  ---\n  duration_ms: 237.910667\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual startup_orphan_recovery rejects deferred ownership contract\nok 60 - node:sqlite: actual startup_orphan_recovery rejects deferred ownership contract\n  ---\n  duration_ms: 238.612792\n  type: 'test'\n  ...\n# Subtest: node:sqlite: actual startup_orphan_recovery rejects mapping ownership contract\nok 61 - node:sqlite: actual startup_orphan_recovery rejects mapping ownership contract\n  ---\n  duration_ms: 238.259042\n  type: 'test'\n  ...\n# Subtest: node:sqlite: startup_orphan_recovery NULL-safe ownership and conditional retention trigger pairs\nok 62 - node:sqlite: startup_orphan_recovery NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 221.788542\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real parent CHECK cannot be counterfeited by double\nok 63 - node:sqlite: real parent CHECK cannot be counterfeited by double\n  ---\n  duration_ms: 232.190583\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real parent FK cannot be counterfeited by double\nok 64 - node:sqlite: real parent FK cannot be counterfeited by double\n  ---\n  duration_ms: 231.545292\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real parent CHECK cannot be counterfeited by backtick\nok 65 - node:sqlite: real parent CHECK cannot be counterfeited by backtick\n  ---\n  duration_ms: 230.800875\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real parent FK cannot be counterfeited by backtick\nok 66 - node:sqlite: real parent FK cannot be counterfeited by backtick\n  ---\n  duration_ms: 230.795458\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real parent CHECK cannot be counterfeited by bracket\nok 67 - node:sqlite: real parent CHECK cannot be counterfeited by bracket\n  ---\n  duration_ms: 233.091459\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real parent FK cannot be counterfeited by bracket\nok 68 - node:sqlite: real parent FK cannot be counterfeited by bracket\n  ---\n  duration_ms: 232.355375\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real parent CHECK cannot be counterfeited by literal\nok 69 - node:sqlite: real parent CHECK cannot be counterfeited by literal\n  ---\n  duration_ms: 231.7405\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real parent FK cannot be counterfeited by literal\nok 70 - node:sqlite: real parent FK cannot be counterfeited by literal\n  ---\n  duration_ms: 232.62075\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real parent CHECK cannot be counterfeited by bare-CR\nok 71 - node:sqlite: real parent CHECK cannot be counterfeited by bare-CR\n  ---\n  duration_ms: 233.245708\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real parent FK cannot be counterfeited by bare-CR\nok 72 - node:sqlite: real parent FK cannot be counterfeited by bare-CR\n  ---\n  duration_ms: 232.363167\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real parent CHECK cannot be counterfeited by fused\nok 73 - node:sqlite: real parent CHECK cannot be counterfeited by fused\n  ---\n  duration_ms: 233.420209\n  type: 'test'\n  ...\n# Subtest: node:sqlite: real parent FK cannot be counterfeited by fused\nok 74 - node:sqlite: real parent FK cannot be counterfeited by fused\n  ---\n  duration_ms: 231.360958\n  type: 'test'\n  ...\n# Subtest: node:sqlite: rotate attached STRICT decoy never blesses main\nok 75 - node:sqlite: rotate attached STRICT decoy never blesses main\n  ---\n  duration_ms: 234.127917\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact rotate namespace refuses CREATE TEMP TABLE FLEET_ROTATE_OPERATION(sentinel TEXT)\nok 76 - node:sqlite: exact rotate namespace refuses CREATE TEMP TABLE FLEET_ROTATE_OPERATION(sentinel TEXT)\n  ---\n  duration_ms: 221.8345\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact rotate namespace refuses CREATE TEMP TRIGGER decoy BEFORE UPDATE ON main.workspace_operations BEGIN SELECT 1; END\nok 77 - node:sqlite: exact rotate namespace refuses CREATE TEMP TRIGGER decoy BEFORE UPDATE ON main.workspace_operations BEGIN SELECT 1; END\n  ---\n  duration_ms: 221.941708\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact rotate namespace refuses CREATE TRIGGER decoy BEFORE UPDATE ON FLEET_ROTATE_OPERATION BEGIN SELECT 1; END\nok 78 - node:sqlite: exact rotate namespace refuses CREATE TRIGGER decoy BEFORE UPDATE ON FLEET_ROTATE_OPERATION BEGIN SELECT 1; END\n  ---\n  duration_ms: 237.672084\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact rotate namespace refuses CREATE INDEX decoy ON fleet_rotate_operation(state)\nok 79 - node:sqlite: exact rotate namespace refuses CREATE INDEX decoy ON fleet_rotate_operation(state)\n  ---\n  duration_ms: 239.082292\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact rotate namespace refuses CREATE TRIGGER decoy INSTEAD OF INSERT ON fleet_rotate_concrete_child BEGIN SELECT 1; END\nok 80 - node:sqlite: exact rotate namespace refuses CREATE TRIGGER decoy INSTEAD OF INSERT ON fleet_rotate_concrete_child BEGIN SELECT 1; END\n  ---\n  duration_ms: 238.476458\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact rotate namespace refuses CREATE TRIGGER decoy BEFORE UPDATE ON fleet_scope_command_claim BEGIN SELECT 1; END\nok 81 - node:sqlite: exact rotate namespace refuses CREATE TRIGGER decoy BEFORE UPDATE ON fleet_scope_command_claim BEGIN SELECT 1; END\n  ---\n  duration_ms: 233.672916\n  type: 'test'\n  ...\n# Subtest: node:sqlite: every rotate trigger is exact and mandatory\n    # Subtest: fleet_rotate_child_ref_concrete_exact: missing\n    ok 1 - fleet_rotate_child_ref_concrete_exact: missing\n      ---\n      duration_ms: 56.003458\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_concrete_exact: rewritten\n    ok 2 - fleet_rotate_child_ref_concrete_exact: rewritten\n      ---\n      duration_ms: 57.819458\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_immutable: missing\n    ok 3 - fleet_rotate_child_ref_immutable: missing\n      ---\n      duration_ms: 56.602\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_immutable: rewritten\n    ok 4 - fleet_rotate_child_ref_immutable: rewritten\n      ---\n      duration_ms: 58.450583\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_parent_running: missing\n    ok 5 - fleet_rotate_child_ref_parent_running: missing\n      ---\n      duration_ms: 57.740083\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_parent_running: rewritten\n    ok 6 - fleet_rotate_child_ref_parent_running: rewritten\n      ---\n      duration_ms: 59.1765\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_retained: missing\n    ok 7 - fleet_rotate_child_ref_retained: missing\n      ---\n      duration_ms: 56.679417\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_retained: rewritten\n    ok 8 - fleet_rotate_child_ref_retained: rewritten\n      ---\n      duration_ms: 57.390292\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_strictly_increasing: missing\n    ok 9 - fleet_rotate_child_ref_strictly_increasing: missing\n      ---\n      duration_ms: 55.80625\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_strictly_increasing: rewritten\n    ok 10 - fleet_rotate_child_ref_strictly_increasing: rewritten\n      ---\n      duration_ms: 58.628292\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_identity_immutable: missing\n    ok 11 - fleet_rotate_operation_identity_immutable: missing\n      ---\n      duration_ms: 56.302166\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_identity_immutable: rewritten\n    ok 12 - fleet_rotate_operation_identity_immutable: rewritten\n      ---\n      duration_ms: 58.422\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_initial_running: missing\n    ok 13 - fleet_rotate_operation_initial_running: missing\n      ---\n      duration_ms: 56.157833\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_initial_running: rewritten\n    ok 14 - fleet_rotate_operation_initial_running: rewritten\n      ---\n      duration_ms: 56.875875\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_key_immutable: missing\n    ok 15 - fleet_rotate_operation_key_immutable: missing\n      ---\n      duration_ms: 55.783375\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_key_immutable: rewritten\n    ok 16 - fleet_rotate_operation_key_immutable: rewritten\n      ---\n      duration_ms: 56.635042\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_key_retained: missing\n    ok 17 - fleet_rotate_operation_key_retained: missing\n      ---\n      duration_ms: 56.55675\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_key_retained: rewritten\n    ok 18 - fleet_rotate_operation_key_retained: rewritten\n      ---\n      duration_ms: 56.896708\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_recovery_eligibility_guard: missing\n    ok 19 - fleet_rotate_operation_recovery_eligibility_guard: missing\n      ---\n      duration_ms: 55.643542\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_recovery_eligibility_guard: rewritten\n    ok 20 - fleet_rotate_operation_recovery_eligibility_guard: rewritten\n      ---\n      duration_ms: 57.238416\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_recovery_reverse_guard: missing\n    ok 21 - fleet_rotate_operation_recovery_reverse_guard: missing\n      ---\n      duration_ms: 56.244458\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_recovery_reverse_guard: rewritten\n    ok 22 - fleet_rotate_operation_recovery_reverse_guard: rewritten\n      ---\n      duration_ms: 58.058875\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_retained: missing\n    ok 23 - fleet_rotate_operation_retained: missing\n      ---\n      duration_ms: 57.832708\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_retained: rewritten\n    ok 24 - fleet_rotate_operation_retained: rewritten\n      ---\n      duration_ms: 57.429958\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_frozen: missing\n    ok 25 - fleet_rotate_operation_terminal_frozen: missing\n      ---\n      duration_ms: 57.12125\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_frozen: rewritten\n    ok 26 - fleet_rotate_operation_terminal_frozen: rewritten\n      ---\n      duration_ms: 58.594\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_json_exact: missing\n    ok 27 - fleet_rotate_operation_terminal_json_exact: missing\n      ---\n      duration_ms: 56.720542\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_json_exact: rewritten\n    ok 28 - fleet_rotate_operation_terminal_json_exact: rewritten\n      ---\n      duration_ms: 57.37\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_release_claim: missing\n    ok 29 - fleet_rotate_operation_terminal_release_claim: missing\n      ---\n      duration_ms: 58.135292\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_release_claim: rewritten\n    ok 30 - fleet_rotate_operation_terminal_release_claim: rewritten\n      ---\n      duration_ms: 57.692042\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_transition: missing\n    ok 31 - fleet_rotate_operation_terminal_transition: missing\n      ---\n      duration_ms: 58.079667\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_transition: rewritten\n    ok 32 - fleet_rotate_operation_terminal_transition: rewritten\n      ---\n      duration_ms: 58.293708\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_initial_intended: missing\n    ok 33 - fleet_rotate_preflight_initial_intended: missing\n      ---\n      duration_ms: 57.12975\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_initial_intended: rewritten\n    ok 34 - fleet_rotate_preflight_initial_intended: rewritten\n      ---\n      duration_ms: 57.842625\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_ownership_immutable: missing\n    ok 35 - fleet_rotate_preflight_ownership_immutable: missing\n      ---\n      duration_ms: 56.542875\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_ownership_immutable: rewritten\n    ok 36 - fleet_rotate_preflight_ownership_immutable: rewritten\n      ---\n      duration_ms: 59.029583\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_retained: missing\n    ok 37 - fleet_rotate_preflight_retained: missing\n      ---\n      duration_ms: 56.00075\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_retained: rewritten\n    ok 38 - fleet_rotate_preflight_retained: rewritten\n      ---\n      duration_ms: 57.269166\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_transition: missing\n    ok 39 - fleet_rotate_preflight_transition: missing\n      ---\n      duration_ms: 55.855208\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_transition: rewritten\n    ok 40 - fleet_rotate_preflight_transition: rewritten\n      ---\n      duration_ms: 57.441208\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_dual_owner_cas: missing\n    ok 41 - fleet_rotate_recovery_dual_owner_cas: missing\n      ---\n      duration_ms: 56.025916\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_dual_owner_cas: rewritten\n    ok 42 - fleet_rotate_recovery_dual_owner_cas: rewritten\n      ---\n      duration_ms: 57.274\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_initial_state: missing\n    ok 43 - fleet_rotate_recovery_initial_state: missing\n      ---\n      duration_ms: 55.569167\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_initial_state: rewritten\n    ok 44 - fleet_rotate_recovery_initial_state: rewritten\n      ---\n      duration_ms: 56.558\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_no_replace: missing\n    ok 45 - fleet_rotate_recovery_no_replace: missing\n      ---\n      duration_ms: 56.242166\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_no_replace: rewritten\n    ok 46 - fleet_rotate_recovery_no_replace: rewritten\n      ---\n      duration_ms: 56.863209\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_retained: missing\n    ok 47 - fleet_rotate_recovery_retained: missing\n      ---\n      duration_ms: 56.14775\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_retained: rewritten\n    ok 48 - fleet_rotate_recovery_retained: rewritten\n      ---\n      duration_ms: 58.350334\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_snapshot_exact: missing\n    ok 49 - fleet_rotate_recovery_snapshot_exact: missing\n      ---\n      duration_ms: 57.343125\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_snapshot_exact: rewritten\n    ok 50 - fleet_rotate_recovery_snapshot_exact: rewritten\n      ---\n      duration_ms: 57.33575\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_transition: missing\n    ok 51 - fleet_rotate_recovery_transition: missing\n      ---\n      duration_ms: 55.862166\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_transition: rewritten\n    ok 52 - fleet_rotate_recovery_transition: rewritten\n      ---\n      duration_ms: 56.720916\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_rotate_release_reverse_guard: missing\n    ok 53 - fleet_scope_claim_rotate_release_reverse_guard: missing\n      ---\n      duration_ms: 54.337584\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_rotate_release_reverse_guard: rewritten\n    ok 54 - fleet_scope_claim_rotate_release_reverse_guard: rewritten\n      ---\n      duration_ms: 55.171916\n      type: 'test'\n      ...\n    # Subtest: prepared_restore_crash_recoveries_rotate_owned_retained: missing\n    ok 55 - prepared_restore_crash_recoveries_rotate_owned_retained: missing\n      ---\n      duration_ms: 56.140583\n      type: 'test'\n      ...\n    # Subtest: prepared_restore_crash_recoveries_rotate_owned_retained: rewritten\n    ok 56 - prepared_restore_crash_recoveries_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 58.013041\n      type: 'test'\n      ...\n    # Subtest: prepared_restore_crash_recoveries_rotate_ownership_immutable: missing\n    ok 57 - prepared_restore_crash_recoveries_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 55.9175\n      type: 'test'\n      ...\n    # Subtest: prepared_restore_crash_recoveries_rotate_ownership_immutable: rewritten\n    ok 58 - prepared_restore_crash_recoveries_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 58.120625\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startup_cleanup_operations_rotate_owned_retained: missing\n    ok 59 - prepared_route_startup_cleanup_operations_rotate_owned_retained: missing\n      ---\n      duration_ms: 55.863333\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startup_cleanup_operations_rotate_owned_retained: rewritten\n    ok 60 - prepared_route_startup_cleanup_operations_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 58.955584\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startup_cleanup_operations_rotate_ownership_immutable: missing\n    ok 61 - prepared_route_startup_cleanup_operations_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 56.535875\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startup_cleanup_operations_rotate_ownership_immutable: rewritten\n    ok 62 - prepared_route_startup_cleanup_operations_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 58.956916\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startups_rotate_owned_retained: missing\n    ok 63 - prepared_route_startups_rotate_owned_retained: missing\n      ---\n      duration_ms: 57.004\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startups_rotate_owned_retained: rewritten\n    ok 64 - prepared_route_startups_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 58.284375\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startups_rotate_ownership_immutable: missing\n    ok 65 - prepared_route_startups_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 56.613958\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startups_rotate_ownership_immutable: rewritten\n    ok 66 - prepared_route_startups_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 58.145709\n      type: 'test'\n      ...\n    # Subtest: route_batches_rotate_owned_retained: missing\n    ok 67 - route_batches_rotate_owned_retained: missing\n      ---\n      duration_ms: 57.96375\n      type: 'test'\n      ...\n    # Subtest: route_batches_rotate_owned_retained: rewritten\n    ok 68 - route_batches_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 57.95025\n      type: 'test'\n      ...\n    # Subtest: route_batches_rotate_ownership_immutable: missing\n    ok 69 - route_batches_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 56.449417\n      type: 'test'\n      ...\n    # Subtest: route_batches_rotate_ownership_immutable: rewritten\n    ok 70 - route_batches_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 59.008667\n      type: 'test'\n      ...\n    # Subtest: route_retirements_rotate_owned_retained: missing\n    ok 71 - route_retirements_rotate_owned_retained: missing\n      ---\n      duration_ms: 56.110709\n      type: 'test'\n      ...\n    # Subtest: route_retirements_rotate_owned_retained: rewritten\n    ok 72 - route_retirements_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 58.124958\n      type: 'test'\n      ...\n    # Subtest: route_retirements_rotate_ownership_immutable: missing\n    ok 73 - route_retirements_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 55.873708\n      type: 'test'\n      ...\n    # Subtest: route_retirements_rotate_ownership_immutable: rewritten\n    ok 74 - route_retirements_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 57.952458\n      type: 'test'\n      ...\n    # Subtest: scope_drains_rotate_owned_retained: missing\n    ok 75 - scope_drains_rotate_owned_retained: missing\n      ---\n      duration_ms: 57.150833\n      type: 'test'\n      ...\n    # Subtest: scope_drains_rotate_owned_retained: rewritten\n    ok 76 - scope_drains_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 58.490417\n      type: 'test'\n      ...\n    # Subtest: scope_drains_rotate_ownership_immutable: missing\n    ok 77 - scope_drains_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 56.139667\n      type: 'test'\n      ...\n    # Subtest: scope_drains_rotate_ownership_immutable: rewritten\n    ok 78 - scope_drains_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 57.243875\n      type: 'test'\n      ...\n    # Subtest: startup_orphan_recovery_rotate_owned_retained: missing\n    ok 79 - startup_orphan_recovery_rotate_owned_retained: missing\n      ---\n      duration_ms: 55.692708\n      type: 'test'\n      ...\n    # Subtest: startup_orphan_recovery_rotate_owned_retained: rewritten\n    ok 80 - startup_orphan_recovery_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 57.302667\n      type: 'test'\n      ...\n    # Subtest: startup_orphan_recovery_rotate_ownership_immutable: missing\n    ok 81 - startup_orphan_recovery_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 55.195583\n      type: 'test'\n      ...\n    # Subtest: startup_orphan_recovery_rotate_ownership_immutable: rewritten\n    ok 82 - startup_orphan_recovery_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 57.555041\n      type: 'test'\n      ...\n    # Subtest: workspace_operations_rotate_owned_retained: missing\n    ok 83 - workspace_operations_rotate_owned_retained: missing\n      ---\n      duration_ms: 57.28375\n      type: 'test'\n      ...\n    # Subtest: workspace_operations_rotate_owned_retained: rewritten\n    ok 84 - workspace_operations_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 57.707875\n      type: 'test'\n      ...\n    # Subtest: workspace_operations_rotate_ownership_immutable: missing\n    ok 85 - workspace_operations_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 55.96375\n      type: 'test'\n      ...\n    # Subtest: workspace_operations_rotate_ownership_immutable: rewritten\n    ok 86 - workspace_operations_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 58.907041\n      type: 'test'\n      ...\n    1..86\nok 82 - node:sqlite: every rotate trigger is exact and mandatory\n  ---\n  duration_ms: 5138.255209\n  type: 'test'\n  ...\n# Subtest: node:sqlite: rotate late collision retains outer writes only\nok 83 - node:sqlite: rotate late collision retains outer writes only\n  ---\n  duration_ms: 255.89525\n  type: 'test'\n  ...\n# Subtest: node:sqlite: recovery attached STRICT decoy never blesses main\nok 84 - node:sqlite: recovery attached STRICT decoy never blesses main\n  ---\n  duration_ms: 241.745792\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact recovery namespace refuses CREATE TEMP TABLE FLEET_SCOPE_CLAIM_RECOVERY(sentinel TEXT)\nok 85 - node:sqlite: exact recovery namespace refuses CREATE TEMP TABLE FLEET_SCOPE_CLAIM_RECOVERY(sentinel TEXT)\n  ---\n  duration_ms: 220.189708\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact recovery namespace refuses CREATE TEMP TRIGGER decoy BEFORE UPDATE ON main.fleet_scope_command_claim BEGIN SELECT 1; END\nok 86 - node:sqlite: exact recovery namespace refuses CREATE TEMP TRIGGER decoy BEFORE UPDATE ON main.fleet_scope_command_claim BEGIN SELECT 1; END\n  ---\n  duration_ms: 223.377417\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact recovery namespace refuses CREATE TRIGGER decoy BEFORE UPDATE ON FLEET_SCOPE_CLAIM_RECOVERY BEGIN SELECT 1; END\nok 87 - node:sqlite: exact recovery namespace refuses CREATE TRIGGER decoy BEFORE UPDATE ON FLEET_SCOPE_CLAIM_RECOVERY BEGIN SELECT 1; END\n  ---\n  duration_ms: 237.254375\n  type: 'test'\n  ...\n# Subtest: node:sqlite: exact recovery namespace refuses CREATE INDEX decoy ON fleet_scope_claim_recovery(state)\nok 88 - node:sqlite: exact recovery namespace refuses CREATE INDEX decoy ON fleet_scope_claim_recovery(state)\n  ---\n  duration_ms: 236.565208\n  type: 'test'\n  ...\n# Subtest: node:sqlite: every recovery trigger is exact and mandatory\n    # Subtest: fleet_scope_claim_recovery_initial_state: missing\n    ok 1 - fleet_scope_claim_recovery_initial_state: missing\n      ---\n      duration_ms: 59.368417\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_initial_state: rewritten\n    ok 2 - fleet_scope_claim_recovery_initial_state: rewritten\n      ---\n      duration_ms: 60.36375\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_owner_reverse_guard: missing\n    ok 3 - fleet_scope_claim_recovery_owner_reverse_guard: missing\n      ---\n      duration_ms: 56.310333\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_owner_reverse_guard: rewritten\n    ok 4 - fleet_scope_claim_recovery_owner_reverse_guard: rewritten\n      ---\n      duration_ms: 57.765542\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_release_cas: missing\n    ok 5 - fleet_scope_claim_recovery_release_cas: missing\n      ---\n      duration_ms: 59.791625\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_release_cas: rewritten\n    ok 6 - fleet_scope_claim_recovery_release_cas: rewritten\n      ---\n      duration_ms: 59.696167\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_release_reverse_guard: missing\n    ok 7 - fleet_scope_claim_recovery_release_reverse_guard: missing\n      ---\n      duration_ms: 55.491208\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_release_reverse_guard: rewritten\n    ok 8 - fleet_scope_claim_recovery_release_reverse_guard: rewritten\n      ---\n      duration_ms: 56.180875\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_resume_cas: missing\n    ok 9 - fleet_scope_claim_recovery_resume_cas: missing\n      ---\n      duration_ms: 59.228833\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_resume_cas: rewritten\n    ok 10 - fleet_scope_claim_recovery_resume_cas: rewritten\n      ---\n      duration_ms: 60.142625\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_retained: missing\n    ok 11 - fleet_scope_claim_recovery_retained: missing\n      ---\n      duration_ms: 59.480125\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_retained: rewritten\n    ok 12 - fleet_scope_claim_recovery_retained: rewritten\n      ---\n      duration_ms: 60.17625\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_snapshot_exact: missing\n    ok 13 - fleet_scope_claim_recovery_snapshot_exact: missing\n      ---\n      duration_ms: 59.586459\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_snapshot_exact: rewritten\n    ok 14 - fleet_scope_claim_recovery_snapshot_exact: rewritten\n      ---\n      duration_ms: 59.384417\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_transition: missing\n    ok 15 - fleet_scope_claim_recovery_transition: missing\n      ---\n      duration_ms: 59.03625\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_transition: rewritten\n    ok 16 - fleet_scope_claim_recovery_transition: rewritten\n      ---\n      duration_ms: 60.319041\n      type: 'test'\n      ...\n    1..16\nok 89 - node:sqlite: every recovery trigger is exact and mandatory\n  ---\n  duration_ms: 1165.184459\n  type: 'test'\n  ...\n# Subtest: node:sqlite: recovery late collision retains outer writes only\nok 90 - node:sqlite: recovery late collision retains outer writes only\n  ---\n  duration_ms: 252.283833\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact 49 rotate / 9 recovery objects, full composition and read-only assertion\nok 91 - better-sqlite3: exact 49 rotate / 9 recovery objects, full composition and read-only assertion\n  ---\n  duration_ms: 268.041333\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: isolated fragment reinstall retains actual parents and publishes no marker\nok 92 - better-sqlite3: isolated fragment reinstall retains actual parents and publishes no marker\n  ---\n  duration_ms: 346.725541\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: rotate foreign_keys drift is zero-write\nok 93 - better-sqlite3: rotate foreign_keys drift is zero-write\n  ---\n  duration_ms: 214.754792\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: recovery foreign_keys drift is zero-write\nok 94 - better-sqlite3: recovery foreign_keys drift is zero-write\n  ---\n  duration_ms: 210.953542\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: rotate recursive_triggers drift is zero-write\nok 95 - better-sqlite3: rotate recursive_triggers drift is zero-write\n  ---\n  duration_ms: 216.174125\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: recovery recursive_triggers drift is zero-write\nok 96 - better-sqlite3: recovery recursive_triggers drift is zero-write\n  ---\n  duration_ms: 210.772375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: rotate ignore_check_constraints drift is zero-write\nok 97 - better-sqlite3: rotate ignore_check_constraints drift is zero-write\n  ---\n  duration_ms: 217.072125\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: recovery ignore_check_constraints drift is zero-write\nok 98 - better-sqlite3: recovery ignore_check_constraints drift is zero-write\n  ---\n  duration_ms: 213.73775\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: rotate defer_foreign_keys drift is zero-write\nok 99 - better-sqlite3: rotate defer_foreign_keys drift is zero-write\n  ---\n  duration_ms: 216.617416\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: recovery defer_foreign_keys drift is zero-write\nok 100 - better-sqlite3: recovery defer_foreign_keys drift is zero-write\n  ---\n  duration_ms: 211.1895\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: rotate trusted_schema drift is zero-write\nok 101 - better-sqlite3: rotate trusted_schema drift is zero-write\n  ---\n  duration_ms: 216.398125\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: recovery trusted_schema drift is zero-write\nok 102 - better-sqlite3: recovery trusted_schema drift is zero-write\n  ---\n  duration_ms: 212.304291\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: rotate query_only drift is zero-write\nok 103 - better-sqlite3: rotate query_only drift is zero-write\n  ---\n  duration_ms: 214.714334\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: recovery query_only drift is zero-write\nok 104 - better-sqlite3: recovery query_only drift is zero-write\n  ---\n  duration_ms: 212.723875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual scope_drains rejects type ownership contract\nok 105 - better-sqlite3: actual scope_drains rejects type ownership contract\n  ---\n  duration_ms: 218.826875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual scope_drains rejects nullable ownership contract\nok 106 - better-sqlite3: actual scope_drains rejects nullable ownership contract\n  ---\n  duration_ms: 219.191458\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual scope_drains rejects CHECK ownership contract\nok 107 - better-sqlite3: actual scope_drains rejects CHECK ownership contract\n  ---\n  duration_ms: 218.742084\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual scope_drains rejects deferred ownership contract\nok 108 - better-sqlite3: actual scope_drains rejects deferred ownership contract\n  ---\n  duration_ms: 217.72\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual scope_drains rejects mapping ownership contract\nok 109 - better-sqlite3: actual scope_drains rejects mapping ownership contract\n  ---\n  duration_ms: 218.177208\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: scope_drains NULL-safe ownership and conditional retention trigger pairs\nok 110 - better-sqlite3: scope_drains NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 211.673833\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual route_retirements rejects type ownership contract\nok 111 - better-sqlite3: actual route_retirements rejects type ownership contract\n  ---\n  duration_ms: 218.401709\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual route_retirements rejects nullable ownership contract\nok 112 - better-sqlite3: actual route_retirements rejects nullable ownership contract\n  ---\n  duration_ms: 217.662416\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual route_retirements rejects CHECK ownership contract\nok 113 - better-sqlite3: actual route_retirements rejects CHECK ownership contract\n  ---\n  duration_ms: 218.98575\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual route_retirements rejects deferred ownership contract\nok 114 - better-sqlite3: actual route_retirements rejects deferred ownership contract\n  ---\n  duration_ms: 219.86775\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual route_retirements rejects mapping ownership contract\nok 115 - better-sqlite3: actual route_retirements rejects mapping ownership contract\n  ---\n  duration_ms: 219.752208\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_retirements NULL-safe ownership and conditional retention trigger pairs\nok 116 - better-sqlite3: route_retirements NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 211.248792\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual workspace_operations rejects type ownership contract\nok 117 - better-sqlite3: actual workspace_operations rejects type ownership contract\n  ---\n  duration_ms: 220.217375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual workspace_operations rejects nullable ownership contract\nok 118 - better-sqlite3: actual workspace_operations rejects nullable ownership contract\n  ---\n  duration_ms: 220.564791\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual workspace_operations rejects CHECK ownership contract\nok 119 - better-sqlite3: actual workspace_operations rejects CHECK ownership contract\n  ---\n  duration_ms: 221.4185\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual workspace_operations rejects deferred ownership contract\nok 120 - better-sqlite3: actual workspace_operations rejects deferred ownership contract\n  ---\n  duration_ms: 223.832375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual workspace_operations rejects mapping ownership contract\nok 121 - better-sqlite3: actual workspace_operations rejects mapping ownership contract\n  ---\n  duration_ms: 223.439625\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: workspace_operations NULL-safe ownership and conditional retention trigger pairs\nok 122 - better-sqlite3: workspace_operations NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 211.584875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual route_batches rejects type ownership contract\nok 123 - better-sqlite3: actual route_batches rejects type ownership contract\n  ---\n  duration_ms: 218.42575\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual route_batches rejects nullable ownership contract\nok 124 - better-sqlite3: actual route_batches rejects nullable ownership contract\n  ---\n  duration_ms: 220.638792\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual route_batches rejects CHECK ownership contract\nok 125 - better-sqlite3: actual route_batches rejects CHECK ownership contract\n  ---\n  duration_ms: 220.914709\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual route_batches rejects deferred ownership contract\nok 126 - better-sqlite3: actual route_batches rejects deferred ownership contract\n  ---\n  duration_ms: 221.148833\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual route_batches rejects mapping ownership contract\nok 127 - better-sqlite3: actual route_batches rejects mapping ownership contract\n  ---\n  duration_ms: 221.435583\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: route_batches NULL-safe ownership and conditional retention trigger pairs\nok 128 - better-sqlite3: route_batches NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 210.044917\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_route_startups rejects type ownership contract\nok 129 - better-sqlite3: actual prepared_route_startups rejects type ownership contract\n  ---\n  duration_ms: 223.506291\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_route_startups rejects nullable ownership contract\nok 130 - better-sqlite3: actual prepared_route_startups rejects nullable ownership contract\n  ---\n  duration_ms: 221.916375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_route_startups rejects CHECK ownership contract\nok 131 - better-sqlite3: actual prepared_route_startups rejects CHECK ownership contract\n  ---\n  duration_ms: 226.26475\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_route_startups rejects deferred ownership contract\nok 132 - better-sqlite3: actual prepared_route_startups rejects deferred ownership contract\n  ---\n  duration_ms: 224.318709\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_route_startups rejects mapping ownership contract\nok 133 - better-sqlite3: actual prepared_route_startups rejects mapping ownership contract\n  ---\n  duration_ms: 223.613166\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: prepared_route_startups NULL-safe ownership and conditional retention trigger pairs\nok 134 - better-sqlite3: prepared_route_startups NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 208.639209\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_restore_crash_recoveries rejects type ownership contract\nok 135 - better-sqlite3: actual prepared_restore_crash_recoveries rejects type ownership contract\n  ---\n  duration_ms: 225.849583\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_restore_crash_recoveries rejects nullable ownership contract\nok 136 - better-sqlite3: actual prepared_restore_crash_recoveries rejects nullable ownership contract\n  ---\n  duration_ms: 223.826709\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_restore_crash_recoveries rejects CHECK ownership contract\nok 137 - better-sqlite3: actual prepared_restore_crash_recoveries rejects CHECK ownership contract\n  ---\n  duration_ms: 223.449875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_restore_crash_recoveries rejects deferred ownership contract\nok 138 - better-sqlite3: actual prepared_restore_crash_recoveries rejects deferred ownership contract\n  ---\n  duration_ms: 222.167333\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_restore_crash_recoveries rejects mapping ownership contract\nok 139 - better-sqlite3: actual prepared_restore_crash_recoveries rejects mapping ownership contract\n  ---\n  duration_ms: 223.008584\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: prepared_restore_crash_recoveries NULL-safe ownership and conditional retention trigger pairs\nok 140 - better-sqlite3: prepared_restore_crash_recoveries NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 211.935875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_route_startup_cleanup_operations rejects type ownership contract\nok 141 - better-sqlite3: actual prepared_route_startup_cleanup_operations rejects type ownership contract\n  ---\n  duration_ms: 222.022375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_route_startup_cleanup_operations rejects nullable ownership contract\nok 142 - better-sqlite3: actual prepared_route_startup_cleanup_operations rejects nullable ownership contract\n  ---\n  duration_ms: 223.136458\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_route_startup_cleanup_operations rejects CHECK ownership contract\nok 143 - better-sqlite3: actual prepared_route_startup_cleanup_operations rejects CHECK ownership contract\n  ---\n  duration_ms: 223.676708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_route_startup_cleanup_operations rejects deferred ownership contract\nok 144 - better-sqlite3: actual prepared_route_startup_cleanup_operations rejects deferred ownership contract\n  ---\n  duration_ms: 226.701041\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual prepared_route_startup_cleanup_operations rejects mapping ownership contract\nok 145 - better-sqlite3: actual prepared_route_startup_cleanup_operations rejects mapping ownership contract\n  ---\n  duration_ms: 235.697959\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: prepared_route_startup_cleanup_operations NULL-safe ownership and conditional retention trigger pairs\nok 146 - better-sqlite3: prepared_route_startup_cleanup_operations NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 210.351042\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual startup_orphan_recovery rejects type ownership contract\nok 147 - better-sqlite3: actual startup_orphan_recovery rejects type ownership contract\n  ---\n  duration_ms: 226.457792\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual startup_orphan_recovery rejects nullable ownership contract\nok 148 - better-sqlite3: actual startup_orphan_recovery rejects nullable ownership contract\n  ---\n  duration_ms: 225.331041\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual startup_orphan_recovery rejects CHECK ownership contract\nok 149 - better-sqlite3: actual startup_orphan_recovery rejects CHECK ownership contract\n  ---\n  duration_ms: 224.738708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual startup_orphan_recovery rejects deferred ownership contract\nok 150 - better-sqlite3: actual startup_orphan_recovery rejects deferred ownership contract\n  ---\n  duration_ms: 228.550209\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: actual startup_orphan_recovery rejects mapping ownership contract\nok 151 - better-sqlite3: actual startup_orphan_recovery rejects mapping ownership contract\n  ---\n  duration_ms: 226.454583\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: startup_orphan_recovery NULL-safe ownership and conditional retention trigger pairs\nok 152 - better-sqlite3: startup_orphan_recovery NULL-safe ownership and conditional retention trigger pairs\n  ---\n  duration_ms: 211.001\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real parent CHECK cannot be counterfeited by double\nok 153 - better-sqlite3: real parent CHECK cannot be counterfeited by double\n  ---\n  duration_ms: 221.250333\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real parent FK cannot be counterfeited by double\nok 154 - better-sqlite3: real parent FK cannot be counterfeited by double\n  ---\n  duration_ms: 224.446041\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real parent CHECK cannot be counterfeited by backtick\nok 155 - better-sqlite3: real parent CHECK cannot be counterfeited by backtick\n  ---\n  duration_ms: 219.46925\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real parent FK cannot be counterfeited by backtick\nok 156 - better-sqlite3: real parent FK cannot be counterfeited by backtick\n  ---\n  duration_ms: 217.683208\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real parent CHECK cannot be counterfeited by bracket\nok 157 - better-sqlite3: real parent CHECK cannot be counterfeited by bracket\n  ---\n  duration_ms: 218.266125\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real parent FK cannot be counterfeited by bracket\nok 158 - better-sqlite3: real parent FK cannot be counterfeited by bracket\n  ---\n  duration_ms: 219.24625\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real parent CHECK cannot be counterfeited by literal\nok 159 - better-sqlite3: real parent CHECK cannot be counterfeited by literal\n  ---\n  duration_ms: 222.405166\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real parent FK cannot be counterfeited by literal\nok 160 - better-sqlite3: real parent FK cannot be counterfeited by literal\n  ---\n  duration_ms: 217.534833\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real parent CHECK cannot be counterfeited by bare-CR\nok 161 - better-sqlite3: real parent CHECK cannot be counterfeited by bare-CR\n  ---\n  duration_ms: 221.756375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real parent FK cannot be counterfeited by bare-CR\nok 162 - better-sqlite3: real parent FK cannot be counterfeited by bare-CR\n  ---\n  duration_ms: 215.497708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real parent CHECK cannot be counterfeited by fused\nok 163 - better-sqlite3: real parent CHECK cannot be counterfeited by fused\n  ---\n  duration_ms: 218.178084\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: real parent FK cannot be counterfeited by fused\nok 164 - better-sqlite3: real parent FK cannot be counterfeited by fused\n  ---\n  duration_ms: 216.636167\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: rotate attached STRICT decoy never blesses main\nok 165 - better-sqlite3: rotate attached STRICT decoy never blesses main\n  ---\n  duration_ms: 222.09925\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact rotate namespace refuses CREATE TEMP TABLE FLEET_ROTATE_OPERATION(sentinel TEXT)\nok 166 - better-sqlite3: exact rotate namespace refuses CREATE TEMP TABLE FLEET_ROTATE_OPERATION(sentinel TEXT)\n  ---\n  duration_ms: 209.717667\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact rotate namespace refuses CREATE TEMP TRIGGER decoy BEFORE UPDATE ON main.workspace_operations BEGIN SELECT 1; END\nok 167 - better-sqlite3: exact rotate namespace refuses CREATE TEMP TRIGGER decoy BEFORE UPDATE ON main.workspace_operations BEGIN SELECT 1; END\n  ---\n  duration_ms: 210.684291\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact rotate namespace refuses CREATE TRIGGER decoy BEFORE UPDATE ON FLEET_ROTATE_OPERATION BEGIN SELECT 1; END\nok 168 - better-sqlite3: exact rotate namespace refuses CREATE TRIGGER decoy BEFORE UPDATE ON FLEET_ROTATE_OPERATION BEGIN SELECT 1; END\n  ---\n  duration_ms: 226.338791\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact rotate namespace refuses CREATE INDEX decoy ON fleet_rotate_operation(state)\nok 169 - better-sqlite3: exact rotate namespace refuses CREATE INDEX decoy ON fleet_rotate_operation(state)\n  ---\n  duration_ms: 225.817208\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact rotate namespace refuses CREATE TRIGGER decoy INSTEAD OF INSERT ON fleet_rotate_concrete_child BEGIN SELECT 1; END\nok 170 - better-sqlite3: exact rotate namespace refuses CREATE TRIGGER decoy INSTEAD OF INSERT ON fleet_rotate_concrete_child BEGIN SELECT 1; END\n  ---\n  duration_ms: 226.894708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact rotate namespace refuses CREATE TRIGGER decoy BEFORE UPDATE ON fleet_scope_command_claim BEGIN SELECT 1; END\nok 171 - better-sqlite3: exact rotate namespace refuses CREATE TRIGGER decoy BEFORE UPDATE ON fleet_scope_command_claim BEGIN SELECT 1; END\n  ---\n  duration_ms: 223.842083\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: every rotate trigger is exact and mandatory\n    # Subtest: fleet_rotate_child_ref_concrete_exact: missing\n    ok 1 - fleet_rotate_child_ref_concrete_exact: missing\n      ---\n      duration_ms: 56.44525\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_concrete_exact: rewritten\n    ok 2 - fleet_rotate_child_ref_concrete_exact: rewritten\n      ---\n      duration_ms: 58.05975\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_immutable: missing\n    ok 3 - fleet_rotate_child_ref_immutable: missing\n      ---\n      duration_ms: 56.604917\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_immutable: rewritten\n    ok 4 - fleet_rotate_child_ref_immutable: rewritten\n      ---\n      duration_ms: 58.431292\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_parent_running: missing\n    ok 5 - fleet_rotate_child_ref_parent_running: missing\n      ---\n      duration_ms: 57.032416\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_parent_running: rewritten\n    ok 6 - fleet_rotate_child_ref_parent_running: rewritten\n      ---\n      duration_ms: 57.947542\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_retained: missing\n    ok 7 - fleet_rotate_child_ref_retained: missing\n      ---\n      duration_ms: 56.524542\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_retained: rewritten\n    ok 8 - fleet_rotate_child_ref_retained: rewritten\n      ---\n      duration_ms: 61.93325\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_strictly_increasing: missing\n    ok 9 - fleet_rotate_child_ref_strictly_increasing: missing\n      ---\n      duration_ms: 57.807541\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_child_ref_strictly_increasing: rewritten\n    ok 10 - fleet_rotate_child_ref_strictly_increasing: rewritten\n      ---\n      duration_ms: 58.162458\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_identity_immutable: missing\n    ok 11 - fleet_rotate_operation_identity_immutable: missing\n      ---\n      duration_ms: 56.361166\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_identity_immutable: rewritten\n    ok 12 - fleet_rotate_operation_identity_immutable: rewritten\n      ---\n      duration_ms: 57.728083\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_initial_running: missing\n    ok 13 - fleet_rotate_operation_initial_running: missing\n      ---\n      duration_ms: 57.407375\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_initial_running: rewritten\n    ok 14 - fleet_rotate_operation_initial_running: rewritten\n      ---\n      duration_ms: 59.218625\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_key_immutable: missing\n    ok 15 - fleet_rotate_operation_key_immutable: missing\n      ---\n      duration_ms: 56.8445\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_key_immutable: rewritten\n    ok 16 - fleet_rotate_operation_key_immutable: rewritten\n      ---\n      duration_ms: 57.326\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_key_retained: missing\n    ok 17 - fleet_rotate_operation_key_retained: missing\n      ---\n      duration_ms: 56.522833\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_key_retained: rewritten\n    ok 18 - fleet_rotate_operation_key_retained: rewritten\n      ---\n      duration_ms: 58.105\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_recovery_eligibility_guard: missing\n    ok 19 - fleet_rotate_operation_recovery_eligibility_guard: missing\n      ---\n      duration_ms: 57.569625\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_recovery_eligibility_guard: rewritten\n    ok 20 - fleet_rotate_operation_recovery_eligibility_guard: rewritten\n      ---\n      duration_ms: 58.8845\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_recovery_reverse_guard: missing\n    ok 21 - fleet_rotate_operation_recovery_reverse_guard: missing\n      ---\n      duration_ms: 58.025916\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_recovery_reverse_guard: rewritten\n    ok 22 - fleet_rotate_operation_recovery_reverse_guard: rewritten\n      ---\n      duration_ms: 57.981\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_retained: missing\n    ok 23 - fleet_rotate_operation_retained: missing\n      ---\n      duration_ms: 57.885375\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_retained: rewritten\n    ok 24 - fleet_rotate_operation_retained: rewritten\n      ---\n      duration_ms: 58.991792\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_frozen: missing\n    ok 25 - fleet_rotate_operation_terminal_frozen: missing\n      ---\n      duration_ms: 57.632125\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_frozen: rewritten\n    ok 26 - fleet_rotate_operation_terminal_frozen: rewritten\n      ---\n      duration_ms: 59.6425\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_json_exact: missing\n    ok 27 - fleet_rotate_operation_terminal_json_exact: missing\n      ---\n      duration_ms: 57.4485\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_json_exact: rewritten\n    ok 28 - fleet_rotate_operation_terminal_json_exact: rewritten\n      ---\n      duration_ms: 59.254667\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_release_claim: missing\n    ok 29 - fleet_rotate_operation_terminal_release_claim: missing\n      ---\n      duration_ms: 57.868334\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_release_claim: rewritten\n    ok 30 - fleet_rotate_operation_terminal_release_claim: rewritten\n      ---\n      duration_ms: 59.723958\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_transition: missing\n    ok 31 - fleet_rotate_operation_terminal_transition: missing\n      ---\n      duration_ms: 62.200208\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_operation_terminal_transition: rewritten\n    ok 32 - fleet_rotate_operation_terminal_transition: rewritten\n      ---\n      duration_ms: 59.561541\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_initial_intended: missing\n    ok 33 - fleet_rotate_preflight_initial_intended: missing\n      ---\n      duration_ms: 57.907167\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_initial_intended: rewritten\n    ok 34 - fleet_rotate_preflight_initial_intended: rewritten\n      ---\n      duration_ms: 60.109833\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_ownership_immutable: missing\n    ok 35 - fleet_rotate_preflight_ownership_immutable: missing\n      ---\n      duration_ms: 58.708875\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_ownership_immutable: rewritten\n    ok 36 - fleet_rotate_preflight_ownership_immutable: rewritten\n      ---\n      duration_ms: 64.894792\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_retained: missing\n    ok 37 - fleet_rotate_preflight_retained: missing\n      ---\n      duration_ms: 59.719667\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_retained: rewritten\n    ok 38 - fleet_rotate_preflight_retained: rewritten\n      ---\n      duration_ms: 61.42275\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_transition: missing\n    ok 39 - fleet_rotate_preflight_transition: missing\n      ---\n      duration_ms: 58.492292\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_preflight_transition: rewritten\n    ok 40 - fleet_rotate_preflight_transition: rewritten\n      ---\n      duration_ms: 59.78925\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_dual_owner_cas: missing\n    ok 41 - fleet_rotate_recovery_dual_owner_cas: missing\n      ---\n      duration_ms: 58.879709\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_dual_owner_cas: rewritten\n    ok 42 - fleet_rotate_recovery_dual_owner_cas: rewritten\n      ---\n      duration_ms: 59.59975\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_initial_state: missing\n    ok 43 - fleet_rotate_recovery_initial_state: missing\n      ---\n      duration_ms: 60.126583\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_initial_state: rewritten\n    ok 44 - fleet_rotate_recovery_initial_state: rewritten\n      ---\n      duration_ms: 59.374792\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_no_replace: missing\n    ok 45 - fleet_rotate_recovery_no_replace: missing\n      ---\n      duration_ms: 58.320375\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_no_replace: rewritten\n    ok 46 - fleet_rotate_recovery_no_replace: rewritten\n      ---\n      duration_ms: 59.835125\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_retained: missing\n    ok 47 - fleet_rotate_recovery_retained: missing\n      ---\n      duration_ms: 58.631958\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_retained: rewritten\n    ok 48 - fleet_rotate_recovery_retained: rewritten\n      ---\n      duration_ms: 60.326083\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_snapshot_exact: missing\n    ok 49 - fleet_rotate_recovery_snapshot_exact: missing\n      ---\n      duration_ms: 59.089875\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_snapshot_exact: rewritten\n    ok 50 - fleet_rotate_recovery_snapshot_exact: rewritten\n      ---\n      duration_ms: 60.082\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_transition: missing\n    ok 51 - fleet_rotate_recovery_transition: missing\n      ---\n      duration_ms: 58.746334\n      type: 'test'\n      ...\n    # Subtest: fleet_rotate_recovery_transition: rewritten\n    ok 52 - fleet_rotate_recovery_transition: rewritten\n      ---\n      duration_ms: 61.268334\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_rotate_release_reverse_guard: missing\n    ok 53 - fleet_scope_claim_rotate_release_reverse_guard: missing\n      ---\n      duration_ms: 58.809542\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_rotate_release_reverse_guard: rewritten\n    ok 54 - fleet_scope_claim_rotate_release_reverse_guard: rewritten\n      ---\n      duration_ms: 59.035792\n      type: 'test'\n      ...\n    # Subtest: prepared_restore_crash_recoveries_rotate_owned_retained: missing\n    ok 55 - prepared_restore_crash_recoveries_rotate_owned_retained: missing\n      ---\n      duration_ms: 59.329334\n      type: 'test'\n      ...\n    # Subtest: prepared_restore_crash_recoveries_rotate_owned_retained: rewritten\n    ok 56 - prepared_restore_crash_recoveries_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 61.8085\n      type: 'test'\n      ...\n    # Subtest: prepared_restore_crash_recoveries_rotate_ownership_immutable: missing\n    ok 57 - prepared_restore_crash_recoveries_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 59.509375\n      type: 'test'\n      ...\n    # Subtest: prepared_restore_crash_recoveries_rotate_ownership_immutable: rewritten\n    ok 58 - prepared_restore_crash_recoveries_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 62.3105\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startup_cleanup_operations_rotate_owned_retained: missing\n    ok 59 - prepared_route_startup_cleanup_operations_rotate_owned_retained: missing\n      ---\n      duration_ms: 59.553667\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startup_cleanup_operations_rotate_owned_retained: rewritten\n    ok 60 - prepared_route_startup_cleanup_operations_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 62.292458\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startup_cleanup_operations_rotate_ownership_immutable: missing\n    ok 61 - prepared_route_startup_cleanup_operations_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 62.881208\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startup_cleanup_operations_rotate_ownership_immutable: rewritten\n    ok 62 - prepared_route_startup_cleanup_operations_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 61.978792\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startups_rotate_owned_retained: missing\n    ok 63 - prepared_route_startups_rotate_owned_retained: missing\n      ---\n      duration_ms: 60.927875\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startups_rotate_owned_retained: rewritten\n    ok 64 - prepared_route_startups_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 61.895875\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startups_rotate_ownership_immutable: missing\n    ok 65 - prepared_route_startups_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 60.140834\n      type: 'test'\n      ...\n    # Subtest: prepared_route_startups_rotate_ownership_immutable: rewritten\n    ok 66 - prepared_route_startups_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 61.942583\n      type: 'test'\n      ...\n    # Subtest: route_batches_rotate_owned_retained: missing\n    ok 67 - route_batches_rotate_owned_retained: missing\n      ---\n      duration_ms: 60.923625\n      type: 'test'\n      ...\n    # Subtest: route_batches_rotate_owned_retained: rewritten\n    ok 68 - route_batches_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 63.215583\n      type: 'test'\n      ...\n    # Subtest: route_batches_rotate_ownership_immutable: missing\n    ok 69 - route_batches_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 59.856708\n      type: 'test'\n      ...\n    # Subtest: route_batches_rotate_ownership_immutable: rewritten\n    ok 70 - route_batches_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 61.06\n      type: 'test'\n      ...\n    # Subtest: route_retirements_rotate_owned_retained: missing\n    ok 71 - route_retirements_rotate_owned_retained: missing\n      ---\n      duration_ms: 60.759709\n      type: 'test'\n      ...\n    # Subtest: route_retirements_rotate_owned_retained: rewritten\n    ok 72 - route_retirements_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 62.440834\n      type: 'test'\n      ...\n    # Subtest: route_retirements_rotate_ownership_immutable: missing\n    ok 73 - route_retirements_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 60.0345\n      type: 'test'\n      ...\n    # Subtest: route_retirements_rotate_ownership_immutable: rewritten\n    ok 74 - route_retirements_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 61.931292\n      type: 'test'\n      ...\n    # Subtest: scope_drains_rotate_owned_retained: missing\n    ok 75 - scope_drains_rotate_owned_retained: missing\n      ---\n      duration_ms: 60.300958\n      type: 'test'\n      ...\n    # Subtest: scope_drains_rotate_owned_retained: rewritten\n    ok 76 - scope_drains_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 63.006708\n      type: 'test'\n      ...\n    # Subtest: scope_drains_rotate_ownership_immutable: missing\n    ok 77 - scope_drains_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 60.894458\n      type: 'test'\n      ...\n    # Subtest: scope_drains_rotate_ownership_immutable: rewritten\n    ok 78 - scope_drains_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 62.628417\n      type: 'test'\n      ...\n    # Subtest: startup_orphan_recovery_rotate_owned_retained: missing\n    ok 79 - startup_orphan_recovery_rotate_owned_retained: missing\n      ---\n      duration_ms: 61.282667\n      type: 'test'\n      ...\n    # Subtest: startup_orphan_recovery_rotate_owned_retained: rewritten\n    ok 80 - startup_orphan_recovery_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 62.948541\n      type: 'test'\n      ...\n    # Subtest: startup_orphan_recovery_rotate_ownership_immutable: missing\n    ok 81 - startup_orphan_recovery_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 60.622583\n      type: 'test'\n      ...\n    # Subtest: startup_orphan_recovery_rotate_ownership_immutable: rewritten\n    ok 82 - startup_orphan_recovery_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 63.314209\n      type: 'test'\n      ...\n    # Subtest: workspace_operations_rotate_owned_retained: missing\n    ok 83 - workspace_operations_rotate_owned_retained: missing\n      ---\n      duration_ms: 61.147125\n      type: 'test'\n      ...\n    # Subtest: workspace_operations_rotate_owned_retained: rewritten\n    ok 84 - workspace_operations_rotate_owned_retained: rewritten\n      ---\n      duration_ms: 62.183458\n      type: 'test'\n      ...\n    # Subtest: workspace_operations_rotate_ownership_immutable: missing\n    ok 85 - workspace_operations_rotate_ownership_immutable: missing\n      ---\n      duration_ms: 60.723125\n      type: 'test'\n      ...\n    # Subtest: workspace_operations_rotate_ownership_immutable: rewritten\n    ok 86 - workspace_operations_rotate_ownership_immutable: rewritten\n      ---\n      duration_ms: 63.168333\n      type: 'test'\n      ...\n    1..86\nok 172 - better-sqlite3: every rotate trigger is exact and mandatory\n  ---\n  duration_ms: 5431.676916\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: rotate late collision retains outer writes only\nok 173 - better-sqlite3: rotate late collision retains outer writes only\n  ---\n  duration_ms: 243.366833\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: recovery attached STRICT decoy never blesses main\nok 174 - better-sqlite3: recovery attached STRICT decoy never blesses main\n  ---\n  duration_ms: 230.870583\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact recovery namespace refuses CREATE TEMP TABLE FLEET_SCOPE_CLAIM_RECOVERY(sentinel TEXT)\nok 175 - better-sqlite3: exact recovery namespace refuses CREATE TEMP TABLE FLEET_SCOPE_CLAIM_RECOVERY(sentinel TEXT)\n  ---\n  duration_ms: 209.309125\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact recovery namespace refuses CREATE TEMP TRIGGER decoy BEFORE UPDATE ON main.fleet_scope_command_claim BEGIN SELECT 1; END\nok 176 - better-sqlite3: exact recovery namespace refuses CREATE TEMP TRIGGER decoy BEFORE UPDATE ON main.fleet_scope_command_claim BEGIN SELECT 1; END\n  ---\n  duration_ms: 210.513833\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact recovery namespace refuses CREATE TRIGGER decoy BEFORE UPDATE ON FLEET_SCOPE_CLAIM_RECOVERY BEGIN SELECT 1; END\nok 177 - better-sqlite3: exact recovery namespace refuses CREATE TRIGGER decoy BEFORE UPDATE ON FLEET_SCOPE_CLAIM_RECOVERY BEGIN SELECT 1; END\n  ---\n  duration_ms: 225.986458\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: exact recovery namespace refuses CREATE INDEX decoy ON fleet_scope_claim_recovery(state)\nok 178 - better-sqlite3: exact recovery namespace refuses CREATE INDEX decoy ON fleet_scope_claim_recovery(state)\n  ---\n  duration_ms: 234.360667\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: every recovery trigger is exact and mandatory\n    # Subtest: fleet_scope_claim_recovery_initial_state: missing\n    ok 1 - fleet_scope_claim_recovery_initial_state: missing\n      ---\n      duration_ms: 60.162917\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_initial_state: rewritten\n    ok 2 - fleet_scope_claim_recovery_initial_state: rewritten\n      ---\n      duration_ms: 59.415\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_owner_reverse_guard: missing\n    ok 3 - fleet_scope_claim_recovery_owner_reverse_guard: missing\n      ---\n      duration_ms: 55.009708\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_owner_reverse_guard: rewritten\n    ok 4 - fleet_scope_claim_recovery_owner_reverse_guard: rewritten\n      ---\n      duration_ms: 56.100709\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_release_cas: missing\n    ok 5 - fleet_scope_claim_recovery_release_cas: missing\n      ---\n      duration_ms: 59.583708\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_release_cas: rewritten\n    ok 6 - fleet_scope_claim_recovery_release_cas: rewritten\n      ---\n      duration_ms: 59.958625\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_release_reverse_guard: missing\n    ok 7 - fleet_scope_claim_recovery_release_reverse_guard: missing\n      ---\n      duration_ms: 55.263292\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_release_reverse_guard: rewritten\n    ok 8 - fleet_scope_claim_recovery_release_reverse_guard: rewritten\n      ---\n      duration_ms: 56.275042\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_resume_cas: missing\n    ok 9 - fleet_scope_claim_recovery_resume_cas: missing\n      ---\n      duration_ms: 59.741875\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_resume_cas: rewritten\n    ok 10 - fleet_scope_claim_recovery_resume_cas: rewritten\n      ---\n      duration_ms: 60.092708\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_retained: missing\n    ok 11 - fleet_scope_claim_recovery_retained: missing\n      ---\n      duration_ms: 59.208417\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_retained: rewritten\n    ok 12 - fleet_scope_claim_recovery_retained: rewritten\n      ---\n      duration_ms: 60.605708\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_snapshot_exact: missing\n    ok 13 - fleet_scope_claim_recovery_snapshot_exact: missing\n      ---\n      duration_ms: 59.888708\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_snapshot_exact: rewritten\n    ok 14 - fleet_scope_claim_recovery_snapshot_exact: rewritten\n      ---\n      duration_ms: 60.667042\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_transition: missing\n    ok 15 - fleet_scope_claim_recovery_transition: missing\n      ---\n      duration_ms: 59.735166\n      type: 'test'\n      ...\n    # Subtest: fleet_scope_claim_recovery_transition: rewritten\n    ok 16 - fleet_scope_claim_recovery_transition: rewritten\n      ---\n      duration_ms: 60.357333\n      type: 'test'\n      ...\n    1..16\nok 179 - better-sqlite3: every recovery trigger is exact and mandatory\n  ---\n  duration_ms: 1162.943792\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: recovery late collision retains outer writes only\nok 180 - better-sqlite3: recovery late collision retains outer writes only\n  ---\n  duration_ms: 237.212708\n  type: 'test'\n  ...\n# Subtest: node:sqlite: installed real Session cross-owner terminal guard has an exact composition assertion\n    # Subtest: required cross-owner guard: missing\n    ok 1 - required cross-owner guard: missing\n      ---\n      duration_ms: 72.322416\n      type: 'test'\n      ...\n    # Subtest: required cross-owner guard: rewritten\n    ok 2 - required cross-owner guard: rewritten\n      ---\n      duration_ms: 71.349\n      type: 'test'\n      ...\n    # Subtest: required cross-owner guard: wrong target\n    ok 3 - required cross-owner guard: wrong target\n      ---\n      duration_ms: 72.012917\n      type: 'test'\n      ...\n    # Subtest: required cross-owner guard: renamed\n    ok 4 - required cross-owner guard: renamed\n      ---\n      duration_ms: 67.132333\n      type: 'test'\n      ...\n    # Subtest: required cross-owner guard: extra\n    ok 5 - required cross-owner guard: extra\n      ---\n      duration_ms: 72.33075\n      type: 'test'\n      ...\n    1..5\nok 181 - node:sqlite: installed real Session cross-owner terminal guard has an exact composition assertion\n  ---\n  duration_ms: 715.596\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: installed real Session cross-owner terminal guard has an exact composition assertion\n    # Subtest: required cross-owner guard: missing\n    ok 1 - required cross-owner guard: missing\n      ---\n      duration_ms: 67.49925\n      type: 'test'\n      ...\n    # Subtest: required cross-owner guard: rewritten\n    ok 2 - required cross-owner guard: rewritten\n      ---\n      duration_ms: 90.310375\n      type: 'test'\n      ...\n    # Subtest: required cross-owner guard: wrong target\n    ok 3 - required cross-owner guard: wrong target\n      ---\n      duration_ms: 74.490709\n      type: 'test'\n      ...\n    # Subtest: required cross-owner guard: renamed\n    ok 4 - required cross-owner guard: renamed\n      ---\n      duration_ms: 71.379125\n      type: 'test'\n      ...\n    # Subtest: required cross-owner guard: extra\n    ok 5 - required cross-owner guard: extra\n      ---\n      duration_ms: 69.898083\n      type: 'test'\n      ...\n    1..5\nok 182 - better-sqlite3: installed real Session cross-owner terminal guard has an exact composition assertion\n  ---\n  duration_ms: 661.241125\n  type: 'test'\n  ...\n1..182\n# tests 396\n# suites 0\n# pass 396\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 53523.745917\n",
+  "stderr": ""
+}

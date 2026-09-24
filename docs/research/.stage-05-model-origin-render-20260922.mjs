@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const root='docs/research/',hash=b=>createHash('sha256').update(b).digest('hex');
+const prefix=readFileSync('skeleton/runtime/src/platform/canonical-final-v12-model-profile.ts','utf8');assert.equal(hash(prefix),'7b7cbaaf7d5918be7e5e7de39212fef3fbd25b06dc46eab3161f9ff31119fad7');
+const text=prefix+'\n'+readFileSync(root+'.stage-05-model-origin-body-20260922.ts','utf8'),path=root+'.stage-05-model-origin-draft-20260922.ts';
+if(process.argv.includes('--check')||existsSync(path))assert.equal(readFileSync(path,'utf8'),text);
+else execFileSync('apply_patch',[],{input:'*** Begin Patch\n*** Add File: '+path+'\n'+text.trimEnd().split('\n').map(s=>'+'+s).join('\n')+'\n*** End Patch'});
+console.log(JSON.stringify({path,sha256:hash(text)}));

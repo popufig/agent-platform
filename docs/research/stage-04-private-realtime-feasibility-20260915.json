@@ -1,0 +1,26 @@
+{
+  "status": "PRIVATE MACOS TEST-PROCESS FEASIBILITY ONLY; NOT PRODUCTION CLOCK OR EXPIRY EVIDENCE",
+  "startedAt": "2026-09-15T18:02:43.818Z",
+  "finishedAt": "2026-09-15T18:02:45.217Z",
+  "source": "docs/research/.stage-04-private-realtime-probe-20260915.c",
+  "sourceSha256": "79464d2a6eb548602414bfcfddd9d678eb6bd11ef6f5702c4628321871a22e72",
+  "library": "/tmp/agent-platform-stage4-clock-probe-20260915.6MSXoI/private-realtime.dylib",
+  "librarySha256": "74e9465eb655a56c312420b4fca89507d9737b0f5ab4cb625d5e9e958b650dfc",
+  "build": {
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "parent": {
+    "before": 1789495364150,
+    "after": 1789495365217,
+    "elapsed": 1067,
+    "controlEnvironmentUnset": true
+  },
+  "child": {
+    "exitCode": 0,
+    "signal": null,
+    "stdout": "{\"delegated\":{\"date\":1789495365207,\"monotonic\":\"744454079797083\",\"drivers\":[{\"driver\":\"node:sqlite\",\"authority_now\":1789495365209,\"unix_seconds\":1789495365.209},{\"driver\":\"better-sqlite3\",\"authority_now\":1789495365210,\"unix_seconds\":1789495365.21}]},\"rows\":[{\"requested\":1789473600000,\"date\":1789473600000,\"monotonic\":\"744454082760875\",\"drivers\":[{\"driver\":\"node:sqlite\",\"authority_now\":1789473600000,\"unix_seconds\":1789473600},{\"driver\":\"better-sqlite3\",\"authority_now\":1789473600000,\"unix_seconds\":1789473600}]},{\"requested\":1789473600000,\"date\":1789473600000,\"monotonic\":\"744454082813291\",\"drivers\":[{\"driver\":\"node:sqlite\",\"authority_now\":1789473600000,\"unix_seconds\":1789473600},{\"driver\":\"better-sqlite3\",\"authority_now\":1789473600000,\"unix_seconds\":1789473600}]},{\"requested\":1789473599000,\"date\":1789473599000,\"monotonic\":\"744454082839916\",\"drivers\":[{\"driver\":\"node:sqlite\",\"authority_now\":1789473599000,\"unix_seconds\":1789473599},{\"driver\":\"better-sqlite3\",\"authority_now\":1789473599000,\"unix_seconds\":1789473599}]},{\"requested\":1792065600000,\"date\":1792065600000,\"monotonic\":\"744454082859500\",\"drivers\":[{\"driver\":\"node:sqlite\",\"authority_now\":1792065600000,\"unix_seconds\":1792065600},{\"driver\":\"better-sqlite3\",\"authority_now\":1792065600000,\"unix_seconds\":1792065600}]},{\"requested\":1792065600001,\"date\":1792065600001,\"monotonic\":\"744454082885625\",\"drivers\":[{\"driver\":\"node:sqlite\",\"authority_now\":1792065600001,\"unix_seconds\":1792065600.001},{\"driver\":\"better-sqlite3\",\"authority_now\":1792065600001,\"unix_seconds\":1792065600.001}]}],\"restored\":{\"date\":1789495365211,\"monotonic\":\"744454083894291\",\"drivers\":[{\"driver\":\"node:sqlite\",\"authority_now\":1789495365211,\"unix_seconds\":1789495365.211},{\"driver\":\"better-sqlite3\",\"authority_now\":1789495365211,\"unix_seconds\":1789495365.211}]},\"hostClockUnchangedClaim\":false,\"qualification\":\"Only this explicit child is interposed; parent observations are recorded independently. No authority schema, fake parent, connection PRAGMA or production clock binding exists in this feasibility probe.\"}\n",
+    "stderr": ""
+  }
+}

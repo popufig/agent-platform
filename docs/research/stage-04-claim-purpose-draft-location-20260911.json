@@ -1,0 +1,10 @@
+{
+  "baseline": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime",
+  "draft": "/tmp/agent-platform-stage4-claim-purpose-20260911.UNAeg1/skeleton/runtime",
+  "files": 288,
+  "readOnlySymlinkInputs": [
+    "src/conformance.ts"
+  ],
+  "method": "apply_patch exact text copies; NUL/non-LF untouched inputs linked read-only by task convention, never edit these symlinks; existing node_modules reused",
+  "setupNote": "First copy attempt rejected embedded NUL in unchanged src/conformance.ts before runtime editing. Partial temporary directory preserved; not RED evidence."
+}

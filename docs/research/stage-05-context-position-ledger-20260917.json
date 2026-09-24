@@ -1,0 +1,1073 @@
+{
+  "status": "SOURCE CONTEXT LEDGER; not semantic closure or selected F15",
+  "createdAt": "2026-09-17T02:39:08.728Z",
+  "input": {
+    "path": "docs/research/stage-05-column-ddl-extract-20260917.json",
+    "sha256": "43c47f712957612d31e03850dde32ab4d49f68660804dc95507fa229df6b7bb2"
+  },
+  "generator": {
+    "path": "docs/research/.stage-05-context-position-ledger-20260917.mjs",
+    "sha256": "155cd1edf64e5fb0102de6baa21b335b0b8ac05d626c7e86c2b24e10cf3fe2b2"
+  },
+  "diagnostic": {
+    "path": "docs/research/stage-05-provider-source-domain-probe-20260917.json",
+    "sha256": "fd964ae2ed9aca24da4f18f4e4338282a8d31f8ff0524e5f13918dd4ad40a952"
+  },
+  "counts": {
+    "TRACE_OWNER_CONTEXT_STILL_REQUIRED": 35,
+    "HELD_FLEET_NULL_TARGET_VERSUS_NULLABLE_PREIMAGE": 1,
+    "VERIFIED_PROVIDER_COMPONENT_NOT_DIRECT_REGISTRY_CONVERSATION": 4,
+    "SOURCE_BACKED_REGISTRY_CONTEXT_NOT_COMPLETE_CLASSIFIER": 6,
+    "HELD_EFFECT_AUDIT_NAMESPACE": 1
+  },
+  "sources": [
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sha256": "de4cae1e0d51d0a6adcfb2b902b6fbda001ac0f23bde2fb8d950dcbde910fcbd"
+    },
+    {
+      "path": "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/assertion-consumption-v12.ts",
+      "sha256": "e42a2f2d217affa91864e5ac67ae16ae9209adec758015d42292323c4baff139"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/canonical-final-v12-model-profile.ts",
+      "sha256": "7b7cbaaf7d5918be7e5e7de39212fef3fbd25b06dc46eab3161f9ff31119fad7"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-conversation-policy-sqlite.ts",
+      "sha256": "3b183e10b2eb9a13cffe8b2344c5a568f3af14702c9bd8dd3cf3828f6d0d9b61"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+      "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-session-create-sqlite.ts",
+      "sha256": "1653480a9521b32c6a832d6ccbd0f72ddab48629b11e79ebf37a6dcce084ed10"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts",
+      "sha256": "ac5ac6da734f75d44b49a6288341c3cff65aa6b32067c931ba3e0dbdf093d0f3"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/sandbox-profile-v1.ts",
+      "sha256": "7c124cfabcc1ebc46dfb54e824cdb3f52115b4c42cd4efa0acacf89ea728293e"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-interaction-event-v12-schema.ts",
+      "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts",
+      "sha256": "923028f18234e40df79519c9e5508ba921847c829c536c7bc44b27dc86aa5969"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-mutation-v12-schema.ts",
+      "sha256": "4fa78d1682db3e3f52534a3abd267dbc51b9e7cf397e0759d16d9b82535bd224"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-retirement-v12-schema.ts",
+      "sha256": "8322a90bef2f562bb34232c8c50b7d50a60b9ecc1db8519c44e6e2caaee1fff8"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-startup-v12-schema.ts",
+      "sha256": "47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-schema.ts",
+      "sha256": "3f86b5af9076735bf609fa23ae49c9d57c2c8112302cbd583a41de716e8bfb94"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-tree-navigation-v12-schema.ts",
+      "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-workspace-v12-schema.ts",
+      "sha256": "10d3572f14a3921b9f82087a405f3ce9c0649b8b929d30ae4e2415b89f77d7bf"
+    },
+    {
+      "path": "skeleton/runtime/src/rotate-authority-schema-v12.ts",
+      "sha256": "9cc0aa7eea1b6e9a58390760d51a08db3dcd024fca12560d4584db026f55ea10"
+    },
+    {
+      "path": "skeleton/runtime/src/scope-claim-recovery-authority-schema-v12.ts",
+      "sha256": "44afa7a2fc390b2cd1344efa6d75cbd04e38585bbc6287dabf4e4c734479e15e"
+    }
+  ],
+  "records": [
+    {
+      "key": "fleet_deployment_bindings.created_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts",
+        "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+      },
+      "physicalTable": "fleet_deployment_bindings",
+      "physicalSlot": "A_LOCAL_PHYSICAL_FLEET_DEPLOYMENT_BINDINGS",
+      "tableSqlSha256": "65ec8e90d855e53a54fc28fd0f22ca78593fd40608f7bf25be81dcf01ecefd00",
+      "declaration": "created_trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(created_trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(created_trace_id, char(0)) = 0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "fleet_rotate_operation.actor_assertion_id",
+      "hints": [
+        "ACTOR_ASSERTION"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/rotate-authority-schema-v12.ts",
+        "sha256": "9cc0aa7eea1b6e9a58390760d51a08db3dcd024fca12560d4584db026f55ea10"
+      },
+      "physicalTable": "fleet_rotate_operation",
+      "physicalSlot": "B0_PHYSICAL_FLEET_ROTATE_OPERATION",
+      "tableSqlSha256": "a63ce5af2031135acb59954535565496db1128eb7a8bada0af5bb8637429ced4",
+      "declaration": "actor_assertion_id TEXT CHECK (\n      actor_assertion_id IS NULL OR (\n  length(CAST(actor_assertion_id AS BLOB)) BETWEEN 1 AND 1024\n  AND instr(actor_assertion_id, char(0)) = 0\n)\n    )",
+      "status": "HELD_FLEET_NULL_TARGET_VERSUS_NULLABLE_PREIMAGE",
+      "evidence": [
+        "docs/specs/route-turn-authority.md:3073",
+        "skeleton/runtime/src/rotate-authority-schema-v12.ts:80-82",
+        "skeleton/runtime/src/rotate-authority-schema-v12.test.ts:378-400"
+      ],
+      "context": "Spec lists NULL for service-principal rotation; frozen physical CHECK permits NULL or bounded nonempty text. Existing fixture uses NULL, not proof that non-NULL is rejected.",
+      "remaining": "Reconcile accepted target and frozen physical/semantic owners before selecting inclusion/rejection. Do not silently introduce Registry assertion authority or Stage8/9 behavior."
+    },
+    {
+      "key": "fleet_rotate_operation.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/rotate-authority-schema-v12.ts",
+        "sha256": "9cc0aa7eea1b6e9a58390760d51a08db3dcd024fca12560d4584db026f55ea10"
+      },
+      "physicalTable": "fleet_rotate_operation",
+      "physicalSlot": "B0_PHYSICAL_FLEET_ROTATE_OPERATION",
+      "tableSqlSha256": "a63ce5af2031135acb59954535565496db1128eb7a8bada0af5bb8637429ced4",
+      "declaration": "trace_id TEXT NOT NULL CHECK (\n  length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024\n  AND instr(trace_id, char(0)) = 0\n)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/rotate-authority-schema-v12.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "fleet_rotate_recovery.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/rotate-authority-schema-v12.ts",
+        "sha256": "9cc0aa7eea1b6e9a58390760d51a08db3dcd024fca12560d4584db026f55ea10"
+      },
+      "physicalTable": "fleet_rotate_recovery",
+      "physicalSlot": "B0_PHYSICAL_FLEET_ROTATE_RECOVERY",
+      "tableSqlSha256": "7bcad886a685f3610366fdde7dbd4cdc51b6419795f7472d23f74daf670fab53",
+      "declaration": "trace_id TEXT NOT NULL CHECK (\n  length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024\n  AND instr(trace_id, char(0)) = 0\n)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/rotate-authority-schema-v12.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "fleet_scope_claim_recovery.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/scope-claim-recovery-authority-schema-v12.ts",
+        "sha256": "44afa7a2fc390b2cd1344efa6d75cbd04e38585bbc6287dabf4e4c734479e15e"
+      },
+      "physicalTable": "fleet_scope_claim_recovery",
+      "physicalSlot": "B0_PHYSICAL_FLEET_SCOPE_CLAIM_RECOVERY",
+      "tableSqlSha256": "5774b45a416f3277e42aa7adf37a554fab9e398a78bc8d206ae30f0dde6991c6",
+      "declaration": "trace_id TEXT NOT NULL CHECK (\n  length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024\n  AND instr(trace_id, char(0)) = 0\n)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/scope-claim-recovery-authority-schema-v12.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "local_workspace_restore_operations.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts",
+        "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+      },
+      "physicalTable": "local_workspace_restore_operations",
+      "physicalSlot": "A_LOCAL_PHYSICAL_LOCAL_WORKSPACE_RESTORE_OPERATIONS",
+      "tableSqlSha256": "53ba809b0f6735c71d162a66369c7823b64a5c345fb27ec67c8efe248e42503f",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id, char(0)) = 0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/deployment-binding-authority-v4-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "mutations.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-mutation-v12-schema.ts",
+        "sha256": "4fa78d1682db3e3f52534a3abd267dbc51b9e7cf397e0759d16d9b82535bd224"
+      },
+      "physicalTable": "mutations",
+      "physicalSlot": "B0_PHYSICAL_MUTATIONS",
+      "tableSqlSha256": "5369a63663cf17ad9f6f6e364ca73a23d024b1e12d50236e5ea8cb314f39650d",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (\n    typeof(trace_id) = 'text' AND length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024\n    AND instr(trace_id, char(0)) = 0\n  )",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-mutation-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "mutations.ingress_source_conversation_id",
+      "hints": [
+        "CONVERSATION"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-mutation-v12-schema.ts",
+        "sha256": "4fa78d1682db3e3f52534a3abd267dbc51b9e7cf397e0759d16d9b82535bd224"
+      },
+      "physicalTable": "mutations",
+      "physicalSlot": "B0_PHYSICAL_MUTATIONS",
+      "tableSqlSha256": "5369a63663cf17ad9f6f6e364ca73a23d024b1e12d50236e5ea8cb314f39650d",
+      "declaration": "ingress_source_conversation_id TEXT COLLATE BINARY",
+      "status": "VERIFIED_PROVIDER_COMPONENT_NOT_DIRECT_REGISTRY_CONVERSATION",
+      "semanticDomain": "Provider-scoped conversation component of indivisible four-field source tuple",
+      "evidence": [
+        "docs/specs/route-turn-authority.md:6589-6640",
+        "docs/research/stage-05-provider-source-domain-probe-20260917.json"
+      ],
+      "remaining": "Retain B2/B3 route-07 graph closure, Session/Agent authorization, exact source tuple and event/Action/consumption correlation. No provider-authentication or global-classifier proof from this diagnostic."
+    },
+    {
+      "key": "platform_actor_assertion_consumptions.consumer_source_conversation_id",
+      "hints": [
+        "CONVERSATION"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/assertion-consumption-v12.ts",
+        "sha256": "e42a2f2d217affa91864e5ac67ae16ae9209adec758015d42292323c4baff139"
+      },
+      "physicalTable": "platform_actor_assertion_consumptions",
+      "physicalSlot": "B2_ASSERTION_CONSUMPTION_PHYSICAL_PLATFORM_ACTOR_ASSERTION_CONSUMPTIONS",
+      "tableSqlSha256": "d8477deba1901e46dcf076c95fbb7406d224e334f97efe61e20c4280b526be55",
+      "declaration": "consumer_source_conversation_id TEXT COLLATE BINARY",
+      "status": "VERIFIED_PROVIDER_COMPONENT_NOT_DIRECT_REGISTRY_CONVERSATION",
+      "semanticDomain": "Provider-scoped conversation component of indivisible four-field source tuple",
+      "evidence": [
+        "docs/specs/route-turn-authority.md:6589-6640",
+        "docs/research/stage-05-provider-source-domain-probe-20260917.json"
+      ],
+      "remaining": "Retain B2/B3 route-07 graph closure, Session/Agent authorization, exact source tuple and event/Action/consumption correlation. No provider-authentication or global-classifier proof from this diagnostic."
+    },
+    {
+      "key": "platform_actor_audit_events.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "platform_actor_audit_events",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_PLATFORM_ACTOR_AUDIT_EVENTS",
+      "tableSqlSha256": "0eb358a8818e0479467b1aee785f73a15e14c05c1531473fc5822ad7efb31928",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_actor_audit_events.conversation_id",
+      "hints": [
+        "CONVERSATION"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "platform_actor_audit_events",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_PLATFORM_ACTOR_AUDIT_EVENTS",
+      "tableSqlSha256": "0eb358a8818e0479467b1aee785f73a15e14c05c1531473fc5822ad7efb31928",
+      "declaration": "conversation_id TEXT COLLATE BINARY",
+      "status": "SOURCE_BACKED_REGISTRY_CONTEXT_NOT_COMPLETE_CLASSIFIER",
+      "domain": "CONVERSATION",
+      "context": "Nullable action-discriminated Registry conversation; not provider source identity.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-conversation-policy-sqlite.ts:1890-1940",
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-session-create-sqlite.ts:787-807",
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts:241-286"
+      ],
+      "remaining": "Full per-action current/foreign/corrupt/absence predicates, NULL arms, reverse closure and executed corrupt-row controls in complete Stage5 packet."
+    },
+    {
+      "key": "platform_actor_audit_events.agent_id",
+      "hints": [
+        "AGENT"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "platform_actor_audit_events",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_PLATFORM_ACTOR_AUDIT_EVENTS",
+      "tableSqlSha256": "0eb358a8818e0479467b1aee785f73a15e14c05c1531473fc5822ad7efb31928",
+      "declaration": "agent_id TEXT COLLATE BINARY",
+      "status": "SOURCE_BACKED_REGISTRY_CONTEXT_NOT_COMPLETE_CLASSIFIER",
+      "domain": "AGENT",
+      "context": "Nullable action-discriminated Registry Agent target, including asset/configuration audit.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts:1547-1575",
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-conversation-policy-sqlite.ts:1921-1925",
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts:241-286"
+      ],
+      "remaining": "Full per-action current/foreign/corrupt/absence predicates, NULL arms, reverse closure and executed corrupt-row controls in complete Stage5 packet."
+    },
+    {
+      "key": "platform_actor_audit_events.session_id",
+      "hints": [
+        "SESSION"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "platform_actor_audit_events",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_PLATFORM_ACTOR_AUDIT_EVENTS",
+      "tableSqlSha256": "0eb358a8818e0479467b1aee785f73a15e14c05c1531473fc5822ad7efb31928",
+      "declaration": "session_id TEXT COLLATE BINARY",
+      "status": "SOURCE_BACKED_REGISTRY_CONTEXT_NOT_COMPLETE_CLASSIFIER",
+      "domain": "SESSION",
+      "context": "SESSION_CREATED operation target; NULL in other retained action arms.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-session-create-sqlite.ts:787-807",
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts:277-285"
+      ],
+      "remaining": "Full per-action current/foreign/corrupt/absence predicates, NULL arms, reverse closure and executed corrupt-row controls in complete Stage5 packet."
+    },
+    {
+      "key": "platform_actor_audit_events.asset_version_id",
+      "hints": [
+        "TOOL_MANIFEST_VERSION",
+        "SKILL_VERSION"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "platform_actor_audit_events",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_PLATFORM_ACTOR_AUDIT_EVENTS",
+      "tableSqlSha256": "0eb358a8818e0479467b1aee785f73a15e14c05c1531473fc5822ad7efb31928",
+      "declaration": "asset_version_id TEXT COLLATE BINARY",
+      "status": "SOURCE_BACKED_REGISTRY_CONTEXT_NOT_COMPLETE_CLASSIFIER",
+      "domain": "TOOL_MANIFEST_VERSION or SKILL_VERSION, selected by asset_kind",
+      "context": "ASSET_PUBLISHED fact/operation/audit equality; NULL outside asset arm.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts:1014-1047",
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts:1527-1575",
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts:281"
+      ],
+      "remaining": "Full per-action current/foreign/corrupt/absence predicates, NULL arms, reverse closure and executed corrupt-row controls in complete Stage5 packet."
+    },
+    {
+      "key": "platform_agent_admin_action_grant_revisions.change_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "platform_agent_admin_action_grant_revisions",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_PLATFORM_AGENT_ADMIN_ACTION_GRANT_REVISIONS",
+      "tableSqlSha256": "23c29e39b7efb7ddbd3af0b013d7efd281277d638f8979d94551ade01a74acc7",
+      "declaration": "change_trace_id TEXT COLLATE BINARY NOT NULL",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_agents.created_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "platform_agents",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_PLATFORM_AGENTS",
+      "tableSqlSha256": "d325453bb6fdfce24b623e881b70511bf19a133b4a55cd71972015ad2340bff2",
+      "declaration": "created_trace_id TEXT COLLATE BINARY NOT NULL",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_authority_state_model_profile.created_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/canonical-final-v12-model-profile.ts",
+        "sha256": "7b7cbaaf7d5918be7e5e7de39212fef3fbd25b06dc46eab3161f9ff31119fad7"
+      },
+      "physicalTable": "platform_authority_state_model_profile",
+      "physicalSlot": "P_MODEL_PHYSICAL_PLATFORM_AUTHORITY_STATE_MODEL_PROFILE",
+      "tableSqlSha256": "3757b7a0deb53cd6871c3f879916e9c22a5a571ee75ec58c4af8083f610358d6",
+      "declaration": "created_trace_id TEXT COLLATE BINARY NOT NULL CHECK (typeof(created_trace_id) = 'text' AND length(CAST(created_trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(created_trace_id, char(0)) = 0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/canonical-final-v12-model-profile.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_effect_audit_events.audit_event_id",
+      "hints": [
+        "ACTOR_AUDIT_EVENT"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-transcript-action-v12-schema.ts",
+        "sha256": "3f86b5af9076735bf609fa23ae49c9d57c2c8112302cbd583a41de716e8bfb94"
+      },
+      "physicalTable": "platform_effect_audit_events",
+      "physicalSlot": "B3_PHYSICAL_PLATFORM_EFFECT_AUDIT_EVENTS",
+      "tableSqlSha256": "6e05a8395bf93e43a548443c269897971004245419ddefb646f86b9fd8eb8dee",
+      "declaration": "audit_event_id TEXT COLLATE BINARY NOT NULL",
+      "status": "HELD_EFFECT_AUDIT_NAMESPACE",
+      "evidence": [
+        "docs/research/stage-05-effect-audit-domain-probe-20260917.json"
+      ],
+      "context": "Actual Registry audit bytes are admitted in complete B3 diagnostic; byte overlap alone does not merge namespaces.",
+      "remaining": "Explicit owner/domain inclusion or exclusion and exact negative/reverse predicate in F15."
+    },
+    {
+      "key": "platform_interaction_events.source_conversation_id",
+      "hints": [
+        "CONVERSATION"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-interaction-event-v12-schema.ts",
+        "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8"
+      },
+      "physicalTable": "platform_interaction_events",
+      "physicalSlot": "B0_PHYSICAL_PLATFORM_INTERACTION_EVENTS",
+      "tableSqlSha256": "20613162f42e202f7d08cd52e7116542286d677858ca90d263d57432f489cd92",
+      "declaration": "source_conversation_id TEXT COLLATE BINARY NOT NULL CHECK (\n    length(CAST(source_conversation_id AS BLOB)) BETWEEN 1 AND 1024\n    AND instr(source_conversation_id, char(0)) = 0\n  )",
+      "status": "VERIFIED_PROVIDER_COMPONENT_NOT_DIRECT_REGISTRY_CONVERSATION",
+      "semanticDomain": "Provider-scoped conversation component of indivisible four-field source tuple",
+      "evidence": [
+        "docs/specs/route-turn-authority.md:6589-6640",
+        "docs/research/stage-05-provider-source-domain-probe-20260917.json"
+      ],
+      "remaining": "Retain B2/B3 route-07 graph closure, Session/Agent authorization, exact source tuple and event/Action/consumption correlation. No provider-authentication or global-classifier proof from this diagnostic."
+    },
+    {
+      "key": "platform_interaction_events.origin_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-interaction-event-v12-schema.ts",
+        "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8"
+      },
+      "physicalTable": "platform_interaction_events",
+      "physicalSlot": "B0_PHYSICAL_PLATFORM_INTERACTION_EVENTS",
+      "tableSqlSha256": "20613162f42e202f7d08cd52e7116542286d677858ca90d263d57432f489cd92",
+      "declaration": "origin_trace_id TEXT COLLATE BINARY NOT NULL",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-interaction-event-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_sandbox_profiles.created_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/sandbox-profile-v1.ts",
+        "sha256": "7c124cfabcc1ebc46dfb54e824cdb3f52115b4c42cd4efa0acacf89ea728293e"
+      },
+      "physicalTable": "platform_sandbox_profiles",
+      "physicalSlot": "P_PROFILE_PHYSICAL_PLATFORM_SANDBOX_PROFILES",
+      "tableSqlSha256": "dda24a4cb700ab9f09463c807c2e89b408c59a6f7250251b3748cb4d8688d304",
+      "declaration": "created_trace_id TEXT COLLATE BINARY NOT NULL CHECK (typeof(created_trace_id) = 'text' AND length(CAST(created_trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(created_trace_id, char(0)) = 0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/sandbox-profile-v1.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_session_lazy_startup_recoveries.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts",
+        "sha256": "923028f18234e40df79519c9e5508ba921847c829c536c7bc44b27dc86aa5969"
+      },
+      "physicalTable": "platform_session_lazy_startup_recoveries",
+      "physicalSlot": "B0_PHYSICAL_PLATFORM_SESSION_LAZY_STARTUP_RECOVERIES",
+      "tableSqlSha256": "ac6925ba8e51d065ebcae1cc216ba66a0c6369055cdb4dfdafc94552f71e61df",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id, char(0)) = 0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_session_lifecycle_recovery_operations.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts",
+        "sha256": "923028f18234e40df79519c9e5508ba921847c829c536c7bc44b27dc86aa5969"
+      },
+      "physicalTable": "platform_session_lifecycle_recovery_operations",
+      "physicalSlot": "B0_PHYSICAL_PLATFORM_SESSION_LIFECYCLE_RECOVERY_OPERATIONS",
+      "tableSqlSha256": "a76865c47650374784e77d3c2421a279d0c02b174cf74fc6c580499de4725968",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id, char(0)) = 0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_session_route_retirement_recoveries.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-retirement-v12-schema.ts",
+        "sha256": "8322a90bef2f562bb34232c8c50b7d50a60b9ecc1db8519c44e6e2caaee1fff8"
+      },
+      "physicalTable": "platform_session_route_retirement_recoveries",
+      "physicalSlot": "B0_PHYSICAL_PLATFORM_SESSION_ROUTE_RETIREMENT_RECOVERIES",
+      "tableSqlSha256": "a063a338e6d1bc8a3a4c029b524cd9eb138190c78e6c39580c9575d593528de4",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id,char(0))=0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-retirement-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_session_route_retirements.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-retirement-v12-schema.ts",
+        "sha256": "8322a90bef2f562bb34232c8c50b7d50a60b9ecc1db8519c44e6e2caaee1fff8"
+      },
+      "physicalTable": "platform_session_route_retirements",
+      "physicalSlot": "B0_PHYSICAL_PLATFORM_SESSION_ROUTE_RETIREMENTS",
+      "tableSqlSha256": "401e88f7050c121afcd2bd310fd8313a73314c6d4bfd8904f5670ada48d619f5",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id,char(0))=0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-retirement-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_session_route_retirements.terminal_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-retirement-v12-schema.ts",
+        "sha256": "8322a90bef2f562bb34232c8c50b7d50a60b9ecc1db8519c44e6e2caaee1fff8"
+      },
+      "physicalTable": "platform_session_route_retirements",
+      "physicalSlot": "B0_PHYSICAL_PLATFORM_SESSION_ROUTE_RETIREMENTS",
+      "tableSqlSha256": "401e88f7050c121afcd2bd310fd8313a73314c6d4bfd8904f5670ada48d619f5",
+      "declaration": "terminal_trace_id TEXT COLLATE BINARY CHECK (terminal_trace_id IS NULL OR (length(CAST(terminal_trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(terminal_trace_id,char(0))=0))",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-retirement-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_session_route_startup_recoveries.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-startup-v12-schema.ts",
+        "sha256": "47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af"
+      },
+      "physicalTable": "platform_session_route_startup_recoveries",
+      "physicalSlot": "B0_PHYSICAL_PLATFORM_SESSION_ROUTE_STARTUP_RECOVERIES",
+      "tableSqlSha256": "a24f084d108c0bb9a5c3a7b8223121cb402295984811aacb6e2d524f2735ca32",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id,char(0))=0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_session_route_startups.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-startup-v12-schema.ts",
+        "sha256": "47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af"
+      },
+      "physicalTable": "platform_session_route_startups",
+      "physicalSlot": "B0_PHYSICAL_PLATFORM_SESSION_ROUTE_STARTUPS",
+      "tableSqlSha256": "356cbcb61b608542d3e831d86bc389116305fe30fdc9de688e5907a1aa4d598d",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id,char(0))=0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_sessions.created_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "platform_sessions",
+      "physicalSlot": "R_SESSION_WEB_C_ASSET_PHYSICAL_PLATFORM_SESSIONS",
+      "tableSqlSha256": "3b641b8ce2d1c6d099d49d7c08e2e27cf0ad8c5955e8291a5de2ce4d09520393",
+      "declaration": "created_trace_id TEXT COLLATE BINARY NOT NULL",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_transcript_actions.origin_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-transcript-action-v12-schema.ts",
+        "sha256": "3f86b5af9076735bf609fa23ae49c9d57c2c8112302cbd583a41de716e8bfb94"
+      },
+      "physicalTable": "platform_transcript_actions",
+      "physicalSlot": "B3_PHYSICAL_PLATFORM_TRANSCRIPT_ACTIONS",
+      "tableSqlSha256": "ee1a07deb8772863632e8b8cc89ea4b3f6e8aa624806624d2710b8779e61a376",
+      "declaration": "origin_trace_id TEXT COLLATE BINARY NOT NULL",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-transcript-action-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_transcript_actions.source_conversation_id",
+      "hints": [
+        "CONVERSATION"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-transcript-action-v12-schema.ts",
+        "sha256": "3f86b5af9076735bf609fa23ae49c9d57c2c8112302cbd583a41de716e8bfb94"
+      },
+      "physicalTable": "platform_transcript_actions",
+      "physicalSlot": "B3_PHYSICAL_PLATFORM_TRANSCRIPT_ACTIONS",
+      "tableSqlSha256": "ee1a07deb8772863632e8b8cc89ea4b3f6e8aa624806624d2710b8779e61a376",
+      "declaration": "source_conversation_id TEXT COLLATE BINARY",
+      "status": "VERIFIED_PROVIDER_COMPONENT_NOT_DIRECT_REGISTRY_CONVERSATION",
+      "semanticDomain": "Provider-scoped conversation component of indivisible four-field source tuple",
+      "evidence": [
+        "docs/specs/route-turn-authority.md:6589-6640",
+        "docs/research/stage-05-provider-source-domain-probe-20260917.json"
+      ],
+      "remaining": "Retain B2/B3 route-07 graph closure, Session/Agent authorization, exact source tuple and event/Action/consumption correlation. No provider-authentication or global-classifier proof from this diagnostic."
+    },
+    {
+      "key": "platform_tree_navigation_attempt_bindings.origin_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-tree-navigation-v12-schema.ts",
+        "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+      },
+      "physicalTable": "platform_tree_navigation_attempt_bindings",
+      "physicalSlot": "B0_PHYSICAL_PLATFORM_TREE_NAVIGATION_ATTEMPT_BINDINGS",
+      "tableSqlSha256": "ad50b125f85aa76edd18dbaadda9c1b67cff1b864659c395dc09803f6d37ef44",
+      "declaration": "origin_trace_id TEXT COLLATE BINARY NOT NULL",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-tree-navigation-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_tree_navigation_requests.origin_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-tree-navigation-v12-schema.ts",
+        "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+      },
+      "physicalTable": "platform_tree_navigation_requests",
+      "physicalSlot": "B0_PHYSICAL_PLATFORM_TREE_NAVIGATION_REQUESTS",
+      "tableSqlSha256": "4bd9c81f0bcc8dcb37ca36d5cb0ff420098be0de11e756f085e6a29712ac9cf9",
+      "declaration": "origin_trace_id TEXT COLLATE BINARY NOT NULL",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-tree-navigation-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "platform_workspace_capture_recoveries.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-workspace-v12-schema.ts",
+        "sha256": "10d3572f14a3921b9f82087a405f3ce9c0649b8b929d30ae4e2415b89f77d7bf"
+      },
+      "physicalTable": "platform_workspace_capture_recoveries",
+      "physicalSlot": "B0_PHYSICAL_PLATFORM_WORKSPACE_CAPTURE_RECOVERIES",
+      "tableSqlSha256": "3b436b4c2ffb6c053a13f6d7db06056d6f7e458af067ecbc74863af00b34f9d5",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id,char(0))=0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-workspace-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "prepared_restore_crash_recoveries.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-startup-v12-schema.ts",
+        "sha256": "47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af"
+      },
+      "physicalTable": "prepared_restore_crash_recoveries",
+      "physicalSlot": "B0_PHYSICAL_PREPARED_RESTORE_CRASH_RECOVERIES",
+      "tableSqlSha256": "ea43fb6afc6a78c38509bc6f8bb65d438ba43fe8c15b7cf6fe3373ae9396e79a",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id, char(0)) = 0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "prepared_route_startup_cleanup_operations.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-startup-v12-schema.ts",
+        "sha256": "47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af"
+      },
+      "physicalTable": "prepared_route_startup_cleanup_operations",
+      "physicalSlot": "B0_PHYSICAL_PREPARED_ROUTE_STARTUP_CLEANUP_OPERATIONS",
+      "tableSqlSha256": "70fc83863bace62d1aa8d8bd3d49963f574c5c0678f0daa491aee1981d85faa8",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id, char(0)) = 0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "route_retirements.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-retirement-v12-schema.ts",
+        "sha256": "8322a90bef2f562bb34232c8c50b7d50a60b9ecc1db8519c44e6e2caaee1fff8"
+      },
+      "physicalTable": "route_retirements",
+      "physicalSlot": "B0_PHYSICAL_ROUTE_RETIREMENTS",
+      "tableSqlSha256": "541ffea08030471eff66fc67d49546bbbd6f6e9d0d87313ecc46d818e435d326",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id, char(0)) = 0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-retirement-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "route_retirements.compute_lost_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-retirement-v12-schema.ts",
+        "sha256": "8322a90bef2f562bb34232c8c50b7d50a60b9ecc1db8519c44e6e2caaee1fff8"
+      },
+      "physicalTable": "route_retirements",
+      "physicalSlot": "B0_PHYSICAL_ROUTE_RETIREMENTS",
+      "tableSqlSha256": "541ffea08030471eff66fc67d49546bbbd6f6e9d0d87313ecc46d818e435d326",
+      "declaration": "compute_lost_trace_id TEXT COLLATE BINARY CHECK (compute_lost_trace_id IS NULL OR (length(CAST(compute_lost_trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(compute_lost_trace_id, char(0)) = 0))",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-retirement-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "scope_drains.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-retirement-v12-schema.ts",
+        "sha256": "8322a90bef2f562bb34232c8c50b7d50a60b9ecc1db8519c44e6e2caaee1fff8"
+      },
+      "physicalTable": "scope_drains",
+      "physicalSlot": "B0_PHYSICAL_SCOPE_DRAINS",
+      "tableSqlSha256": "5661129df1e199b8904fc6ef2e646bd9a38b02213e85fe1e122c9b52bf367a2f",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id, char(0)) = 0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-retirement-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "startup_orphan_recovery.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-startup-v12-schema.ts",
+        "sha256": "47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af"
+      },
+      "physicalTable": "startup_orphan_recovery",
+      "physicalSlot": "B0_PHYSICAL_STARTUP_ORPHAN_RECOVERY",
+      "tableSqlSha256": "103a27b83a5431201dd9455174c06875b50e55cf2cc1ba2aeea11633ff74b76e",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id, char(0)) = 0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-startup-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "web_conversation_agent_revisions.change_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "web_conversation_agent_revisions",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_WEB_CONVERSATION_AGENT_REVISIONS",
+      "tableSqlSha256": "475b4cb98e8852bba76cc6fc2dc7bcc9edffeaa2924a08c1dbf3607717034cfd",
+      "declaration": "change_trace_id TEXT COLLATE BINARY NOT NULL",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "web_conversation_revisions.change_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "web_conversation_revisions",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_WEB_CONVERSATION_REVISIONS",
+      "tableSqlSha256": "675be18d8f9f44cb1ff9ebd40d43cc072c106b9802242c06a0d7d445504d034c",
+      "declaration": "change_trace_id TEXT COLLATE BINARY NOT NULL",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "web_interaction_action_grant_revisions.change_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "web_interaction_action_grant_revisions",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_WEB_INTERACTION_ACTION_GRANT_REVISIONS",
+      "tableSqlSha256": "12327dfe74c5cd5aa186fb17e8b2a09c4bd8c70d3d8c7d6a76a413e7dd837ebc",
+      "declaration": "change_trace_id TEXT COLLATE BINARY NOT NULL",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "web_registry_write_operations.expected_agent_creator_assertion_id",
+      "hints": [
+        "ACTOR_ASSERTION"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "web_registry_write_operations",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_WEB_REGISTRY_WRITE_OPERATIONS",
+      "tableSqlSha256": "4efcda8fb36681ddc1a6711d445d05a46a545e769f96d7fb72108216806528c1",
+      "declaration": "expected_agent_creator_assertion_id TEXT COLLATE BINARY",
+      "status": "SOURCE_BACKED_REGISTRY_CONTEXT_NOT_COMPLETE_CLASSIFIER",
+      "domain": "ACTOR_ASSERTION",
+      "context": "CONFIGURATION historical Agent birth assertion, not the configuration operation assertion.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts:1348-1362",
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts:1719-1731",
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts:791-813"
+      ],
+      "remaining": "Full per-action current/foreign/corrupt/absence predicates, NULL arms, reverse closure and executed corrupt-row controls in complete Stage5 packet."
+    },
+    {
+      "key": "web_registry_write_operations.expected_agent_creator_trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "web_registry_write_operations",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_WEB_REGISTRY_WRITE_OPERATIONS",
+      "tableSqlSha256": "4efcda8fb36681ddc1a6711d445d05a46a545e769f96d7fb72108216806528c1",
+      "declaration": "expected_agent_creator_trace_id TEXT COLLATE BINARY",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Historical Agent birth trace, explicitly compared to agent.created_trace_id, not the current operation trace.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts:1719-1731"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    },
+    {
+      "key": "web_registry_write_operations.asset_version_id",
+      "hints": [
+        "TOOL_MANIFEST_VERSION",
+        "SKILL_VERSION"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts",
+        "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+      },
+      "physicalTable": "web_registry_write_operations",
+      "physicalSlot": "R_ASSERTION_ACTION_OPERATION_AUDIT_PHYSICAL_WEB_REGISTRY_WRITE_OPERATIONS",
+      "tableSqlSha256": "4efcda8fb36681ddc1a6711d445d05a46a545e769f96d7fb72108216806528c1",
+      "declaration": "asset_version_id TEXT COLLATE BINARY",
+      "status": "SOURCE_BACKED_REGISTRY_CONTEXT_NOT_COMPLETE_CLASSIFIER",
+      "domain": "TOOL_MANIFEST_VERSION or SKILL_VERSION, selected by asset_kind",
+      "context": "ASSET operation target equals typed asset fact; not one merged random domain.",
+      "evidence": [
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts:1014-1047",
+        "skeleton/runtime/src/platform/registry-admin-policy-v12-schema.ts:814-832"
+      ],
+      "remaining": "Full per-action current/foreign/corrupt/absence predicates, NULL arms, reverse closure and executed corrupt-row controls in complete Stage5 packet."
+    },
+    {
+      "key": "workspace_operations.trace_id",
+      "hints": [
+        "TRACE"
+      ],
+      "physicalSource": {
+        "path": "skeleton/runtime/src/platform/session-workspace-v12-schema.ts",
+        "sha256": "10d3572f14a3921b9f82087a405f3ce9c0649b8b929d30ae4e2415b89f77d7bf"
+      },
+      "physicalTable": "workspace_operations",
+      "physicalSlot": "B0_PHYSICAL_WORKSPACE_OPERATIONS",
+      "tableSqlSha256": "99d167454c7c4f33e237fc9680e5e36b68136b2519278c9ab0f7e3b72f72e81b",
+      "declaration": "trace_id TEXT COLLATE BINARY NOT NULL CHECK (length(CAST(trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(trace_id, char(0)) = 0)",
+      "status": "TRACE_OWNER_CONTEXT_STILL_REQUIRED",
+      "context": "Attribution coordinate; name/DDL alone does not select Registry TRACE namespace or random-collision policy.",
+      "evidence": [
+        "skeleton/runtime/src/platform/session-workspace-v12-schema.ts"
+      ],
+      "remaining": "Derive exact birth/copy/retained-parent provenance, correlation root, legal NULL/state arms, random-domain membership and owner-private current/foreign/corrupt/absence predicate. No exclusion from lack of FK/prefix."
+    }
+  ],
+  "limitations": [
+    "Four provider components retain indirect B2/B3/Registry graph obligations.",
+    "Six Registry contexts are source evidence, not complete classifier/runtime coverage.",
+    "Thirty-five trace positions and two distinct namespace/target questions are retained explicitly.",
+    "No owner implementation, literal authority, Stage5 RED/GREEN or independent review credit."
+  ]
+}

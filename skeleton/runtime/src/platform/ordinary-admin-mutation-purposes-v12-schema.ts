@@ -68,7 +68,7 @@ const TABLE = schemaObject(
   purpose TEXT COLLATE BINARY NOT NULL CHECK (
     purpose IN (
       'CONFIG_RELOAD', 'COMPACTION', 'RESUME_EVENT', 'HIBERNATE',
-      'RESTORE', 'ROUTE_REPLACE', 'ROUTE_RETIRE'
+      'RESTORE', 'ROUTE_REPLACE', 'ROUTE_RETIRE', 'WORKSPACE_EXPIRE'
     )
   ),
   admission_deployment_epoch INTEGER NOT NULL CHECK (admission_deployment_epoch > 0),
@@ -89,9 +89,13 @@ const TABLE = schemaObject(
   target_config_version INTEGER,
   target_configuration_digest TEXT COLLATE BINARY,
   target_resolved_bundle_digest TEXT COLLATE BINARY,
+  expected_workspace_last_used_at_ms INTEGER,
+  expected_workspace_last_use_mutation_id TEXT COLLATE BINARY,
   PRIMARY KEY (org_id, agent_id, session_id, admin_operation_id),
   FOREIGN KEY (org_id, agent_id, session_id)
     REFERENCES platform_sessions(org_id, agent_id, session_id),
+  FOREIGN KEY (org_id, agent_id, session_id, expected_workspace_last_use_mutation_id)
+    REFERENCES mutations(org_id, agent_id, session_id, turn_id),
   FOREIGN KEY (org_id, agent_id, session_id, admin_operation_id)
     REFERENCES mutations(org_id, agent_id, session_id, turn_id)
     DEFERRABLE INITIALLY DEFERRED,
@@ -122,6 +126,19 @@ const TABLE = schemaObject(
     org_id, agent_id, session_id, expected_previous_reconciliation_id
   ) REFERENCES platform_session_lifecycle_reconciliations(
     org_id, agent_id, session_id, reconciliation_id
+  ),
+  CHECK (
+    (purpose = 'WORKSPACE_EXPIRE'
+      AND expected_workspace_last_used_at_ms IS NOT NULL
+      AND typeof(expected_workspace_last_used_at_ms) = 'integer'
+      AND expected_workspace_last_used_at_ms >= 0
+      AND expected_workspace_last_use_mutation_id IS NOT NULL
+      AND expected_lifecycle_state = 'COLD'
+      AND expected_row_version <= 9223372036854775805
+      AND route_id IS NULL AND target_config_version IS NULL)
+    OR (purpose <> 'WORKSPACE_EXPIRE'
+      AND expected_workspace_last_used_at_ms IS NULL
+      AND expected_workspace_last_use_mutation_id IS NULL)
   ),
   CHECK (
     (
@@ -188,13 +205,18 @@ WHEN NOT (
         )
         OR (
           NEW.purpose COLLATE BINARY IN (
-            'HIBERNATE', 'RESTORE', 'ROUTE_REPLACE', 'ROUTE_RETIRE'
+            'HIBERNATE', 'RESTORE', 'ROUTE_REPLACE', 'ROUTE_RETIRE', 'WORKSPACE_EXPIRE'
           )
           AND session.admission_state COLLATE BINARY IS 'DRAINING'
         )
       )
       AND session.current_route_id COLLATE BINARY IS NEW.route_id COLLATE BINARY
       AND session.current_generation IS NEW.generation
+      AND (NEW.purpose <> 'WORKSPACE_EXPIRE' OR (
+        session.workspace_last_used_at_ms IS NEW.expected_workspace_last_used_at_ms
+        AND session.workspace_last_use_mutation_id IS NEW.expected_workspace_last_use_mutation_id
+        AND session.prepared_route_id IS NULL
+      ))
   )
   AND EXISTS (
     SELECT 1

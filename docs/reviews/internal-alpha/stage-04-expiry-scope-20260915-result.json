@@ -1,0 +1,237 @@
+{
+  "code": 0,
+  "signal": null,
+  "finishedAt": "2026-09-15T03:30:31.432Z",
+  "pinsUnchanged": true,
+  "init": {
+    "type": "system",
+    "subtype": "init",
+    "cwd": "/Users/simon/Documents/code/agent-platform",
+    "session_id": "8fa06f88-bc99-4919-9f2e-85b4f39c13bf",
+    "tools": [
+      "Glob",
+      "Grep",
+      "Read"
+    ],
+    "mcp_servers": [],
+    "model": "claude-opus-5",
+    "permissionMode": "dontAsk",
+    "slash_commands": [],
+    "apiKeySource": "none",
+    "claude_code_version": "2.1.236",
+    "output_style": "default",
+    "agents": [
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan"
+    ],
+    "skills": [],
+    "plugins": [
+      {
+        "name": "code-review",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/code-review/unknown",
+        "source": "code-review@claude-plugins-official"
+      },
+      {
+        "name": "code-simplifier",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/code-simplifier/1.0.0",
+        "source": "code-simplifier@claude-plugins-official",
+        "version": "1.0.0"
+      },
+      {
+        "name": "codex",
+        "path": "/Users/simon/.claude/plugins/cache/openai-codex/codex/1.0.3",
+        "source": "codex@openai-codex",
+        "version": "1.0.3"
+      },
+      {
+        "name": "context7",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/context7/unknown",
+        "source": "context7@claude-plugins-official"
+      },
+      {
+        "name": "frontend-design",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/frontend-design/unknown",
+        "source": "frontend-design@claude-plugins-official"
+      },
+      {
+        "name": "hookify",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/hookify/unknown",
+        "source": "hookify@claude-plugins-official"
+      },
+      {
+        "name": "skill-creator",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/skill-creator/unknown",
+        "source": "skill-creator@claude-plugins-official"
+      },
+      {
+        "name": "superpowers",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/superpowers/6.3.0",
+        "source": "superpowers@claude-plugins-official",
+        "version": "6.3.0"
+      },
+      {
+        "name": "telegram",
+        "path": "/Users/simon/.claude/plugins/cache/claude-plugins-official/telegram/0.0.7",
+        "source": "telegram@claude-plugins-official",
+        "version": "0.0.7"
+      }
+    ],
+    "capabilities": [
+      "interrupt_receipt_v1",
+      "interrupt_cancel_queued_v1",
+      "msg_lifecycle_v1"
+    ],
+    "analytics_disabled": false,
+    "product_feedback_disabled": false,
+    "uuid": "227b5f79-638a-4c2f-a821-5bbebe9baadb",
+    "messaging_socket_path": "/tmp/cc-socks/57822.sock",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required"
+  },
+  "result": {
+    "is_error": false,
+    "duration_api_ms": 656373,
+    "num_turns": 49,
+    "stop_reason": "end_turn",
+    "session_id": "8fa06f88-bc99-4919-9f2e-85b4f39c13bf",
+    "total_cost_usd": 6.2494375,
+    "usage": {
+      "input_tokens": 94,
+      "cache_creation_input_tokens": 212398,
+      "cache_read_input_tokens": 5879113,
+      "output_tokens": 47341,
+      "output_tokens_details": {
+        "thinking_tokens": 28844
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 212398,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 17792,
+          "cache_read_input_tokens": 214397,
+          "cache_creation_input_tokens": 801,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 801
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 1821,
+        "outputTokens": 17,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.001906,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-opus-5": {
+        "inputTokens": 94,
+        "outputTokens": 47341,
+        "cacheReadInputTokens": 5879113,
+        "cacheCreationInputTokens": 212398,
+        "webSearchRequests": 0,
+        "costUSD": 6.2475315,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-opus-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "Boss, here is the single independent read-only scope review (claude-opus-5, high). No files were written, no tests run, no agents or external services used.\n\n---\n\n# Stage‑4 Workspace‑expiry scope review — `stage-04-workspace-expiry-scope-packet-20260915.md`\n\n**Verdict: REQUEST CHANGES — NOT implementation‑ready.** P0:3 P1:5 P2:5 P3:4 (17 findings). The packet's own §9 self‑assessment is correct but understates three defects: one of them (F‑1) makes a *committed* expiry permanently deadlock an accepted Fleet drain, and two (F‑2, F‑3) are invariants the packet asserts that its declared mechanism cannot provide.\n\nThe direction (E1 named purpose + E2 attributed PSE pair + E3 parent snapshot + E4 state matrix) is sound and is the smallest mechanism I could find. It is not yet a complete material recommendation.\n\n## Read coverage (honest, including partial reads)\n\n| Read in full | Read in part | Not read |\n|---|---|---|\n| Scope packet (288 LF); `AGENTS.md`; `docs/core-principles.md`; `stage-04-workspace-expiry-material-gap-20260914.md`; `stage-04-ordinary-expiry-scope-probe-20260914-r2.json`; candidate `ordinary-admin-mutation-purposes-v12-schema.ts` (403 LF); `session-execution-v12-schema.ts` (499 LF); `session-workspace-v12-schema.ts` (447 LF, three pages) | `decisions.md` (#47/48, 57–66 + Open; not the other ~6,000 lines); `session-mutation-v12-schema.ts` (36–275 read; remainder by grep); `session-authority-v12-cross-guards.ts` (1–70, 367–412, 487–566 read; remaining 25 triggers only by name/grep); `session-proof-ledger-v12-schema.ts` (100–214); `session-route-v12-schema.ts` (57–96 + grep); `lifecycle.md` (95–194), `route-turn-authority.md` (860–939, 1436–1530, 6005–6119), `durable-store.md` (195–264) | `docs/falsified.md`; the r2 annex JSON and the 338 candidate files as a set; the 5.9 MB position manifest; all tests |\n\nI did **not** review source/test postimages, did not run the 2,288 tests or any probe, and make **no** claim of a full 338‑file reading or of an externally re‑reviewed PASS. Every finding below is from declaration text I read at the cited line.\n\n## Five highest risks\n\n1. **Committed expiry permanently deadlocks an accepted Fleet drain** (F‑1) — the packet's scope exclusion is a reference to something that does not exist.\n2. **Workspace proof birth has no authority guard at all** (F‑2) — §4 step 2 (\"Birth proves this exact current expiry graph\") is an unavailable projection, and the real hole is wider than expiry.\n3. **E2 cannot reject a standalone timestamp edit** with the declared mechanism (F‑3) — PSE's payload enumeration either lets it commit *unfenced* or lets it commit *fenced*; neither is rejection.\n4. **A naive `EXPIRED` reverse key silently disables the accepted `RESTORING→EXPIRED` honest failure return** (F‑4).\n5. **§7's inventory assigns retention effects to two paths that have no owner in the candidate** (F‑7) — ordinary HIBERNATE publication and ordinary RESTORE/ROUTE_REPLACE restore are unimplementable as written.\n\n---\n\n## P0\n\n### F‑1 · Expiry on a drained member permanently blocks whole‑drain completion; the \"conservative scope exclusion\" does not exist\n`session-authority-v12-cross-guards.ts:394` and `:396` — `scope_drains_whole_terminal_exact` requires, for **every** member, live `p.lifecycle_state='COLD'` and `p.workspace_version IS binding.base_workspace_version`. Both are *live PSE* facts; the binding is immutable and retained.\n\nPacket §3 E1 says \"No running scope claim may overlap this admission. Keep the currently selected conservative scope exclusion.\" I could not find any such selection: the ordinary parent birth guard (`ordinary-admin-mutation-purposes-v12-schema.ts:165–213`) contains no scope/claim/drain predicate, and a FLEET `route_scopes` row carries `org_id/agent_id/session_id` NULL (`session-route-v12-schema.ts:62–64, 83–84`), so a COLD Session has **no live membership edge** to infer overlap from at all.\n\nAttack schedule (two members, both drivers, no forged input):\n1. Fleet DOWN on scope S, `declared_member_count = 2`, members X and Y.\n2. X's ROUTE_RETIRE commits: X is COLD/OPEN, retirement `CLEANED`, generation `RETIRED`, `workspace_version = v` (PRESENT), last‑use pair due.\n3. Y is still settling (or its `platform_workspace_capture_recoveries` row is still `CLAIMED`).\n4. Expiry admits on X — every E1 predicate holds — and commits: `lifecycle_state='EXPIRED'`, `workspace_version = v+1`.\n5. Y settles; the controller sets `scope_drains.state='RETIRED'` → aborts at `:394/:396` **forever**. The claim never releases (#65 A4), the scope never returns to IDLE at `epoch+1`. Permanent, not transient.\n\nNote the defect is *not* expiry‑specific: any legal later reuse of X (a lazy restore to HOT) breaks the same guard. Expiry is simply the first operation designed to run exactly in that window.\n\n**Minimal recommendation (two parts, both needed):**\n- *Admission (ordinary, in this correction).* Replace the unnamed \"conservative scope exclusion\" with a computable Session‑local quiescence conjunct in the expiry arm: no `route_retirements` row for this Session whose `scope_drains` parent is not `RETIRED`; no `platform_workspace_capture_recoveries` row with `state<>'COMPLETED'`; no `workspace_operations` row in `RUNNING`; no non‑terminal `route_generations`/`route_batches` membership. This is targeted and does not require a global \"no RUNNING claim anywhere\" rule, which would make expiry impossible in a live fleet.\n- *Guard (ordinary repair inside #65 A4's stated intent, but must be explicitly dispositioned).* `scope_drains_whole_terminal_exact` should prove each member's **terminal shape** from the retained immutable rows (`r.state='CLEANED'`, `g.state='RETIRED'`, COMMITTED ROUTE_RETIRE M, binding snapshot) and drop the live `p.lifecycle_state`/`p.workspace_version`/`p.cwd` conjuncts at `:392–396`. #65 A4 asks the controller to prove \"every member terminal/pointer shape\", not that no member has since done legal work.\n\n**Classification:** admission conjunct = ordinary literal; drain‑guard relaxation = ordinary repair that changes a currently committed guard → name it explicitly in the correction, with a positive control (member legally restored after per‑member retirement, drain still completes).\n\n### F‑2 · Workspace proof birth is unguarded; §4 step 2 is an unavailable projection, and the hole is wider than expiry\n`session-proof-ledger-v12-schema.ts:121–200` declares `platform_session_workspace_versions` with only `no_replace` / `immutable` / `retained`. There is **no `BEFORE INSERT` authority guard**, in this owner or in `session-authority-v12-cross-guards.ts` (greped: the only proof references are `:648` and the B1 genesis join at `:693`). `publication_mutation_id`'s FK (`:135–136`) proves only that *some* mutation of that Session exists — not RUNNING, not current, not the right purpose.\n\nConsequences beyond expiry:\n- Any transaction can fabricate a `PRESENT` proof at `version+1` attributed to an old COMMITTED Turn and CAS PSE onto it. The manifest FK (`:137–138`) has **no candidate‑state constraint**, so the named candidate may be `ORPHANED`, `DELETING` or `DELETED` — a literal implicit undelete of an expired Workspace, which E4 claims is \"not selected\", racing GC's `ORPHANED → DELETING → DELETED` protocol (`durable-store.md:222–229`).\n- §4 step 2's \"no ABSENT/EXPIRED proof may be fabricated by another purpose\" is narrower than the actual hole (no proof of *any* state is authorized).\n\n**This is largely already accepted authority, not new material design.** `route-turn-authority.md:1504–1521` explicitly requires: every later Workspace proof born only when the selected pointer/state really changes, at exactly `OLD.workspace_version + 1`, \"by that exact current Turn or the current EXCLUSIVE purpose‑specific Admin owner\"; `PRESENT` must name the exact `READY` candidate accepted by that publisher; and the PSE selector reverse guard must require the non‑genesis proof's publisher to equal `OLD.current_turn_id` or `OLD.current_admin_operation_id`. The candidate has none of it.\n\n**Minimal recommendation:** one proof‑birth authority guard with three state arms (`PRESENT`/`ABSENT`/`EXPIRED`), plus the PSE‑selector reverse conjunct from `:1516–1517`, plus a `READY`‑state key on the candidate for the `PRESENT` arm (mirror `recoverable_manifest_generation`, `session-workspace-v12-schema.ts:240–244`). The `EXPIRED` arm is new material (it needs E1's purpose); the `PRESENT`/`ABSENT` arms are ordinary implementation of `route-turn-authority.md:1504–1521` — but the `PRESENT` arm cannot be written until the publication owner question in §7 is settled (see F‑7/M2). §8's touched‑owner list must gain `session-proof-ledger-v12-schema.ts` itself, not only \"Workspace/proof cross‑guards\".\n\n**Classification:** mostly ordinary (accepted spec, unimplemented); the `EXPIRED` arm and the publication‑owner dependency are material.\n\n### F‑3 · E2's \"standalone timestamp edits … are rejected\" is not achievable with the declared mechanism\n`session-execution-v12-schema.ts:65–89` defines a **closed enumeration** `PAYLOAD_COMPARISONS`; `:340–357` builds the update‑shape disjunction from it: either *every* enumerated field is unchanged and `row_version`/`updated_at_ms` are unchanged, or *some* enumerated field changed and `row_version = OLD+1`.\n\n- If the two new columns are **not** added to that list, an UPDATE touching only them takes the \"unchanged\" arm → it commits with **no `row_version` advance and no `updated_at_ms` advance**: an unfenced attribute‑only PSE write, the exact failure mode §9(1) names.\n- If they **are** added, a touch of only those two columns plus `row_version+1` is a perfectly legal \"changed\" UPDATE → a fenced retention heartbeat still commits.\n\nEither way the packet's sentence is an invariant it does not provide. Rejecting it requires a positive write‑site guard that proves a qualifying event, i.e. exactly the \"prove the event in both directions\" obligation at packet line 108 — which the packet states but never sizes.\n\n**Minimal recommendation:** (a) add both columns to `PAYLOAD_COMPARISONS`; (b) add one reject‑only `BEFORE UPDATE` guard on PSE with **exactly three arms**, each proving its source graph for `NEW.workspace_last_use_mutation_id`:\n1. route attachment of the current Turn (lazy/Fleet activation publishing prepared→current under that Turn),\n2. successful durable publication (the new `PRESENT` proof born in the same transaction by that M),\n3. successful restore/activation (W `SUCCEEDED` + startup `INTENDED`/`HEALTHY` for that M).\nAny other change of the pair aborts. This is reject‑only: it adds **no** DML path, so the no‑seventh‑DML policy survives.\n\n**Classification:** the event set is material (it is the user‑visible policy); the guard object is ordinary.\n\n---\n\n## P1\n\n### F‑4 · An `EXPIRED`-keyed reverse commit key would silently disable the accepted honest failure return\n`lifecycle.md:113–114` and `:121–125` make `RESTORING → EXPIRED` a legal **failure return to the retained stable source**; the candidate encodes it at `session-authority-v12-cross-guards.ts:54`. §4's proposed edge \"COLD‑to‑EXPIRED PSE → exact current expiry M/proof\", if implemented as a projection keyed on `NEW.lifecycle_state='EXPIRED'`, also captures that return — which has no expiry M and no new proof — and would break accepted reconciliation. The packet's E4 sentence \"RESTORING … reject expiry\" is ambiguous on exactly this point.\n\n**Minimal recommendation:** key the commit obligation on the *edge plus a proof advance*, not the state. A clean form that satisfies both cases with #66's permitted technique:\n- proof side: generated `expired_workspace_version = CASE WHEN workspace_state='EXPIRED' THEN workspace_version END`, with `UNIQUE (org_id, agent_id, session_id, expired_workspace_version)`;\n- PSE side: generated `expired_selected_workspace_version = CASE WHEN lifecycle_state='EXPIRED' THEN workspace_version END`, deferred FK to that key.\n\nThis rejects the probe's naked `COLD→EXPIRED` UPDATE (its current proof is version 0 / `ABSENT`) **and** admits the failure return (whose current proof is already the earlier `EXPIRED` proof). Add the failure‑return positive control to the §8 matrix. **Ordinary**, but must be stated — the packet forbids silently disabling accepted behaviour, and this is the way it would happen.\n\n### F‑5 · E3's parent‑birth comparison must be purpose‑conditional or it disables all seven accepted ordinary purposes\nThe ordinary birth guard compares PSE fields with `IS` inside one `EXISTS` (`ordinary-admin-mutation-purposes-v12-schema.ts:167–198`). E3 says only \"Parent birth compares both fields to the post‑CAS PSE.\" Added unconditionally, the two conjuncts require PSE's pair to be NULL for the seven other purposes — so `CONFIG_RELOAD`, `HIBERNATE`, `RESTORE`, … would all fail on any Session that has ever used its Workspace. The comparison must be wrapped `(NEW.purpose <> 'WORKSPACE_EXPIRE' OR (…))`, matching E3's own null matrix. **Ordinary**, high‑consequence literal trap.\n\n### F‑6 · Two admission‑state matrices need the new arm; omitting either makes expiry unadmittable\n`ordinary-admin-mutation-purposes-v12-schema.ts:182–195` and `session-mutation-v12-schema.ts:266–268` each enumerate the OPEN/DRAINING purpose sets. Neither contains `WORKSPACE_EXPIRE`; with the purpose added to the enums only, both `EXISTS` clauses go false and every expiry birth aborts. §8's owner list names \"ordinary parent, mutation root\" but not these two matrices. **Ordinary**; name them literally.\n\n*(Credit where due: E1's other admission claims are already structurally guaranteed and need no new mechanism — SERVICE‑only attribution and null actor by `session-mutation-v12-schema.ts:209–226`; ACTIVE product Session + ACTIVE Agent by `:248–270`; \"all four claim links null\" by the ordinary/claim topology XOR at `:245`; null route by the PSE CHECK at `session-execution-v12-schema.ts:202–222` plus the parent's `current_route_id IS NEW.route_id` conjunct.)*\n\n### F‑7 · E2 defines two qualifying events whose owners do not exist\n- *\"successful durable publication\"* attributed to ordinary `HIBERNATE`: candidate birth admits only `TURN/INTERACTION_TURN` and claim `ADMIN/WORKSPACE_CAPTURE` (`session-workspace-v12-schema.ts:371–387`, correctly cited by the packet), and the ordinary parent has no `workspace_operation_id` column, so an ordinary HIBERNATE M cannot even be commit‑bound to a W. `HIBERNATE` appears in the whole candidate **only** in enums and admission matrices (grep: `ordinary-…-schema.ts:70,191`; `session-mutation-v12-schema.ts:43,267`).\n- *\"successful authorized restore/activation\"* attributed to ordinary `RESTORE`/`ROUTE_REPLACE`: a `RESTORE` W requires non‑null `scope_kind`/`batch_kind` resolving to FLEET, SESSION_LAZY startup, or FAILED_RECOVERY (`session-workspace-v12-schema.ts:138–142`). There is no ordinary arm. Using one would be exactly the \"Fleet/lazy alias\" §7 forbids.\n\n**Minimal recommendation:** collapse E2's five events to **three** and bind each to an owner that exists (the three arms in F‑3). Drop \"current‑owner route‑attached Turn terminal settlement\" as redundant with attachment (minimality), and re‑express §7's HIBERNATE / ordinary‑RESTORE / ROUTE_REPLACE rows as \"none by itself — the actual publishing/restoring owner refreshes\". **Material** (it changes the stated policy) but strictly a *reduction*; see M2/M3.\n\n### F‑8 · `max()` clamp + id overwrite decouples time from attribution\nE2 writes `time := max(old, database-now)` while overwriting the id with the current M. Under a backward clock jump or a same‑millisecond touch, the retained pair becomes (time produced by event A, mutation of event B) — so \"narrowly attributed PSE fact\" and \"attributing the exact current mutation\" are false exactly when the clamp binds. (The `max()` form does have precedent — `session-execution-v12-schema.ts:352–355` — but `updated_at_ms` carries no attribution claim.)\n\n**Minimal recommendation:** write **both or neither**. If `database-now >= old time`, write `(now, current M)`; otherwise leave the pair unchanged. Monotonic, never shortens retention, never blocks work during a clock anomaly, and keeps the tuple honest. **Material‑lite** — it is the honest form of E2's own claim.\n\n---\n\n## P2\n\n- **F‑9 · Proof‑ledger keys are an unlisted touched owner.** F‑4's parent key changes the proof table's exact key inventory frozen at `route-turn-authority.md:1442–1443` and by Decision #40. §8 lists \"Workspace/proof cross‑guards\" but not `session-proof-ledger-v12-schema.ts`. Add the owner and an explicit #40 key supersession. *Ordinary, but an explicit supersession.*\n- **F‑10 · \"source C must be current\" is not available for any ADMIN today.** `session-mutation-v12-schema.ts:260–262` checks `NEW.config_version IS agent.current_config_version` **only for `TURN`**; the ADMIN arm (`:263–268`) has no current‑C conjunct, and the ordinary parent's C FK proves existence only. E1 asserts the property as if it holds. Recommend adding it inside the ADMIN arm **gated to `WORKSPACE_EXPIRE`**, so the other seven accepted purposes are not retro‑changed, and say so explicitly. *Ordinary + explicit.*\n- **F‑11 · E4's \"no implicit undelete\" has no mechanism.** `session-proof-ledger-v12-schema.ts:137–138` constrains the manifest FK by identity only, never by candidate state. Needs the `READY`‑state key in F‑2's `PRESENT` arm; otherwise expiry is reversible by a later fabricated `PRESENT` proof onto the orphaned manifest, and GC may delete bytes under a current pointer. *Ordinary once F‑2 is sized.*\n- **F‑12 · An existing safety net is neither credited nor protected.** `platform_workspace_capture_recoveries` carries `required_capturing_lifecycle_state` with a deferred FK to `platform_session_execution(org_id, agent_id, session_id, lifecycle_state)` (`session-workspace-v12-schema.ts:434`), whose parent key is PSE's `UNIQUE (…, lifecycle_state)` (`session-execution-v12-schema.ts:173`). This already blocks expiry while a `CLAIMED` capture recovery exists. §5 should state it, and any PSE key change must preserve that UNIQUE. *Ordinary.*\n- **F‑13 · WARM has no owner and, in this candidate, no producer.** `WARM→COLD` is admitted with no guard (`session-authority-v12-cross-guards.ts:57`), and `CAPTURING→WARM` has no publication path, so WARM is currently unreachable. §7's \"WARM cache disposal → preserve pair\" assigns an effect to a transition nothing can perform. Recommend an explicitly retained material blocker plus a negative control — **not** a new physical owner (that is Stage 9/11). *Ordinary, disclosed as an incomplete path.*\n\n## P3\n\n- **F‑14 · Citation drift.** \"workspace_operations has `started_at_ms` and `finished_at_ms` (session-workspace-v12-schema.ts:40–41)\" — the actual columns are at `:52–53` (`:40–41` are `batch_member_ordinal`/`route_generation`). \"…:401–413\" for the reverse guard is `:401–411`. \"session-proof-ledger-v12-schema.ts:121–153\" for the seven‑column table is `:121–158` (the seven columns and the count are correct).\n- **F‑15 · §1's identity claims are asserted, not reproducible in a read‑only scope review.** The HEAD, index SHA and r2 annex SHA cannot be recomputed with Read/Glob/Grep; I confirmed only that `docs/research/stage-04-complete-source-and-test-annex-20260914-r2.json` exists. Mark them `[A]` or cite where they were measured.\n- **F‑16 · §7's table implies finalizers that do not exist.** Add an explicit \"positive owner present in candidate: yes/no\" column so a reader cannot mistake a named purpose for a built path.\n- **F‑17 · State the new object counts per owner.** The \"no new table / no seventh DML path\" claim holds (everything proposed is reject‑only triggers, CHECKs, generated projections, UNIQUE keys and deferred FKs), but #40/#48/#65 are **exact‑object** contracts, so each owner's revised object list must be stated, not just the DML‑path count.\n\n---\n\n## Direct answers to the two named questions\n\n**Do E2's two fields retain enough evidence for each claimed event?** **No for per‑event evidence; yes for the only decision the design needs.** They retain exactly one latest `(time, mutation)` pair with no event discriminator, so from the retained row you cannot reconstruct *which* of the claimed events occurred — the \"prove the event in both directions\" obligation (packet line 108) is dischargeable **only at the write site**, never from the projection afterwards. They can decouple (F‑8). What they *do* retain sufficiently is the due/not‑due decision and a race‑checkable admission snapshot, which is all E1/E3/E4 actually consume. Conclusion: keep two fields, reduce to three events, and put the proof in three write‑site guard arms. Do not describe the pair as per‑event audit evidence.\n\n**Can the declared no‑new‑table / no‑seventh‑DML policy work?** **Yes for DML, no for \"no new objects / frozen key inventories.\"** Every proposed addition is reject‑only or declarative, so no seventh data‑changing path and no new table are needed. But the correction necessarily and explicitly supersedes: #48 (19→21 columns **plus** one immediate FK **plus** two admission‑state matrices **plus** a purpose‑conditional birth conjunct), #40 / the proof ledger (one state‑bearing parent key + one birth guard), the PSE local contract under #66 (two columns, the payload enumeration, one pairing CHECK, one never‑erase guard, one three‑arm event guard, one state projection + deferred FK), and the mutation‑root purpose enum + ADMIN admission matrix. The packet currently declares only the 19→21 column change.\n\n---\n\n## §7 adversarial audit — completed inventory\n\n| Path | Positive owner in candidate? | Exact evidence | Ordinary or material | Recommendation |\n|---|---|---|---|---|\n| CONFIG_RELOAD / COMPACTION / RESUME_EVENT | admission yes, finalizer no | `ordinary-…-schema.ts:182–195`; #48 \"finalizers remain a later decision\" | ordinary | no retention effect; keep as §7 states |\n| **ordinary HIBERNATE** | **no capture, no publication** | `session-workspace-v12-schema.ts:371–387` (candidate birth admits only `INTERACTION_TURN` / claim `WORKSPACE_CAPTURE`); `cross-guards.ts:26–49` (HOT→CAPTURING requires the Fleet claim graph); no `workspace_operation_id` on the ordinary parent | **material** | **M2** below |\n| **ordinary RESTORE / ROUTE_REPLACE** | **no restore W shape** | `session-workspace-v12-schema.ts:138–142` — `RESTORE` W requires FLEET, SESSION_LAZY‑startup or FAILED_RECOVERY topology | **material** | **M3** below |\n| ROUTE_RETIRE (ordinary arm) | claim arm only | `platform_claim_route_retire_mutation_purposes`; `cross-guards.ts:537–557` | ordinary | no retention effect; §7 row correct |\n| lazy / FAILED recovery | **yes** | typed R/L/W/M graph, `session-lifecycle-v12-schema.ts`, `cross-guards.ts:187–240` | ordinary | qualifying restore/activation event — keep |\n| Fleet capture / restore / activation | **yes** | six #65 bindings; `session-workspace-v12-schema.ts:424–433`; `cross-guards.ts:502–536` | ordinary | qualifying publication/activation events — keep |\n| failed capture / compute loss / cleanup | **yes** | `platform_workspace_capture_recoveries` `:434–439`; #65 A2/A3 | ordinary | preserve pair; add the F‑12 note |\n| **WARM → COLD / WARM disposal** | **no owner, no producer** | `cross-guards.ts:57`; no `CAPTURING→WARM` publication path | material (blocker) | **F‑13**: retained blocker + negative control; no new owner |\n| WORKSPACE_EXPIRE | **none** (the gate) | probe r2; `cross-guards.ts:58` is label‑only | **material** | E1–E4 as corrected |\n\nNothing above is proposed as an alias to Fleet, none of it moves physical ownership into Stage 8/9, and none of it adds a generic parent/clock/commit framework.\n\n---\n\n## Smallest concrete recommended correction\n\n**C1 — purpose (E1 + F‑6 + F‑10 + F‑1a).** `WORKSPACE_EXPIRE` as the eighth ordinary purpose, SERVICE, claim‑null, DRAINING, COLD, route/target‑C null. Add the DRAINING arm to **both** admission matrices. Add a current‑C conjunct in the ADMIN arm **gated to this purpose**. Replace the unnamed scope exclusion with the Session‑local quiescence conjunct.\n\n**C2 — retention (E2 + F‑3 + F‑7 + F‑8).** Two nullable PSE columns as ordered; both‑or‑neither CHECK; `CHECK (workspace_manifest_id IS NULL OR pair non-null)` (row‑local and sound, because a non‑null manifest ⟺ `PRESENT` per `session-proof-ledger-v12-schema.ts:139–157`); never‑erase / never‑decrease guard; both columns added to `PAYLOAD_COMPARISONS`; **three** qualifying events, one guard arm each; write both or neither; due = `now >= last AND now - last >= 2,592,000,000` by subtraction on the existing authority clock expression.\n\n**C3 — parent (E3 + F‑5).** Two expected columns + one immediate same‑Session FK, purpose‑conditional null matrix **and** purpose‑conditional birth comparison.\n\n**C4 — states (E4 + F‑2 + F‑4 + F‑11).** One proof‑birth authority guard with three state arms + the PSE‑selector publisher reverse conjunct (`route-turn-authority.md:1504–1521`) + the `READY` candidate‑state key for `PRESENT`. Commit obligation keyed on the *edge plus proof advance*, via the paired generated projections in F‑4, never on `lifecycle_state='EXPIRED'` alone.\n\n**C5 — closure.** The five semantic edges in §4 via #66's technique only; historical committed rows must never pin PSE to EXPIRED or the candidate to ORPHANED; explicit positive controls for restore‑after‑expiry, later publication, repeated expiry with a fresh id, and old‑candidate GC.\n\n---\n\n## Consolidated material choices for Boss — one selection, no serial gates\n\n- **M1 · Last‑use policy (user‑visible).** (a) route‑attached work only, as E2 — a Session may converse model‑only for a year and still lose its Workspace bytes at day 30; or (b) any admitted Turn refreshes retention. **I recommend (a):** retention pays for bytes, not conversation, and `core-principles.md` §2 plus `lifecycle.md:111` (\"30 d since last use\") already say the Transcript outlives Workspace files. Note this sharpens open product item **O4** (expiry warning/pinning).\n- **M2 · Ordinary HIBERNATE physical ownership.** (a) complete it: one additional arm in `workspace_candidate_generation_birth` for `ADMIN/HIBERNATE`, one additional arm in `platform_session_execution_capture_entry_authority`, and one `workspace_operation_id` column on the ordinary parent with a deferred binding→W FK mirroring #65's two accepted supersessions — bounded, no new table, no new DML path, but it **is** a new Session‑local drain/capture topology and therefore genuinely material; or (b) retain an honest tested blocker and record ordinary HIBERNATE as an accepted‑but‑unbuilt path. **I recommend (a)** so Stage 4 closes the path rather than deferring it, and I flag that (b) is negative‑only and cannot be counted as implementation.\n- **M3 · Ordinary RESTORE / ROUTE_REPLACE semantics.** Declare them route/configuration authority that does **not** itself restore bytes, with retention refresh owned by the lazy / FAILED / Fleet activation owners that actually do. This settles #48's open finalizer question in the direction of *removing* an unimplementable claim. **Recommended.**\n- **M4 · Whole‑drain live‑PSE coupling.** Approve the F‑1 guard relaxation (prove member terminal shape from retained rows) as an in‑scope #65 A4 repair, or keep the current coupling and accept that expiry — and any legal post‑retirement reuse — can deadlock a scope. **I recommend the repair.**\n\nOrdinary findings F‑4, F‑5, F‑6, F‑9, F‑10, F‑11, F‑12, F‑13, F‑14, F‑16, F‑17 and the admission half of F‑1 need no Boss selection and can be locally dispositioned into the corrected packet. F‑2, F‑3, F‑7, F‑8 are resolved by C2/C4 plus M1–M3. No second scope review is requested, and I make no claim that any repaired bytes are externally reviewed.",
+    "ttft_ms": 1545,
+    "ttft_stream_ms": 1300,
+    "time_to_request_ms": 12,
+    "type": "result",
+    "duration_ms": 655991,
+    "uuid": "2794a06a-676a-461e-8693-06995c624c25"
+  },
+  "stderr": "",
+  "toolCalls": 48,
+  "lastTool": {
+    "name": "Read",
+    "path": "/Users/simon/Documents/code/agent-platform/skeleton/runtime/src/control-plane-authority.ts"
+  },
+  "pins": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "221464c9a68f41822f349799cddcd8f5b044525ba1633d9f54eaae277f5e738d"
+    },
+    {
+      "path": "docs/core-principles.md",
+      "sha256": "bae5def9dd80e73792765070136057bcb931070f6cb5059e2d3699cf18e89f10"
+    },
+    {
+      "path": "docs/decisions.md",
+      "sha256": "aa4c71076a11ed8ad1a336e43369c1e3d8bc345425b8336838e51b0f4b580a07"
+    },
+    {
+      "path": "docs/falsified.md",
+      "sha256": "f5a26ffdc3288ec874f54269e2ed353e15fd5fdb40221e8dd5778dd593786e86"
+    },
+    {
+      "path": "docs/specs/durable-store.md",
+      "sha256": "f52ff88032604c971dcadbbbe01a0e9dbe78862aa551791988fd94d579777301"
+    },
+    {
+      "path": "docs/specs/lifecycle.md",
+      "sha256": "6d475e2a60fe58c048b7a1b609706620bd0d5257b415b6dfbd756fe5c53f71f1"
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sha256": "e836b66a71a345a0dc44a5a626eca89ea1b4a87329633e8801764b793bfc1738"
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "sha256": "d3961d13623c8d5edb9b48ad9e8d6f8cbee129f3929947ebb1fb42acab4a1a2f"
+    },
+    {
+      "path": "docs/research/stage-04-workspace-expiry-scope-packet-20260915.md",
+      "sha256": "fa63a2a9a3cd4e2c78b2953bd0c21b08a29e9fca35f4b933145e6440b542221d"
+    },
+    {
+      "path": "docs/research/stage-04-workspace-expiry-material-gap-20260914.md",
+      "sha256": "d0e81ecb5eb556f0dbf14d29913303f6cfc612ce22e814b437d4f0fc35ff7e83"
+    },
+    {
+      "path": "docs/research/stage-04-ordinary-expiry-scope-probe-20260914-r2.json",
+      "sha256": "435f8138ea8abde10ebc9f10658f37ea9e2220262e1a5b70a7159586bdd40271"
+    },
+    {
+      "path": "docs/research/stage-04-claim-purpose-parent-scope-successor-20260910.md",
+      "sha256": "1461b209dec61d01f6b12751af86bf21f4b126db6c01f414d82b0cb0e6c30544"
+    },
+    {
+      "path": "docs/research/stage-04-complete-source-and-test-annex-20260914-r2.json",
+      "sha256": "cbc55260fe72ab4de8ed6e3f04c8314ef36193bcf1a504754ee7e9a81d01c0e9"
+    }
+  ],
+  "raw": {
+    "path": "docs/reviews/internal-alpha/stage-04-expiry-scope-20260915-raw.ndjson",
+    "sha256": "0b3a5b9d40df678e7e15c7fe337aa78692993edb4fd0b8cf5ebb1ef1c1cc3af0"
+  }
+}

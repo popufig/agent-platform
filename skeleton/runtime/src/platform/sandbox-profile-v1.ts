@@ -1,3 +1,4 @@
+import type { DatabaseSync } from "node:sqlite";
 import * as crypto from "node:crypto";
 import { isIP } from "node:net";
 import { TextDecoder, types as utilTypes } from "node:util";
@@ -439,7 +440,7 @@ function buildCanonicalProfile(
  * profile. Adapter, network, guest, identity, and digest values are never
  * accepted from the caller.
  */
-export function canonicalSandboxProfileV1(seed: unknown): CanonicalSandboxProfileV1 {
+export function createCanonicalFinalV12SandboxProfile(seed: unknown): CanonicalSandboxProfileV1 {
   const root = exactRecord(seed, ["configuredImageReference", "resourceLimits"], "sandboxProfileSeed");
   const image = validatedConfiguredImageReference(
     field(root, "configuredImageReference"),
@@ -454,7 +455,7 @@ export function canonicalSandboxProfileV1(seed: unknown): CanonicalSandboxProfil
 }
 
 function copiedCanonicalBytes(value: unknown): Buffer {
-  const path = "canonicalSandboxProfileV1Bytes";
+  const path = "canonicalFinalV12SandboxProfileBytes";
   if (
     value === null || typeof value !== "object" || utilTypes.isProxy(value) ||
     !utilTypes.isUint8Array(value) ||
@@ -482,7 +483,7 @@ function copiedCanonicalBytes(value: unknown): Buffer {
 }
 
 function parsedJson(bytes: Buffer): unknown {
-  const path = "canonicalSandboxProfileV1Bytes";
+  const path = "canonicalFinalV12SandboxProfileBytes";
   if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
     throw invalid(path, "must not contain a UTF-8 BOM");
   }
@@ -531,7 +532,7 @@ function assertExactFixedProfileFields(root: Readonly<Record<string, unknown>>):
  * the semantic values are re-derived and the original bytes must match the
  * exact canonical encoding byte for byte.
  */
-export function parseCanonicalSandboxProfileV1(value: unknown): CanonicalSandboxProfileV1 {
+export function parseCanonicalFinalV12SandboxProfile(value: unknown): CanonicalSandboxProfileV1 {
   const bytes = copiedCanonicalBytes(value);
   const root = exactRecord(parsedJson(bytes), PROFILE_KEYS, "sandboxProfile");
   assertExactFixedProfileFields(root);
@@ -553,7 +554,40 @@ export function parseCanonicalSandboxProfileV1(value: unknown): CanonicalSandbox
   );
   const profile = buildCanonicalProfile(image.configuredImageReference, image.baseImageDigest, limits);
   if (!profile.canonicalProfileBytes.equals(bytes)) {
-    throw invalid("canonicalSandboxProfileV1Bytes", "must use the exact canonical v1 encoding");
+    throw invalid("canonicalFinalV12SandboxProfileBytes", "must use the exact canonical v1 encoding");
   }
   return profile;
+}
+
+export type CanonicalFinalV12SandboxProfile = CanonicalSandboxProfileV1;
+
+export const PLATFORM_SANDBOX_PROFILES_FINAL_V12_SQL = `CREATE TABLE platform_sandbox_profiles (
+  sandbox_profile_id TEXT COLLATE BINARY PRIMARY KEY CHECK (typeof(sandbox_profile_id) = 'text' AND length(CAST(sandbox_profile_id AS BLOB)) = 68 AND instr(sandbox_profile_id, char(0)) = 0 AND substr(sandbox_profile_id, 1, 4) = 'sbp_' AND substr(sandbox_profile_id, 5) NOT GLOB '*[^0-9a-f]*'),
+  sandbox_profile_digest TEXT COLLATE BINARY NOT NULL CHECK (typeof(sandbox_profile_digest) = 'text' AND length(CAST(sandbox_profile_digest AS BLOB)) = 64 AND instr(sandbox_profile_digest, char(0)) = 0 AND sandbox_profile_digest NOT GLOB '*[^0-9a-f]*'),
+  adapter_kind TEXT COLLATE BINARY NOT NULL CHECK (adapter_kind = 'DOCKER_PREVIEW'),
+  configured_image_reference TEXT COLLATE BINARY NOT NULL CHECK (typeof(configured_image_reference) = 'text' AND length(CAST(configured_image_reference AS BLOB)) BETWEEN 1 AND 327 AND instr(configured_image_reference, char(0)) = 0),
+  base_image_digest TEXT COLLATE BINARY NOT NULL CHECK (typeof(base_image_digest) = 'text' AND length(CAST(base_image_digest AS BLOB)) = 64 AND instr(base_image_digest, char(0)) = 0 AND base_image_digest NOT GLOB '*[^0-9a-f]*'),
+  resource_limits_digest TEXT COLLATE BINARY NOT NULL CHECK (typeof(resource_limits_digest) = 'text' AND length(CAST(resource_limits_digest AS BLOB)) = 64 AND instr(resource_limits_digest, char(0)) = 0 AND resource_limits_digest NOT GLOB '*[^0-9a-f]*'),
+  network_policy_digest TEXT COLLATE BINARY NOT NULL CHECK (typeof(network_policy_digest) = 'text' AND length(CAST(network_policy_digest AS BLOB)) = 64 AND instr(network_policy_digest, char(0)) = 0 AND network_policy_digest NOT GLOB '*[^0-9a-f]*'),
+  guest_contract_digest TEXT COLLATE BINARY NOT NULL CHECK (typeof(guest_contract_digest) = 'text' AND length(CAST(guest_contract_digest AS BLOB)) = 64 AND instr(guest_contract_digest, char(0)) = 0 AND guest_contract_digest NOT GLOB '*[^0-9a-f]*'),
+  canonical_profile_bytes BLOB NOT NULL CHECK (typeof(canonical_profile_bytes) = 'blob' AND length(canonical_profile_bytes) BETWEEN 1 AND 8192),
+  created_by_service_principal_id TEXT COLLATE BINARY NOT NULL CHECK (typeof(created_by_service_principal_id) = 'text' AND length(CAST(created_by_service_principal_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(created_by_service_principal_id, char(0)) = 0),
+  created_trace_id TEXT COLLATE BINARY NOT NULL CHECK (typeof(created_trace_id) = 'text' AND length(CAST(created_trace_id AS BLOB)) BETWEEN 1 AND 1024 AND instr(created_trace_id, char(0)) = 0),
+  created_reason TEXT COLLATE BINARY NOT NULL CHECK (typeof(created_reason) = 'text' AND length(CAST(created_reason AS BLOB)) BETWEEN 1 AND 1024 AND instr(created_reason, char(0)) = 0),
+  created_at_ms INTEGER NOT NULL CHECK (created_at_ms >= 0),
+  UNIQUE (sandbox_profile_id, sandbox_profile_digest),
+  UNIQUE (sandbox_profile_id, sandbox_profile_digest, base_image_digest),
+  CHECK (sandbox_profile_id = 'sbp_' || sandbox_profile_digest),
+  FOREIGN KEY (created_by_service_principal_id) REFERENCES platform_service_principals(service_principal_id)
+) STRICT`;
+
+export const PLATFORM_SANDBOX_PROFILES_FINAL_V12_TRIGGERS = Object.freeze([
+  `CREATE TRIGGER platform_sandbox_profile_singleton_birth BEFORE INSERT ON platform_sandbox_profiles WHEN EXISTS (SELECT 1 FROM platform_sandbox_profiles) OR EXISTS (SELECT 1 FROM platform_authority_state WHERE singleton = 1) BEGIN SELECT RAISE(ABORT, 'sandbox profile singleton already exists'); END`,
+  `CREATE TRIGGER platform_sandbox_profile_immutable BEFORE UPDATE ON platform_sandbox_profiles BEGIN SELECT RAISE(ABORT, 'sandbox profile is immutable'); END`,
+  `CREATE TRIGGER platform_sandbox_profile_retained BEFORE DELETE ON platform_sandbox_profiles BEGIN SELECT RAISE(ABORT, 'sandbox profile is retained'); END`,
+] as const);
+
+export function installCanonicalFinalV12SandboxProfileSchema(database: DatabaseSync): void {
+  database.exec(PLATFORM_SANDBOX_PROFILES_FINAL_V12_SQL);
+  for (const trigger of PLATFORM_SANDBOX_PROFILES_FINAL_V12_TRIGGERS) database.exec(trigger);
 }

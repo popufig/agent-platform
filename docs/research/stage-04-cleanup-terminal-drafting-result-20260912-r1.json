@@ -1,0 +1,20 @@
+{
+  "status": "ISOLATED DRAFT; PER-MEMBER SUCCESS IS NOT WHOLE-BATCH COMPLETION",
+  "cwd": "/tmp/agent-platform-stage4-commit-keys-20260911.Xr9v2e/skeleton/runtime",
+  "args": [
+    "exec",
+    "--yes",
+    "--package=node@24.15.0",
+    "--",
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "src/platform/session-fleet-cleanup-v12-terminal.test.ts",
+    "src/platform/session-claim-purpose-v12-terminal.test.ts"
+  ],
+  "exitCode": 0,
+  "stdout": "TAP version 13\n# Subtest: node:sqlite: RESTORE cannot commit before its exact secondary result\nok 1 - node:sqlite: RESTORE cannot commit before its exact secondary result\n  ---\n  duration_ms: 274.269667\n  type: 'test'\n  ...\n# Subtest: node:sqlite: STARTUP cannot commit before its exact secondary result\nok 2 - node:sqlite: STARTUP cannot commit before its exact secondary result\n  ---\n  duration_ms: 239.383375\n  type: 'test'\n  ...\n# Subtest: node:sqlite: SCOPE_DRAIN cannot commit before its exact secondary result\nok 3 - node:sqlite: SCOPE_DRAIN cannot commit before its exact secondary result\n  ---\n  duration_ms: 239.55975\n  type: 'test'\n  ...\n# Subtest: node:sqlite: WORKSPACE_CAPTURE cannot commit before its exact secondary result\nok 4 - node:sqlite: WORKSPACE_CAPTURE cannot commit before its exact secondary result\n  ---\n  duration_ms: 239.679625\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: RESTORE cannot commit before its exact secondary result\nok 5 - better-sqlite3: RESTORE cannot commit before its exact secondary result\n  ---\n  duration_ms: 198.751916\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: STARTUP cannot commit before its exact secondary result\nok 6 - better-sqlite3: STARTUP cannot commit before its exact secondary result\n  ---\n  duration_ms: 195.646333\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: SCOPE_DRAIN cannot commit before its exact secondary result\nok 7 - better-sqlite3: SCOPE_DRAIN cannot commit before its exact secondary result\n  ---\n  duration_ms: 190.103959\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: WORKSPACE_CAPTURE cannot commit before its exact secondary result\nok 8 - better-sqlite3: WORKSPACE_CAPTURE cannot commit before its exact secondary result\n  ---\n  duration_ms: 190.6175\n  type: 'test'\n  ...\n# Subtest: node:sqlite: no claim Admin may drop its owner pointer while RUNNING\nok 9 - node:sqlite: no claim Admin may drop its owner pointer while RUNNING\n  ---\n  duration_ms: 233.985708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: no claim Admin may drop its owner pointer while RUNNING\nok 10 - better-sqlite3: no claim Admin may drop its owner pointer while RUNNING\n  ---\n  duration_ms: 196.184291\n  type: 'test'\n  ...\n# Subtest: node:sqlite: complete prepared cleanup admit\nok 11 - node:sqlite: complete prepared cleanup admit\n  ---\n  duration_ms: 241.754167\n  type: 'test'\n  ...\n# Subtest: node:sqlite: complete prepared cleanup premature-success\nok 12 - node:sqlite: complete prepared cleanup premature-success\n  ---\n  duration_ms: 203.891416\n  type: 'test'\n  ...\n# Subtest: node:sqlite: complete prepared cleanup complete-member\nok 13 - node:sqlite: complete prepared cleanup complete-member\n  ---\n  duration_ms: 201.505792\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: complete prepared cleanup admit\nok 14 - better-sqlite3: complete prepared cleanup admit\n  ---\n  duration_ms: 189.284708\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: complete prepared cleanup premature-success\nok 15 - better-sqlite3: complete prepared cleanup premature-success\n  ---\n  duration_ms: 181.177667\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: complete prepared cleanup complete-member\nok 16 - better-sqlite3: complete prepared cleanup complete-member\n  ---\n  duration_ms: 178.93875\n  type: 'test'\n  ...\n1..16\n# tests 16\n# suites 0\n# pass 16\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2339.450625\n",
+  "stderr": ""
+}

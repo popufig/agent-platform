@@ -1,0 +1,103 @@
+{
+  "status": "PASS bounded research evidence; not a Stage5 gate",
+  "createdAt": "2026-09-18T15:29:59.644Z",
+  "command": [
+    "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+    "--import",
+    "./skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+    "--test",
+    "--test-reporter=spec",
+    "docs/research/.stage-05-nonzero-binding-dependencies-20260918.test.ts"
+  ],
+  "exitCode": 0,
+  "stdout": "▶ node:sqlite: nonzero real C/Session/A dependency graph\n  ✔ frozen A known-row locator feeds exact C and both nonzero siblings (1.180958ms)\n  ✔ A reader matches both members; separate exact lookups find asset parents (0.383833ms)\n  ✔ typed lookup sees encoded assets, excludes decoy and preserves sibling/Session relations (0.20675ms)\n  ✔ stored member digest mismatch survives physical checks but exact A reader rejects (5.645916ms)\n✔ node:sqlite: nonzero real C/Session/A dependency graph (357.64275ms)\n▶ better-sqlite3: nonzero real C/Session/A dependency graph\n  ✔ frozen A known-row locator feeds exact C and both nonzero siblings (0.673875ms)\n  ✔ A reader matches both members; separate exact lookups find asset parents (0.372125ms)\n  ✔ typed lookup sees encoded assets, excludes decoy and preserves sibling/Session relations (0.145292ms)\n  ✔ stored member digest mismatch survives physical checks but exact A reader rejects (4.538125ms)\n✔ better-sqlite3: nonzero real C/Session/A dependency graph (312.004958ms)\nℹ tests 10\nℹ suites 0\nℹ pass 10\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 830.963291\n",
+  "stderr": "",
+  "versions": {
+    "node": "v24.15.0",
+    "nodeSqlite": "3.51.3",
+    "betterSqlite": "3.53.4"
+  },
+  "files": [
+    {
+      "path": "docs/research/.stage-05-nonzero-reference-fixture-render-20260918.mjs",
+      "sha256": "3e9a54d2cbd7cecc6969b21e56a4d8e739d481d3d02589e365250802b4ff4ebf",
+      "bytes": 4913
+    },
+    {
+      "path": "docs/research/.stage-05-nonzero-reference-assets-20260918.ts",
+      "sha256": "c54fee83bfccbbb1112890896661c46b38e63349024680d34680df4015c22865",
+      "bytes": 5345
+    },
+    {
+      "path": "docs/research/.stage-05-nonzero-reference-context-20260918.ts",
+      "sha256": "e96b92d81de694b0b41eea9a9532ec034cad2018d6d18b1a9e4275af6f730e18",
+      "bytes": 42873
+    },
+    {
+      "path": "docs/research/.stage-05-nonzero-reference-session-20260918.ts",
+      "sha256": "fe3e4edf728ad1121ed6ab9bd8d6d4ba36c6f3cd44221a5eb7dc1896a916ba27",
+      "bytes": 16595
+    },
+    {
+      "path": "docs/research/.stage-05-nonzero-reference-grant-20260918.ts",
+      "sha256": "3428e4c7fcb59f31aa7c4ff5bebd0077770963b2b55b9c08144b329a5277a4dd",
+      "bytes": 6363
+    },
+    {
+      "path": "docs/research/.stage-05-nonzero-binding-dependencies-20260918.test.ts",
+      "sha256": "2ce5cf356a2bb3008067eb8555b7f70daa2a454801dc12f7a647467148e7b8c4",
+      "bytes": 10291
+    },
+    {
+      "path": "docs/research/.stage-05-configuration-locators-20260918.mjs",
+      "sha256": "b8829bed4bf8e2ae55c18235f22db5ccd58fd8f3e0bd3d150c7715e8ef532b9c",
+      "bytes": 4956
+    },
+    {
+      "path": "docs/research/.stage-05-reference-queries-20260918.mjs",
+      "sha256": "07a77a53d0797e860fb25e9429924976543682c273d19d93fd711b42738feb39",
+      "bytes": 5457
+    },
+    {
+      "path": "docs/research/stage-05-exact-c-row-locators-20260918.json",
+      "sha256": "7da4db7fc995bdea6325e5d165973ade1b94e0a8e18830170ec44cd19ec28333",
+      "bytes": 38127
+    }
+  ],
+  "fixtureReplay": {
+    "status": "PASS exact research fixture replay",
+    "outputs": [
+      {
+        "path": "docs/research/.stage-05-nonzero-reference-context-20260918.ts",
+        "sha256": "e96b92d81de694b0b41eea9a9532ec034cad2018d6d18b1a9e4275af6f730e18"
+      },
+      {
+        "path": "docs/research/.stage-05-nonzero-reference-session-20260918.ts",
+        "sha256": "fe3e4edf728ad1121ed6ab9bd8d6d4ba36c6f3cd44221a5eb7dc1896a916ba27"
+      },
+      {
+        "path": "docs/research/.stage-05-nonzero-reference-grant-20260918.ts",
+        "sha256": "3428e4c7fcb59f31aa7c4ff5bebd0077770963b2b55b9c08144b329a5277a4dd"
+      }
+    ]
+  },
+  "preservation": {
+    "pins": 345,
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "index": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "runtimeStatus": {
+      "lines": 140,
+      "sha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d"
+    }
+  },
+  "limits": [
+    "Full inherited schema/parent graph with actual AST/CFG publication; inherited bootstrap and identity/handle test doubles do not prove production authentication or full R canonical semantics.",
+    "Node publishes assets/configuration before either final graph driver; Better does not publish assets/configuration in this experiment. Dormant predecessor asset resolvers use Better readonly connections; no mixed-driver writer exclusion is claimed.",
+    "Known binding-member key to exact C to nonzero references is exercised, not complete route-to-row discovery, authenticated AST/CFG recipient readers or F15/F16/F18 closure.",
+    "Stored A reader is the existing standalone BEGIN/COMMIT reader, not a same-snapshot Stage5 implementation. Its joint-path replacement remains required.",
+    "One disposable member-digest corruption per driver retains exact explicit sqlite_schema tuples, empty FK check and quick_check ok; no full global structural or classifier credit.",
+    "First generator parse failure and two initial fixture runs (wrong test factKind, then missing dormant Better reopen) were preparation errors, not intended RED. Only this exact passing run is credited.",
+    "No formal RED/GREEN, full-tree typecheck, external review, runtime postimage or Stage5 completion."
+  ]
+}

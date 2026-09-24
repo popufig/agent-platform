@@ -1,0 +1,84 @@
+// Complete raw plan/seal membership for one selected Action. This is NOT the
+// source/producer/contributor/visible-reference/mutation-authority validator.
+// All four streams come from fixed B3-owned selection in the same snapshot.
+function validateHistoricalActionPlansV12(
+  action: B3ActionIdentityV12,
+  actionRows: unknown,
+  firstPlanRows: unknown,
+  attemptRows: unknown,
+  entryRows: unknown,
+): void {
+  const actions = decodeRawRows(actionRows, ACTION_COLUMNS);
+  const headers = decodeRawRows(firstPlanRows, FIRST_PLAN_COLUMNS);
+  const attempts = decodeRawRows(attemptRows, ATTEMPT_COLUMNS);
+  const entries = decodeRawRows(entryRows, ENTRY_COLUMNS);
+  if (actions.length !== 1 || headers.length !== 1 || attempts.length === 0) {
+    fail('STORED_CORRUPTION', 'historical Action has incomplete or duplicate seals');
+  }
+  exactAction(actions[0]!, action);
+  const header = headers[0]!;
+  exactScope(header, action);
+  if (header.action_id !== action.actionId || typeof header.first_owner_mutation_id !== 'string' ||
+      !header.first_owner_mutation_id || !Buffer.isBuffer(header.entry_plan_digest) || header.entry_plan_digest.length !== 32) {
+    fail('STORED_CORRUPTION', 'historical first-plan identity or digest is invalid');
+  }
+  authorityTime(header.sealed_at_ms);
+  const count = positiveExactInteger(header.expected_entry_count, 'historical plan count');
+  if (action.actionKind !== 'ADMIN_TREE_NAVIGATION' && attempts.length !== 1) {
+    fail('STORED_CORRUPTION', 'only navigation may have multiple historical owners');
+  }
+  const rawByOwner = new Map<string, unknown[]>();
+  const storageIds = new Set<bigint>();
+  const physicalIds = new Set<string>();
+  for (const [index, entry] of entries.entries()) {
+    exactScope(entry, action);
+    if (entry.action_id !== action.actionId || typeof entry.owner_mutation_id !== 'string' ||
+        typeof entry.entry_id !== 'string' || physicalIds.has(entry.entry_id) ||
+        typeof entry.storage_row_id !== 'bigint' || entry.storage_row_id <= 0n || storageIds.has(entry.storage_row_id)) {
+      fail('STORED_CORRUPTION', 'historical entry identity is foreign or duplicated');
+    }
+    physicalIds.add(entry.entry_id); storageIds.add(entry.storage_row_id);
+    let group = rawByOwner.get(entry.owner_mutation_id);
+    if (group === undefined) { group = []; rawByOwner.set(entry.owner_mutation_id, group); }
+    // decodeRawRows already proved the input is a dense frozen data array.
+    group.push(Object.getOwnPropertyDescriptor(entryRows, String(index))!.value);
+  }
+  const complete = new Map<string, ReturnType<typeof reconstructEntryRows>>();
+  let liveOrPublished = 0;
+  for (const attempt of attempts) {
+    exactScope(attempt, action);
+    if (attempt.action_id !== action.actionId || typeof attempt.owner_mutation_id !== 'string' ||
+        !attempt.owner_mutation_id || complete.has(attempt.owner_mutation_id) ||
+        attempt.expected_entry_count !== header.expected_entry_count) {
+      fail('STORED_CORRUPTION', 'historical attempt identity or count differs');
+    }
+    exactStoredBytes(attempt.entry_plan_digest, header.entry_plan_digest, 'historical seal digest', 'STORED_CORRUPTION');
+    authorityTime(attempt.sealed_at_ms);
+    const first = attempt.first_mutation_sequence, next = attempt.next_mutation_sequence;
+    if (typeof first !== 'bigint' || typeof next !== 'bigint' || first <= 0n || next - first !== BigInt(count)) {
+      fail('STORED_CORRUPTION', 'historical attempt interval differs');
+    }
+    const rows = rawByOwner.get(attempt.owner_mutation_id);
+    if (rows === undefined) fail('STORED_CORRUPTION', 'historical attempt has no complete entries');
+    const retained = reconstructEntryRows(Object.freeze(rows), action, attempt.owner_mutation_id, first, count);
+    exactStoredBytes(header.entry_plan_digest, entryPlanDigestBytesV12(retained.plan), 'historical raw plan digest', 'STORED_CORRUPTION');
+    validateActionShape(action, retained.plan.copyItems());
+    validateDerivedBodyFields(retained.plan.copyItems(), retained.physicalEntryIds);
+    if (retained.visibility !== 'ABORTED') liveOrPublished++;
+    if (liveOrPublished > 1) fail('STORED_CORRUPTION', 'historical Action has competing live or published attempts');
+    complete.set(attempt.owner_mutation_id, retained);
+  }
+  if (rawByOwner.size !== complete.size) fail('STORED_CORRUPTION', 'historical entries have an unsealed owner');
+  const first = complete.get(header.first_owner_mutation_id);
+  if (first === undefined) fail('STORED_CORRUPTION', 'historical first owner has no complete attempt');
+  const firstBytes = Buffer.from(first.plan.copyPreimage());
+  for (const retained of complete.values()) {
+    if (!firstBytes.equals(Buffer.from(retained.plan.copyPreimage()))) {
+      fail('STORED_CORRUPTION', 'historical attempts differ in invariant plan bytes');
+    }
+  }
+  // No current PENDING owner requirement; COMMITTED and all-ABORTED histories
+  // are valid local states. Exact mutation outcomes/retry eligibility, proof
+  // membership/head, external semantic references and native totality remain
+  // independently mandatory. No role or evidence is issued from this body.
+}

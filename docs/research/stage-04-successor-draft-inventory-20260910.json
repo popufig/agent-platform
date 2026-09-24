@@ -1,0 +1,399 @@
+{
+  "status": "INCOMPLETE_DRAFT_DISCOVERY_ONLY",
+  "runtime": "/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime",
+  "scriptSha256": "fb8abe94246a890283fd6ce33414de56f68fee8c10bcccca3e041aa18d5c9a2e",
+  "fullLog": {
+    "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/inventory.json",
+    "sha256": "40bf32093c83fca19309d1d9446ec3fc6c925c4c20125dcda3c1e612ded4acf8",
+    "bytes": 1297064
+  },
+  "sources": [
+    {
+      "path": "src/platform/registry-admin-policy-v12-publication-contribution.ts",
+      "sha256": "70256936c48bfc167ad8b5fd585368928376075da2e3ca5c80ed70b5b5d9564c"
+    },
+    {
+      "path": "src/platform/sandbox-profile-v1.ts",
+      "sha256": "b1ff483f68a65c159d5ffe19bb3e153a1d03fee69c0645de56c16890fe4f2d1a"
+    },
+    {
+      "path": "src/platform/canonical-final-v12-model-profile.ts",
+      "sha256": "7b7cbaaf7d5918be7e5e7de39212fef3fbd25b06dc46eab3161f9ff31119fad7"
+    },
+    {
+      "path": "src/deployment-binding-authority-v4-schema.ts",
+      "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema.ts",
+      "sha256": "52ad5c07e1dc5e86b8797064ee99d1e68a9e6b41ddd108117f6a3b43bdc94efc"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema.ts",
+      "sha256": "953c2c53188afaedf4ebf64a49dcc817324c8f6fb0ed3a81e1f38a41ca91d470"
+    },
+    {
+      "path": "src/platform/session-genesis-v12.ts",
+      "sha256": "1371195d87c769c626af29579b842352bf087a42dd31883488066d4c02f20153"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-schema.ts",
+      "sha256": "f9b684383eba61c90ca7208105a8acdd61ecdbdf07ae9da27ca191c680fd17cc"
+    },
+    {
+      "path": "src/platform/session-interaction-event-v12-schema.ts",
+      "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8"
+    },
+    {
+      "path": "src/platform/session-tree-navigation-v12-schema.ts",
+      "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-schema.ts",
+      "sha256": "3426d2375ec698b83d57671ed14933e063163d0b0ef0cb55e037d0a3f28b8d14"
+    },
+    {
+      "path": "src/platform/assertion-consumption-v12.ts",
+      "sha256": "dd4e0a6b1923b3f3b1ecf7bb283ccc5c441929593288ee76a3367a88e0208ceb"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema.ts",
+      "sha256": "f33b6a46f4feb4da26519597b281fc1dea1c026ad7d6b87582f48d25e390ddab"
+    }
+  ],
+  "limits": [
+    "No final schema closure",
+    "No scope/rotate/recovery installer credit",
+    "No real-parent row transaction credit",
+    "No final layout benchmark",
+    "No reviewed annex"
+  ],
+  "outcomes": [
+    {
+      "driver": "node:sqlite",
+      "sqlite": "3.51.3",
+      "objectCount": 280,
+      "tableCount": 52,
+      "rowChanges": 0,
+      "missingEdges": [
+        {
+          "child": "platform_ordinary_admin_mutation_purposes",
+          "parent": "platform_session_lifecycle_reconciliations",
+          "id": 0,
+          "sourceColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "expected_previous_reconciliation_id"
+          ],
+          "targetColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "reconciliation_id"
+          ],
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "child": "platform_ordinary_admin_mutation_purposes",
+          "parent": "route_generations",
+          "id": 2,
+          "sourceColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "route_id",
+            "generation",
+            "sandbox_instance_id",
+            "route_deployment_epoch",
+            "config_version",
+            "configuration_digest",
+            "resolved_bundle_digest"
+          ],
+          "targetColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "route_id",
+            "generation",
+            "sandbox_instance_id",
+            "deployment_epoch",
+            "config_version",
+            "configuration_digest",
+            "resolved_bundle_digest"
+          ],
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "child": "platform_session_execution",
+          "parent": "platform_session_lifecycle_reconciliations",
+          "id": 0,
+          "sourceColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "last_lifecycle_reconciliation_id"
+          ],
+          "targetColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "reconciliation_id"
+          ],
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "child": "platform_session_execution",
+          "parent": "route_generations",
+          "id": 7,
+          "sourceColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "current_route_id",
+            "current_generation"
+          ],
+          "targetColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "route_id",
+            "generation"
+          ],
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "child": "platform_session_execution",
+          "parent": "route_generations",
+          "id": 8,
+          "sourceColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "prepared_route_id"
+          ],
+          "targetColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "route_id"
+          ],
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "child": "platform_session_workspace_versions",
+          "parent": "platform_workspace_manifest_candidates",
+          "id": 0,
+          "sourceColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "workspace_manifest_id"
+          ],
+          "targetColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "manifest_id"
+          ],
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        }
+      ],
+      "lexicalMissingReferences": [
+        {
+          "object": "platform_ordinary_admin_mutation_purposes",
+          "possibleMissingRelation": "route_generations"
+        },
+        {
+          "object": "platform_ordinary_admin_mutation_purposes",
+          "possibleMissingRelation": "platform_session_lifecycle_reconciliations"
+        },
+        {
+          "object": "platform_session_execution",
+          "possibleMissingRelation": "route_generations"
+        },
+        {
+          "object": "platform_session_execution",
+          "possibleMissingRelation": "platform_session_lifecycle_reconciliations"
+        },
+        {
+          "object": "platform_session_workspace_versions",
+          "possibleMissingRelation": "platform_workspace_manifest_candidates"
+        },
+        {
+          "object": "platform_session_execution_update_shape",
+          "possibleMissingRelation": "json_each"
+        }
+      ]
+    },
+    {
+      "driver": "better-sqlite3",
+      "sqlite": "3.53.4",
+      "objectCount": 280,
+      "tableCount": 52,
+      "rowChanges": 0,
+      "missingEdges": [
+        {
+          "child": "platform_ordinary_admin_mutation_purposes",
+          "parent": "platform_session_lifecycle_reconciliations",
+          "id": 0,
+          "sourceColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "expected_previous_reconciliation_id"
+          ],
+          "targetColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "reconciliation_id"
+          ],
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "child": "platform_ordinary_admin_mutation_purposes",
+          "parent": "route_generations",
+          "id": 2,
+          "sourceColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "route_id",
+            "generation",
+            "sandbox_instance_id",
+            "route_deployment_epoch",
+            "config_version",
+            "configuration_digest",
+            "resolved_bundle_digest"
+          ],
+          "targetColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "route_id",
+            "generation",
+            "sandbox_instance_id",
+            "deployment_epoch",
+            "config_version",
+            "configuration_digest",
+            "resolved_bundle_digest"
+          ],
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "child": "platform_session_execution",
+          "parent": "platform_session_lifecycle_reconciliations",
+          "id": 0,
+          "sourceColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "last_lifecycle_reconciliation_id"
+          ],
+          "targetColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "reconciliation_id"
+          ],
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "child": "platform_session_execution",
+          "parent": "route_generations",
+          "id": 7,
+          "sourceColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "current_route_id",
+            "current_generation"
+          ],
+          "targetColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "route_id",
+            "generation"
+          ],
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "child": "platform_session_execution",
+          "parent": "route_generations",
+          "id": 8,
+          "sourceColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "prepared_route_id"
+          ],
+          "targetColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "route_id"
+          ],
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "child": "platform_session_workspace_versions",
+          "parent": "platform_workspace_manifest_candidates",
+          "id": 0,
+          "sourceColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "workspace_manifest_id"
+          ],
+          "targetColumns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "manifest_id"
+          ],
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        }
+      ],
+      "lexicalMissingReferences": [
+        {
+          "object": "platform_ordinary_admin_mutation_purposes",
+          "possibleMissingRelation": "route_generations"
+        },
+        {
+          "object": "platform_ordinary_admin_mutation_purposes",
+          "possibleMissingRelation": "platform_session_lifecycle_reconciliations"
+        },
+        {
+          "object": "platform_session_execution",
+          "possibleMissingRelation": "route_generations"
+        },
+        {
+          "object": "platform_session_execution",
+          "possibleMissingRelation": "platform_session_lifecycle_reconciliations"
+        },
+        {
+          "object": "platform_session_workspace_versions",
+          "possibleMissingRelation": "platform_workspace_manifest_candidates"
+        },
+        {
+          "object": "platform_session_execution_update_shape",
+          "possibleMissingRelation": "json_each"
+        }
+      ]
+    }
+  ]
+}

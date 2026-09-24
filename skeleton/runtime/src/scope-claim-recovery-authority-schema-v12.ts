@@ -1,9 +1,8 @@
-import type { DatabaseSync } from "node:sqlite";
+import type { AuthoritySchemaSqlV12 } from "./scope-command-authority-schema-v12.ts";
 
 import { assertRotateAuthoritySchemaV12 } from "./rotate-authority-schema-v12.ts";
 import { SCOPE_CLAIM_RECOVERY_SCOPE_COMMAND_AUXILIARY_OBJECTS } from "./scope-command-rotate-composition-schema-v12.ts";
 import {
-  assertNoTemporaryAuthorityObjects,
   normalizeSqlStructure,
 } from "./sqlite-schema-sql.ts";
 
@@ -191,10 +190,17 @@ const TABLE_TRIGGER_SQL = Object.freeze({
   fleet_scope_claim_recovery_initial_state: `
     CREATE TRIGGER fleet_scope_claim_recovery_initial_state
     BEFORE INSERT ON fleet_scope_claim_recovery
-    WHEN (NEW.action = 'RESUME' AND NEW.state <> 'CLAIMED')
-      OR (NEW.action = 'RELEASE_EXPIRED_NO_EFFECT' AND NEW.state <> 'COMPLETED')
     BEGIN
-      SELECT RAISE(ABORT, 'illegal scope claim recovery initial state');
+      SELECT CASE WHEN EXISTS (
+        SELECT 1 FROM fleet_scope_claim_recovery r
+        WHERE r.rowid IS NEW.rowid
+          OR r.recovery_operation_id IS NEW.recovery_operation_id
+          OR (r.scope_claim_id IS NEW.scope_claim_id
+            AND r.expected_owner_epoch IS NEW.expected_owner_epoch)
+      ) THEN RAISE(ABORT, 'scope claim recovery replacement is forbidden') END;
+      SELECT CASE WHEN (NEW.action = 'RESUME' AND NEW.state <> 'CLAIMED')
+        OR (NEW.action = 'RELEASE_EXPIRED_NO_EFFECT' AND NEW.state <> 'COMPLETED')
+        THEN RAISE(ABORT, 'illegal scope claim recovery initial state') END;
     END
   `,
   fleet_scope_claim_recovery_resume_cas: `
@@ -202,6 +208,8 @@ const TABLE_TRIGGER_SQL = Object.freeze({
     AFTER INSERT ON fleet_scope_claim_recovery
     WHEN NEW.action = 'RESUME'
     BEGIN
+      SELECT CASE WHEN NEW.rowid <= 0
+        THEN RAISE(ABORT, 'scope claim recovery private rowid must be positive') END;
       UPDATE fleet_scope_command_claim
       SET owner_epoch = NEW.claimed_owner_epoch,
           owner_deployment_epoch = NEW.claimed_owner_deployment_epoch,
@@ -221,7 +229,7 @@ const TABLE_TRIGGER_SQL = Object.freeze({
         AND lease_deadline_at_ms = NEW.expected_lease_deadline_at_ms
         AND state = 'RUNNING'
         AND NEW.claimed_owner_deployment_epoch = (
-          SELECT deployment_epoch FROM platform_authority_state
+          SELECT deployment_epoch FROM platform_authority_state WHERE singleton=1
         )
         AND NEW.claimed_lease_deadline_at_ms >
           CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
@@ -229,7 +237,7 @@ const TABLE_TRIGGER_SQL = Object.freeze({
           NEW.expected_lease_deadline_at_ms <=
             CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
           OR NEW.expected_owner_deployment_epoch <>
-            (SELECT deployment_epoch FROM platform_authority_state)
+            (SELECT deployment_epoch FROM platform_authority_state WHERE singleton=1)
         );
       SELECT CASE WHEN changes() <> 1
         THEN RAISE(ABORT, 'scope claim recovery resume CAS lost') END;
@@ -240,6 +248,8 @@ const TABLE_TRIGGER_SQL = Object.freeze({
     AFTER INSERT ON fleet_scope_claim_recovery
     WHEN NEW.action = 'RELEASE_EXPIRED_NO_EFFECT'
     BEGIN
+      SELECT CASE WHEN NEW.rowid <= 0
+        THEN RAISE(ABORT, 'scope claim recovery private rowid must be positive') END;
       UPDATE fleet_scope_command_claim
       SET state = 'RELEASED',
           release_reason = 'EXPIRED_NO_EFFECT',
@@ -264,7 +274,7 @@ const TABLE_TRIGGER_SQL = Object.freeze({
           NEW.expected_lease_deadline_at_ms <=
             CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
           OR NEW.expected_owner_deployment_epoch <>
-            (SELECT deployment_epoch FROM platform_authority_state)
+            (SELECT deployment_epoch FROM platform_authority_state WHERE singleton=1)
         )
         AND EXISTS (
           SELECT 1 FROM route_scopes s
@@ -291,7 +301,8 @@ const TABLE_TRIGGER_SQL = Object.freeze({
   fleet_scope_claim_recovery_transition: `
     CREATE TRIGGER fleet_scope_claim_recovery_transition
     BEFORE UPDATE ON fleet_scope_claim_recovery
-    WHEN NEW.recovery_operation_id IS NOT OLD.recovery_operation_id
+    WHEN NEW.rowid IS NOT OLD.rowid
+      OR NEW.recovery_operation_id IS NOT OLD.recovery_operation_id
       OR NEW.scope_claim_id IS NOT OLD.scope_claim_id
       OR NEW.expected_claim_epoch IS NOT OLD.expected_claim_epoch
       OR NEW.expected_kind IS NOT OLD.expected_kind
@@ -319,14 +330,14 @@ const TABLE_TRIGGER_SQL = Object.freeze({
       OR NEW.immutable_input_digest IS NOT OLD.immutable_input_digest
       OR NEW.created_at_ms IS NOT OLD.created_at_ms
       OR NOT (
-        OLD.action = 'RESUME'
-        AND OLD.state = 'CLAIMED'
+        OLD.action IS 'RESUME'
+        AND OLD.state IS 'CLAIMED'
         AND OLD.outcome IS NULL
         AND OLD.completed_at_ms IS NULL
         AND (
-          (NEW.state = 'COMPLETED' AND NEW.outcome = 'RESUMED'
+          (NEW.state IS 'COMPLETED' AND NEW.outcome IS 'RESUMED'
             AND NEW.completed_at_ms IS NOT NULL)
-          OR (NEW.state = 'SUPERSEDED' AND NEW.outcome IS NULL
+          OR (NEW.state IS 'SUPERSEDED' AND NEW.outcome IS NULL
             AND NEW.completed_at_ms IS NOT NULL)
         )
       )
@@ -373,7 +384,24 @@ const PROTECTED_TEMP_TABLE_NAMES = Object.freeze([
   "fleet_rotate_recovery",
 ]);
 
-function pragmaInteger(database: DatabaseSync, pragma: string): number {
+function assertNoTemporaryAuthorityObjects(
+  database: AuthoritySchemaSqlV12,
+  protectedTableNames: readonly string[],
+  authorityName: string,
+): void {
+  if (protectedTableNames.length === 0) throw new Error(authorityName + " has no protected names");
+  // The complete authority composition permits neither an auxiliary database nor any TEMP object.
+  const databases = database.prepare("PRAGMA database_list").all();
+  if (databases.some((row) => row.name !== "main" && row.name !== "temp") ||
+      databases.filter((row) => row.name === "main").length !== 1) {
+    throw new Error(authorityName + " rejects attached databases");
+  }
+  if (database.prepare("SELECT 1 FROM sqlite_temp_schema LIMIT 1").get() !== undefined) {
+    throw new Error(authorityName + " rejects TEMP objects");
+  }
+}
+
+function pragmaInteger(database: AuthoritySchemaSqlV12, pragma: string): number {
   const row = database.prepare(`PRAGMA ${pragma}`).get() as SqlRow | undefined;
   const value = row?.[pragma];
   if (typeof value !== "number" || !Number.isSafeInteger(value)) {
@@ -382,7 +410,7 @@ function pragmaInteger(database: DatabaseSync, pragma: string): number {
   return value;
 }
 
-function assertAuthorityConnection(database: DatabaseSync, requireWriter: boolean): void {
+function assertAuthorityConnection(database: AuthoritySchemaSqlV12, requireWriter: boolean): void {
   if (pragmaInteger(database, "foreign_keys") !== 1) {
     throw new Error("schema-v12 scope-claim recovery requires PRAGMA foreign_keys = 1");
   }
@@ -392,13 +420,19 @@ function assertAuthorityConnection(database: DatabaseSync, requireWriter: boolea
   if (pragmaInteger(database, "ignore_check_constraints") !== 0) {
     throw new Error("schema-v12 scope-claim recovery requires PRAGMA ignore_check_constraints = 0");
   }
+  if (pragmaInteger(database, "defer_foreign_keys") !== 0) {
+    throw new Error("schema-v12 authority requires PRAGMA defer_foreign_keys = 0");
+  }
+  if (pragmaInteger(database, "trusted_schema") !== 0) {
+    throw new Error("schema-v12 authority requires PRAGMA trusted_schema = 0");
+  }
   if (requireWriter && pragmaInteger(database, "query_only") !== 0) {
     throw new Error("schema-v12 scope-claim recovery installer requires a writer connection");
   }
 }
 
 function assertRequiredColumns(
-  database: DatabaseSync,
+  database: AuthoritySchemaSqlV12,
   tableName: string,
   required: readonly RequiredColumn[],
 ): void {
@@ -427,7 +461,7 @@ function assertRequiredColumns(
   }
 }
 
-function assertParentContracts(database: DatabaseSync): void {
+function assertParentContracts(database: AuthoritySchemaSqlV12): void {
   assertRequiredColumns(database, "route_scopes", [
     ["scope_id", "TEXT", 1],
     ["epoch", "INTEGER", 1],
@@ -441,7 +475,7 @@ function assertParentContracts(database: DatabaseSync): void {
   ]);
 }
 
-function assertExactRecoveryForeignKey(database: DatabaseSync): void {
+function assertExactRecoveryForeignKey(database: AuthoritySchemaSqlV12): void {
   const expected = [
     ["scope_claim_id", "claim_id"],
     ["expected_claim_epoch", "claim_epoch"],
@@ -481,7 +515,7 @@ function assertExactRecoveryForeignKey(database: DatabaseSync): void {
   }
 }
 
-function assertSchemaObjects(database: DatabaseSync): void {
+function assertSchemaObjects(database: AuthoritySchemaSqlV12): void {
   const tableCount = SCHEMA_OBJECTS.filter((object) => object.type === "table").length;
   const triggerCount = SCHEMA_OBJECTS.filter((object) => object.type === "trigger").length;
   if (SCHEMA_OBJECTS.length !== 9 || tableCount !== 1 || triggerCount !== 8) {
@@ -552,7 +586,7 @@ function assertSchemaObjects(database: DatabaseSync): void {
  * the exact rotate fragment already exists. This intermediate slice publishes
  * no migration marker and exposes no controller or recovery command.
  */
-export function installScopeClaimRecoveryAuthoritySchemaV12(database: DatabaseSync): void {
+export function installScopeClaimRecoveryAuthoritySchemaV12(database: AuthoritySchemaSqlV12): void {
   assertAuthorityConnection(database, true);
   assertNoTemporaryAuthorityObjects(
     database,
@@ -584,7 +618,10 @@ export function installScopeClaimRecoveryAuthoritySchemaV12(database: DatabaseSy
 }
 
 /** Fails closed on parent drift, TEMP/auxiliary drift, or any changed owned object. */
-export function assertScopeClaimRecoveryAuthoritySchemaV12(database: DatabaseSync): void {
+export function assertScopeClaimRecoveryAuthoritySchemaV12(
+  database: AuthoritySchemaSqlV12,
+  composition: "full" | "session" = "full",
+): void {
   assertAuthorityConnection(database, false);
   assertNoTemporaryAuthorityObjects(
     database,
@@ -592,7 +629,7 @@ export function assertScopeClaimRecoveryAuthoritySchemaV12(database: DatabaseSyn
     "schema-v12 scope-claim recovery",
   );
   assertParentContracts(database);
-  assertRotateAuthoritySchemaV12(database, "full");
+  assertRotateAuthoritySchemaV12(database, composition);
   assertSchemaObjects(database);
   assertExactRecoveryForeignKey(database);
   const violations = database.prepare("PRAGMA foreign_key_check").all();

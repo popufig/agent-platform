@@ -1,19 +1,55 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 
 import BetterSqlite3 from "better-sqlite3";
+import { createFleetCaptureGraphV12, TEST_NOW as NOW } from "./session-claim-purpose-v12-capture-test-support.ts";
+import { createRealSessionGraphV12, readCompleteSessionSchemaForTestV12 } from "./session-authority-v12-real-session-test-support.ts";
+import { createPublishedProofHistoryForTestV12 } from "./session-local-retirement-v12-recovery-test-support.ts";
+
+/** Complete retained Fleet capture graph; observations are synthetic, not external-effect evidence. */
+async function withPublishedWorkspace(
+  t: TestContext,
+  label: "node:sqlite" | "better-sqlite3",
+  body: (h: Awaited<ReturnType<typeof createFleetCaptureGraphV12>>) => void,
+): Promise<void> {
+  const h = await createFleetCaptureGraphV12(t, label);
+  const { db, all, S, captureM, captureW, retirementId } = h;
+  try {
+    db.exec("BEGIN IMMEDIATE");
+    db.prepare(`UPDATE workspace_operations SET state='SUCCEEDED',finished_at_ms=${NOW} WHERE operation_id=?`).run(captureW);
+    db.prepare(`UPDATE platform_workspace_manifest_candidates SET state='READY',claim_secret_hash=NULL,
+      claim_expires_at_ms=NULL,ready_at_ms=${NOW} WHERE capture_operation_id=?`).run(captureW);
+    h.insert("platform_session_workspace_versions", { ...S, workspace_version: 1,
+      workspace_manifest_id: "candidate-one", workspace_state: "PRESENT", publication_mutation_id: captureM });
+    db.prepare(`UPDATE platform_session_execution SET workspace_last_used_at_ms=CASE WHEN workspace_last_used_at_ms IS NULL OR workspace_last_used_at_ms<=${NOW} THEN ${NOW} ELSE workspace_last_used_at_ms END,workspace_last_use_mutation_id=CASE WHEN workspace_last_used_at_ms IS NULL OR workspace_last_used_at_ms<=${NOW} THEN current_admin_operation_id ELSE workspace_last_use_mutation_id END,workspace_version=1,workspace_manifest_id='candidate-one',
+      row_version=row_version+1,updated_at_ms=max(updated_at_ms,${NOW}) WHERE org_id=? AND agent_id=? AND session_id=?`)
+      .run(...Object.values(S));
+    db.prepare(`UPDATE mutations SET status='COMMITTED',committed_context_digest=?,ended_at_ms=${NOW} WHERE turn_id=?`)
+      .run("a".repeat(64), captureM);
+    db.prepare(`UPDATE platform_session_execution SET current_admin_operation_id=NULL,admission_state='OPEN',
+      row_version=row_version+1,updated_at_ms=max(updated_at_ms,${NOW}) WHERE org_id=? AND agent_id=? AND session_id=?`)
+      .run(...Object.values(S));
+    db.prepare(`UPDATE route_retirements SET state='CAPTURED',outcome='CAPTURED',captured_manifest_id='candidate-one',
+      captured_workspace_revision=1,capture_operation_id=?,updated_at_ms=${NOW} WHERE retirement_id=?`).run(captureW, retirementId);
+    assert.deepEqual(all("PRAGMA foreign_key_check"), []);
+    db.exec("COMMIT");
+    assert.deepEqual(all("SELECT workspace_version,workspace_manifest_id,required_publication_status FROM platform_session_workspace_versions WHERE session_id=? ORDER BY workspace_version", [S.session_id]).map(row => ({ ...row })), [
+      { workspace_version: 0n, workspace_manifest_id: null, required_publication_status: null },
+      { workspace_version: 1n, workspace_manifest_id: "candidate-one", required_publication_status: "COMMITTED" },
+    ]);
+    body(h);
+  } finally {
+    if ("isTransaction" in db ? db.isTransaction : db.inTransaction) db.exec("ROLLBACK");
+    db.close();
+  }
+}
 
 import type {
   PublicationBindings,
   PublicationMutationSql,
   PublicationReadSql,
 } from "./control-plane-publication-kernel.ts";
-import {
-  assertSessionExecutionV12Schema,
-  SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL,
-  SESSION_EXECUTION_V12_SCHEMA_FRAGMENT,
-} from "./session-execution-v12-schema.ts";
 import {
   assertSessionProofLedgerV12Schema,
   SESSION_PROOF_LEDGER_V12_SCHEMA_FRAGMENT,
@@ -31,6 +67,31 @@ interface Driver {
   begin(): void;
   rollback(): void;
   close(): void;
+}
+
+async function realProofDriver(t: TestContext, label: "node:sqlite" | "better-sqlite3") {
+  return proofDriver(await createRealSessionGraphV12(t, label), label);
+}
+
+function proofDriver(h: Awaited<ReturnType<typeof createRealSessionGraphV12>>, label: "node:sqlite" | "better-sqlite3") {
+  const database = h.db;
+  const driver: Driver = {
+    label,
+    get inTransaction() { return "isTransaction" in database ? database.isTransaction : database.inTransaction; },
+    execute(sql, bindings = []) { database.prepare(sql).run(...bindings); },
+    executeScript(sql) { database.exec(sql); },
+    queryOne<Row extends object>(sql: string, bindings: PublicationBindings = []) {
+      return database.prepare(sql).get(...bindings) as Row | undefined;
+    },
+    queryAll<Row extends object>(sql: string, bindings: PublicationBindings = []) {
+      return database.prepare(sql).all(...bindings) as Row[];
+    },
+    begin() { database.exec("BEGIN IMMEDIATE"); },
+    rollback() { database.exec("ROLLBACK"); },
+    close() { database.close(); },
+  };
+  assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), []);
+  return { driver, key: Object.values(h.S) as [string, string, string] };
 }
 
 function configureBetter(): Driver {
@@ -186,67 +247,6 @@ function manifestLedgerSchemaBytes(): readonly Record<string, unknown>[] {
     }));
 }
 
-/**
- * Test-only parent interfaces exposing the exact BINARY composite keys used by
- * the real proof-ledger and PSE fragments. They are not final authority-v12
- * parent schemas and contain no product behaviour.
- */
-const REAL_FRAGMENT_PARENT_FIXTURES_SQL = `
-CREATE TABLE platform_sessions (
-  org_id TEXT COLLATE BINARY NOT NULL,
-  agent_id TEXT COLLATE BINARY NOT NULL,
-  session_id TEXT COLLATE BINARY NOT NULL,
-  PRIMARY KEY (org_id, agent_id, session_id)
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE mutations (
-  org_id TEXT COLLATE BINARY NOT NULL,
-  agent_id TEXT COLLATE BINARY NOT NULL,
-  session_id TEXT COLLATE BINARY NOT NULL,
-  turn_id TEXT COLLATE BINARY NOT NULL,
-  PRIMARY KEY (org_id, agent_id, session_id, turn_id)
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE platform_transcript_entries (
-  org_id TEXT COLLATE BINARY NOT NULL,
-  agent_id TEXT COLLATE BINARY NOT NULL,
-  session_id TEXT COLLATE BINARY NOT NULL,
-  entry_id TEXT COLLATE BINARY NOT NULL,
-  PRIMARY KEY (org_id, agent_id, session_id, entry_id)
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE platform_workspace_manifest_candidates (
-  org_id TEXT COLLATE BINARY NOT NULL,
-  agent_id TEXT COLLATE BINARY NOT NULL,
-  session_id TEXT COLLATE BINARY NOT NULL,
-  manifest_id TEXT COLLATE BINARY NOT NULL,
-  PRIMARY KEY (org_id, agent_id, session_id, manifest_id)
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE route_generations (
-  org_id TEXT COLLATE BINARY NOT NULL,
-  agent_id TEXT COLLATE BINARY NOT NULL,
-  session_id TEXT COLLATE BINARY NOT NULL,
-  route_id TEXT COLLATE BINARY NOT NULL,
-  generation INTEGER NOT NULL,
-  UNIQUE (org_id, agent_id, session_id, route_id),
-  UNIQUE (org_id, agent_id, session_id, route_id, generation)
-) STRICT;
-
-CREATE TABLE platform_session_lifecycle_reconciliations (
-  org_id TEXT COLLATE BINARY NOT NULL,
-  agent_id TEXT COLLATE BINARY NOT NULL,
-  session_id TEXT COLLATE BINARY NOT NULL,
-  reconciliation_id TEXT COLLATE BINARY NOT NULL,
-  UNIQUE (org_id, agent_id, session_id, reconciliation_id)
-) STRICT;
-`;
-
-const NOCASE_SESSION_PARENT_FIXTURES_SQL = REAL_FRAGMENT_PARENT_FIXTURES_SQL.replace(
-  "CREATE TABLE platform_sessions (\n  org_id TEXT COLLATE BINARY NOT NULL,",
-  "CREATE TABLE platform_sessions (\n  org_id TEXT COLLATE NOCASE NOT NULL,",
-);
-
 const SESSION_KEY = ["org-A", "agent-A", "session-A"] as const;
 type SessionKey = readonly [string, string, string];
 
@@ -268,51 +268,6 @@ function insertWorkspaceProof(
     org_id, agent_id, session_id, workspace_version,
     workspace_manifest_id, workspace_state, publication_mutation_id
   ) VALUES (?, ?, ?, ?, ?, ?, ?)`, values);
-}
-
-function seedProofParents(
-  driver: Driver,
-  sessionKey: SessionKey = SESSION_KEY,
-  suffix = "one",
-): void {
-  driver.execute(
-    "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-    sessionKey,
-  );
-  driver.execute(
-    "INSERT INTO mutations(org_id, agent_id, session_id, turn_id) VALUES (?, ?, ?, ?)",
-    [...sessionKey, `turn-${suffix}`],
-  );
-  driver.execute(`INSERT INTO platform_transcript_entries(
-    org_id, agent_id, session_id, entry_id
-  ) VALUES (?, ?, ?, ?)`, [...sessionKey, `entry-${suffix}`]);
-  driver.execute(`INSERT INTO platform_workspace_manifest_candidates(
-    org_id, agent_id, session_id, manifest_id
-  ) VALUES (?, ?, ?, ?)`, [...sessionKey, `manifest-${suffix}`]);
-}
-
-function seedTwoVersions(driver: Driver): void {
-  seedProofParents(driver);
-  driver.execute(
-    "INSERT INTO mutations(org_id, agent_id, session_id, turn_id) VALUES (?, ?, ?, ?)",
-    [...SESSION_KEY, "turn-two"],
-  );
-  driver.execute(`INSERT INTO platform_transcript_entries(
-    org_id, agent_id, session_id, entry_id
-  ) VALUES (?, ?, ?, ?)`, [...SESSION_KEY, "entry-two"]);
-  driver.execute(`INSERT INTO platform_workspace_manifest_candidates(
-    org_id, agent_id, session_id, manifest_id
-  ) VALUES (?, ?, ?, ?)`, [...SESSION_KEY, "manifest-two"]);
-  insertTranscriptProof(driver, [...SESSION_KEY, 0, null, null]);
-  insertTranscriptProof(driver, [...SESSION_KEY, 1, "entry-one", "turn-one"]);
-  insertWorkspaceProof(driver, [...SESSION_KEY, 0, null, "ABSENT", null]);
-  insertWorkspaceProof(driver, [
-    ...SESSION_KEY,
-    1,
-    "manifest-one",
-    "PRESENT",
-    "turn-one",
-  ]);
 }
 
 function proofSnapshot(driver: Driver): readonly Record<string, unknown>[] {
@@ -378,190 +333,50 @@ function parentAndProofSnapshot(driver: Driver): Readonly<Record<string, unknown
   };
 }
 
-function runMutationAttackMatrix(driver: Driver): void {
-  driver.executeScript("PRAGMA recursive_triggers = OFF");
-  assert.equal(driver.queryOne<{ readonly recursive_triggers: number }>(
-    "PRAGMA recursive_triggers",
-  )?.recursive_triggers, 0);
-  const initial = proofSnapshot(driver);
-
-  const differentByteReplacements: readonly (readonly [string, string, RegExp])[] = [
-    [
-      "Transcript REPLACE with different valid bytes",
-      `REPLACE INTO platform_session_transcript_versions(
-        org_id, agent_id, session_id, transcript_version,
-        committed_transcript_head, publication_mutation_id
-      ) VALUES ('org-A', 'agent-A', 'session-A', 1, 'entry-two', 'turn-two')`,
-      /Transcript versions cannot be replaced/iu,
-    ],
-    [
-      "Transcript INSERT OR REPLACE with different valid bytes",
-      `INSERT OR REPLACE INTO platform_session_transcript_versions(
-        org_id, agent_id, session_id, transcript_version,
-        committed_transcript_head, publication_mutation_id
-      ) VALUES ('org-A', 'agent-A', 'session-A', 1, 'entry-two', 'turn-two')`,
-      /Transcript versions cannot be replaced/iu,
-    ],
-    [
-      "Workspace REPLACE with different valid bytes",
-      `REPLACE INTO platform_session_workspace_versions(
-        org_id, agent_id, session_id, workspace_version,
-        workspace_manifest_id, workspace_state, publication_mutation_id
-      ) VALUES (
-        'org-A', 'agent-A', 'session-A', 1,
-        'manifest-two', 'PRESENT', 'turn-two'
-      )`,
-      /Workspace versions cannot be replaced/iu,
-    ],
-    [
-      "Workspace INSERT OR REPLACE with different valid bytes",
-      `INSERT OR REPLACE INTO platform_session_workspace_versions(
-        org_id, agent_id, session_id, workspace_version,
-        workspace_manifest_id, workspace_state, publication_mutation_id
-      ) VALUES (
-        'org-A', 'agent-A', 'session-A', 1,
-        'manifest-two', 'PRESENT', 'turn-two'
-      )`,
-      /Workspace versions cannot be replaced/iu,
-    ],
-  ];
-  for (const [name, sql, expected] of differentByteReplacements) {
-    const failure = captureFailure(() => driver.execute(sql));
-    assert.match(failure.message, expected, `${driver.label} ${name}`);
-    assert.equal(driver.inTransaction, true, name);
-    assert.deepEqual(proofSnapshot(driver), initial, `${driver.label} ${name}`);
-    assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), [], name);
-  }
-
-  for (const version of [0, 1]) {
-    const attacks: readonly (readonly [string, string, RegExp])[] = [
-      [
-        "Transcript UPDATE",
-        `UPDATE platform_session_transcript_versions
-            SET publication_mutation_id = publication_mutation_id
-          WHERE org_id = 'org-A' AND agent_id = 'agent-A'
-            AND session_id = 'session-A' AND transcript_version = ${version}`,
-        /Transcript versions are immutable/iu,
-      ],
-      [
-        "Transcript DELETE",
-        `DELETE FROM platform_session_transcript_versions
-          WHERE org_id = 'org-A' AND agent_id = 'agent-A'
-            AND session_id = 'session-A' AND transcript_version = ${version}`,
-        /Transcript versions are retained/iu,
-      ],
-      [
-        "Transcript REPLACE",
-        `REPLACE INTO platform_session_transcript_versions
-          SELECT * FROM platform_session_transcript_versions
-          WHERE org_id = 'org-A' AND agent_id = 'agent-A'
-            AND session_id = 'session-A' AND transcript_version = ${version}`,
-        /Transcript versions cannot be replaced/iu,
-      ],
-      [
-        "Transcript INSERT OR REPLACE",
-        `INSERT OR REPLACE INTO platform_session_transcript_versions
-          SELECT * FROM platform_session_transcript_versions
-          WHERE org_id = 'org-A' AND agent_id = 'agent-A'
-            AND session_id = 'session-A' AND transcript_version = ${version}`,
-        /Transcript versions cannot be replaced/iu,
-      ],
-      [
-        "Transcript UPDATE OR REPLACE",
-        `UPDATE OR REPLACE platform_session_transcript_versions
-            SET publication_mutation_id = publication_mutation_id
-          WHERE org_id = 'org-A' AND agent_id = 'agent-A'
-            AND session_id = 'session-A' AND transcript_version = ${version}`,
-        /Transcript versions are immutable/iu,
-      ],
-      [
-        "Transcript UPSERT",
-        `INSERT INTO platform_session_transcript_versions
-          SELECT * FROM platform_session_transcript_versions
-          WHERE org_id = 'org-A' AND agent_id = 'agent-A'
-            AND session_id = 'session-A' AND transcript_version = ${version}
-          ON CONFLICT(org_id, agent_id, session_id, transcript_version)
-          DO UPDATE SET publication_mutation_id = excluded.publication_mutation_id`,
-        /Transcript versions cannot be replaced/iu,
-      ],
-      [
-        "Workspace UPDATE",
-        `UPDATE platform_session_workspace_versions
-            SET publication_mutation_id = publication_mutation_id
-          WHERE org_id = 'org-A' AND agent_id = 'agent-A'
-            AND session_id = 'session-A' AND workspace_version = ${version}`,
-        /Workspace versions are immutable/iu,
-      ],
-      [
-        "Workspace DELETE",
-        `DELETE FROM platform_session_workspace_versions
-          WHERE org_id = 'org-A' AND agent_id = 'agent-A'
-            AND session_id = 'session-A' AND workspace_version = ${version}`,
-        /Workspace versions are retained/iu,
-      ],
-      [
-        "Workspace REPLACE",
-        `REPLACE INTO platform_session_workspace_versions
-          SELECT * FROM platform_session_workspace_versions
-          WHERE org_id = 'org-A' AND agent_id = 'agent-A'
-            AND session_id = 'session-A' AND workspace_version = ${version}`,
-        /Workspace versions cannot be replaced/iu,
-      ],
-      [
-        "Workspace INSERT OR REPLACE",
-        `INSERT OR REPLACE INTO platform_session_workspace_versions
-          SELECT * FROM platform_session_workspace_versions
-          WHERE org_id = 'org-A' AND agent_id = 'agent-A'
-            AND session_id = 'session-A' AND workspace_version = ${version}`,
-        /Workspace versions cannot be replaced/iu,
-      ],
-      [
-        "Workspace UPDATE OR REPLACE",
-        `UPDATE OR REPLACE platform_session_workspace_versions
-            SET publication_mutation_id = publication_mutation_id
-          WHERE org_id = 'org-A' AND agent_id = 'agent-A'
-            AND session_id = 'session-A' AND workspace_version = ${version}`,
-        /Workspace versions are immutable/iu,
-      ],
-      [
-        "Workspace UPSERT",
-        `INSERT INTO platform_session_workspace_versions
-          SELECT * FROM platform_session_workspace_versions
-          WHERE org_id = 'org-A' AND agent_id = 'agent-A'
-            AND session_id = 'session-A' AND workspace_version = ${version}
-          ON CONFLICT(org_id, agent_id, session_id, workspace_version)
-          DO UPDATE SET publication_mutation_id = excluded.publication_mutation_id`,
-        /Workspace versions cannot be replaced/iu,
-      ],
-    ];
-
-    for (const [name, sql, expected] of attacks) {
-      const failure = captureFailure(() => driver.execute(sql));
-      assert.match(failure.message, expected, `${driver.label} ${name} v${version}`);
-      assert.equal(driver.inTransaction, true);
-      assert.deepEqual(proofSnapshot(driver), initial, `${driver.label} ${name} v${version}`);
+function runMutationAttackMatrix(driver: Driver, key: SessionKey, alternateTranscriptPublisher: string, alternateWorkspacePublisher: string): void {
+  driver.executeScript("PRAGMA recursive_triggers=OFF");
+  assert.equal(driver.queryOne<{ recursive_triggers: number }>("PRAGMA recursive_triggers")?.recursive_triggers, 0);
+  const initial = parentAndProofSnapshot(driver);
+  for (const [table, versionColumn, kind] of [
+    ["platform_session_transcript_versions", "transcript_version", "Transcript"],
+    ["platform_session_workspace_versions", "workspace_version", "Workspace"],
+  ] as const) {
+    const columns = driver.queryAll<{ name: string; hidden: number }>(`PRAGMA table_xinfo(${table})`)
+      .filter(column => column.hidden === 0).map(column => column.name).join(",");
+    const where = `org_id=? AND agent_id=? AND session_id=? AND ${versionColumn}=?`;
+    for (const version of [0, 1]) {
+      const values = [...key, version];
+      assert.equal(driver.queryAll(`SELECT * FROM ${table} WHERE ${where}`, values).length, 1);
+      const replacement = kind === "Workspace" && version > 0 ?
+        /Workspace versions cannot be replaced|Workspace proof birth requires its exact current publisher/u :
+        new RegExp(kind + " versions cannot be replaced", "u");
+      for (const [sql, expected] of [
+        [`UPDATE ${table} SET publication_mutation_id=publication_mutation_id WHERE ${where}`, new RegExp(kind + " versions are immutable", "u")],
+        [`DELETE FROM ${table} WHERE ${where}`, new RegExp(kind + " versions are retained", "u")],
+        [`REPLACE INTO ${table} (${columns}) SELECT ${columns} FROM ${table} WHERE ${where}`, replacement],
+        [`INSERT OR REPLACE INTO ${table} (${columns}) SELECT ${columns} FROM ${table} WHERE ${where}`, replacement],
+        [`UPDATE OR REPLACE ${table} SET publication_mutation_id=publication_mutation_id WHERE ${where}`, new RegExp(kind + " versions are immutable", "u")],
+        [`INSERT INTO ${table} (${columns}) SELECT ${columns} FROM ${table} WHERE ${where}
+          ON CONFLICT(org_id,agent_id,session_id,${versionColumn}) DO UPDATE SET publication_mutation_id=excluded.publication_mutation_id`, replacement],
+      ] as const) {
+        assert.throws(() => driver.execute(sql, values), expected);
+        assert.equal(driver.inTransaction, true);
+        assert.deepEqual(parentAndProofSnapshot(driver), initial);
+        assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), []);
+      }
+    }
+    // The alternate publisher is a distinct actual COMMITTED mutation in this same Session,
+    // not the formerly fabricated turn-two parent. Only the attributed history bytes change.
+    const alternate = kind === "Transcript" ? alternateTranscriptPublisher : alternateWorkspacePublisher;
+    assert.equal(driver.queryAll("SELECT * FROM mutations WHERE org_id=? AND agent_id=? AND session_id=? AND turn_id=? AND status='COMMITTED'", [...key, alternate]).length, 1);
+    const projection = columns.split(",").map(column => column === "publication_mutation_id" ? "?" : column).join(",");
+    for (const verb of ["REPLACE", "INSERT OR REPLACE"]) {
+      assert.throws(() => driver.execute(`${verb} INTO ${table} (${columns}) SELECT ${projection} FROM ${table} WHERE ${where}`, [...[alternate], ...key, 1]),
+        kind === "Transcript" ? /Transcript versions cannot be replaced/u : /Workspace versions cannot be replaced|Workspace proof birth requires its exact current publisher/u);
+      assert.deepEqual(parentAndProofSnapshot(driver), initial);
       assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), []);
     }
   }
-}
-
-function insertFreshExecution(driver: Driver): void {
-  driver.execute(
-    `INSERT INTO platform_session_execution(
-      org_id, agent_id, session_id, lifecycle_state, prepared_route_id,
-      current_route_id, current_generation, next_generation, admission_state,
-      last_lifecycle_reconciliation_id, current_turn_id, current_admin_operation_id,
-      committed_transcript_head, transcript_version, workspace_manifest_id,
-      workspace_version, cwd, agent_env_json, row_version, updated_at_ms
-    ) VALUES (
-      ?, ?, ?, 'NEW', NULL,
-      NULL, NULL, 1, 'OPEN',
-      NULL, NULL, NULL,
-      NULL, 0, NULL,
-      0, '/workspace', '{}', 0, ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL}
-    )`,
-    SESSION_KEY,
-  );
 }
 
 test("both SQLite drivers install identical exact eight-object ledger bytes and caller rollback removes them", () => {
@@ -590,7 +405,87 @@ test("both SQLite drivers install identical exact eight-object ledger bytes and 
 });
 
 for (const [label, configure] of DRIVER_FACTORIES) {
-  test(`${label} attributes each singly missing proof-ledger parent without FK-order dependence`, () => {
+  test(`${label}: real-parent ledger has actual Transcript and ordinary Workspace history`, async t => {
+    const h = await createPublishedProofHistoryForTestV12(t, label);
+    try {
+      assert.deepEqual(h.all("SELECT transcript_version FROM platform_session_transcript_versions WHERE session_id=? ORDER BY transcript_version", [h.S.session_id])
+        .map(row => row.transcript_version), [0n, 1n]);
+      assert.deepEqual(h.all("SELECT workspace_version FROM platform_session_workspace_versions WHERE session_id=? ORDER BY workspace_version", [h.S.session_id])
+        .map(row => row.workspace_version), [0n, 1n]);
+      assert.deepEqual(h.all("PRAGMA foreign_key_check"), []);
+    } finally { h.db.close(); }
+  });
+  for (const recursiveTriggers of [true, false]) {
+    test(`${label}: real-parent ledger retains genesis and published Workspace with recursive_triggers ${recursiveTriggers}`, async t => {
+      await withPublishedWorkspace(t, label, h => {
+        const { db, all, S } = h;
+        db.exec(`PRAGMA recursive_triggers=${recursiveTriggers ? "ON" : "OFF"}; BEGIN IMMEDIATE`);
+        assert.equal(Number(all("PRAGMA recursive_triggers")[0]!.recursive_triggers), recursiveTriggers ? 1 : 0);
+        assert.equal(all("PRAGMA foreign_keys")[0]!.foreign_keys, 1n);
+        assert.equal(all("PRAGMA ignore_check_constraints")[0]!.ignore_check_constraints, 0n);
+        assert.equal(all("PRAGMA defer_foreign_keys")[0]!.defer_foreign_keys, 0n);
+        const table = "platform_session_workspace_versions";
+        const columns = all(`PRAGMA table_xinfo(${table})`).filter(c => c.hidden === 0n).map(c => c.name).join(",");
+        const snapshot = () => [table, "platform_session_execution", "mutations", "workspace_operations",
+          "platform_workspace_manifest_candidates", "route_retirements"].map(name => all(`SELECT * FROM ${name}`));
+        const before = snapshot();
+        for (const version of [0, 1]) {
+          const where = "org_id=? AND agent_id=? AND session_id=? AND workspace_version=?";
+          const values = [...Object.values(S), version];
+          // The complete composition also rejects historical publisher re-entry before the
+          // fragment's collision guard. Neither path admits a replacement; schema-only tests
+          // separately attribute the exact no-replace trigger without assuming trigger order.
+          const replacementFailure = version === 0 ? /Workspace versions cannot be replaced/u :
+            /Workspace proof birth requires its exact current publisher|Workspace versions cannot be replaced/u;
+          assert.equal(all(`SELECT * FROM ${table} WHERE ${where}`, values).length, 1, "attack must target an actual retained row");
+          for (const [sql, message] of [
+            [`UPDATE ${table} SET publication_mutation_id=publication_mutation_id WHERE ${where}`, /Workspace versions are immutable/u],
+            [`DELETE FROM ${table} WHERE ${where}`, /Workspace versions are retained/u],
+            [`UPDATE OR REPLACE ${table} SET publication_mutation_id=publication_mutation_id WHERE ${where}`, /Workspace versions are immutable/u],
+            [`REPLACE INTO ${table} (${columns}) SELECT ${columns} FROM ${table} WHERE ${where}`, replacementFailure],
+            [`INSERT OR REPLACE INTO ${table} (${columns}) SELECT ${columns} FROM ${table} WHERE ${where}`, replacementFailure],
+            [`INSERT INTO ${table} (${columns}) SELECT ${columns} FROM ${table} WHERE ${where}
+              ON CONFLICT(org_id,agent_id,session_id,workspace_version) DO UPDATE SET publication_mutation_id=excluded.publication_mutation_id`, replacementFailure],
+          ] as const) {
+            assert.throws(() => db.prepare(sql).run(...values), message);
+            assert.deepEqual(snapshot(), before);
+            assert.deepEqual(all("PRAGMA foreign_key_check"), []);
+          }
+        }
+        // Different-byte replacement is still forbidden, rather than admitted as another historical fact.
+        assert.throws(() => db.prepare(`INSERT OR REPLACE INTO ${table} (${columns})
+          SELECT org_id,agent_id,session_id,workspace_version,NULL,'EXPIRED',publication_mutation_id
+          FROM ${table} WHERE session_id=? AND workspace_version=1`).run(S.session_id), /Workspace proof birth requires its exact current publisher|Workspace versions cannot be replaced/u);
+        assert.deepEqual(snapshot(), before);
+        db.exec("ROLLBACK");
+        assert.deepEqual(snapshot(), before);
+      });
+    });
+  }
+
+  test(`${label}: real-parent ledger rejects changing or deleting a settled capture publisher`, async t => {
+    await withPublishedWorkspace(t, label, h => {
+      const { db, all, captureM } = h;
+      const snapshot = () => ["mutations", "platform_session_workspace_versions", "platform_session_execution"]
+        .map(name => all(`SELECT * FROM ${name}`));
+      const before = snapshot();
+      db.exec("BEGIN IMMEDIATE");
+      for (const sql of [
+        "UPDATE mutations SET turn_id='forged-publisher' WHERE turn_id=?",
+        "DELETE FROM mutations WHERE turn_id=?",
+        "UPDATE mutations SET status='ABORTED',ended_at_ms=ended_at_ms WHERE turn_id=?",
+      ]) {
+        assert.throws(() => db.prepare(sql).run(captureM), /mutation authority identity changed|immutable|retained|transition|terminal/u);
+        assert.deepEqual(snapshot(), before);
+        assert.deepEqual(all("PRAGMA foreign_key_check"), []);
+      }
+      db.exec("ROLLBACK");
+      assert.deepEqual(snapshot(), before);
+    });
+  });
+
+  test(`${label} attributes each singly missing proof-ledger parent without FK-order dependence`, async t => {
+    const schema = await readCompleteSessionSchemaForTestV12(t, label);
     for (const [missingParent, ledgerTable] of [
       ["platform_sessions", "platform_session_transcript_versions"],
       ["mutations", "platform_session_transcript_versions"],
@@ -600,30 +495,11 @@ for (const [label, configure] of DRIVER_FACTORIES) {
       const driver = configure();
       try {
         driver.begin();
-        driver.executeScript(REAL_FRAGMENT_PARENT_FIXTURES_SQL);
-        SESSION_PROOF_LEDGER_V12_SCHEMA_FRAGMENT.install(mutationFacade(driver));
-        assertSessionProofLedgerV12Schema(readFacade(driver));
-
-        if (missingParent !== "platform_sessions") {
-          driver.execute(
-            "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-            SESSION_KEY,
-          );
-        }
-        if (missingParent === "mutations") {
-          driver.execute(`INSERT INTO platform_transcript_entries(
-            org_id, agent_id, session_id, entry_id
-          ) VALUES (?, ?, ?, 'entry-one')`, SESSION_KEY);
-        } else if (
-          missingParent === "platform_transcript_entries" ||
-          missingParent === "platform_workspace_manifest_candidates"
-        ) {
-          driver.execute(`INSERT INTO mutations(
-            org_id, agent_id, session_id, turn_id
-          ) VALUES (?, ?, ?, 'turn-one')`, SESSION_KEY);
-        }
+        for (const object of schema) driver.executeScript(object.sql);
+        // Full composition retains cross-guards; the eight-object fragment assertion alone
+        // cannot certify this larger ownership domain. Check exact installed bytes.
+        for (const object of schema) assert.equal(driver.queryOne<{ sql: string }>("SELECT sql FROM sqlite_schema WHERE name=?", [object.name])?.sql, object.sql);
         driver.executeScript(`DROP TABLE ${missingParent}`);
-        assertSessionProofLedgerV12Schema(readFacade(driver));
 
         const attempt = missingParent === "platform_sessions"
           ? () => insertTranscriptProof(driver, [...SESSION_KEY, 0, null, null])
@@ -661,313 +537,154 @@ for (const [label, configure] of DRIVER_FACTORIES) {
     }
   });
 
-  test(`${label} unsafe PRAGMAs demonstrate the proof ledger depends on the connection contract`, () => {
-    const foreignKeysOff = configure();
+  test(`${label} unsafe PRAGMAs demonstrate the proof ledger depends on the connection contract`, async t => {
+    const { driver: foreignKeysOff } = await realProofDriver(t, label);
+    const orphan = ["orphan-org", "orphan-agent", "orphan-session"] as const;
     try {
-      foreignKeysOff.executeScript("PRAGMA foreign_keys = OFF");
-      assert.equal(
-        foreignKeysOff.queryOne<{ readonly foreign_keys: number }>(
-          "PRAGMA foreign_keys",
-        )?.foreign_keys,
-        0,
-      );
+      const before = proofSnapshot(foreignKeysOff);
       foreignKeysOff.begin();
-      SESSION_PROOF_LEDGER_V12_SCHEMA_FRAGMENT.install(mutationFacade(foreignKeysOff));
-      assertSessionProofLedgerV12Schema(readFacade(foreignKeysOff));
-      insertTranscriptProof(foreignKeysOff, [
-        "orphan-org",
-        "orphan-agent",
-        "orphan-session",
-        0,
-        null,
-        null,
-      ]);
-      insertWorkspaceProof(foreignKeysOff, [
-        "orphan-org",
-        "orphan-agent",
-        "orphan-session",
-        0,
-        null,
-        "ABSENT",
-        null,
-      ]);
-      assert.equal(
-        foreignKeysOff.queryOne<{ readonly count: number }>(
-          "SELECT COUNT(*) AS count FROM platform_session_transcript_versions",
-        )?.count,
-        1,
-      );
-      assert.equal(
-        foreignKeysOff.queryOne<{ readonly count: number }>(
-          "SELECT COUNT(*) AS count FROM platform_session_workspace_versions",
-        )?.count,
-        1,
-      );
+      assert.throws(() => insertTranscriptProof(foreignKeysOff, [...orphan, 0, null, null]), /FOREIGN KEY constraint failed/u);
+      assert.throws(() => insertWorkspaceProof(foreignKeysOff, [...orphan, 0, null, "ABSENT", null]), /FOREIGN KEY constraint failed/u);
       foreignKeysOff.rollback();
+      // Deliberately corrupt only this private test connection, outside the transaction.
+      foreignKeysOff.executeScript("PRAGMA foreign_keys=OFF");
+      assert.equal(foreignKeysOff.queryOne<{ foreign_keys: number }>("PRAGMA foreign_keys")?.foreign_keys, 0);
+      foreignKeysOff.begin();
+      insertTranscriptProof(foreignKeysOff, [...orphan, 0, null, null]);
+      insertWorkspaceProof(foreignKeysOff, [...orphan, 0, null, "ABSENT", null]);
+      assert.equal(foreignKeysOff.queryAll("SELECT * FROM platform_session_transcript_versions WHERE session_id='orphan-session'").length, 1);
+      assert.equal(foreignKeysOff.queryAll("SELECT * FROM platform_session_workspace_versions WHERE session_id='orphan-session'").length, 1);
+      assert.equal(foreignKeysOff.queryAll("PRAGMA foreign_key_check").length, 2, "unsafe writes are demonstrably orphaned, never positive authority evidence");
+      foreignKeysOff.rollback();
+      foreignKeysOff.executeScript("PRAGMA foreign_keys=ON");
+      assert.deepEqual(proofSnapshot(foreignKeysOff), before);
+      assert.deepEqual(foreignKeysOff.queryAll("PRAGMA foreign_key_check"), []);
     } finally {
       if (foreignKeysOff.inTransaction) foreignKeysOff.rollback();
       foreignKeysOff.close();
     }
 
-    const checksIgnored = configure();
+    const { driver: checksIgnored, key } = await realProofDriver(t, label);
     try {
-      checksIgnored.executeScript("PRAGMA ignore_check_constraints = ON");
-      assert.equal(
-        checksIgnored.queryOne<{ readonly ignore_check_constraints: number }>(
-          "PRAGMA ignore_check_constraints",
-        )?.ignore_check_constraints,
-        1,
-      );
+      const before = proofSnapshot(checksIgnored);
       checksIgnored.begin();
-      checksIgnored.executeScript(REAL_FRAGMENT_PARENT_FIXTURES_SQL);
-      SESSION_PROOF_LEDGER_V12_SCHEMA_FRAGMENT.install(mutationFacade(checksIgnored));
-      assertSessionProofLedgerV12Schema(readFacade(checksIgnored));
-      checksIgnored.execute(
-        "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-        SESSION_KEY,
-      );
-      insertTranscriptProof(checksIgnored, [...SESSION_KEY, 1, null, null]);
-      insertWorkspaceProof(checksIgnored, [
-        ...SESSION_KEY,
-        1,
-        null,
-        "PRESENT",
-        null,
-      ]);
-      assert.deepEqual(
-        {
-          ...checksIgnored.queryOne(`SELECT transcript_version,
-            committed_transcript_head, publication_mutation_id
-            FROM platform_session_transcript_versions`),
-        },
-        {
-          transcript_version: 1,
-          committed_transcript_head: null,
-          publication_mutation_id: null,
-        },
-      );
-      assert.deepEqual(
-        {
-          ...checksIgnored.queryOne(`SELECT workspace_version,
-            workspace_manifest_id, workspace_state, publication_mutation_id
-            FROM platform_session_workspace_versions`),
-        },
-        {
-          workspace_version: 1,
-          workspace_manifest_id: null,
-          workspace_state: "PRESENT",
-          publication_mutation_id: null,
-        },
-      );
-      assert.deepEqual(checksIgnored.queryAll("PRAGMA foreign_key_check"), []);
+      assert.throws(() => insertTranscriptProof(checksIgnored, [...key, 1, null, null]), /CHECK constraint failed/u);
+      assert.throws(() => insertWorkspaceProof(checksIgnored, [...key, -1, null, "ABSENT", null]), /CHECK constraint failed/u);
+      checksIgnored.executeScript("PRAGMA ignore_check_constraints=ON");
+      assert.equal(checksIgnored.queryOne<{ ignore_check_constraints: number }>("PRAGMA ignore_check_constraints")?.ignore_check_constraints, 1);
+      insertTranscriptProof(checksIgnored, [...key, 1, null, null]);
+      // The final composition still rejects the original positive-version invalid-publisher
+      // attack. A negative-version row separately proves that ignored CHECKs remain unsafe.
+      assert.throws(() => insertWorkspaceProof(checksIgnored, [...key, 1, null, "PRESENT", null]),
+        /Workspace proof birth requires its exact current publisher/u);
+      insertWorkspaceProof(checksIgnored, [...key, -1, null, "ABSENT", null]);
+      assert.deepEqual({ ...checksIgnored.queryOne("SELECT transcript_version,committed_transcript_head,publication_mutation_id FROM platform_session_transcript_versions WHERE transcript_version=1") },
+        { transcript_version: 1, committed_transcript_head: null, publication_mutation_id: null });
+      assert.deepEqual({ ...checksIgnored.queryOne("SELECT workspace_version,workspace_manifest_id,workspace_state,publication_mutation_id FROM platform_session_workspace_versions WHERE workspace_version=-1") },
+        { workspace_version: -1, workspace_manifest_id: null, workspace_state: "ABSENT", publication_mutation_id: null });
+      assert.deepEqual(checksIgnored.queryAll("PRAGMA foreign_key_check"), [], "CHECK corruption is not an FK violation");
       checksIgnored.rollback();
+      checksIgnored.executeScript("PRAGMA ignore_check_constraints=OFF");
+      assert.deepEqual(proofSnapshot(checksIgnored), before);
+      assert.deepEqual(checksIgnored.queryAll("PRAGMA foreign_key_check"), []);
     } finally {
       if (checksIgnored.inTransaction) checksIgnored.rollback();
       checksIgnored.close();
     }
 
+    const schema = await readCompleteSessionSchemaForTestV12(t, label);
     const foreignKeysDeferred = configure();
     try {
       foreignKeysDeferred.begin();
-      foreignKeysDeferred.executeScript(REAL_FRAGMENT_PARENT_FIXTURES_SQL);
-      SESSION_PROOF_LEDGER_V12_SCHEMA_FRAGMENT.install(mutationFacade(foreignKeysDeferred));
-      assertSessionProofLedgerV12Schema(readFacade(foreignKeysDeferred));
-      foreignKeysDeferred.executeScript("PRAGMA defer_foreign_keys = ON");
-      assert.equal(
-        foreignKeysDeferred.queryOne<{ readonly defer_foreign_keys: number }>(
-          "PRAGMA defer_foreign_keys",
-        )?.defer_foreign_keys,
-        1,
-      );
-      const missingKey = ["missing-org", "missing-agent", "missing-session"] as const;
-      insertTranscriptProof(foreignKeysDeferred, [...missingKey, 0, null, null]);
-      insertWorkspaceProof(foreignKeysDeferred, [
-        ...missingKey,
-        0,
-        null,
-        "ABSENT",
-        null,
-      ]);
-      assert.equal(
-        foreignKeysDeferred.queryOne<{ readonly count: number }>(
-          "SELECT COUNT(*) AS count FROM platform_session_transcript_versions",
-        )?.count,
-        1,
-      );
-      assert.equal(
-        foreignKeysDeferred.queryOne<{ readonly count: number }>(
-          "SELECT COUNT(*) AS count FROM platform_session_workspace_versions",
-        )?.count,
-        1,
-      );
-      const commitFailure = captureFailure(() =>
-        foreignKeysDeferred.executeScript("COMMIT")
-      );
-      assert.equal(commitFailure instanceof SessionProofLedgerV12SchemaError, false);
-      assert.match(commitFailure.message, /FOREIGN KEY constraint failed/iu);
+      for (const object of schema) foreignKeysDeferred.executeScript(object.sql);
+      assert.throws(() => insertTranscriptProof(foreignKeysDeferred, [...orphan, 0, null, null]), /FOREIGN KEY constraint failed/u);
+      assert.throws(() => insertWorkspaceProof(foreignKeysDeferred, [...orphan, 0, null, "ABSENT", null]), /FOREIGN KEY constraint failed/u);
+      foreignKeysDeferred.executeScript("PRAGMA defer_foreign_keys=ON");
+      assert.equal(foreignKeysDeferred.queryOne<{ defer_foreign_keys: number }>("PRAGMA defer_foreign_keys")?.defer_foreign_keys, 1);
+      insertTranscriptProof(foreignKeysDeferred, [...orphan, 0, null, null]);
+      insertWorkspaceProof(foreignKeysDeferred, [...orphan, 0, null, "ABSENT", null]);
+      assert.equal(foreignKeysDeferred.queryAll("SELECT * FROM platform_session_transcript_versions").length, 1);
+      assert.equal(foreignKeysDeferred.queryAll("SELECT * FROM platform_session_workspace_versions").length, 1);
+      assert.throws(() => foreignKeysDeferred.executeScript("COMMIT"), /FOREIGN KEY constraint failed/u);
       assert.equal(foreignKeysDeferred.inTransaction, true);
-      assert.equal(
-        foreignKeysDeferred.queryAll("PRAGMA foreign_key_check").length >= 2,
-        true,
-      );
+      assert.equal(foreignKeysDeferred.queryAll("PRAGMA foreign_key_check").length, 2);
       foreignKeysDeferred.rollback();
       assert.equal(foreignKeysDeferred.inTransaction, false);
+      assert.deepEqual(foreignKeysDeferred.queryAll("SELECT name FROM sqlite_schema WHERE sql IS NOT NULL"), []);
     } finally {
       if (foreignKeysDeferred.inTransaction) foreignKeysDeferred.rollback();
       foreignKeysDeferred.close();
     }
   });
 
-  test(`${label} with BINARY parent fixtures rejects invalid, case-varied, and cross-Session INSERTs immediately`, () => {
-    const driver = configure();
+  test(`${label} with complete BINARY parents rejects invalid, case-varied, and cross-Session INSERTs immediately`, async t => {
+    const h = await createPublishedProofHistoryForTestV12(t, label), { driver, key } = proofDriver(h, label);
+    const other = Object.values(h.sessions[1]!.S) as [string, string, string];
     try {
+      const before = parentAndProofSnapshot(driver);
       driver.begin();
-      driver.executeScript(REAL_FRAGMENT_PARENT_FIXTURES_SQL);
-      SESSION_PROOF_LEDGER_V12_SCHEMA_FRAGMENT.install(mutationFacade(driver));
-      seedProofParents(driver);
-      const otherKey = ["org-A", "agent-A", "session-B"] as const;
-      seedProofParents(driver, otherKey, "other");
-
-      const badTranscriptShape = captureFailure(() =>
-        insertTranscriptProof(driver, [...SESSION_KEY, 0, "entry-one", "turn-one"])
-      );
-      assert.match(badTranscriptShape.message, /CHECK constraint failed/iu);
-      assert.equal(driver.inTransaction, true);
-
-      const badWorkspaceShape = captureFailure(() =>
-        insertWorkspaceProof(driver, [...SESSION_KEY, 1, null, "PRESENT", "turn-one"])
-      );
-      assert.match(badWorkspaceShape.message, /CHECK constraint failed/iu);
-
-      const caseFailure = captureFailure(() =>
-        insertTranscriptProof(driver, ["ORG-A", "agent-A", "session-A", 0, null, null])
-      );
-      assert.match(caseFailure.message, /FOREIGN KEY constraint failed/iu);
-
-      const crossTranscript = captureFailure(() =>
-        insertTranscriptProof(driver, [...SESSION_KEY, 1, "entry-other", "turn-other"])
-      );
-      assert.match(crossTranscript.message, /FOREIGN KEY constraint failed/iu);
-
-      const crossWorkspace = captureFailure(() =>
-        insertWorkspaceProof(driver, [
-          ...SESSION_KEY,
-          1,
-          "manifest-other",
-          "PRESENT",
-          "turn-other",
-        ])
-      );
-      assert.match(crossWorkspace.message, /FOREIGN KEY constraint failed/iu);
-
-      insertTranscriptProof(driver, [...SESSION_KEY, 0, null, null]);
-      insertTranscriptProof(driver, [...SESSION_KEY, 1, "entry-one", "turn-one"]);
-      insertWorkspaceProof(driver, [...SESSION_KEY, 0, null, "ABSENT", null]);
-      insertWorkspaceProof(driver, [
-        ...SESSION_KEY,
-        1,
-        "manifest-one",
-        "PRESENT",
-        "turn-one",
-      ]);
-      insertWorkspaceProof(driver, [...SESSION_KEY, 2, null, "ABSENT", "turn-one"]);
-      insertWorkspaceProof(driver, [...SESSION_KEY, 3, null, "EXPIRED", "turn-one"]);
+      const wrongCase = [key[0].toUpperCase(), key[1], key[2]] as const;
+      assert.notEqual(wrongCase[0], key[0]);
+      assert.throws(() => insertTranscriptProof(driver, [...wrongCase, 0, h.entryId, h.turnId]), /CHECK constraint failed/u);
+      assert.throws(() => insertWorkspaceProof(driver, [...other, 1, null, "PRESENT", h.retirement.adminId]), /Workspace proof birth requires its exact current publisher/u);
+      assert.throws(() => insertTranscriptProof(driver, [...wrongCase, 0, null, null]), /FOREIGN KEY constraint failed/u);
+      assert.throws(() => insertTranscriptProof(driver, [...other, 1, h.entryId, h.turnId]), /FOREIGN KEY constraint failed/u);
+      assert.throws(() => insertWorkspaceProof(driver, [...other, 1, String(h.retirement.manifestId), "PRESENT", h.retirement.adminId]), /Workspace proof birth requires its exact current publisher/u);
+      for (const [version, state] of [[2, "ABSENT"], [3, "EXPIRED"]] as const)
+        assert.throws(() => insertWorkspaceProof(driver, [...key, version, null, state, h.retirement.adminId]), /Workspace proof birth requires its exact current publisher/u);
+      assert.deepEqual(parentAndProofSnapshot(driver), before);
       assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), []);
       driver.rollback();
-      assert.deepEqual(explicitLedgerSchemaBytes(driver), []);
-    } finally {
-      if (driver.inTransaction) driver.rollback();
-      driver.close();
-    }
+      assert.deepEqual(parentAndProofSnapshot(driver), before);
+    } finally { if (driver.inTransaction) driver.rollback(); driver.close(); }
   });
 
-  test(`${label} NOCASE-parent counterexample proves proof FK equality depends on parent-key collation`, () => {
-    const driver = configure();
+  test(`${label} NOCASE-parent counterexample proves proof FK equality depends on parent-key collation`, async t => {
+    // Deliberate trusted schema corruption before real genesis. Keep the entire parent schema,
+    // every original parent trigger, real attribution, and all FK enforcement; alter only collation.
+    const h = await createRealSessionGraphV12(t, label, 1, 1, database => {
+      const rows = database.prepare("SELECT type,sql FROM sqlite_schema WHERE tbl_name='platform_sessions' AND sql IS NOT NULL ORDER BY rowid").all() as Array<{type:string;sql:string}>;
+      const table = rows.find(row => row.type === "table"); assert.ok(table);
+      const corrupted = table.sql.replace("org_id TEXT COLLATE BINARY NOT NULL", "org_id TEXT COLLATE NOCASE NOT NULL");
+      assert.notEqual(corrupted, table.sql);
+      database.exec("DROP TABLE platform_sessions"); database.exec(corrupted);
+      for (const row of rows) if (row.type !== "table") database.exec(row.sql);
+    });
+    const { driver, key } = proofDriver(h, label);
     try {
-      driver.begin();
-      driver.executeScript(NOCASE_SESSION_PARENT_FIXTURES_SQL);
-      SESSION_PROOF_LEDGER_V12_SCHEMA_FRAGMENT.install(mutationFacade(driver));
-      assertSessionProofLedgerV12Schema(readFacade(driver));
-
-      const parentPrimaryKey = driver.queryOne<{ readonly name: string }>(
-        `SELECT name FROM pragma_index_list('platform_sessions')
-          WHERE origin = 'pk'`,
-      );
+      const parentPrimaryKey = driver.queryOne<{ name: string }>("SELECT name FROM pragma_index_list('platform_sessions') WHERE origin='pk'");
       assert.ok(parentPrimaryKey);
-      assert.deepEqual(
-        driver.queryAll<{ readonly name: string; readonly coll: string; readonly key: number }>(
-          `SELECT name, coll, key FROM pragma_index_xinfo(?)
-            WHERE key = 1 ORDER BY seqno`,
-          [parentPrimaryKey.name],
-        ).map((row) => ({ ...row })),
-        [
-          { name: "org_id", coll: "NOCASE", key: 1 },
-          { name: "agent_id", coll: "BINARY", key: 1 },
-          { name: "session_id", coll: "BINARY", key: 1 },
-        ],
-      );
-      driver.execute(
-        "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-        ["org-a", "agent-a", "session-a"],
-      );
-
-      // Both ledger child columns remain BINARY. SQLite nevertheless applies
-      // the parent key's NOCASE collation for FK equality, so the uppercase
-      // child is accepted. This is an unsafe parent-schema dependency control,
-      // not desired proof-ledger behaviour.
-      const uppercaseChild = ["ORG-A", "agent-a", "session-a"] as const;
-      insertTranscriptProof(driver, [...uppercaseChild, 0, null, null]);
-      insertWorkspaceProof(driver, [
-        ...uppercaseChild,
-        0,
-        null,
-        "ABSENT",
-        null,
-      ]);
-      assert.deepEqual(
-        {
-          ...driver.queryOne(`SELECT org_id AS transcript_org,
-            (SELECT org_id FROM platform_session_workspace_versions) AS workspace_org
-            FROM platform_session_transcript_versions`),
-        },
-        { transcript_org: "ORG-A", workspace_org: "ORG-A" },
-      );
-      assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), []);
+      assert.deepEqual(driver.queryAll<{name:string;coll:string;key:number}>("SELECT name,coll,key FROM pragma_index_xinfo(?) WHERE key=1 ORDER BY seqno", [parentPrimaryKey.name])
+        .map(row => ({...row})), [{name:"org_id",coll:"NOCASE",key:1},{name:"agent_id",coll:"BINARY",key:1},{name:"session_id",coll:"BINARY",key:1}]);
+      const before = parentAndProofSnapshot(driver);
+      const uppercase = [key[0].toUpperCase(), key[1], key[2]] as const; assert.notEqual(uppercase[0], key[0]);
+      driver.begin();
+      insertTranscriptProof(driver, [...uppercase, 0, null, null]);
+      insertWorkspaceProof(driver, [...uppercase, 0, null, "ABSENT", null]);
+      assert.equal(driver.queryAll("SELECT * FROM platform_session_transcript_versions WHERE org_id=? COLLATE BINARY", [uppercase[0]]).length, 1);
+      assert.equal(driver.queryAll("SELECT * FROM platform_session_workspace_versions WHERE org_id=? COLLATE BINARY", [uppercase[0]]).length, 1);
+      assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), [], "unsafe parent collation admits distinct BINARY child identities");
       driver.rollback();
-      assert.deepEqual(explicitLedgerSchemaBytes(driver), []);
-    } finally {
-      if (driver.inTransaction) driver.rollback();
-      driver.close();
-    }
+      assert.deepEqual(parentAndProofSnapshot(driver), before);
+    } finally { if (driver.inTransaction) driver.rollback(); driver.close(); }
   });
 
-  test(`${label} proves STRICT storage classes and WITHOUT ROWID without treating bindings as prevalidated`, () => {
+  test(`${label} proves STRICT storage classes and WITHOUT ROWID without treating bindings as prevalidated`, async t => {
+    const schema = await readCompleteSessionSchemaForTestV12(t, label);
     const driver = configure();
     try {
       // This probe isolates STRICT storage conversion from SQLite's FK
       // comparison of the pre-storage bound value. Separate tests above keep
-      // foreign_keys=ON and prove every proof FK is immediate and BINARY.
+      // foreign_keys=ON and prove BINARY ancestry plus the exact deferred publisher key.
       driver.executeScript("PRAGMA foreign_keys = OFF");
       assert.equal(
         driver.queryOne<{ readonly foreign_keys: number }>("PRAGMA foreign_keys")?.foreign_keys,
         0,
       );
       driver.begin();
-      driver.executeScript(REAL_FRAGMENT_PARENT_FIXTURES_SQL);
-      SESSION_PROOF_LEDGER_V12_SCHEMA_FRAGMENT.install(mutationFacade(driver));
-
-      driver.execute(
-        "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-        ["17.25", "agent-text", "session-text"],
-      );
-      driver.execute(
-        "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-        ["org-text", "23.5", "session-workspace"],
-      );
-      driver.execute(
-        "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-        ["1.0", "agent-number", "session-number"],
-      );
+      for (const object of schema) driver.executeScript(object.sql);
+      // No fabricated numeric-identity Session parents. This is explicitly a storage-class
+      // probe under an unsafe connection, not evidence that these orphan rows are authorized.
 
       driver.execute(`INSERT INTO platform_session_transcript_versions(
         org_id, agent_id, session_id, transcript_version,
@@ -1055,7 +772,12 @@ for (const [label, configure] of DRIVER_FACTORIES) {
       );
 
       assert.equal(driver.inTransaction, true);
-      assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), []);
+      assert.deepEqual(driver.queryAll<{ table: string; parent: string }>("PRAGMA foreign_key_check")
+        .map(row => [row.table, row.parent]).sort(), [
+          ["platform_session_transcript_versions", "platform_sessions"],
+          ["platform_session_transcript_versions", "platform_sessions"],
+          ["platform_session_workspace_versions", "platform_sessions"],
+        ]);
       driver.rollback();
       assert.deepEqual(explicitLedgerSchemaBytes(driver), []);
     } finally {
@@ -1064,12 +786,11 @@ for (const [label, configure] of DRIVER_FACTORIES) {
     }
   });
 
-  test(`${label} rejects every mutation family for genesis and history even with recursive_triggers OFF`, () => {
-    const driver = configure();
+  test(`${label} rejects every mutation family for genesis and history even with recursive_triggers OFF`, async t => {
+    const h = await createPublishedProofHistoryForTestV12(t, label);
+    const { driver, key } = proofDriver(h, label);
     try {
       driver.begin();
-      driver.executeScript(REAL_FRAGMENT_PARENT_FIXTURES_SQL);
-      SESSION_PROOF_LEDGER_V12_SCHEMA_FRAGMENT.install(mutationFacade(driver));
       assert.deepEqual(
         {
           foreign_keys: driver.queryOne<{ readonly foreign_keys: number }>(
@@ -1088,216 +809,90 @@ for (const [label, configure] of DRIVER_FACTORIES) {
           defer_foreign_keys: 0,
         },
       );
-      seedTwoVersions(driver);
-      runMutationAttackMatrix(driver);
+      const before = parentAndProofSnapshot(driver);
+      runMutationAttackMatrix(driver, key, h.retirement.adminId, h.turnId);
       driver.rollback();
-      assert.deepEqual(explicitLedgerSchemaBytes(driver), []);
+      assert.deepEqual(parentAndProofSnapshot(driver), before);
     } finally {
       if (driver.inTransaction) driver.rollback();
       driver.close();
     }
   });
 
-  test(`${label} safe PRAGMAs enforce child-declared NO ACTION against every proof parent`, () => {
-    const driver = configure();
+  test(`${label} safe PRAGMAs retain every actual proof parent with declared NO ACTION ancestry`, async t => {
+    const h = await createPublishedProofHistoryForTestV12(t, label), { driver, key } = proofDriver(h, label);
     try {
       driver.begin();
-      driver.executeScript(REAL_FRAGMENT_PARENT_FIXTURES_SQL);
-      SESSION_PROOF_LEDGER_V12_SCHEMA_FRAGMENT.install(mutationFacade(driver));
-      assert.deepEqual(
-        {
-          foreign_keys: driver.queryOne<{ readonly foreign_keys: number }>(
-            "PRAGMA foreign_keys",
-          )?.foreign_keys,
-          ignore_check_constraints: driver.queryOne<{
-            readonly ignore_check_constraints: number;
-          }>("PRAGMA ignore_check_constraints")?.ignore_check_constraints,
-          defer_foreign_keys: driver.queryOne<{ readonly defer_foreign_keys: number }>(
-            "PRAGMA defer_foreign_keys",
-          )?.defer_foreign_keys,
-        },
-        {
-          foreign_keys: 1,
-          ignore_check_constraints: 0,
-          defer_foreign_keys: 0,
-        },
-      );
-      seedTwoVersions(driver);
+      assert.equal(driver.queryOne<{foreign_keys:number}>("PRAGMA foreign_keys")?.foreign_keys, 1);
+      assert.equal(driver.queryOne<{ignore_check_constraints:number}>("PRAGMA ignore_check_constraints")?.ignore_check_constraints, 0);
+      assert.equal(driver.queryOne<{defer_foreign_keys:number}>("PRAGMA defer_foreign_keys")?.defer_foreign_keys, 0);
       const initial = parentAndProofSnapshot(driver);
-
-      // Parent tables declare no cascade policy for these relationships. The
-      // child ledger's six default NO ACTION clauses own this behaviour.
-      const parentAttacks: readonly (readonly [string, string, PublicationBindings])[] = [
-        [
-          "Session key UPDATE",
-          `UPDATE platform_sessions SET session_id = 'session-renamed'
-            WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-          SESSION_KEY,
-        ],
-        [
-          "Session DELETE",
-          `DELETE FROM platform_sessions
-            WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-          SESSION_KEY,
-        ],
-        [
-          "mutation key UPDATE",
-          `UPDATE mutations SET turn_id = 'turn-renamed'
-            WHERE org_id = ? AND agent_id = ? AND session_id = ? AND turn_id = 'turn-one'`,
-          SESSION_KEY,
-        ],
-        [
-          "mutation DELETE",
-          `DELETE FROM mutations
-            WHERE org_id = ? AND agent_id = ? AND session_id = ? AND turn_id = 'turn-one'`,
-          SESSION_KEY,
-        ],
-        [
-          "Transcript entry key UPDATE",
-          `UPDATE platform_transcript_entries SET entry_id = 'entry-renamed'
-            WHERE org_id = ? AND agent_id = ? AND session_id = ? AND entry_id = 'entry-one'`,
-          SESSION_KEY,
-        ],
-        [
-          "Transcript entry DELETE",
-          `DELETE FROM platform_transcript_entries
-            WHERE org_id = ? AND agent_id = ? AND session_id = ? AND entry_id = 'entry-one'`,
-          SESSION_KEY,
-        ],
-        [
-          "Workspace candidate key UPDATE",
-          `UPDATE platform_workspace_manifest_candidates SET manifest_id = 'manifest-renamed'
-            WHERE org_id = ? AND agent_id = ? AND session_id = ? AND manifest_id = 'manifest-one'`,
-          SESSION_KEY,
-        ],
-        [
-          "Workspace candidate DELETE",
-          `DELETE FROM platform_workspace_manifest_candidates
-            WHERE org_id = ? AND agent_id = ? AND session_id = ? AND manifest_id = 'manifest-one'`,
-          SESSION_KEY,
-        ],
-      ];
-      for (const [name, sql, bindings] of parentAttacks) {
-        const failure = captureFailure(() => driver.execute(sql, bindings));
-        assert.equal(failure instanceof SessionProofLedgerV12SchemaError, false, name);
-        assert.match(failure.message, /FOREIGN KEY constraint failed/iu, name);
-        assert.equal(driver.inTransaction, true, name);
-        assert.deepEqual(parentAndProofSnapshot(driver), initial, name);
-        assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), [], name);
+      for (const [table, identity, id] of [
+        ["platform_sessions", "session_id", h.S.session_id],
+        ["mutations", "turn_id", h.turnId],
+        ["platform_transcript_entries", "entry_id", h.entryId],
+        ["platform_workspace_manifest_candidates", "manifest_id", h.retirement.manifestId],
+      ] as const) {
+        const where = `org_id=? AND agent_id=? AND session_id=? AND ${identity}=?`;
+        const values = [...key, id];
+        assert.equal(driver.queryAll(`SELECT * FROM ${table} WHERE ${where}`, values).length, 1);
+        // Full parents also retain themselves. Do not assume an FK error outranks their own
+        // identity/retention triggers; missing-table/column errors are never accepted here.
+        for (const sql of [`UPDATE ${table} SET ${identity}='renamed-proof-parent' WHERE ${where}`, `DELETE FROM ${table} WHERE ${where}`]) {
+          assert.throws(() => driver.execute(sql, values), /immutable|retained|authority identity changed|Workspace candidate state cannot reopen or renew ownership/iu);
+          assert.equal(driver.inTransaction, true);
+          assert.deepEqual(parentAndProofSnapshot(driver), initial);
+          assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), []);
+        }
       }
-
+      for (const table of ["platform_session_transcript_versions", "platform_session_workspace_versions"])
+        for (const row of driver.queryAll<{on_update:string;on_delete:string}>(`PRAGMA foreign_key_list(${table})`)) {
+          assert.equal(row.on_update, "NO ACTION"); assert.equal(row.on_delete, "NO ACTION");
+        }
       driver.rollback();
-      assert.deepEqual(explicitLedgerSchemaBytes(driver), []);
-    } finally {
-      if (driver.inTransaction) driver.rollback();
-      driver.close();
-    }
+      assert.deepEqual(parentAndProofSnapshot(driver), initial);
+    } finally { if (driver.inTransaction) driver.rollback(); driver.close(); }
   });
 
-  test(`${label} composes the real proof ledger with real PSE selectors and rolls the whole caller transaction back`, () => {
-    const driver = configure();
-    try {
-      driver.begin();
-      driver.executeScript(REAL_FRAGMENT_PARENT_FIXTURES_SQL);
-      SESSION_PROOF_LEDGER_V12_SCHEMA_FRAGMENT.install(mutationFacade(driver));
-      assertSessionProofLedgerV12Schema(readFacade(driver));
-      SESSION_EXECUTION_V12_SCHEMA_FRAGMENT.install(mutationFacade(driver));
-      assertSessionExecutionV12Schema(readFacade(driver));
-
-      seedProofParents(driver);
-      insertTranscriptProof(driver, [...SESSION_KEY, 0, null, null]);
-      insertWorkspaceProof(driver, [...SESSION_KEY, 0, null, "ABSENT", null]);
-      insertFreshExecution(driver);
-
-      const genesis = driver.queryOne<Record<string, unknown>>(`SELECT
-        transcript_version, committed_transcript_head,
-        workspace_version, workspace_manifest_id, row_version
-        FROM platform_session_execution
-        WHERE org_id = ? AND agent_id = ? AND session_id = ?`, SESSION_KEY);
-      assert.deepEqual({ ...genesis }, {
-        transcript_version: 0,
-        committed_transcript_head: null,
-        workspace_version: 0,
-        workspace_manifest_id: null,
-        row_version: 0,
-      });
-
-      insertTranscriptProof(driver, [...SESSION_KEY, 1, "entry-one", "turn-one"]);
-      insertWorkspaceProof(driver, [
-        ...SESSION_KEY,
-        1,
-        "manifest-one",
-        "PRESENT",
-        "turn-one",
-      ]);
-      driver.execute(`UPDATE platform_session_execution
-        SET transcript_version = 1,
-            committed_transcript_head = 'entry-one',
-            workspace_version = 1,
-            workspace_manifest_id = 'manifest-one',
-            row_version = row_version + 1,
-            updated_at_ms = max(updated_at_ms, ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL})
-        WHERE org_id = ? AND agent_id = ? AND session_id = ?`, SESSION_KEY);
-
-      const selected = driver.queryOne<Record<string, unknown>>(`SELECT
-        transcript_version, committed_transcript_head,
-        workspace_version, workspace_manifest_id, row_version, updated_at_ms
-        FROM platform_session_execution
-        WHERE org_id = ? AND agent_id = ? AND session_id = ?`, SESSION_KEY);
-      assert.equal(selected?.transcript_version, 1);
-      assert.equal(selected?.committed_transcript_head, "entry-one");
-      assert.equal(selected?.workspace_version, 1);
-      assert.equal(selected?.workspace_manifest_id, "manifest-one");
-      assert.equal(selected?.row_version, 1);
-
-      const proofBeforeAttacks = proofSnapshot(driver);
-      const historicalRewrite = captureFailure(() => driver.execute(`
-        UPDATE platform_session_transcript_versions
-        SET committed_transcript_head = committed_transcript_head
-        WHERE org_id = ? AND agent_id = ? AND session_id = ? AND transcript_version = 0
-      `, SESSION_KEY));
-      assert.match(historicalRewrite.message, /Transcript versions are immutable/iu);
-
-      driver.executeScript("PRAGMA recursive_triggers = OFF");
-      const currentReplace = captureFailure(() => driver.execute(`
-        INSERT OR REPLACE INTO platform_session_workspace_versions
-        SELECT * FROM platform_session_workspace_versions
-        WHERE org_id = ? AND agent_id = ? AND session_id = ? AND workspace_version = 1
-      `, SESSION_KEY));
-      assert.match(currentReplace.message, /Workspace versions cannot be replaced/iu);
-      assert.deepEqual(proofSnapshot(driver), proofBeforeAttacks);
-
-      const selectionBeforeRollback = { ...selected };
-      const versionRollback = captureFailure(() => driver.execute(`UPDATE platform_session_execution
-        SET transcript_version = 0,
-            committed_transcript_head = NULL,
-            workspace_version = 0,
-            workspace_manifest_id = NULL,
-            row_version = row_version + 1,
-            updated_at_ms = max(updated_at_ms, ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL})
-        WHERE org_id = ? AND agent_id = ? AND session_id = ?`, SESSION_KEY));
-      assert.match(versionRollback.message, /update shape mismatch/iu);
-      assert.deepEqual(
-        {
-          ...driver.queryOne(`SELECT transcript_version, committed_transcript_head,
-            workspace_version, workspace_manifest_id, row_version, updated_at_ms
-            FROM platform_session_execution
-            WHERE org_id = ? AND agent_id = ? AND session_id = ?`, SESSION_KEY),
-        },
-        selectionBeforeRollback,
-      );
-      assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), []);
-      assert.equal(driver.inTransaction, true);
-
-      driver.rollback();
-      assert.equal(driver.inTransaction, false);
-      assert.deepEqual(
-        driver.queryAll("SELECT name FROM sqlite_schema WHERE sql IS NOT NULL"),
-        [],
-      );
-    } finally {
-      if (driver.inTransaction) driver.rollback();
-      driver.close();
+  test(`${label} composes the real proof ledger with real PSE selectors and rolls the whole caller transaction back`, async t => {
+    for (const kind of ["transcript", "workspace"] as const) {
+      const injected = new Error("deliberate rollback after complete " + kind + " publication");
+      let before: unknown, reached = false;
+      const probe: import("./session-local-retirement-v12-recovery-test-support.ts").ProofPublicationProbeForTestV12 = (point, h) => {
+        const snapshot = () => ["platform_session_execution", "platform_session_transcript_versions", "platform_session_workspace_versions",
+          "mutations", "platform_transcript_entries", "platform_transcript_actions", "platform_transcript_action_attempts",
+          "platform_transcript_action_first_plans", "workspace_operations", "platform_workspace_manifest_candidates",
+          "platform_session_route_retirements", "route_generations", "route_batches", "route_scopes"]
+          .map(table => h.all(`SELECT * FROM ${table}`));
+        if (point === "before") { before = snapshot(); return; }
+        reached = true;
+        const p = h.all("SELECT * FROM platform_session_execution WHERE org_id=? AND agent_id=? AND session_id=?", Object.values(h.S))[0]!;
+        assert.equal(p.transcript_version, 1n);
+        assert.equal(p.workspace_version, kind === "workspace" ? 1n : 0n);
+        assert.notDeepEqual(snapshot(), before, "the caller transaction must have real uncommitted publication effects");
+        const selected = snapshot();
+        assert.throws(() => h.db.prepare("UPDATE platform_session_transcript_versions SET committed_transcript_head=committed_transcript_head WHERE session_id=? AND transcript_version=0").run(h.S.session_id), /Transcript versions are immutable/u);
+        if (kind === "workspace") {
+          h.db.exec("PRAGMA recursive_triggers=OFF");
+          assert.throws(() => h.db.prepare(`INSERT OR REPLACE INTO platform_session_workspace_versions
+            (org_id,agent_id,session_id,workspace_version,workspace_manifest_id,workspace_state,publication_mutation_id)
+            SELECT org_id,agent_id,session_id,workspace_version,workspace_manifest_id,workspace_state,publication_mutation_id
+            FROM platform_session_workspace_versions WHERE session_id=? AND workspace_version=1`).run(h.S.session_id),
+            /Workspace proof birth requires its exact current publisher|Workspace versions cannot be replaced/u);
+        }
+        assert.throws(() => h.db.prepare(`UPDATE platform_session_execution SET transcript_version=0,committed_transcript_head=NULL,
+          workspace_version=0,workspace_manifest_id=NULL,row_version=row_version+1,updated_at_ms=max(updated_at_ms,${NOW})
+          WHERE org_id=? AND agent_id=? AND session_id=?`).run(...Object.values(h.S)),
+          kind === "workspace" ? /Workspace selector requires its exact next proof and previous owner/u : /update shape mismatch/u);
+        assert.deepEqual(snapshot(), selected);
+        assert.deepEqual(h.all("PRAGMA foreign_key_check"), []);
+        h.db.exec("ROLLBACK");
+        assert.deepEqual(snapshot(), before, "all actual publication rows and selectors roll back together");
+        assert.deepEqual(h.all("PRAGMA foreign_key_check"), []);
+        throw injected;
+      };
+      await assert.rejects(createPublishedProofHistoryForTestV12(t, label, { [kind]: probe }), error => error === injected);
+      assert.equal(reached, true);
     }
   });
 }

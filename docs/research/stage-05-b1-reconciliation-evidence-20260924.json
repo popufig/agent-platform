@@ -1,0 +1,218 @@
+{
+  "status": "PASS reconciliation aggregate/ref intrinsic and current selected-tail relations; exact derived child set/digests and complete B1/C05/Stage5 INCOMPLETE",
+  "recordedAt": "2026-09-24T04:09:31.703Z",
+  "inputs": [
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-evidence-20260924.mjs",
+      "sha256": "a254653d41fd164d94ad77a4cb81040d90310a95dc8d4bbd75b07e35f361d70b"
+    },
+    {
+      "path": "docs/research/stage-05-b1-recovery-native-evidence-20260924.json",
+      "sha256": "0872e57c857ae011d6c98610a73308f79bf376b4be6467a79a67edcb2284aa27"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-recovery-native-evidence-20260924.mjs",
+      "sha256": "44e39e460208e6467ed7ed7df18d80d675254ad1f11520d19621d62d33706414"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-render-20260924.mjs",
+      "sha256": "0d1e4010f8cafa8e6ab9330fa930f1acfaa6150c916367d55fcc3446446e1ec0"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-draft-20260924.ts",
+      "sha256": "ae2c44c68e6ba04f20c01062d1654780603cab4e97f827ad56f5b8390b7674b5"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-body-20260924.ts",
+      "sha256": "3695d9f90889ba4a7bdbcd6ba4104005bcac2a3534b74d8a7d193cc7c69b08ec"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-recovery-native-draft-20260924.ts",
+      "sha256": "4ee4572a32c95f7becd9e28cb7b732680f19c057d9697f51997ac1712c6c0413"
+    },
+    {
+      "path": "docs/research/stage-05-pse-field-and-disclosure-proposal-20260917.md",
+      "sha256": "3d1f272b373ab13775b3ef1d9896cfaaeaff69c7590eaa0cf630313c548080e3"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts",
+      "sha256": "923028f18234e40df79519c9e5508ba921847c829c536c7bc44b27dc86aa5969"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-execution-v12-schema.ts",
+      "sha256": "95d22f8fa5212d55ab79a2a26645f85a9737a139648da3250287639d1d469505"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-lifecycle-v12-real-parent-test-support.ts",
+      "sha256": "67d80d08d1c9001ad79d2700ff3308818a0d73cb1b77c67420d65d1253e3a0f9"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-authority-v12-real-session-test-support.ts",
+      "sha256": "c94a267bac6f26d1d687d1cc6849ce11f84c167c17bba2a874eb982339017722"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-reconciliation-20260924.test.mjs",
+      "sha256": "4cab260b1dbc7846afc41f16aac29d1823d512e33569d0e9f6040f63a14fcfd6"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-recovery-native-20260924.test.mjs",
+      "sha256": "dce03be25600b6aa9101d86053e34c15cb94bd75011b36c3ab19ad3a149c27a0"
+    },
+    {
+      "path": "docs/research/.stage-05-recovery-b1-literal-draft-20260920.test.mjs",
+      "sha256": "cfd21e9d53c89d3c0cdd904abd611a0a4c1e4631573bc11b1b5a7e25e50dd4ae"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-current-context-20260924.test.mjs",
+      "sha256": "9ee2ed708b9bf83518651d8eae6122b7a9909e72fe2dc6f3a8b467f34d0651ef"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-lifecycle-v12-failed-recovery.test.ts",
+      "sha256": "0eeebae47614deb737290f70bced5ac24f14f5df8489e5b7e7c84e169a1e512f"
+    }
+  ],
+  "before": {
+    "status": "PASS exact B1 native retained-history projection and predecessor pins; tests NOT rerun",
+    "sha256": "0872e57c857ae011d6c98610a73308f79bf376b4be6467a79a67edcb2284aa27",
+    "frozenRuntimeFiles": 345
+  },
+  "after": {
+    "status": "PASS exact B1 native retained-history projection and predecessor pins; tests NOT rerun",
+    "sha256": "0872e57c857ae011d6c98610a73308f79bf376b4be6467a79a67edcb2284aa27",
+    "frozenRuntimeFiles": 345
+  },
+  "rendered": {
+    "path": "docs/research/.stage-05-b1-reconciliation-draft-20260924.ts",
+    "sha256": "ae2c44c68e6ba04f20c01062d1654780603cab4e97f827ad56f5b8390b7674b5",
+    "projections": [
+      {
+        "name": "AGGREGATE",
+        "table": "platform_session_lifecycle_reconciliations",
+        "fields": [
+          "storage_rowid",
+          "reconciliation_id",
+          "org_id",
+          "agent_id",
+          "session_id",
+          "previous_reconciliation_id",
+          "source_lifecycle_state",
+          "source_row_version",
+          "target_lifecycle_state",
+          "target_row_version",
+          "reason_code",
+          "declared_ref_count",
+          "evidence_digest",
+          "created_at_ms"
+        ],
+        "integers": [
+          "storage_rowid",
+          "source_row_version",
+          "target_row_version",
+          "declared_ref_count",
+          "created_at_ms"
+        ],
+        "order": "CAST(reconciliation_id AS BLOB)"
+      },
+      {
+        "name": "REF",
+        "table": "platform_session_lifecycle_reconciliation_refs",
+        "fields": [
+          "org_id",
+          "agent_id",
+          "session_id",
+          "reconciliation_id",
+          "ordinal",
+          "evidence_kind",
+          "observed_role",
+          "observed_state",
+          "child_evidence_digest",
+          "lazy_startup_id",
+          "lazy_recovery_operation_id",
+          "route_startup_route_id",
+          "workspace_operation_id",
+          "prepared_cleanup_operation_id",
+          "prepared_cleanup_route_id",
+          "restore_crash_recovery_operation_id",
+          "startup_orphan_recovery_operation_id",
+          "failed_recovery_operation_id"
+        ],
+        "integers": [
+          "ordinal"
+        ],
+        "order": "CAST(org_id AS BLOB),CAST(agent_id AS BLOB),CAST(session_id AS BLOB),CAST(reconciliation_id AS BLOB),ordinal"
+      },
+      {
+        "name": "CURRENT",
+        "table": "platform_session_execution",
+        "fields": [
+          "org_id",
+          "agent_id",
+          "session_id",
+          "last_lifecycle_reconciliation_id",
+          "row_version",
+          "lifecycle_state"
+        ],
+        "integers": [
+          "row_version"
+        ],
+        "order": "CAST(org_id AS BLOB),CAST(agent_id AS BLOB),CAST(session_id AS BLOB)"
+      }
+    ]
+  },
+  "run": {
+    "node": "v24.15.0",
+    "command": [
+      "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+      "--import",
+      "./skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+      "--test",
+      "--test-reporter=spec",
+      "docs/research/.stage-05-b1-reconciliation-20260924.test.mjs",
+      "docs/research/.stage-05-b1-recovery-native-20260924.test.mjs",
+      "docs/research/.stage-05-recovery-b1-literal-draft-20260920.test.mjs",
+      "docs/research/.stage-05-b1-current-context-20260924.test.mjs",
+      "skeleton/runtime/src/platform/session-lifecycle-v12-failed-recovery.test.ts"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "stdout": "✔ strict source/types: exact prefix, five owner-local fields, no added reader/export/raw capture/opener (524.510708ms)\n✔ real two-Session completed role repeatedly authenticates and validates with no data/result/transaction escape (375.03325ms)\n✔ node:sqlite: real two-Session fixed SQL projection uses native bytes and visits both independent contexts (291.686541ms)\n✔ node:sqlite: restored exact schema/FK/quick do not excuse noncanonical current env bytes in the second Session (351.161458ms)\n✔ better-sqlite3: real two-Session fixed SQL projection uses native bytes and visits both independent contexts (298.044834ms)\n✔ better-sqlite3: restored exact schema/FK/quick do not excuse noncanonical current env bytes in the second Session (334.870125ms)\n✔ forged/swapped/proxy/revoked pair rejects before raw traps or supplied methods (0.188709ms)\n✔ wrong driver/proxy raw and detached factory receiver reject without preparing (22.132625ms)\n✔ same-factory active foreign expected pair, wrong factory, copied/proxy role and detached assertion reject (286.144125ms)\n✔ borrowed semantic method cannot dispatch on another genuine role or a copy (270.669292ms)\n✔ repeatable assertion has no native work or acceptance mutation; provider ordering is not invented as a runtime fence (300.769917ms)\n✔ invalidated pair blocks construction/assert/use before native work with no cached ACTIVE state (286.455625ms)\n✔ invalidation during preparation, read or codec prevents publication/success; post-read denial precedes decoding (363.460125ms)\n✔ exact native object/falsy failures propagate; the owner never ends/closes/invalidates the provider session (564.881291ms)\n✔ every storage coordinate, hostile descriptor, wrong column order and unsafe backing reject (0.279833ms)\n✔ canonical cwd/env use the existing parser and emit opaque corruption without context disclosure (0.339833ms)\n✔ five executed omissions expose expected-pair, pre-read lifetime, post-read lifetime, codec and all-Session coverage defects (323.326958ms)\n✔ exact previous prefix and closed three native projections: full aggregate/ref columns, private strict types, fixed owner-local PSE cut (511.520625ms)\n✔ node:sqlite: empty two-Session history has null selectors and complete native column coverage (356.141667ms)\n✔ node:sqlite: actual FAILED entry, exit and completed HOT retain historical RUNNING refs unchanged (593.847125ms)\n✔ node:sqlite: restored schema/FK/quick allow stale or forgotten selector and wrong ref counts/gaps; reopen predicate rejects (661.213958ms)\n✔ better-sqlite3: empty two-Session history has null selectors and complete native column coverage (287.343209ms)\n✔ better-sqlite3: actual FAILED entry, exit and completed HOT retain historical RUNNING refs unchanged (568.341125ms)\n✔ better-sqlite3: restored schema/FK/quick allow stale or forgotten selector and wrong ref counts/gaps; reopen predicate rejects (639.062792ms)\n✔ all nine typed ref arms, entry/exit states, exact role and null complement reject substitutions (30.447125ms)\n✔ dense cardinality, minimum kind obligations and canonical rank/key ordering are independent (1.31275ms)\n✔ UTF-8 BINARY key ordering is not JavaScript UTF-16 ordering, and duplicate ref identities cannot hide behind new ordinals (0.564209ms)\n✔ selector is the exact retained tail, not any valid same-Session ancestor or latest numeric guess (2.025916ms)\n✔ every native field/storage coordinate, rowid uniqueness, reason/digest/time domain and hostile descriptor are checked (5.667458ms)\n✔ five anchored executed mutants admit stale tail, dropped refs, reordered evidence, forbidden exit state or missing mandatory kind (123.268458ms)\n✔ exact prefix/three relation bodies and five unfiltered native projections typecheck with no added public surface (509.015375ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: recovery-admit-running (429.75325ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: recovery-admit-repeat (456.164291ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: recovery-admit-cleanup-complete (425.099958ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: recovery-admit-cleanup-repeat-observed (452.634917ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: recovery-admit-cleanup-reuse (508.898125ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: cold-startup-repeated-recovery (732.463417ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: replace-compute-loss-empty (592.360625ms)\n✔ node:sqlite: original native branch plus complete retained-history projection: replace-failed-capture (606.43225ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: recovery-admit-running (345.741125ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: recovery-admit-repeat (394.159875ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: recovery-admit-cleanup-complete (384.374709ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: recovery-admit-cleanup-repeat-observed (418.188ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: recovery-admit-cleanup-reuse (475.38575ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: cold-startup-repeated-recovery (684.351042ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: replace-compute-loss-empty (565.117875ms)\n✔ better-sqlite3: original native branch plus complete retained-history projection: replace-failed-capture (589.934958ms)\n✔ node:sqlite: real FAILED-to-RESTORING retained predecessor boundary, not a replay of admission (498.686292ms)\n✔ better-sqlite3: real FAILED-to-RESTORING retained predecessor boundary, not a replay of admission (488.972208ms)\n✔ all 49 storage positions, descriptors, native integer loss and scalar domains reject before relation use (3.790542ms)\n✔ full family decode detects missing/gapped/duplicate/cross-Session predecessors and never assumes latest-row sufficiency (0.952208ms)\n✔ retirement terminal-source branch and maximum exact integers preserve the existing semantics (0.434959ms)\n✔ five executed omissions expose lost history, ignored retirement/reconciliation, identity grammar and query completeness (471.020125ms)\n✔ complete private B1 bodies typecheck without imports exported readers or generic dispatch (161.110208ms)\n✔ 8/11/9/12/9 local fields map to the actual five retained table declarations (12.343333ms)\n✔ complete unordered startup chain matches original then immediate previous abandoned owners (0.163083ms)\n✔ retirement chooses capture versus terminal first owner from the exact retained source state (0.199875ms)\n✔ unrecovered parents have exactly zero rows and null selection history (0.075917ms)\n✔ each family rejects missing prefix suffix epoch gap duplicate id duplicate epoch or unselected latest row (0.149208ms)\n✔ each family rejects wrong source scope and absent or duplicated parent (3.123791ms)\n✔ a later recovery requires exact previous id epoch owner and ABORTED/EXPIRED terminal state (0.293375ms)\n✔ startup original abandoned status and retirement source state are retained independently (0.157833ms)\n✔ recovery cannot reuse its abandoned original or previous recovery Admin (0.265125ms)\n✔ two same-Session-spelling parents in separate Agents may each use epoch one and two (0.3485ms)\n✔ reconciliation follows same-Session row-version boundaries without requiring adjacent general updates (0.256375ms)\n✔ reconciliation rejects skipped FAILED boundary wrong scope absent parents cycles and equal FAILED predecessor version (0.35275ms)\n✔ recovery epoch cardinality and reconciliation arithmetic retain bigint precision (0.150917ms)\n✔ ten independent chain omissions expose missing source scope owner state or selection evidence (73.33875ms)\n✔ source guards pin exact next epochs initial abandoned owner branches and immutable reconciliation selector (2.724333ms)\n✔ concrete bodies preserve inputs and terminal tail states are not required to stay RUNNING (0.212208ms)\n✔ one Session cannot have two independent genesis reconciliations (0.038625ms)\n✔ one retained reconciliation cannot be the immediate predecessor of two later boundaries (0.029375ms)\n✔ independent Sessions and Agents keep independent genesis chains (0.052417ms)\n✔ node:sqlite: FAILED recovery HOT publication route (718.714125ms)\n✔ node:sqlite: FAILED recovery HOT publication pse (578.3135ms)\n✔ node:sqlite: FAILED recovery HOT publication startup (565.275792ms)\n✔ node:sqlite: FAILED recovery HOT publication batch (550.645292ms)\n✔ node:sqlite: FAILED recovery HOT publication scope (544.800625ms)\n✔ node:sqlite: FAILED recovery HOT publication recovery (540.836459ms)\n✔ node:sqlite: FAILED recovery HOT publication complete (565.431417ms)\n✔ better-sqlite3: FAILED recovery HOT publication route (511.237584ms)\n✔ better-sqlite3: FAILED recovery HOT publication pse (507.573125ms)\n✔ better-sqlite3: FAILED recovery HOT publication startup (504.27825ms)\n✔ better-sqlite3: FAILED recovery HOT publication batch (505.146666ms)\n✔ better-sqlite3: FAILED recovery HOT publication scope (503.69925ms)\n✔ better-sqlite3: FAILED recovery HOT publication recovery (507.571167ms)\n✔ better-sqlite3: FAILED recovery HOT publication complete (514.507875ms)\n✔ node:sqlite: FAILED recovery birth refuses wrong-version (461.612958ms)\n✔ node:sqlite: FAILED recovery birth refuses cwd (458.613417ms)\n✔ node:sqlite: FAILED recovery birth refuses environment (458.048208ms)\n✔ node:sqlite: FAILED recovery birth refuses future-owner (459.441583ms)\n✔ node:sqlite: FAILED recovery birth refuses born-completed (458.683792ms)\n✔ better-sqlite3: FAILED recovery birth refuses wrong-version (450.979583ms)\n✔ better-sqlite3: FAILED recovery birth refuses cwd (448.797334ms)\n✔ better-sqlite3: FAILED recovery birth refuses environment (449.592917ms)\n✔ better-sqlite3: FAILED recovery birth refuses future-owner (439.895625ms)\n✔ better-sqlite3: FAILED recovery birth refuses born-completed (440.501292ms)\n✔ node:sqlite: exact FAILED recovery intent (449.459125ms)\n✔ node:sqlite: exact FAILED recovery boundary (489.024709ms)\n✔ better-sqlite3: exact FAILED recovery intent (438.748209ms)\n✔ better-sqlite3: exact FAILED recovery boundary (479.188792ms)\nℹ tests 101\nℹ suites 0\nℹ pass 101\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 14221.153458\n",
+    "stderr": "",
+    "tests": 101,
+    "targeted": 13,
+    "adjacent": 88,
+    "adjacentBreakdown": {
+      "nativeRecoveryRelations": 23,
+      "originalRecoveryRelations": 20,
+      "currentContext": 17,
+      "frozenFailedRecovery": 28
+    },
+    "pass": 101,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "executedNewMutants": 5
+  },
+  "preservedPriorEvidence": {
+    "receipt": "docs/research/stage-05-b1-recovery-native-evidence-20260924.json",
+    "sha256": "0872e57c857ae011d6c98610a73308f79bf376b4be6467a79a67edcb2284aa27",
+    "allPriorTestsRerun": false,
+    "reason": "Only 88 affected adjacent tests rerun. Other historical runs remain pinned, not recounted. Full Stage5 aggregate remains an exit gate."
+  },
+  "evidence": [
+    "Exact section 6.33 prefix preserved. Three fixed unfiltered projections select all 13 reconciliation columns plus its positive native rowid, all 18 reference columns and the six-field B1-owned PSE reconciliation cut: 38 fields / 76 ordered storage/raw coordinates. Actual table_xinfo establishes full aggregate/ref column coverage; current PSE remains a fixed semantic subset, not the residual.",
+    "Aggregate native domains, unique positive rowids/IDs, reason versus edge, version equation and the previous retained single-chain predicate are checked. All nine typed ref arms require exact role/entry-versus-exit observed-state and null complement. Per-aggregate ordinal uniqueness/bounds/count prove density; rank and UTF-8 BINARY key order are checked independently, including two-key cleanup refs.",
+    "Required entry kinds are exactly one lazy attempt, lazy recovery, route startup and Workspace restore; exit requires route startup, Workspace restore and FAILED recovery. Capture is optional at most once pending source-proof derivation. Other optional entry facts are retained without an arbitrary bound. These necessary shape obligations are not advertised as the complete expected-child set.",
+    "The current same-Session PSE selector must equal its unique retained chain tail, cannot be absent after history, and cannot point to another Session. Current row version cannot precede the selected boundary. FAILED membership must agree with the tail target; at exact boundary version the lifecycle must still equal that target. No MAX-based selector reconstruction, repair or historical permission replay is performed.",
+    "Both native drivers validate two independent empty-history Sessions, actual FAILED entry, FAILED-to-RESTORING exit and final HOT publication. The sealed exit refs continue to say RUNNING after the child becomes COMPLETED, and aggregate/ref bytes remain identical; the predicate intentionally does not compare a historical observation with a mutable present child state.",
+    "Four native attacks per driver change a selector to its old same-Session ancestor or null, increase declared count or introduce ordinal 99. Exactly one row changes, every original trigger/schema byte is restored, FK/quick pass, and the candidate rejects. Rollback restores each positive control.",
+    "Every new storage coordinate, descriptor, reason/digest/time/rowid domain, cross-Session selector, missing current scope, nine-arm complement, allowed alternative states and Unicode ordering has explicit controls. Five executed omission mutants admit stale selection, missing refs, reordered evidence, forbidden exit state or a missing mandatory kind. Strict types, no new export/import/native acquisition and exact render pass."
+  ],
+  "limits": [
+    "This closes aggregate/ref intrinsic shape, ordering, minimum kind obligations and current selected-tail consistency, not complete reconciliation validity. Derive the exact expected ref set from the original typed source graph, verify child identity/source correspondence, recompute each frozen immutable child digest and the aggregate evidence digest before claiming the full family.",
+    "Current PSE cardinality and exact Session parent remain structural/PSE residual premises. Current lifecycle/current-route predicates beyond FAILED-boundary membership remain B1 work. Shared physical table ownership does not grant a new PSE evidence reader or provider/root access.",
+    "Frozen native helpers contain synthetic immutable/evidence/context/external receipt digests. Tests here verify retained scalar format and relations, not those digest semantics or authenticated external effects. The shape-only draft must not be promoted as a complete aggregate validator.",
+    "C05 must acquire lossless fixed projections and integrate the full owner graph before publication. Full F15/F16/F18/material, actual Jdb/final-F/terminal replay, single Opus review, delegated selection, formal intended RED/GREEN and Stage5 aggregate remain pending.",
+    "No runtime implementation, material authority change, Stage8/9 behavior, compatibility, second opener, fixture parent or partial publisher. Runtime345/branch/HEAD/index and predecessor evidence preserved; original goal active."
+  ]
+}

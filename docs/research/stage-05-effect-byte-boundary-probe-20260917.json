@@ -1,0 +1,110 @@
+{
+  "status": "PASS bounded effect-role byte-boundary observation; not database, authorization or broker proof",
+  "createdAt": "2026-09-17T03:17:53.858Z",
+  "checks": 8,
+  "observations": [
+    {
+      "label": "empty",
+      "operation": "request",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "verbatimForwarded": true,
+      "scopePreserved": true,
+      "inputCopied": true,
+      "closedRoleRejected": true
+    },
+    {
+      "label": "empty",
+      "operation": "audit",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "verbatimForwarded": true,
+      "scopePreserved": true,
+      "inputCopied": true,
+      "closedRoleRejected": true
+    },
+    {
+      "label": "non-UTF8",
+      "operation": "request",
+      "bytes": 3,
+      "sha256": "ba778c0261008c8f71ae4061ad0162ffcbe63b52c91f89f236738131d1217ec7",
+      "verbatimForwarded": true,
+      "scopePreserved": true,
+      "inputCopied": true,
+      "closedRoleRejected": true
+    },
+    {
+      "label": "non-UTF8",
+      "operation": "audit",
+      "bytes": 3,
+      "sha256": "ba778c0261008c8f71ae4061ad0162ffcbe63b52c91f89f236738131d1217ec7",
+      "verbatimForwarded": true,
+      "scopePreserved": true,
+      "inputCopied": true,
+      "closedRoleRejected": true
+    },
+    {
+      "label": "noncanonical-JSON",
+      "operation": "request",
+      "bytes": 18,
+      "sha256": "e56fd06588033af53fd382eb482e107e30d2bebf0630e816c7b0e6dd882c6acc",
+      "verbatimForwarded": true,
+      "scopePreserved": true,
+      "inputCopied": true,
+      "closedRoleRejected": true
+    },
+    {
+      "label": "noncanonical-JSON",
+      "operation": "audit",
+      "bytes": 18,
+      "sha256": "e56fd06588033af53fd382eb482e107e30d2bebf0630e816c7b0e6dd882c6acc",
+      "verbatimForwarded": true,
+      "scopePreserved": true,
+      "inputCopied": true,
+      "closedRoleRejected": true
+    },
+    {
+      "label": "ID-shaped-content",
+      "operation": "request",
+      "bytes": 26,
+      "sha256": "845dc90d8fb006102e1df0b530e26428baa715b028b39a06df9db05def3bcad9",
+      "verbatimForwarded": true,
+      "scopePreserved": true,
+      "inputCopied": true,
+      "closedRoleRejected": true
+    },
+    {
+      "label": "ID-shaped-content",
+      "operation": "audit",
+      "bytes": 26,
+      "sha256": "845dc90d8fb006102e1df0b530e26428baa715b028b39a06df9db05def3bcad9",
+      "verbatimForwarded": true,
+      "scopePreserved": true,
+      "inputCopied": true,
+      "closedRoleRejected": true
+    }
+  ],
+  "source": {
+    "path": "skeleton/runtime/src/platform/session-effect-outbox-v12-operations.ts",
+    "sha256": "8fed5c462d01a204425ad91cff2d90a806d8e5d1b7b01b15e580f959b209a342"
+  },
+  "generator": {
+    "path": "docs/research/.stage-05-effect-byte-boundary-probe-20260917.mjs",
+    "sha256": "6739f4ebe0f78d5f548c73fb0f00a2e403c93cdbda41967fb7e0ce3de26a2c07"
+  },
+  "preservation": {
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "runtimePins": 345,
+    "runtimeStatusEntries": 140,
+    "runtimeStatusSha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d"
+  },
+  "limits": [
+    "Observation sinks record the existing role output; they are not database parents, a broker or production authorization.",
+    "No SQLite transaction or retained graph was exercised; accepted forwarding is not committed database admission.",
+    "Arbitrary byte acceptance is observed, not declared a vulnerability or changed to JSON rejection.",
+    "Plain SHA-256 is the existing role preimage; it does not freeze a future provider request protocol.",
+    "No Stage5 RED/GREEN, aggregate, current-byte review or completion credit."
+  ]
+}

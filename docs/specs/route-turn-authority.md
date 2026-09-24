@@ -1,8 +1,44 @@
 # Spec: route authority and full-turn generation fencing (O12)
 
+## Decision #67 physical integration complete — 2026-09-16
+
+`[V]` Boss accepted dedicated Session-local lifecycle and recovery parents, full
+ordinary functionality, Fleet isolation and no Stage-8/9 behavior pull-forward. The
+previous no-new-table scope gate is closed. Decision #67 is the scope authority;
+`../research/stage-04-session-local-parent-contract-20260915.md` tracks the exact
+integration work and evidence. Earlier closed-owner matrices in this document are
+predecessor contracts to be explicitly extended by that cut, not a reason to impersonate
+a Fleet claim or omit ordinary restore/retirement.
+
+`[V]` Stage4's complete physical parent/lease/recovery/transaction generation is
+frozen and implemented at annex SHA-256
+`eb105305f987f7a5ea2f52e73ec8ea343ec110e9ea3cb036412306787681f643`.
+Exact receipt: `../reviews/internal-alpha/execution-stage-04-completion-20260916.md`.
+It records formal RED/GREEN, full dual-driver/aggregate/audit evidence and limits.
+Stage8/9 external operations remain unimplemented by this cut; SQL observations
+are synthetic. The earlier reviewed version is preserved in the exact context
+snapshot `../research/stage-04-reviewed-context-before-completion-20260916.json`.
+
 **Status:** proposed buildable specification for O12. O12 remains **OPEN**. This document does not change
 the status of any decision in [decisions.md](../decisions.md), and none of the mechanisms specified below
 may be described as implemented until their executable gates pass.
+
+**Corrected execution-stage boundary (Decisions #60/#62/#65/#66).** `[V]` Boss confirmed the supplemental physical scope
+at `61c399f53259b8eab10555d1b9be6449645acf7385e2f991dab37291a465dedd` (573 LF / 51,870 bytes).
+Decision #60 selected the 25-relation transitive schema/fixed-reader cut listed in that packet;
+Decision #65 expands it to 32 relations and Decision #66 permits bounded commit-state keys/FKs,
+including nine reconciliation arms, eleven rotate child kinds and enumerated data-changing SQL constraints.
+It uses one real `route_scopes` Session-local node, not `platform_session_lazy_scopes`; freezes candidate/
+allocator schema coupling and the driver-neutral scope/rotate owner replacements; and preserves all frozen
+Stage-1–3 inputs. Stage 8 consumes these physical parents and retains Turn/navigation Result/Runtime
+behavior. Stage 9 retains candidate allocation/capture/PUT/publication/GC and Fleet/lifecycle/recovery
+operations and external effects. Stage 4 exposes none of those later workflows. `[V]` Complete literal
+postimages, dual-driver/bounded-layout evidence, the sole annex review and local disposition, and final
+byte identities are recorded in the Stage4 completion receipt above. Decision #62 delegated routine
+whole-SHA acceptance, not material choices or evidence gates. This physical implementation is not O12
+or external-effect credit. The packet remains an immutable
+acceptance input; Decision #60 supersedes only its preparation-time pending status and records the exact
+selected corrections without changing its bytes.
 
 Decision #45 closes the logical identity, one-use, configuration, route-attachment, navigation-retry, and
 FAILED-recovery choices used by this living specification. It does **not** claim their final SQLite DDL
@@ -760,6 +796,14 @@ In the fresh-v12 SQLite composition this is the STRICT `platform_session_executi
 column order is frozen below. Identifiers and authority labels use BINARY comparison semantics; SQLite
 affinity or a caller-side comparison is not a substitute.
 
+`[V]` Decision #66 authorizes the bounded Stage-4 commit-state key/FK correction. The local shape
+below is its retained baseline, not a prohibition on the necessary derived live/settled-state keys
+and initially deferred edges proved in the complete successor annex. Only affected exact key/column
+and FK-count/no-generated-projection restrictions are superseded; logical authority, source,
+retention, no new owner/table and no automatic-terminalizer rules remain. `[U]` Final physical
+postimages must close owner clearing, whole-member activation/cleanup/drain and capture recovery
+together before implementation; the former identity-only ten-FK shape is not COMMIT-closure proof.
+
 ```text
 platform_session_execution
   org_id                     TEXT NOT NULL
@@ -886,14 +930,41 @@ does not own a Session mutation.
 
 The exact owner shapes are closed: an ownerless stable row is `OPEN`; a Turn-owned row is `OPEN` with only
 `current_turn_id`; an ordinary EXCLUSIVE Admin may be `OPEN` with only `current_admin_operation_id`; and a
-declared lifecycle/drain EXCLUSIVE Admin uses `DRAINING` with only `current_admin_operation_id`. The sole
-transitional ownerless exception is `RESTORING + OPEN` with the exact retained `RECOVERY_REQUIRED` lazy child
-defined in §2.1A. Ordinary lifecycle Admin acquisition atomically requires no current Turn/Admin or
+declared lifecycle/drain EXCLUSIVE Admin uses `DRAINING` with only `current_admin_operation_id`. Decision #65
+explicitly extends the formerly sole transitional ownerless exception: besides `RESTORING + OPEN` with
+the exact retained `RECOVERY_REQUIRED` lazy child defined in §2.1A, the complete derived Fleet blocker
+below is permitted. Ordinary lifecycle Admin acquisition atomically requires no current Turn/Admin or
 nonterminal lazy child. The dedicated lazy-recovery acquisition instead requires that exact blocker and
 changes it to `RECOVERING` while setting the Admin pointer and `OPEN -> DRAINING`. Either acquisition advances
 the Session row version once. Its terminal transaction clears the pointer and returns `DRAINING -> OPEN`.
 `DRAINING` therefore means exclusive lifecycle work is already owned; it never means queued behind a Turn.
 These are CHECK/trigger shapes, not application convention.
+
+`[V]` Decision #65 selects the complete additional Fleet family from
+`../research/stage-04-claim-purpose-parent-scope-successor-20260910.md` §10 A1–A4. In
+RESTORING/prepared/no-current and CAPTURING/current-DRAINING intervals, the complete same-Session
+Fleet member/G/startup-or-retirement/common-child/RUNNING-claim graph MUST account for ownership.
+Either its exact compatible RUNNING claim Admin owns DRAINING, or no mutation owns OPEN and the
+complete graph blocks ordinary/Turn admission. Lazy, FAILED recovery and Fleet arms are exclusive.
+Expired/stale RUNNING claims retain a blocker but grant no execution; existing claim recovery must
+restore current authority. No raw id, generic unleased writer, third takeover or waiting drain exists.
+
+`[V]` RESTORE M success requires SUCCEEDED W and INTENDED startup; STARTUP M success requires HEALTHY.
+Owner clearing returns to the exact Fleet blocker. Whole-batch activation owns no new M and is one
+current-scope-authorized complete-member transaction with successful retained RESTORE/STARTUP
+provenance, scope-before-BINARY-Session lock order and all-or-none route/startup/PSE/batch/scope writes.
+Capture/retire and cleanup intervals obey the same exact ownership accounting. Per-Session success
+never supplies whole-drain/batch or claim-release credit. These contracts include initial Fleet intent
+before the first M; atomic handoff alone cannot account for that already committed interval.
+
+`[V]` Decision #65's HOT/CAPTURING -> COLD compute-loss edge requires existing complete attributed
+COMPUTE_LOST retirement evidence, exact unchanged durable Workspace/Transcript/context and terminal
+cleanup accounting. It publishes no capture, increments no Workspace version and adds no FAILED
+reason or reconciliation aggregate. A missing honest durable source remains blocked. Dedicated
+`platform_workspace_capture_recoveries` retains capture-abort reconciliation per the exact §10 A3
+schema/order: original M terminal, W terminal, candidate ORPHANED, honest source restored, old owner
+cleared and recovery sealed in one current-claim-authorized transaction. It is outside purpose XOR.
+External observation, capture/hydrate/cleanup/retry APIs remain Stage 9, not new Stage-4 behavior.
 
 Every mutation purpose is closed by Decision #44. A Turn owner always names
 `TURN + INTERACTION_TURN`. An Admin owner always names exactly one of `CONFIG_RELOAD | COMPACTION |
@@ -2560,9 +2631,20 @@ A transaction checks operation-id/input equality before route currentness so the
 A PREPARED expiry is not allowed to erase authority directly to `IDLE`: it creates or joins cleanup-required
 authority only after the separate restore-recovery sequence above, when needed. Cleanup completion atomically
 moves every route startup `CLEANUP_REQUIRED → FAILED`, marks every route generation `FAILED`, moves the batch
-`CLEANING → ABORTED`, marks every cleanup child and its operation `COMPLETED`, clears the batch's prepared
+`CLEANING → ABORTED`, requires every cleanup child `COMPLETED` and marks its operation `COMPLETED`, clears the batch's prepared
 Session pointers, and moves the scope `PREPARING → IDLE`; both restore-recovery and cleanup receipts remain
 auditable tombstones.
+
+`[V]` Decision #65 distinguishes per-Session CLEANUP success from whole-batch settlement: each
+exact child may become COMPLETED under its current CLEANUP M and clear that terminal M into the
+retained Fleet blocker before whole-batch settlement. That grants neither pointer detachment nor
+batch/scope/claim completion. The final transaction proves every completed child's matching
+COMMITTED CLEANUP M and the full member set. The earlier wording that also made child completion
+exclusive to this final transaction is superseded by #65's accepted per-member terminal contract.
+`[V]` Decision #66 requires physical commit-state closure for those final writes and retained
+source evidence; source lifecycle must not be inferred from a nullable manifest. `[U]` The full
+source/test annex, all source-state and multi-member/ROTATE schedules, and independent review
+remain gates; the initial-UP isolated test is not complete cleanup implementation evidence.
 
 #### 2.2.3 `startup_orphan_recovery`
 
@@ -3313,6 +3395,19 @@ Installation order is structural. The scope-claim-recovery slice owns exactly **
 the owner reverse guard reads both recovery tables. SQLite permits a trigger body to name an absent table and
 fail only when the trigger later fires, so creating that guard before `fleet_rotate_recovery` exists would
 silently poison every subsequent claim-owner update.
+
+`[R]` The former scope-recovery guards admitted twelve real-parent counterexamples across both
+drivers: rowid changes during legal completion, completion with a NULL outcome, and recursive-OFF
+PK/rowid replacement using a genuinely eligible successor snapshot. Evidence:
+`../research/stage-04-scope-recovery-retention-intended-drafting-red-20260912.json`.
+`[V]` The corrected Stage-4 target preserves this exact nine-object order. Its existing initial-state
+guard also rejects occupied PK, rowid and `(scope_claim_id, expected_owner_epoch)` identities before
+replacement; the existing transition guard freezes rowid and uses NULL-safe state/outcome comparisons.
+The two existing action-specific AFTER INSERT guards reject nonpositive private rowids before their
+claim CAS, so a fresh implicit allocation cannot encounter a retained nonpositive placeholder identity.
+These are reject-only checks within existing guards, not a new trigger, owner, key, FK or data-changing
+path. `[U]` Exact corrected source/test bytes remain isolated annex drafting until the required review
+and formal implementation gates close; this paragraph is not Stage-4 implementation credit.
 
 Consequently the scope-claim-recovery installer runs strictly **after** the exact rotate structural slice and
 installs all nine objects after `fleet_rotate_recovery` has passed its exact assertion. In the full-v12
@@ -4491,14 +4586,24 @@ BEGIN SELECT RAISE(ABORT, 'scope claim recovery snapshot mismatch'); END;
 
 CREATE TRIGGER fleet_scope_claim_recovery_initial_state
 BEFORE INSERT ON fleet_scope_claim_recovery
-WHEN (NEW.action = 'RESUME' AND NEW.state <> 'CLAIMED')
-  OR (NEW.action = 'RELEASE_EXPIRED_NO_EFFECT' AND NEW.state <> 'COMPLETED')
-BEGIN SELECT RAISE(ABORT, 'illegal scope claim recovery initial state'); END;
+BEGIN
+  SELECT CASE WHEN EXISTS (
+    SELECT 1 FROM fleet_scope_claim_recovery r
+    WHERE r.rowid IS NEW.rowid
+      OR r.recovery_operation_id IS NEW.recovery_operation_id
+      OR (r.scope_claim_id IS NEW.scope_claim_id AND r.expected_owner_epoch IS NEW.expected_owner_epoch)
+  ) THEN RAISE(ABORT, 'scope claim recovery replacement is forbidden') END;
+  SELECT CASE WHEN (NEW.action = 'RESUME' AND NEW.state <> 'CLAIMED')
+    OR (NEW.action = 'RELEASE_EXPIRED_NO_EFFECT' AND NEW.state <> 'COMPLETED')
+    THEN RAISE(ABORT, 'illegal scope claim recovery initial state') END;
+END;
 
 CREATE TRIGGER fleet_scope_claim_recovery_resume_cas
 AFTER INSERT ON fleet_scope_claim_recovery
 WHEN NEW.action = 'RESUME'
 BEGIN
+  SELECT CASE WHEN NEW.rowid <= 0
+    THEN RAISE(ABORT, 'scope claim recovery private rowid must be positive') END;
   UPDATE fleet_scope_command_claim
   SET owner_epoch = NEW.claimed_owner_epoch,
       owner_deployment_epoch = NEW.claimed_owner_deployment_epoch,
@@ -4536,6 +4641,8 @@ CREATE TRIGGER fleet_scope_claim_recovery_release_cas
 AFTER INSERT ON fleet_scope_claim_recovery
 WHEN NEW.action = 'RELEASE_EXPIRED_NO_EFFECT'
 BEGIN
+  SELECT CASE WHEN NEW.rowid <= 0
+    THEN RAISE(ABORT, 'scope claim recovery private rowid must be positive') END;
   UPDATE fleet_scope_command_claim
   SET state = 'RELEASED', release_reason = 'EXPIRED_NO_EFFECT',
       released_at_ms = NEW.completed_at_ms
@@ -4584,7 +4691,8 @@ END;
 
 CREATE TRIGGER fleet_scope_claim_recovery_transition
 BEFORE UPDATE ON fleet_scope_claim_recovery
-WHEN NEW.recovery_operation_id IS NOT OLD.recovery_operation_id
+WHEN NEW.rowid IS NOT OLD.rowid
+  OR NEW.recovery_operation_id IS NOT OLD.recovery_operation_id
   OR NEW.scope_claim_id IS NOT OLD.scope_claim_id
   OR NEW.expected_claim_epoch IS NOT OLD.expected_claim_epoch
   OR NEW.expected_kind IS NOT OLD.expected_kind
@@ -4611,10 +4719,10 @@ WHEN NEW.recovery_operation_id IS NOT OLD.recovery_operation_id
   OR NEW.immutable_input_digest IS NOT OLD.immutable_input_digest
   OR NEW.created_at_ms IS NOT OLD.created_at_ms
   OR NOT (
-    OLD.action = 'RESUME' AND OLD.state = 'CLAIMED' AND OLD.outcome IS NULL
+    OLD.action IS 'RESUME' AND OLD.state IS 'CLAIMED' AND OLD.outcome IS NULL
     AND OLD.completed_at_ms IS NULL
-    AND ((NEW.state = 'COMPLETED' AND NEW.outcome = 'RESUMED' AND NEW.completed_at_ms IS NOT NULL)
-      OR (NEW.state = 'SUPERSEDED' AND NEW.outcome IS NULL AND NEW.completed_at_ms IS NOT NULL))
+    AND ((NEW.state IS 'COMPLETED' AND NEW.outcome IS 'RESUMED' AND NEW.completed_at_ms IS NOT NULL)
+      OR (NEW.state IS 'SUPERSEDED' AND NEW.outcome IS NULL AND NEW.completed_at_ms IS NOT NULL))
   )
 BEGIN SELECT RAISE(ABORT, 'illegal scope claim recovery transition'); END;
 
@@ -5954,7 +6062,14 @@ attached, changed, or replaced: the accepted child-first relation had to be visi
 deferred FK makes root omission fail COMMIT. `CONFIG_RELOAD` and `ROUTE_REPLACE` target C exists only on their
 exact retained purpose parent.
 
-Decision #47 selects the physical relation split without inventing final identifier tokens:
+Decision #47 selects the physical relation split; Decision #65 makes the six claim-purpose bindings
+physically exact through the selected packet §§2–8/10. Its two binding-to-future-W FKs are explicit
+bounded supersessions of the only-parent-to-M deferred rule; W -> M remains immediate. Root XOR
+counts all raw rows AND requires the correct topology/implicit literal purpose, not compatible-count
+alone. The claim header's four base-proof fields are checked per arm, not added to frozen ordinary
+layouts. No existing ordinary five-object guard gains a new cross-arm scan.
+
+The retained split is:
 
 - the seven ordinary purposes share one narrow retained relation with a closed discriminator exactly equal to
   `CONFIG_RELOAD | COMPACTION | RESUME_EVENT | HIBERNATE | RESTORE | ROUTE_REPLACE | ROUTE_RETIRE`;
@@ -9206,6 +9321,13 @@ committed cwd resolves to that directory.
      accepts caller-built terminal JSON. Retain an old-deployment `INTENDED` preflight, transfer rotate/claim
      ownership through trusted recovery, and let the new current handle advance that same child without
      rewriting its creator epoch or reparenting it.
+
+     `[V]` Stage-4 isolated error-contract correction: every cross-owner terminal predicate that parses
+     terminal bytes must use lazy CASE before parsing invalid JSON or a non-object `json_each` route
+     value. The mandatory local JSON1 backstop remains authoritative for malformed whole payloads.
+     Do not depend on trigger creation order or Boolean short-circuit evaluation. The drafting RED
+     `stage-04-rotate-terminal-intended-drafting-red-20260912-r2.json` records engine-error occurrences,
+     not accepted corrupt commits; the final literal annex and formal implementation remain required.
 
      First run sacrificial connection negative controls with `recursive_triggers = 0`: `INSERT OR REPLACE`
      must replace one retained row, and `UPDATE OR REPLACE` must update one row while deleting a second retained

@@ -1,6 +1,12 @@
+import { createRealSessionGraphV12 } from "./session-authority-v12-real-session-test-support.ts";
+import { randomUUID } from "node:crypto";
+import { createAttachedLazyGraphForTestV12, createLazyFailedBoundaryForTestV12, createFailedRecoveryIntentForTestV12 } from "./session-lifecycle-v12-real-parent-test-support.ts";
+import { createPublishedProofHistoryForTestV12, completeOrdinaryRetirementForTestV12, type ProofPublicationProbeForTestV12 } from "./session-local-retirement-v12-recovery-test-support.ts";
+import { createOrdinaryHotGraphForTestV12, runOrdinaryPurposeGraphForTestV12 } from "./ordinary-admin-mutation-purposes-v12-real-parent-test-support.ts";
+import { createExecutionGraphForTestV12, executionForRealGraphForTestV12, requirePseCasForNextChangeForTestV12 } from "./session-execution-v12-real-parent-test-support.ts";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 
 import { normalizeSqlStructure } from "../sqlite-schema-sql.ts";
 import type {
@@ -62,80 +68,6 @@ function installSchema(database: DatabaseSync, afterExecute: () => void = () => 
     },
   };
   SESSION_EXECUTION_V12_SCHEMA_FRAGMENT.install(facade);
-}
-
-/** Fixture-only parent shapes; they are not claimed as final authority-v12 DDL. */
-function createBehaviorParentFixtures(database: DatabaseSync): void {
-  database.exec(`
-    CREATE TABLE platform_sessions (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      PRIMARY KEY (org_id, agent_id, session_id)
-    ) STRICT;
-
-    CREATE TABLE route_generations (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      route_id TEXT COLLATE BINARY NOT NULL,
-      generation INTEGER NOT NULL,
-      UNIQUE (org_id, agent_id, session_id, route_id),
-      UNIQUE (org_id, agent_id, session_id, route_id, generation)
-    ) STRICT;
-
-    CREATE TABLE mutations (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      turn_id TEXT COLLATE BINARY NOT NULL,
-      UNIQUE (org_id, agent_id, session_id, turn_id)
-    ) STRICT;
-
-    CREATE TABLE platform_session_transcript_versions (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      transcript_version INTEGER NOT NULL,
-      committed_transcript_head TEXT COLLATE BINARY,
-      PRIMARY KEY (org_id, agent_id, session_id, transcript_version),
-      UNIQUE (
-        org_id, agent_id, session_id, transcript_version, committed_transcript_head
-      )
-    ) STRICT;
-
-    CREATE TABLE platform_session_workspace_versions (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      workspace_version INTEGER NOT NULL,
-      workspace_manifest_id TEXT COLLATE BINARY,
-      PRIMARY KEY (org_id, agent_id, session_id, workspace_version),
-      UNIQUE (
-        org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-      )
-    ) STRICT;
-
-    CREATE TABLE platform_session_lifecycle_reconciliations (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      reconciliation_id TEXT COLLATE BINARY NOT NULL,
-      UNIQUE (org_id, agent_id, session_id, reconciliation_id)
-    ) STRICT;
-  `);
-}
-
-function seedGenesisParents(database: DatabaseSync, sessionId = SESSION_ID): void {
-  database.prepare(
-    "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-  ).run(ORG_ID, AGENT_ID, sessionId);
-  database.prepare(`INSERT INTO platform_session_transcript_versions(
-    org_id, agent_id, session_id, transcript_version, committed_transcript_head
-  ) VALUES (?, ?, ?, 0, NULL)`).run(ORG_ID, AGENT_ID, sessionId);
-  database.prepare(`INSERT INTO platform_session_workspace_versions(
-    org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-  ) VALUES (?, ?, ?, 0, NULL)`).run(ORG_ID, AGENT_ID, sessionId);
 }
 
 interface FreshRow {
@@ -241,24 +173,10 @@ function updateChanged(
     );
 }
 
-function withFreshExecution(
-  body: (database: DatabaseSync) => void,
-  options: { readonly foreignKeys?: boolean } = {},
-): void {
-  const database = configuredDatabase(options.foreignKeys ?? true);
-  try {
-    createBehaviorParentFixtures(database);
-    database.exec("BEGIN IMMEDIATE");
-    installSchema(database);
-    assertSessionExecutionV12Schema(readFacade(database));
-    seedGenesisParents(database);
-    insertFresh(database);
-    database.exec("COMMIT");
-    body(database);
-  } finally {
-    if (database.isTransaction) database.exec("ROLLBACK");
-    database.close();
-  }
+async function withRealExecution(t:TestContext,body:(database:DatabaseSync,update:typeof updateChanged)=>void){
+ const h=await createExecutionGraphForTestV12(t,"node:sqlite",undefined,1);
+ try{assert.ok(h.db instanceof DatabaseSync);body(h.db,(_database,assignments,bindings=[])=>{h.update(assignments,bindings);});h.clean();}
+ finally{h.rollback();h.db.close();}
 }
 
 function binaryCompare(left: string, right: string): number {
@@ -344,7 +262,7 @@ test("fragment installs the exact markerless five-object manifest in its caller 
   }
 });
 
-test("table has the exact 20 columns, no defaults, and the frozen FK timing declarations", () => {
+test("table has the exact 23 xinfo columns, no defaults, and the frozen FK timing declarations", () => {
   const database = configuredDatabase();
   try {
     database.exec("BEGIN IMMEDIATE");
@@ -387,6 +305,9 @@ test("table has the exact 20 columns, no defaults, and the frozen FK timing decl
         ["agent_env_json", "TEXT", 1, null, 0, 0],
         ["row_version", "INTEGER", 1, null, 0, 0],
         ["updated_at_ms", "INTEGER", 1, null, 0, 0],
+        ["ownerless_restoring_session_id", "TEXT", 0, null, 0, 2],
+        ["workspace_last_used_at_ms", "INTEGER", 0, null, 0, 0],
+        ["workspace_last_use_mutation_id", "TEXT", 0, null, 0, 0],
       ].map(([name, type, notnull, dflt_value, pk, hidden]) => ({
         name,
         type,
@@ -397,8 +318,8 @@ test("table has the exact 20 columns, no defaults, and the frozen FK timing decl
       })),
     );
     const tableSql = SESSION_EXECUTION_V12_SCHEMA_OBJECTS[0]!.sql;
-    assert.equal((tableSql.match(/FOREIGN KEY/gu) ?? []).length, 10);
-    assert.equal((tableSql.match(/DEFERRABLE INITIALLY DEFERRED/gu) ?? []).length, 3);
+    assert.equal((tableSql.match(/FOREIGN KEY/gu) ?? []).length, 11);
+    assert.equal((tableSql.match(/DEFERRABLE INITIALLY DEFERRED/gu) ?? []).length, 4);
     assert.doesNotMatch(tableSql, /ON DELETE|ON UPDATE|\bMATCH\b|NOT DEFERRABLE/iu);
     assert.equal(
       (tableSql.match(/REFERENCES route_generations/gu) ?? []).length,
@@ -429,7 +350,8 @@ test("table has the exact 20 columns, no defaults, and the frozen FK timing decl
       return `${ordered[0]!.table}|${ordered.map((entry) => entry.from).join(",")}|${ordered.map((entry) => entry.to).join(",")}`;
     }).sort();
     assert.deepEqual(actualForeignKeys, [
-      "mutations|org_id,agent_id,session_id,current_admin_operation_id|org_id,agent_id,session_id,turn_id",
+      "mutations|org_id,agent_id,session_id,current_admin_operation_id|org_id,agent_id,session_id,running_admin_operation_id",
+      "mutations|org_id,agent_id,session_id,workspace_last_use_mutation_id|org_id,agent_id,session_id,turn_id",
       "mutations|org_id,agent_id,session_id,current_turn_id|org_id,agent_id,session_id,turn_id",
       "platform_session_lifecycle_reconciliations|org_id,agent_id,session_id,last_lifecycle_reconciliation_id|org_id,agent_id,session_id,reconciliation_id",
       "platform_session_transcript_versions|org_id,agent_id,session_id,transcript_version,committed_transcript_head|org_id,agent_id,session_id,transcript_version,committed_transcript_head",
@@ -440,10 +362,12 @@ test("table has the exact 20 columns, no defaults, and the frozen FK timing decl
       "route_generations|org_id,agent_id,session_id,current_route_id,current_generation|org_id,agent_id,session_id,route_id,generation",
       "route_generations|org_id,agent_id,session_id,prepared_route_id|org_id,agent_id,session_id,route_id",
     ].sort());
-    assert.deepEqual(
-      database.prepare("PRAGMA index_list(platform_session_execution)").all().map((row) => ({ ...row })),
-      [{ seq: 0, name: "sqlite_autoindex_platform_session_execution_1", unique: 1, origin: "pk", partial: 0 }],
-    );
+    const indexes=database.prepare("PRAGMA index_list(platform_session_execution)").all();
+    assert.equal(indexes.length,8);const keys:string[]=[];
+    for(const index of indexes){assert.equal(index.unique,1);assert.equal(index.partial,0);assert.ok(index.origin==="pk"||index.origin==="u");
+      const key=database.prepare("PRAGMA index_xinfo("+index.name+")").all().filter(row=>row.key===1);
+      for(const column of key)assert.equal(column.coll,"BINARY");keys.push(key.map(row=>row.name).join(","));}
+    assert.deepEqual(keys.sort(),["org_id,agent_id,session_id",...["current_turn_id","ownerless_restoring_session_id","current_admin_operation_id","row_version","prepared_route_id","current_route_id","lifecycle_state"].map(name=>"org_id,agent_id,session_id,"+name)].sort());
     database.exec("ROLLBACK");
   } finally {
     database.close();
@@ -555,539 +479,196 @@ test("schema can be installed before parents but cannot execute a child INSERT",
   }
 });
 
-test("immediate Session, route, proof, and Workspace selector dependencies fail in the mutating statement", async (t) => {
-  const birthParentCases = [
-    {
-      name: "product Session",
-      session: false,
-      transcript: true,
-      workspace: true,
-      expected: /FOREIGN KEY constraint failed/iu,
-    },
-    {
-      name: "Transcript version and nullable head proof",
-      session: true,
-      transcript: false,
-      workspace: true,
-      expected: /birth shape mismatch/iu,
-    },
-    {
-      name: "Workspace version and nullable pointer proof",
-      session: true,
-      transcript: true,
-      workspace: false,
-      expected: /birth shape mismatch/iu,
-    },
-  ] as const;
-  for (const parentCase of birthParentCases) {
-    await t.test(parentCase.name, () => {
-      const database = configuredDatabase();
-      try {
-        createBehaviorParentFixtures(database);
-        database.exec("BEGIN IMMEDIATE");
-        installSchema(database);
-        if (parentCase.session) {
-          database.prepare(
-            "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-          ).run(ORG_ID, AGENT_ID, SESSION_ID);
-        }
-        if (parentCase.transcript) {
-          database.prepare(`INSERT INTO platform_session_transcript_versions(
-            org_id, agent_id, session_id, transcript_version, committed_transcript_head
-          ) VALUES (?, ?, ?, 0, NULL)`).run(ORG_ID, AGENT_ID, SESSION_ID);
-        }
-        if (parentCase.workspace) {
-          database.prepare(`INSERT INTO platform_session_workspace_versions(
-            org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-          ) VALUES (?, ?, ?, 0, NULL)`).run(ORG_ID, AGENT_ID, SESSION_ID);
-        }
-        assert.throws(() => insertFresh(database), parentCase.expected);
-        assert.equal(database.isTransaction, true);
-        assert.equal(
-          database.prepare("SELECT COUNT(*) AS count FROM platform_session_execution").get()!.count,
-          0,
-        );
-        database.exec("ROLLBACK");
-      } finally {
-        if (database.isTransaction) database.exec("ROLLBACK");
-        database.close();
-      }
+test("immediate Session, route, proof, and Workspace selector dependencies fail in the mutating statement",async t=>{
+  for(const [name,missing] of [["product Session","product"],["Transcript version and nullable head proof","transcript"],["Workspace version and nullable pointer proof","workspace"]] as const){
+    await t.test(name,async t=>{
+      // Deliberately omit one actual genesis parent; the builder checks exact rollback.
+      // With a missing product Session, the complete proof ancestry refuses even earlier.
+      await assert.rejects(()=>createRealSessionGraphV12(t,"node:sqlite",1,1,undefined,undefined,missing),
+        missing==="product"?/FOREIGN KEY constraint failed/iu:/birth shape mismatch/iu);
+      const control=await createExecutionGraphForTestV12(t,"node:sqlite",undefined,1);
+      try{assert.equal(control.current().lifecycle_state,"NEW");control.clean();}finally{control.db.close();}
     });
   }
-
-  const updateCases: readonly {
-    readonly name: string;
-    readonly seed?: (database: DatabaseSync) => void;
-    readonly assignments: string;
-    readonly expected: RegExp;
-  }[] = [
-    {
-      name: "prepared route tuple",
-      assignments: "lifecycle_state = 'RESTORING', prepared_route_id = 'route-missing'",
-      expected: /FOREIGN KEY constraint failed/iu,
-    },
-    {
-      name: "current route/generation tuple",
-      assignments: "lifecycle_state = 'HOT', current_route_id = 'route-missing', current_generation = 1, next_generation = 2",
-      expected: /FOREIGN KEY constraint failed/iu,
-    },
-    {
-      name: "Transcript version/head tuple",
-      seed(database) {
-        database.prepare(`INSERT INTO platform_session_transcript_versions(
-          org_id, agent_id, session_id, transcript_version, committed_transcript_head
-        ) VALUES (?, ?, ?, 1, 'entry-parent')`).run(ORG_ID, AGENT_ID, SESSION_ID);
-      },
-      assignments: "transcript_version = 1, committed_transcript_head = 'entry-missing'",
-      expected: /update shape mismatch/iu,
-    },
-    {
-      name: "Workspace version proof",
-      assignments: "workspace_version = 1, workspace_manifest_id = NULL",
-      expected: /update shape mismatch/iu,
-    },
-    {
-      name: "Workspace nullable pointer proof",
-      seed(database) {
-        database.prepare(`INSERT INTO platform_session_workspace_versions(
-          org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-        ) VALUES (?, ?, ?, 1, 'manifest-parent')`).run(ORG_ID, AGENT_ID, SESSION_ID);
-      },
-      assignments: "workspace_version = 1, workspace_manifest_id = 'manifest-missing'",
-      expected: /update shape mismatch/iu,
-    },
+  const cases:readonly [string,string][]=[
+    ["prepared route tuple","lifecycle_state='RESTORING',prepared_route_id='route-missing'"],
+    ["current route/generation tuple","lifecycle_state='HOT',current_route_id='route-missing',current_generation=1,next_generation=2"],
+    ["Transcript version/head tuple","transcript_version=1,committed_transcript_head='entry-missing'"],
+    ["Workspace version proof","workspace_version=2,workspace_manifest_id=NULL"],
+    ["Workspace nullable pointer proof","workspace_version=1,workspace_manifest_id='manifest-missing'"],
   ];
-  for (const updateCase of updateCases) {
-    await t.test(updateCase.name, () => {
-      withFreshExecution((database) => {
-        updateCase.seed?.(database);
-        assert.throws(
-          () => updateChanged(database, updateCase.assignments),
-          updateCase.expected,
-        );
-        assert.deepEqual(
-          {
-            ...database.prepare(`SELECT lifecycle_state, transcript_version,
-              workspace_version, row_version FROM platform_session_execution`).get()!,
-          },
-          {
-            lifecycle_state: "NEW",
-            transcript_version: 0,
-            workspace_version: 0,
-            row_version: 0,
-          },
-        );
-      });
-    });
-  }
+  for(const [name,assignments] of cases)await t.test(name,async t=>{
+    const source=await createPublishedProofHistoryForTestV12(t,"node:sqlite"),h=executionForRealGraphForTestV12(source);
+    try{
+      const before=h.snapshot();h.db.exec("BEGIN IMMEDIATE");
+      assert.throws(()=>h.update(assignments),/constraint failed|update shape mismatch|prepared pointer requires its allocated PREPARED route|current pointer requires its live exact route|Workspace selector requires its exact next proof and previous owner/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+    }finally{h.rollback();h.db.close();}
+  });
 });
 
-test("fresh birth is exact and derives its timestamp in the INSERT sqlite3_step", () => {
-  const database = configuredDatabase();
-  try {
-    createBehaviorParentFixtures(database);
-    database.exec("BEGIN IMMEDIATE");
-    installSchema(database);
-    seedGenesisParents(database);
-    const before = database.prepare(`SELECT ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL} AS now_ms`).get() as {
-      readonly now_ms: number;
-    };
-    insertFresh(database);
-    const after = database.prepare(`SELECT ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL} AS now_ms`).get() as {
-      readonly now_ms: number;
-    };
-    const row = database.prepare("SELECT * FROM platform_session_execution").get() as Record<string, unknown>;
-    assert.deepEqual(Object.keys(row), [
-      "org_id", "agent_id", "session_id", "lifecycle_state", "prepared_route_id",
-      "current_route_id", "current_generation", "next_generation", "admission_state",
-      "last_lifecycle_reconciliation_id", "current_turn_id", "current_admin_operation_id",
-      "committed_transcript_head", "transcript_version", "workspace_manifest_id", "workspace_version",
-      "cwd", "agent_env_json", "row_version", "updated_at_ms",
+test("fresh birth is exact and derives its timestamp in the INSERT sqlite3_step",async t=>{
+  let before=0n;
+  const h=await createExecutionGraphForTestV12(t,"node:sqlite",(_row,_attempt,read)=>{
+    before=read("SELECT "+SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL+" AS now_ms")[0]!.now_ms as bigint;
+  },1);
+  try{
+    const after=h.all("SELECT "+SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL+" AS now_ms")[0]!.now_ms as bigint;
+    const row=h.current();
+    assert.deepEqual(Object.keys(row),[
+      "org_id","agent_id","session_id","lifecycle_state","prepared_route_id","current_route_id","current_generation",
+      "next_generation","admission_state","last_lifecycle_reconciliation_id","current_turn_id","current_admin_operation_id",
+      "committed_transcript_head","transcript_version","workspace_manifest_id","workspace_version","cwd","agent_env_json",
+      "row_version","updated_at_ms","ownerless_restoring_session_id","workspace_last_used_at_ms","workspace_last_use_mutation_id",
     ]);
-    assert.equal(row.updated_at_ms as number >= before.now_ms, true);
-    assert.equal(row.updated_at_ms as number <= after.now_ms, true);
-    assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
-    assert.deepEqual(
-      database.prepare("PRAGMA quick_check").all().map((row) => ({ ...row })),
-      [{ quick_check: "ok" }],
-    );
-    database.exec("ROLLBACK");
-  } finally {
-    database.close();
-  }
+    assert.equal(row.lifecycle_state,"NEW");assert.equal(row.row_version,0n);
+    assert.equal(row.workspace_last_used_at_ms,null);assert.equal(row.workspace_last_use_mutation_id,null);
+    assert.ok((row.updated_at_ms as bigint)>=before&&(row.updated_at_ms as bigint)<=after);h.clean();
+    assert.deepEqual(h.all("PRAGMA quick_check").map(row=>({...row})),[{quick_check:"ok"}]);
+    assert.equal(h.all("SELECT * FROM web_session_bindings WHERE session_id=?",[h.S.session_id]).length,1);
+  }finally{h.rollback();h.db.close();}
 });
 
-test("every caller-overridable birth field is rejected, including caller time", async (t) => {
-  const cases: ReadonlyArray<readonly [string, Partial<FreshRow>]> = [
-    ["lifecycle", { lifecycle_state: "WARM" }],
-    ["prepared route", { prepared_route_id: "route-A" }],
-    ["current route", { current_route_id: "route-A", current_generation: 1 }],
-    ["next generation", { next_generation: 2 }],
-    ["admission", { admission_state: "DRAINING", current_admin_operation_id: "admin-A" }],
-    ["reconciliation", { last_lifecycle_reconciliation_id: "reconciliation-A" }],
-    ["Turn owner", { current_turn_id: "turn-A" }],
-    ["Admin owner", { current_admin_operation_id: "admin-A" }],
-    ["Transcript", { committed_transcript_head: "entry-A", transcript_version: 1 }],
-    ["Workspace", { workspace_manifest_id: "manifest-A", workspace_version: 1 }],
-    ["cwd", { cwd: "/workspace/sub" }],
-    ["env", { agent_env_json: "{\"A\":\"1\"}" }],
-    ["row version", { row_version: 1 }],
+test("every caller-overridable birth field is rejected, including caller time",async t=>{
+  const cases:readonly [string,Partial<FreshRow>][]=[
+    ["lifecycle",{lifecycle_state:"WARM"}],["prepared route",{prepared_route_id:"route-A"}],
+    ["current route",{current_route_id:"route-A",current_generation:1}],["next generation",{next_generation:2}],
+    ["admission",{admission_state:"DRAINING",current_admin_operation_id:"admin-A"}],
+    ["reconciliation",{last_lifecycle_reconciliation_id:"reconciliation-A"}],["Turn owner",{current_turn_id:"turn-A"}],
+    ["Admin owner",{current_admin_operation_id:"admin-A"}],["Transcript",{committed_transcript_head:"entry-A",transcript_version:1}],
+    ["Workspace",{workspace_manifest_id:"manifest-A",workspace_version:1}],["cwd",{cwd:"/workspace/sub"}],
+    ["env",{agent_env_json:'{"A":"1"}'}],["row version",{row_version:1}],
   ];
-  for (const [name, overrides] of cases) {
-    await t.test(name, () => {
-      const database = configuredDatabase(false);
-      try {
-        createBehaviorParentFixtures(database);
-        database.exec("BEGIN IMMEDIATE");
-        installSchema(database);
-        seedGenesisParents(database);
-        assert.throws(() => insertFresh(database, overrides), /birth shape mismatch/iu);
-        database.exec("ROLLBACK");
-      } finally {
-        database.close();
-      }
+  for(const [name,overrides] of cases)await t.test(name,async t=>{
+    let reached=false;
+    const h=await createExecutionGraphForTestV12(t,"node:sqlite",(row,attempt,read)=>{
+      const before=read("SELECT * FROM platform_session_execution");
+      assert.throws(()=>attempt({...row,...overrides}),/birth shape mismatch/iu);
+      assert.deepEqual(read("SELECT * FROM platform_session_execution"),before);reached=true;
+    },1);
+    try{assert.ok(reached);assert.equal(h.current().lifecycle_state,"NEW");h.clean();}finally{h.db.close();}
+  });
+  await t.test("timestamp selected in an earlier statement",async t=>{
+    let reached=false;
+    const h=await createExecutionGraphForTestV12(t,"node:sqlite",(row,attempt,read)=>{
+      const before=read("SELECT * FROM platform_session_execution");
+      assert.throws(()=>attempt({...row},0n),/birth shape mismatch/iu);
+      assert.deepEqual(read("SELECT * FROM platform_session_execution"),before);reached=true;
+    },1);
+    try{assert.ok(reached);h.clean();}finally{h.db.close();}
+  });
+});
+
+test("lifecycle pointer matrix, owner shape, version proofs, and generation bounds are structural",async t=>{
+  const source=await createAttachedLazyGraphForTestV12(t,"node:sqlite"),h=executionForRealGraphForTestV12(source);
+  try{
+    assert.equal(h.current().lifecycle_state,"RESTORING");
+    h.db.exec("BEGIN IMMEDIATE");source.activate();h.clean();h.db.exec("COMMIT");
+    assert.equal(h.current().lifecycle_state,"HOT");
+    h.db.exec("BEGIN IMMEDIATE");h.db.prepare("UPDATE mutations SET status='ABORTED_CRASH',ended_at_ms="+SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL+" WHERE turn_id=?").run(source.turnId);
+    h.update("current_turn_id=NULL");h.clean();h.db.exec("COMMIT");
+    let captured=false;
+    completeOrdinaryRetirementForTestV12(h,"HIBERNATE",undefined,(point,graph)=>{
+      if(point==="before"){assert.equal(executionForRealGraphForTestV12(graph).current().lifecycle_state,"CAPTURING");captured=true;}
     });
-  }
-
-  await t.test("timestamp selected in an earlier statement", () => {
-    const database = configuredDatabase(false);
-    try {
-      createBehaviorParentFixtures(database);
-      database.exec("BEGIN IMMEDIATE");
-      installSchema(database);
-      seedGenesisParents(database);
-      assert.throws(() => insertFresh(database, {}, 0), /birth shape mismatch/iu);
-      database.exec("ROLLBACK");
-    } finally {
-      database.close();
+    assert.ok(captured);assert.equal(h.current().lifecycle_state,"COLD");
+    const before=h.snapshot();
+    for(const assignments of [
+      "lifecycle_state='RESTORING'","lifecycle_state='HOT'","admission_state='DRAINING'",
+      "current_turn_id='same',current_admin_operation_id='same'","transcript_version=1",
+      "workspace_version=0,workspace_manifest_id='manifest-at-genesis'","next_generation=0",
+    ]){
+      h.db.exec("BEGIN IMMEDIATE");
+      assert.throws(()=>h.update(assignments),/constraint failed|update shape mismatch|requires|lifecycle edge is outside the accepted closed transition set/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
     }
-  });
+    // Alpha may omit WARM execution, but not its shared physical detached shape.
+    // Evaluate the actual unchanged CHECK expression without minting any WARM row.
+    const sql=SESSION_EXECUTION_V12_SCHEMA_OBJECTS[0]!.sql;
+    const start=sql.indexOf("  CHECK (\n    (\n      lifecycle_state IN");
+    const end=sql.indexOf("\n  CHECK (\n    prepared_route_id",start);
+    assert.ok(start>0&&end>start);const check=sql.slice(start,end).trim();
+    assert.ok(check.startsWith("CHECK (")&&check.endsWith("),"));
+    const expression=check.slice(7,-2);
+    const projection=h.db.prepare("SELECT ("+expression+") AS admitted FROM (SELECT ? AS lifecycle_state,? AS prepared_route_id,? AS current_route_id,? AS current_generation)");
+    assert.equal((projection.get("WARM",null,null,null) as {admitted:number}).admitted,1);
+    assert.equal((projection.get("WARM",null,source.routeId,source.generation) as {admitted:number}).admitted,0);
+    assert.deepEqual(h.snapshot(),before);h.clean();
+  }finally{h.rollback();h.db.close();}
 });
 
-test("lifecycle pointer matrix, owner shape, version proofs, and generation bounds are structural", () => {
-  withFreshExecution((database) => {
-    database.prepare(`INSERT INTO route_generations(
-      org_id, agent_id, session_id, route_id, generation
-    ) VALUES (?, ?, ?, 'route-A', 1)`).run(ORG_ID, AGENT_ID, SESSION_ID);
-
-    updateChanged(database, "lifecycle_state = 'RESTORING', prepared_route_id = 'route-A'");
-    updateChanged(database, `lifecycle_state = 'HOT', prepared_route_id = NULL,
-      current_route_id = 'route-A', current_generation = 1, next_generation = 2`);
-    updateChanged(database, "lifecycle_state = 'CAPTURING'");
-    updateChanged(database, `lifecycle_state = 'WARM', current_route_id = NULL,
-      current_generation = NULL`);
-
-    for (const sql of [
-      "lifecycle_state = 'RESTORING'",
-      "lifecycle_state = 'HOT'",
-      "admission_state = 'DRAINING'",
-      "current_turn_id = 'same', current_admin_operation_id = 'same'",
-      "transcript_version = 1",
-      "workspace_manifest_id = 'manifest-at-genesis'",
-      "next_generation = 0",
-    ]) {
-      assert.throws(() => updateChanged(database, sql), /constraint failed|update shape mismatch/iu, sql);
+test("Transcript selector compares its nullable head with the exact same-Session version proof",async t=>{
+  const source=await createPublishedProofHistoryForTestV12(t,"node:sqlite"),h=executionForRealGraphForTestV12(source);
+  try{
+    assert.equal(h.current().transcript_version,1n);assert.equal(h.current().committed_transcript_head,source.entryId);
+    const rows=h.all("SELECT transcript_version,committed_transcript_head FROM platform_session_transcript_versions WHERE session_id=? ORDER BY transcript_version",[h.S.session_id]);
+    assert.deepEqual(rows.map(row=>({...row})),[{transcript_version:0n,committed_transcript_head:null},{transcript_version:1n,committed_transcript_head:source.entryId}]);
+    const before=h.snapshot();
+    for(const [assignments,index] of [
+      ["transcript_version=1,committed_transcript_head=NULL",0],
+      ["transcript_version=1,committed_transcript_head='entry-wrong'",0],
+      ["transcript_version=2,committed_transcript_head='entry-missing'",0],
+      ["transcript_version=0,committed_transcript_head=NULL",0],
+      ["transcript_version=1,committed_transcript_head=?",1],
+    ] as const){
+      h.db.exec("BEGIN IMMEDIATE");
+      assert.throws(()=>h.update(assignments,index===1?[source.entryId]:[],index),/update shape mismatch|FOREIGN KEY constraint failed/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
     }
-  });
-});
-
-test("Transcript selector compares its nullable head with the exact same-Session version proof", () => {
-  withFreshExecution((database) => {
-    database.prepare(`INSERT INTO platform_session_transcript_versions(
-      org_id, agent_id, session_id, transcript_version, committed_transcript_head
-    ) VALUES
-      (?, ?, ?, 1, 'entry-one'),
-      (?, ?, ?, 2, 'entry-two')`).run(
-      ORG_ID, AGENT_ID, SESSION_ID,
-      ORG_ID, AGENT_ID, SESSION_ID,
-    );
-
-    updateChanged(
-      database,
-      "transcript_version = 1, committed_transcript_head = 'entry-one'",
-    );
-    const beforeWrongHead = {
-      ...database.prepare(`SELECT transcript_version, committed_transcript_head,
-        row_version, updated_at_ms FROM platform_session_execution`).get()!,
-    };
-    assert.throws(
-      () => updateChanged(
-        database,
-        "transcript_version = 2, committed_transcript_head = 'entry-wrong'",
-      ),
-      /update shape mismatch/iu,
-    );
-    assert.deepEqual(
-      {
-        ...database.prepare(`SELECT transcript_version, committed_transcript_head,
-          row_version, updated_at_ms FROM platform_session_execution`).get()!,
-      },
-      beforeWrongHead,
-    );
-
-    updateChanged(
-      database,
-      "transcript_version = 2, committed_transcript_head = 'entry-two'",
-    );
-    const beforeRollback = {
-      ...database.prepare(`SELECT transcript_version, committed_transcript_head,
-        row_version, updated_at_ms FROM platform_session_execution`).get()!,
-    };
-    assert.throws(
-      () => updateChanged(
-        database,
-        "transcript_version = 1, committed_transcript_head = 'entry-one'",
-      ),
-      /update shape mismatch/iu,
-    );
-    assert.deepEqual(
-      {
-        ...database.prepare(`SELECT transcript_version, committed_transcript_head,
-          row_version, updated_at_ms FROM platform_session_execution`).get()!,
-      },
-      beforeRollback,
-    );
-    assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
-  });
-
-  const database = configuredDatabase();
-  try {
-    createBehaviorParentFixtures(database);
-    database.exec("BEGIN IMMEDIATE");
-    installSchema(database);
-    database.prepare(
-      "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-    ).run(ORG_ID, AGENT_ID, SESSION_ID);
-    database.prepare(`INSERT INTO platform_session_transcript_versions(
-      org_id, agent_id, session_id, transcript_version, committed_transcript_head
-    ) VALUES
-      (?, ?, ?, 0, 'entry-decoy'),
-      (?, ?, 'session-decoy', 0, NULL)`).run(
-      ORG_ID, AGENT_ID, SESSION_ID,
-      ORG_ID, AGENT_ID,
-    );
-    database.prepare(`INSERT INTO platform_session_workspace_versions(
-      org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-    ) VALUES (?, ?, ?, 0, NULL)`).run(ORG_ID, AGENT_ID, SESSION_ID);
-    assert.throws(() => insertFresh(database), /birth shape mismatch/iu);
-    assert.equal(
-      database.prepare("SELECT COUNT(*) AS count FROM platform_session_execution").get()!.count,
-      0,
-    );
-    database.prepare(`DELETE FROM platform_session_transcript_versions
-      WHERE org_id = ? AND agent_id = ? AND session_id = ?`).run(
-      ORG_ID,
-      AGENT_ID,
-      SESSION_ID,
-    );
-    database.prepare(`INSERT INTO platform_session_transcript_versions(
-      org_id, agent_id, session_id, transcript_version, committed_transcript_head
-    ) VALUES (?, ?, ?, 0, NULL)`).run(ORG_ID, AGENT_ID, SESSION_ID);
-    insertFresh(database);
-    database.prepare(`UPDATE platform_session_transcript_versions
-      SET committed_transcript_head = 'entry-decoy'
-      WHERE org_id = ? AND agent_id = ? AND session_id = ? AND transcript_version = 0`).run(
-      ORG_ID,
-      AGENT_ID,
-      SESSION_ID,
-    );
-    const beforeParentDrift = {
-      ...database.prepare(`SELECT transcript_version, committed_transcript_head, cwd,
-        row_version, updated_at_ms FROM platform_session_execution`).get()!,
-    };
-    assert.throws(
-      () => updateChanged(database, "cwd = '/workspace/project'"),
-      /update shape mismatch/iu,
-    );
-    assert.deepEqual(
-      {
-        ...database.prepare(`SELECT transcript_version, committed_transcript_head, cwd,
-          row_version, updated_at_ms FROM platform_session_execution`).get()!,
-      },
-      beforeParentDrift,
-    );
-    assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
-    database.exec("ROLLBACK");
-  } finally {
-    if (database.isTransaction) database.exec("ROLLBACK");
-    database.close();
-  }
-});
-
-test("Workspace selector compares its nullable manifest with the exact same-Session version proof", () => {
-  withFreshExecution((database) => {
-    database.prepare(`INSERT INTO platform_session_workspace_versions(
-      org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-    ) VALUES
-      (?, ?, ?, 1, NULL),
-      (?, ?, ?, 2, 'manifest-present'),
-      (?, ?, ?, 3, NULL),
-      (?, ?, 'session-decoy', 4, NULL)`).run(
-      ORG_ID, AGENT_ID, SESSION_ID,
-      ORG_ID, AGENT_ID, SESSION_ID,
-      ORG_ID, AGENT_ID, SESSION_ID,
-      ORG_ID, AGENT_ID,
-    );
-
-    updateChanged(database, "workspace_version = 1, workspace_manifest_id = NULL");
-    for (const assignments of [
-      "workspace_version = 2, workspace_manifest_id = NULL",
-      "workspace_version = 2, workspace_manifest_id = 'manifest-wrong'",
-    ]) {
-      const before = {
-        ...database.prepare(`SELECT workspace_version, workspace_manifest_id,
-          row_version, updated_at_ms FROM platform_session_execution`).get()!,
-      };
-      assert.throws(() => updateChanged(database, assignments), /update shape mismatch/iu);
-      assert.deepEqual(
-        {
-          ...database.prepare(`SELECT workspace_version, workspace_manifest_id,
-            row_version, updated_at_ms FROM platform_session_execution`).get()!,
-        },
-        before,
-      );
+    for(const version of [0,1]){
+      h.db.exec("BEGIN IMMEDIATE");
+      assert.throws(()=>h.db.prepare("UPDATE platform_session_transcript_versions SET committed_transcript_head='entry-decoy' WHERE session_id=? AND transcript_version=?")
+        .run(h.S.session_id,version),/immutable/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
     }
-    updateChanged(
-      database,
-      "workspace_version = 2, workspace_manifest_id = 'manifest-present'",
-    );
-    const beforeNullProofMismatch = {
-      ...database.prepare(`SELECT workspace_version, workspace_manifest_id,
-        row_version, updated_at_ms FROM platform_session_execution`).get()!,
-    };
-    assert.throws(
-      () => updateChanged(
-        database,
-        "workspace_version = 3, workspace_manifest_id = 'manifest-on-null-proof'",
-      ),
-      /update shape mismatch/iu,
-    );
-    assert.deepEqual(
-      {
-        ...database.prepare(`SELECT workspace_version, workspace_manifest_id,
-          row_version, updated_at_ms FROM platform_session_execution`).get()!,
-      },
-      beforeNullProofMismatch,
-    );
-    updateChanged(database, "workspace_version = 3, workspace_manifest_id = NULL");
+    assert.equal(h.current(1).transcript_version,0n);assert.equal(h.current(1).committed_transcript_head,null);
+  }finally{h.rollback();h.db.close();}
+});
 
-    for (const assignments of [
-      "workspace_version = 2, workspace_manifest_id = 'manifest-present'",
-      "workspace_version = 4, workspace_manifest_id = NULL",
-    ]) {
-      const before = {
-        ...database.prepare(`SELECT workspace_version, workspace_manifest_id,
-          row_version, updated_at_ms FROM platform_session_execution`).get()!,
-      };
-      assert.throws(() => updateChanged(database, assignments), /update shape mismatch/iu);
-      assert.deepEqual(
-        {
-          ...database.prepare(`SELECT workspace_version, workspace_manifest_id,
-            row_version, updated_at_ms FROM platform_session_execution`).get()!,
-        },
-        before,
-      );
+test("Workspace selector compares its nullable manifest with the exact same-Session version proof",async t=>{
+  const source=await createPublishedProofHistoryForTestV12(t,"node:sqlite"),h=executionForRealGraphForTestV12(source);
+  try{
+    assert.equal(h.current().workspace_version,1n);assert.equal(h.current().workspace_manifest_id,source.retirement.manifestId);
+    assert.equal(h.current(1).workspace_version,0n);assert.equal(h.current(1).workspace_manifest_id,null);
+    const before=h.snapshot();
+    for(const [assignments,bindings,index] of [
+      ["workspace_version=1,workspace_manifest_id=NULL",[],0],
+      ["workspace_version=1,workspace_manifest_id='manifest-wrong'",[],0],
+      ["workspace_version=2,workspace_manifest_id='manifest-on-missing-proof'",[],0],
+      ["workspace_version=2,workspace_manifest_id=NULL",[],0],
+      ["workspace_version=0,workspace_manifest_id=NULL",[],0],
+      ["workspace_version=0,workspace_manifest_id='manifest-on-null-proof'",[],1],
+      ["workspace_version=1,workspace_manifest_id=?",[source.retirement.manifestId],1],
+    ] as const){
+      h.db.exec("BEGIN IMMEDIATE");
+      assert.throws(()=>h.update(assignments,bindings,index),/update shape mismatch|FOREIGN KEY constraint failed|Workspace selector requires its exact next proof and previous owner/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
     }
-    assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
-  });
-
-  const database = configuredDatabase();
-  try {
-    createBehaviorParentFixtures(database);
-    database.exec("BEGIN IMMEDIATE");
-    installSchema(database);
-    database.prepare(
-      "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-    ).run(ORG_ID, AGENT_ID, SESSION_ID);
-    database.prepare(`INSERT INTO platform_session_transcript_versions(
-      org_id, agent_id, session_id, transcript_version, committed_transcript_head
-    ) VALUES (?, ?, ?, 0, NULL)`).run(ORG_ID, AGENT_ID, SESSION_ID);
-    database.prepare(`INSERT INTO platform_session_workspace_versions(
-      org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-    ) VALUES
-      (?, ?, ?, 0, 'manifest-decoy'),
-      (?, ?, 'session-decoy', 0, NULL)`).run(
-      ORG_ID, AGENT_ID, SESSION_ID,
-      ORG_ID, AGENT_ID,
-    );
-    assert.throws(() => insertFresh(database), /birth shape mismatch/iu);
-    assert.equal(
-      database.prepare("SELECT COUNT(*) AS count FROM platform_session_execution").get()!.count,
-      0,
-    );
-    database.exec("ROLLBACK");
-  } finally {
-    if (database.isTransaction) database.exec("ROLLBACK");
-    database.close();
-  }
+    for(const version of [0,1]){
+      h.db.exec("BEGIN IMMEDIATE");
+      assert.throws(()=>h.db.prepare("UPDATE platform_session_workspace_versions SET workspace_manifest_id='manifest-decoy' WHERE session_id=? AND workspace_version=?")
+        .run(h.S.session_id,version),/immutable/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+    }
+    // Above-zero NULL is now exclusively the real WORKSPACE_EXPIRE graph, covered
+    // by the separately pinned atomic-expiry suite. It is not an ABSENT publisher.
+  }finally{h.rollback();h.db.close();}
 });
 
-test("Transcript and Workspace proof selectors reject exact historical version rollback independently", async (t) => {
-  await t.test("Transcript", () => {
-    withFreshExecution((database) => {
-      database.prepare(`INSERT INTO platform_session_transcript_versions(
-        org_id, agent_id, session_id, transcript_version, committed_transcript_head
-      ) VALUES (?, ?, ?, 1, 'entry-one')`).run(ORG_ID, AGENT_ID, SESSION_ID);
-      updateChanged(
-        database,
-        "transcript_version = 1, committed_transcript_head = 'entry-one'",
-      );
-      const before = {
-        ...database.prepare(`SELECT transcript_version, committed_transcript_head,
-          row_version, updated_at_ms FROM platform_session_execution`).get()!,
-      };
-      assert.throws(
-        () => updateChanged(
-          database,
-          "transcript_version = 0, committed_transcript_head = NULL",
-        ),
-        /update shape mismatch/iu,
-      );
-      assert.deepEqual(
-        {
-          ...database.prepare(`SELECT transcript_version, committed_transcript_head,
-            row_version, updated_at_ms FROM platform_session_execution`).get()!,
-        },
-        before,
-      );
-      assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
-    });
-  });
-
-  await t.test("Workspace", () => {
-    withFreshExecution((database) => {
-      database.prepare(`INSERT INTO platform_session_workspace_versions(
-        org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-      ) VALUES (?, ?, ?, 1, 'manifest-one')`).run(ORG_ID, AGENT_ID, SESSION_ID);
-      updateChanged(
-        database,
-        "workspace_version = 1, workspace_manifest_id = 'manifest-one'",
-      );
-      const before = {
-        ...database.prepare(`SELECT workspace_version, workspace_manifest_id,
-          row_version, updated_at_ms FROM platform_session_execution`).get()!,
-      };
-      assert.throws(
-        () => updateChanged(
-          database,
-          "workspace_version = 0, workspace_manifest_id = NULL",
-        ),
-        /update shape mismatch/iu,
-      );
-      assert.deepEqual(
-        {
-          ...database.prepare(`SELECT workspace_version, workspace_manifest_id,
-            row_version, updated_at_ms FROM platform_session_execution`).get()!,
-        },
-        before,
-      );
-      assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
-    });
+test("Transcript and Workspace proof selectors reject exact historical version rollback independently",async t=>{
+  for(const name of ["Transcript","Workspace"] as const)await t.test(name,async t=>{
+    const source=await createPublishedProofHistoryForTestV12(t,"node:sqlite"),h=executionForRealGraphForTestV12(source);
+    try{
+      const before=h.snapshot();h.db.exec("BEGIN IMMEDIATE");
+      assert.throws(()=>h.update(name==="Transcript"?"transcript_version=0,committed_transcript_head=NULL":"workspace_version=0,workspace_manifest_id=NULL"),
+        /update shape mismatch|Workspace selector requires its exact next proof and previous owner/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+    }finally{h.rollback();h.db.close();}
   });
 });
 
-test("row_version is the only CAS and database time is audit-only", () => {
-  withFreshExecution((database) => {
+test("row_version is the only CAS and database time is audit-only", async t => {
+  await withRealExecution(t,(database,updateChanged) => {
     updateChanged(database, "cwd = '/workspace/project'");
     const changed = database.prepare(`SELECT cwd, row_version, updated_at_ms
       FROM platform_session_execution`).get() as {
@@ -1132,224 +713,112 @@ test("row_version is the only CAS and database time is audit-only", () => {
   });
 });
 
-test("every independently writable payload dimension and coupled proof selector participates in the one-row CAS", async (t) => {
-  interface PayloadCase {
-    readonly name: string;
-    readonly setup?: (database: DatabaseSync) => void;
-    readonly assignments: string;
-    readonly bindings?: readonly PublicationSqlValue[];
-  }
-  const hotSetup = (database: DatabaseSync): void => {
-    updateChanged(
-      database,
-      "lifecycle_state = 'HOT', current_route_id = 'route-A', current_generation = 1, next_generation = 3",
-    );
-  };
-  const restoringSetup = (database: DatabaseSync): void => {
-    updateChanged(database, "lifecycle_state = 'RESTORING', prepared_route_id = 'route-A'");
-  };
-  const cases: readonly PayloadCase[] = [
-    { name: "lifecycle_state", assignments: "lifecycle_state = 'COLD'" },
-    {
-      name: "prepared_route_id",
-      setup: restoringSetup,
-      assignments: "prepared_route_id = 'route-B'",
-    },
-    { name: "current_route_id", setup: hotSetup, assignments: "current_route_id = 'route-B'" },
-    { name: "current_generation", setup: hotSetup, assignments: "current_generation = 2" },
-    { name: "next_generation", assignments: "next_generation = 2" },
-    {
-      name: "admission_state",
-      setup(database) {
-        updateChanged(
-          database,
-          "admission_state = 'DRAINING', current_admin_operation_id = 'admin-A'",
-        );
-      },
-      assignments: "admission_state = 'OPEN'",
-    },
-    {
-      name: "last_lifecycle_reconciliation_id",
-      setup: restoringSetup,
-      assignments: "lifecycle_state = 'FAILED', prepared_route_id = NULL, last_lifecycle_reconciliation_id = 'reconciliation-A'",
-    },
-    { name: "current_turn_id", assignments: "current_turn_id = 'turn-A'" },
-    {
-      name: "current_admin_operation_id",
-      assignments: "current_admin_operation_id = 'admin-A'",
-    },
-    {
-      name: "committed_transcript_head",
-      setup(database) {
-        database.prepare(`INSERT INTO platform_session_transcript_versions(
-          org_id, agent_id, session_id, transcript_version, committed_transcript_head
-        ) VALUES (?, ?, ?, 1, 'entry-A')`).run(ORG_ID, AGENT_ID, SESSION_ID);
-      },
-      assignments: "transcript_version = 1, committed_transcript_head = 'entry-A'",
-    },
-    {
-      name: "transcript_version",
-      setup(database) {
-        database.prepare(`INSERT INTO platform_session_transcript_versions(
-          org_id, agent_id, session_id, transcript_version, committed_transcript_head
-        ) VALUES
-          (?, ?, ?, 1, 'entry-A'),
-          (?, ?, ?, 2, 'entry-A')`).run(
-          ORG_ID, AGENT_ID, SESSION_ID,
-          ORG_ID, AGENT_ID, SESSION_ID,
-        );
-        updateChanged(
-          database,
-          "transcript_version = 1, committed_transcript_head = 'entry-A'",
-        );
-      },
-      assignments: "transcript_version = 2",
-    },
-    {
-      name: "Workspace selector tuple",
-      setup(database) {
-        database.prepare(`INSERT INTO platform_session_workspace_versions(
-          org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-        ) VALUES (?, ?, ?, 1, 'manifest-A')`).run(ORG_ID, AGENT_ID, SESSION_ID);
-      },
-      assignments: "workspace_version = 1, workspace_manifest_id = 'manifest-A'",
-    },
-    { name: "cwd", assignments: "cwd = '/workspace/project'" },
-    {
-      name: "agent_env_json",
-      assignments: "agent_env_json = ?",
-      bindings: ['{"A":"1"}'],
-    },
+test("every independently writable payload dimension and coupled proof selector participates in the one-row CAS",async t=>{
+  const fields:readonly [string,string][]=[
+    ["lifecycle_state","lifecycle_state"],["prepared_route_id","prepared_route_id"],["current_route_id","current_route_id"],
+    ["current_generation","current_generation"],["next_generation","next_generation"],["admission_state","admission_state"],
+    ["last_lifecycle_reconciliation_id","last_lifecycle_reconciliation_id"],["current_turn_id","current_turn_id"],
+    ["current_admin_operation_id","current_admin_operation_id"],["committed_transcript_head","committed_transcript_head"],
+    ["transcript_version","transcript_version"],["Workspace selector tuple","workspace_version"],["cwd","cwd"],["agent_env_json","agent_env_json"],
+    ["workspace_last_used_at_ms","workspace_last_used_at_ms"],["workspace_last_use_mutation_id","workspace_last_use_mutation_id"],
   ];
-
-  for (const payloadCase of cases) {
-    await t.test(payloadCase.name, () => {
-      withFreshExecution((database) => {
-        payloadCase.setup?.(database);
-        const before = database.prepare(`SELECT row_version, updated_at_ms
-          FROM platform_session_execution`).get() as {
-            readonly row_version: number;
-            readonly updated_at_ms: number;
-          };
-        assert.throws(
-          () => database.prepare(`UPDATE platform_session_execution
-            SET ${payloadCase.assignments}
-            WHERE org_id = ? AND agent_id = ? AND session_id = ?`).run(
-              ...(payloadCase.bindings ?? []),
-              ORG_ID,
-              AGENT_ID,
-              SESSION_ID,
-            ),
-          /update shape mismatch/iu,
-        );
-        updateChanged(database, payloadCase.assignments, payloadCase.bindings ?? []);
-        const after = database.prepare(`SELECT row_version, updated_at_ms
-          FROM platform_session_execution`).get() as {
-            readonly row_version: number;
-            readonly updated_at_ms: number;
-          };
-        assert.equal(after.row_version, before.row_version + 1);
-        assert.equal(after.updated_at_ms >= before.updated_at_ms, true);
-      }, { foreignKeys: false });
-    });
-  }
-});
-
-test("FAILED reconciliation selector changes exactly at each boundary and is deferred", () => {
-  withFreshExecution((database) => {
-    database.prepare(`INSERT INTO route_generations(
-      org_id, agent_id, session_id, route_id, generation
-    ) VALUES (?, ?, ?, 'route-A', 1)`).run(ORG_ID, AGENT_ID, SESSION_ID);
-    updateChanged(database, "lifecycle_state = 'RESTORING', prepared_route_id = 'route-A'");
-
-    assert.throws(
-      () => updateChanged(
-        database,
-        "lifecycle_state = 'FAILED', prepared_route_id = NULL, last_lifecycle_reconciliation_id = NULL",
-      ),
-      /constraint failed|update shape mismatch/iu,
-    );
-    database.exec("BEGIN IMMEDIATE");
-    updateChanged(
-      database,
-      "lifecycle_state = 'FAILED', prepared_route_id = NULL, last_lifecycle_reconciliation_id = 'reconciliation-enter'",
-    );
-    database.prepare(`INSERT INTO platform_session_lifecycle_reconciliations(
-      org_id, agent_id, session_id, reconciliation_id
-    ) VALUES (?, ?, ?, 'reconciliation-enter')`).run(ORG_ID, AGENT_ID, SESSION_ID);
-    database.exec("COMMIT");
-
-    assert.throws(
-      () => updateChanged(
-        database,
-        "lifecycle_state = 'RESTORING', prepared_route_id = 'route-A', last_lifecycle_reconciliation_id = NULL",
-      ),
-      /update shape mismatch/iu,
-    );
-    assert.throws(
-      () => updateChanged(
-        database,
-        "lifecycle_state = 'COLD', last_lifecycle_reconciliation_id = 'reconciliation-exit'",
-      ),
-      /update shape mismatch/iu,
-    );
-    database.exec("BEGIN IMMEDIATE");
-    updateChanged(
-      database,
-      "lifecycle_state = 'RESTORING', prepared_route_id = 'route-A', last_lifecycle_reconciliation_id = 'reconciliation-exit'",
-    );
-    assert.throws(() => database.exec("COMMIT"), /FOREIGN KEY constraint failed/iu);
-    assert.equal(database.isTransaction, true);
-    database.exec("ROLLBACK");
-
-    database.exec("BEGIN IMMEDIATE");
-    updateChanged(
-      database,
-      "lifecycle_state = 'RESTORING', prepared_route_id = 'route-A', last_lifecycle_reconciliation_id = 'reconciliation-exit'",
-    );
-    database.prepare(`INSERT INTO platform_session_lifecycle_reconciliations(
-      org_id, agent_id, session_id, reconciliation_id
-    ) VALUES (?, ?, ?, 'reconciliation-exit')`).run(ORG_ID, AGENT_ID, SESSION_ID);
-    database.exec("COMMIT");
-    assert.deepEqual(
-      { ...database.prepare(`SELECT lifecycle_state, last_lifecycle_reconciliation_id, row_version
-        FROM platform_session_execution`).get()! },
-      {
-        lifecycle_state: "RESTORING",
-        last_lifecycle_reconciliation_id: "reconciliation-exit",
-        row_version: 3,
-      },
-    );
-  });
-});
-
-test("Turn and Admin owner FKs are exact and deferred until COMMIT", () => {
-  withFreshExecution((database) => {
-    for (const assignments of [
-      "current_turn_id = 'turn-missing'",
-      "current_admin_operation_id = 'admin-missing'",
-    ]) {
-      database.exec("BEGIN IMMEDIATE");
-      updateChanged(database, assignments);
-      assert.throws(() => database.exec("COMMIT"), /FOREIGN KEY constraint failed/iu);
-      assert.equal(database.isTransaction, true);
-      database.exec("ROLLBACK");
+  for(const [name,field] of fields)await t.test(name,async t=>{
+    let h:Parameters<typeof executionForRealGraphForTestV12>[0]|undefined;
+    let cas:ReturnType<typeof requirePseCasForNextChangeForTestV12>|undefined;
+    const arm=(graph:Parameters<typeof executionForRealGraphForTestV12>[0])=>{
+      assert.equal(cas,undefined);cas=requirePseCasForNextChangeForTestV12(graph,field);
+    };
+    try{
+      if(field==="committed_transcript_head"||field==="transcript_version"||field==="workspace_version"){
+        const probe:ProofPublicationProbeForTestV12=(point,graph)=>{if(point==="before")arm(graph);};
+        h=await createPublishedProofHistoryForTestV12(t,"node:sqlite",field==="workspace_version"?{workspace:probe}:{transcript:probe});
+      }else if(field==="last_lifecycle_reconciliation_id"){
+        const graph=await createLazyFailedBoundaryForTestV12(t,"node:sqlite");h=graph;arm(h);
+        h.db.exec("BEGIN IMMEDIATE");graph.seal();h.db.exec("COMMIT");
+      }else if(field==="admission_state"||field==="current_admin_operation_id"){
+        h=await createOrdinaryHotGraphForTestV12(t,"node:sqlite");arm(h);completeOrdinaryRetirementForTestV12(h);
+      }else if(["next_generation","cwd","agent_env_json"].includes(field)){
+        const graph=await createExecutionGraphForTestV12(t,"node:sqlite",undefined,1);h=graph;arm(h);
+        h.db.exec("BEGIN IMMEDIATE");
+        graph.update(field==="next_generation"?"next_generation=next_generation+1":field==="cwd"?"cwd='/workspace/project'":"agent_env_json='{\"A\":\"1\"}'");
+        h.db.exec("COMMIT");
+      }else{
+        const graph=await createAttachedLazyGraphForTestV12(t,"node:sqlite");h=graph;
+        if(field==="current_turn_id"){
+          h.db.exec("BEGIN IMMEDIATE");graph.activate();h.db.exec("COMMIT");
+          h.db.exec("BEGIN IMMEDIATE");h.db.prepare("UPDATE mutations SET status='ABORTED_CRASH',ended_at_ms="+SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL+" WHERE turn_id=?").run(graph.turnId);
+          arm(h);executionForRealGraphForTestV12(h).update("current_turn_id=NULL");h.db.exec("COMMIT");
+        }else{
+          arm(h);h.db.exec("BEGIN IMMEDIATE");graph.activate();h.db.exec("COMMIT");
+        }
+      }
+      assert.ok(cas);cas.verify();assert.ok(h);assert.deepEqual(h.all("PRAGMA foreign_key_check"),[]);
+    }finally{
+      cas?.restore();
+      if(h){if("isTransaction" in h.db?h.db.isTransaction:h.db.inTransaction)h.db.exec("ROLLBACK");h.db.close();}
     }
-
-    database.exec("BEGIN IMMEDIATE");
-    updateChanged(database, "current_turn_id = 'turn-A'");
-    database.prepare(`INSERT INTO mutations(org_id, agent_id, session_id, turn_id)
-      VALUES (?, ?, ?, 'turn-A')`).run(ORG_ID, AGENT_ID, SESSION_ID);
-    database.exec("COMMIT");
-    assert.equal(
-      database.prepare("SELECT current_turn_id FROM platform_session_execution").get()!.current_turn_id,
-      "turn-A",
-    );
   });
 });
 
-test("cwd is rooted, bounded, NUL-free, and segment-canonical", () => {
-  withFreshExecution((database) => {
+test("FAILED reconciliation selector changes exactly at each boundary and is deferred",async t=>{
+  const source=await createLazyFailedBoundaryForTestV12(t,"node:sqlite"),h=executionForRealGraphForTestV12(source);
+  try{
+    const before=h.snapshot();h.db.exec("BEGIN IMMEDIATE");
+    assert.throws(()=>h.update("lifecycle_state='FAILED',prepared_route_id=NULL,last_lifecycle_reconciliation_id=NULL"),
+      /constraint failed|update shape mismatch|FAILED boundary|reconciliation/iu);
+    h.rollback();assert.deepEqual(h.snapshot(),before);let deferred=false;
+    h.db.exec("BEGIN IMMEDIATE");source.seal({checkpoint(point){if(point==="pse"){
+      assert.throws(()=>h.db.exec("COMMIT"),/FOREIGN KEY constraint failed/iu);deferred=true;
+    }}});h.clean();h.db.exec("COMMIT");
+    assert.ok(deferred);assert.equal(h.current().lifecycle_state,"FAILED");
+    assert.equal(h.current().last_lifecycle_reconciliation_id,source.adminId);
+    const retained=h.snapshot();
+    for(const assignments of ["last_lifecycle_reconciliation_id=NULL","lifecycle_state='COLD',last_lifecycle_reconciliation_id='foreign'"]){
+      h.db.exec("BEGIN IMMEDIATE");assert.throws(()=>h.update(assignments),/constraint failed|update shape mismatch|lifecycle edge is outside the accepted closed transition set|reconciliation/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),retained);h.clean();
+    }
+  }finally{h.rollback();h.db.close();}
+  const recovery=await createFailedRecoveryIntentForTestV12(t,"node:sqlite"),r=executionForRealGraphForTestV12(recovery);
+  try{
+    const before=r.snapshot();
+    r.db.exec("BEGIN IMMEDIATE");
+    assert.throws(()=>r.update("lifecycle_state='RESTORING',prepared_route_id=?,last_lifecycle_reconciliation_id=NULL",[recovery.newRouteId]),
+      /update shape mismatch|reconciliation/iu);
+    r.rollback();assert.deepEqual(r.snapshot(),before);
+    r.db.exec("BEGIN IMMEDIATE");
+    r.update("lifecycle_state='RESTORING',prepared_route_id=?,last_lifecycle_reconciliation_id=?",[recovery.newRouteId,recovery.failedAdminId]);
+    assert.throws(()=>r.db.exec("COMMIT"),/FOREIGN KEY constraint failed/iu);
+    r.rollback();assert.deepEqual(r.snapshot(),before);r.clean();
+    r.db.exec("BEGIN IMMEDIATE");recovery.boundary();r.clean();r.db.exec("COMMIT");
+    assert.equal(r.current().lifecycle_state,"RESTORING");
+    assert.equal(r.current().last_lifecycle_reconciliation_id,recovery.failedAdminId);
+  }finally{r.rollback();r.db.close();}
+});
+
+test("Turn and Admin owner FKs are exact and deferred until COMMIT",async t=>{
+  const h=await createExecutionGraphForTestV12(t,"node:sqlite",undefined,1);
+  try{
+    const before=h.snapshot();
+    for(const column of ["current_turn_id","current_admin_operation_id"]){
+      h.db.exec("BEGIN IMMEDIATE");h.update(column+"=?",[randomUUID()]);
+      assert.throws(()=>h.db.exec("COMMIT"),/FOREIGN KEY constraint failed/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+    }
+  }finally{h.rollback();h.db.close();}
+  const turn=await createAttachedLazyGraphForTestV12(t,"node:sqlite");
+  try{
+    assert.equal(executionForRealGraphForTestV12(turn).current().current_turn_id,turn.turnId);
+    assert.deepEqual(turn.all("PRAGMA foreign_key_check"),[]);
+  }finally{turn.db.close();}
+  const admin=await runOrdinaryPurposeGraphForTestV12(t,"CONFIG_RELOAD");
+  try{
+    assert.equal(executionForRealGraphForTestV12(admin).current().current_admin_operation_id,admin.operationId);
+    assert.deepEqual(admin.all("PRAGMA foreign_key_check"),[]);
+  }finally{admin.db.close();}
+});
+
+test("cwd is rooted, bounded, NUL-free, and segment-canonical", async t => {
+  await withRealExecution(t,(database,updateChanged) => {
     const maximumCwd = `/workspace/${"a".repeat(
       SESSION_EXECUTION_V12_SCHEMA_LIMITS.cwdBytes - Buffer.byteLength("/workspace/", "utf8"),
     )}`;
@@ -1385,8 +854,8 @@ test("cwd is rooted, bounded, NUL-free, and segment-canonical", () => {
   });
 });
 
-test("Agent env SQL backstop enforces object shape, bounds, flat strings, ASCII keys, decoded NUL, and duplicate keys", () => {
-  withFreshExecution((database) => {
+test("Agent env SQL backstop enforces object shape, bounds, flat strings, ASCII keys, decoded NUL, and duplicate keys", async t => {
+  await withRealExecution(t,(database,updateChanged) => {
     const maximumEntries = `{${Array.from(
       { length: SESSION_EXECUTION_V12_SCHEMA_LIMITS.agentEnvEntries },
       (_, index) => `\"K${index.toString().padStart(3, "0")}\":\"v\"`,
@@ -1490,37 +959,28 @@ test("Agent env SQL backstop enforces object shape, bounds, flat strings, ASCII 
   });
 });
 
-test("retention blocks delete, logical replace, and UPSERT without exposing hidden rowid", () => {
-  withFreshExecution((database) => {
-    assert.throws(
-      () => database.exec("DELETE FROM platform_session_execution"),
-      /is retained/iu,
-    );
-    assert.throws(
-      () => database.prepare(`INSERT OR REPLACE INTO platform_session_execution(
-        ${INSERT_COLUMNS.join(", ")}, updated_at_ms
-      ) VALUES (${INSERT_COLUMNS.map(() => "?").join(", ")}, ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL})`).run(
-        ...INSERT_COLUMNS.map((column) => freshRow()[column]),
-      ),
-      /cannot be replaced|is retained/iu,
-    );
-    assert.throws(
-      () => database.prepare(`INSERT INTO platform_session_execution(
-        ${INSERT_COLUMNS.join(", ")}, updated_at_ms
-      ) VALUES (${INSERT_COLUMNS.map(() => "?").join(", ")}, ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL})
-      ON CONFLICT(org_id, agent_id, session_id) DO UPDATE SET cwd = excluded.cwd`).run(
-        ...INSERT_COLUMNS.map((column) => freshRow()[column]),
-      ),
-      /cannot be replaced/iu,
-    );
-
-    assert.throws(
-      () => database.prepare("SELECT rowid FROM platform_session_execution").get(),
-      /no such column: rowid/iu,
-    );
-    assert.deepEqual(
-      database.prepare("SELECT session_id FROM platform_session_execution").all().map((row) => ({ ...row })),
-      [{ session_id: SESSION_ID }],
-    );
-  });
+test("retention blocks delete, logical replace, and UPSERT without exposing hidden rowid",async t=>{
+  const h=await createExecutionGraphForTestV12(t,"node:sqlite",undefined,1);
+  try{
+    const columns=h.all("PRAGMA table_xinfo(platform_session_execution)").filter(row=>row.hidden===0n).map(row=>row.name);
+    assert.equal(columns.length,22);
+    const list=columns.join(","),table="platform_session_execution";
+    const before=h.snapshot();
+    for(const recursive of [true,false]){
+      h.db.exec("PRAGMA recursive_triggers="+(recursive?"ON":"OFF"));
+      for(const sql of [
+        "DELETE FROM "+table,
+        "REPLACE INTO "+table+"("+list+") SELECT "+list+" FROM "+table,
+        "INSERT OR REPLACE INTO "+table+"("+list+") SELECT "+list+" FROM "+table,
+        "INSERT OR IGNORE INTO "+table+"("+list+") SELECT "+list+" FROM "+table,
+        "INSERT INTO "+table+"("+list+") SELECT "+list+" FROM "+table+" WHERE 1 ON CONFLICT(org_id,agent_id,session_id) DO UPDATE SET cwd=excluded.cwd",
+        "INSERT INTO "+table+"("+list+") SELECT "+list+" FROM "+table+" WHERE 1 ON CONFLICT(org_id,agent_id,session_id) DO NOTHING",
+      ]){
+        h.db.exec("BEGIN IMMEDIATE");assert.throws(()=>h.db.exec(sql),/cannot be replaced|is retained/iu);
+        h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+      }
+    }
+    assert.throws(()=>h.db.prepare("SELECT rowid FROM platform_session_execution").get(),/no such column: rowid/iu);
+    assert.equal(h.current().session_id,h.S.session_id);
+  }finally{h.rollback();h.db.close();}
 });

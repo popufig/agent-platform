@@ -1,0 +1,25 @@
+{
+  "classification": "isolated drafting RED, not repository implementation RED",
+  "pins": {
+    "session-route-v12-schema.ts": "edcc36a9dc2de4eb1a85ed20e303fa575784985554890aaf2b5fff7985c97877",
+    "session-startup-v12-schema.ts": "9191377c40b3f22394887a6f4fb9477733ac5906758910fec8fe5c4f4debc521",
+    "session-fleet-up-v12-first-graph.test.ts": "befeb50c6321c935f26efe52483a2f6c622665591bb3cabb6cc8d356e6b0b731",
+    "session-authority-v12-real-session-test-support.ts": "652f928de535760b19a6ebd69de57cad98317f561cf7cf32843f030c1a5a5747"
+  },
+  "command": "npm",
+  "args": [
+    "exec",
+    "--yes",
+    "--package=node@24.15.0",
+    "--",
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "src/platform/session-fleet-up-v12-first-graph.test.ts"
+  ],
+  "status": 1,
+  "stdout": "TAP version 13\n# Subtest: node:sqlite: first UP graph complete\nok 1 - node:sqlite: first UP graph complete\n  ---\n  duration_ms: 202.85\n  type: 'test'\n  ...\n# Subtest: node:sqlite: first UP graph missing-startup\nnot ok 2 - node:sqlite: first UP graph missing-startup\n  ---\n  duration_ms: 174.722166\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-fleet-up-v12-first-graph.test.ts:1:872'\n  failureType: 'testCodeFailure'\n  error: 'Missing expected exception: UP must not commit without its complete initial INTENDED member set'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  operator: 'throws'\n  stack: |-\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-fleet-up-v12-first-graph.test.ts:46:16)\n    async Test.run (node:internal/test_runner/test:1208:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: node:sqlite: first UP graph wrong-startup-ordinal\nnot ok 3 - node:sqlite: first UP graph wrong-startup-ordinal\n  ---\n  duration_ms: 172.704666\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-fleet-up-v12-first-graph.test.ts:1:872'\n  failureType: 'testCodeFailure'\n  error: 'Missing expected exception: startup must match its route ordinal'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  operator: 'throws'\n  stack: |-\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-fleet-up-v12-first-graph.test.ts:41:16)\n    async Test.run (node:internal/test_runner/test:1208:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: first UP graph complete\nok 4 - better-sqlite3: first UP graph complete\n  ---\n  duration_ms: 166.908875\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: first UP graph missing-startup\nnot ok 5 - better-sqlite3: first UP graph missing-startup\n  ---\n  duration_ms: 162.875791\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-fleet-up-v12-first-graph.test.ts:1:872'\n  failureType: 'testCodeFailure'\n  error: 'Missing expected exception: UP must not commit without its complete initial INTENDED member set'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  operator: 'throws'\n  stack: |-\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-fleet-up-v12-first-graph.test.ts:46:16)\n    async Test.run (node:internal/test_runner/test:1208:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: first UP graph wrong-startup-ordinal\nnot ok 6 - better-sqlite3: first UP graph wrong-startup-ordinal\n  ---\n  duration_ms: 166.711125\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-fleet-up-v12-first-graph.test.ts:1:872'\n  failureType: 'testCodeFailure'\n  error: 'Missing expected exception: startup must match its route ordinal'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  operator: 'throws'\n  stack: |-\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-fleet-up-v12-first-graph.test.ts:41:16)\n    async Test.run (node:internal/test_runner/test:1208:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 2\n# fail 4\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1180.281875\n",
+  "stderr": ""
+}

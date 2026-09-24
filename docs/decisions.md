@@ -6146,7 +6146,1074 @@ handoffs and retained Boss gates preserve auditability and authority separation.
 
 ---
 
+## 59. Expand corrected Stage 4 at the real Package-B physical-parent cut — ACCEPTED
+
+**Status.** **ACCEPTED MATERIAL-SCOPE SUPERSESSION / OPTION A SELECTED / STAGE ORDER PRESERVED /
+LITERAL SOURCE-AND-TEST ANNEX STILL GATED / NO IMPLEMENTATION CREDIT.**
+
+**Acceptance authority.** On 2026-09-05 Boss explicitly confirmed
+`docs/research/stage-04-material-correction-scope-packet-20260905.md` at exact SHA-256
+`7b585c06263a3d5a6ab7fd9c9a0552cc009f6a9be3457ca17301fcb5dc9c46ac`, 312 LF / 20,229 bytes, selected
+recommended Option A and authorized this decision plus rendering and one-model review of the complete Stage-4
+literal source-and-test annex. The scope packet's sole read-only `claude-opus-5` review used pre-repair SHA
+`8987a21f3eb292d4376b0ecfac730e6f588365e9ac88dff6f3a126922a4c9df4`, session
+`4173d6a1-bdc0-40e3-ae34-72a12834d5e2` and result
+`b0810ee2-2c53-42fb-8d31-e5103bb7fc44`, returning `P0:2 P1:8 P2:8 P3:3`. Review and mechanical repairs
+are recorded in `docs/reviews/internal-alpha/stage-04-material-correction-scope-review-20260905.md` at
+SHA-256 `4c61be4d82be91f113aac896fbce63a079d70de3717b4dadcc389cb826ecf8e4`, 76 LF / 4,984 bytes. Repaired
+bytes were not re-reviewed; no Fable or second Claude model was run.
+
+**Why Decision #57's Stage-4 tuple required bounded supersession.** The Boss-confirmed original packet at
+SHA-256 `755ebf7b3df64c5e89f29f3fcf14835972d06b5459d1956da6a03877af3ec862` required real B1/B2/B3 physical
+parents and exhaustive manifest closure, but no frozen Stage-1–3 owner created the fresh mutation,
+interaction-event or navigation-source parents. Its fixed 71-position vector omitted four mandatory Stage-4
+sources, mapped three positions to nonexistent or wrong exports and left the exact B3 effect graph unselected.
+The current diagnostic draft therefore has no Stage-4 completion credit. Fixture parents, a historical
+mutation fragment, empty manifest metadata or a guessed graph remain prohibited.
+
+**Selected physical-parent cut.** Stage 4 adds exactly three fresh schema-owner paths and four relations:
+
+```text
+session-mutation-v12-schema.ts          -> mutations
+session-interaction-event-v12-schema.ts -> platform_interaction_events
+session-tree-navigation-v12-schema.ts   -> platform_tree_navigation_requests
+session-tree-navigation-v12-schema.ts   -> platform_tree_navigation_attempt_bindings
+```
+
+The accepted unified spelling remains `mutations`; the fresh final composition structurally excludes the
+historical `control-plane-authority.ts` fragment and grants it zero credit. Interaction kinds are exactly
+`INGRESS` and `STEERING`. Stage 8 retains `platform_tree_navigation_results`, product dispatchers and the full
+Turn/navigation operation slice. This changes only Decision #57's Stage-4/Stage-8 content boundary; its stage
+order remains unchanged.
+
+**Package-B and fixed-port boundary.** The Stage-4 annex must freeze all ten existing B1/B2/B3 relations, all
+four added parent relations, every owner API/codec/fixed-port contract, the Runtime-producer bridge, temporal
+carrier and complete manifest generator/tests. Stage 4 defines no production provider, database opener or
+port minter. Dual-driver evidence uses exact inline test-only adapters that mint the frozen ports over
+`node:sqlite` and `better-sqlite3`; those adapters receive no production-parent, provider or manifest credit.
+Stage 5 still owns the production provider and opener. Generic runtime SQL/statement/connection handles do not
+cross into B1/B2/B3 roles.
+
+**Selected effect graph.** B3 effect transitions are exactly:
+
+```text
+PENDING      -> DISPATCHABLE | SUCCEEDED | FAILED | UNKNOWN | CANCELLED
+DISPATCHABLE -> DISPATCHING | CANCELLED
+DISPATCHING  -> SUCCEEDED | FAILED | UNKNOWN
+UNKNOWN      -> SUCCEEDED | FAILED
+SUCCEEDED | FAILED | CANCELLED -> no transition
+```
+
+No same-state transition is legal. The `DISPATCHABLE -> CANCELLED` edge applies only before dispatch;
+`UNKNOWN` may be refined only by an honest late result.
+
+**Temporal carrier.** The credited owner path is
+`final-v12-unknown-commit-temporal-carrier.ts`; the diagnostic R-prefixed path must be removed at exact-annex
+implementation with no alias or re-export. The carrier is not a fourth semantic owner and has no database,
+file or classifier authority. It only enforces B1 -> B2 -> B3 same-snapshot temporal composition through
+owner-minted referrals and opaque owner-sealed contributions. It returns `void` and exposes no row, SQL,
+handle, identity vector, count, digest-only evidence or classifier result.
+
+**Corrected manifest generation.** The fixed count 71 is withdrawn. The exact annex must recompute and freeze
+the count after every owner export exists, using these sixteen groups in order:
+
+```text
+P_PROFILE, P_MODEL, P_SERVICE, R_SESSION_WEB_C_ASSET,
+R_ASSERTION_ACTION_OPERATION_AUDIT, R_OPERATIONS, R_OPERATIONS_CROSS_GUARDS,
+A_LOCAL, IMPORTED_PSE, IMPORTED_PROOF, IMPORTED_ORDINARY,
+B0_SESSION_SOURCE_PARENTS, B2_ASSERTION_CONSUMPTION, B1, B3, TEMPORAL_CARRIER
+```
+
+Every record's `source_closure` contains only its primary owner and direct production-source inputs, each with
+raw SHA-256; tests, importers and launch roots remain later-stage closure. Array-valued inapplicable fields use
+`["NOT_APPLICABLE"]`, scalar-valued fields use `"NOT_APPLICABLE"`, and only `root_sha256` remains empty until
+Stage 6. The R assertion partition maps to existing
+`REGISTRY_ASSERTION_ACTION_PARTITION_SHA256_V12`; nonexistent B4 positions return to Stage 6; A-local and R
+schema positions map their real source owners. Missing exports, stale hashes, order drift or unlisted direct
+production inputs fail closed.
+
+**Immutable Stage-2 receipt erratum.** Boss's confirmation supersedes exactly one row in the frozen Stage-2
+completion receipt without editing that already-hashed receipt. The intended current
+`registry-agent-assets-v12-operations.test.ts` bytes are SHA-256
+`349ec39543148dcc103324e6bc0e28febc6d82779823de28fcfaae48e3a6945a`, 1,369 LF / 54,917 bytes; the receipt's
+`601127d2...963f0b`, 54,918-byte value was measured immediately before a one-byte trailing-space repair. No
+other Stage-1–3 hash or completion claim changes. Stage 4 must rerun and record every Stage-2 gate, including
+`npm run registry-admin-policy-v12-publication-contribution` at 16/16.
+
+**Mandatory literal and RED/GREEN sequence.** First render the complete source-and-test annex without writing
+its postimages to implementation paths. Run exactly one independent read-only current-byte
+`claude-opus-5` review, mechanically repair ordinary findings and stop for Boss's exact whole-SHA annex
+confirmation; no Fable or second Claude review is run. Only after that confirmation may the exact test
+postimages be applied first and independently prove every intended RED against the preserved uncredited draft
+and missing owners. Exact source postimages follow only after recorded RED. One import failure may not mask
+other families. The smallest GREEN must close both drivers, negative/fault/object-inventory gates, retained
+Stage-1–3 and Stage-2 gates, typecheck, diff and one current-byte `claude-opus-5` implementation review.
+
+**Preserved authority.** Decisions #56–#58, the complete Stage-1–3 outputs, B1/B2/B3 semantic ownership,
+Stage-5 configured-provider/global-classifier ownership, Stage-6 publisher/root/shared ownership and all
+no-compatibility constraints remain accepted. This decision authorizes the bounded scope correction and
+annex drafting/review only. It grants no literal postimage, implementation, test, manifest count, root,
+publisher, compatibility, migration, alias or fallback credit.
+
+**Why.** Stage 4 cannot prove real cross-owner invariants against parents that do not exist, and moving all of
+B2/B3 to Stage 8 would recreate the dependency cycle before Stages 5–6. Pulling only the minimum Request-side
+physical parents into Stage 4 makes the dependency graph executable while keeping Result/product behaviour in
+Stage 8 and concrete providers/publication in Stages 5–6.
+
+---
+
+## 60. Close corrected Stage 4's transitive physical-parent scope without advancing lifecycle behavior — ACCEPTED
+
+**Status.** **ACCEPTED MATERIAL-SCOPE SUPERSESSION / COMPLETE ISOLATED ANNEX PREPARATION AUTHORIZED /
+SEPARATE ANNEX WHOLE-SHA REQUIRED / NO IMPLEMENTATION OR STAGE-COMPLETION CREDIT.**
+
+**Acceptance authority.** `[V]` On 2026-09-09 Boss explicitly confirmed
+`docs/research/stage-04-transitive-parent-supplemental-scope-packet-20260909.md` at SHA-256
+`61c399f53259b8eab10555d1b9be6449645acf7385e2f991dab37291a465dedd`, 573 LF / 51,870 bytes, accepted
+its recommended scope and explicit corrections, and authorized this decision, a complete isolated literal
+source-and-test annex and one `claude-opus-5` annex review. Boss expressly retained the separate annex
+whole-SHA gate before applying any postimage and prohibited bringing Stage-8/9 behavior forward. The
+confirmed packet remains immutable; its preparation-time pending labels are historical, not a reopened gate.
+
+`[V]` The packet's sole substantive scope review used `claude-opus-5`, high effort, session
+`3fe287c6-951e-40b4-83bc-7b79170af8d0`, result `a6a3e7fc-6623-4a44-a9b3-9859c5165215`, on pre-repair
+SHA `9cde0fe9d4e12783570d0b40cbbbdcc4b3151f68fbdc0c9108639c14e4f40d6a`. It returned
+`P0:2 P1:5 P2:8 P3:4`; all nineteen dispositions are recorded in
+`docs/reviews/internal-alpha/stage-04-transitive-parent-scope-review-20260909.md`, SHA-256
+`0312193b17f9e9bd42a36863dcc75362e12a5980511a967eef9e1e3da44015ae`. That receipt discloses the CLI's
+small auxiliary Haiku usage; no second substantive reviewer or Fable review was requested. Repaired bytes
+were not re-reviewed and are not represented as a zero-finding external PASS.
+
+**Problem and trust boundary.** `[V]` The preserved dual-driver gap probe found five FK edges to three
+absent tables and failed preparation of PSE and Workspace-genesis INSERTs even with optional selectors NULL;
+zero row changes occurred. SQLite must resolve those parent names before execution. `[R]` A null selector,
+fixture parent, historical control-plane import, or isolated green count therefore cannot establish B1
+genesis or B2/B3 authority. The control plane owns the exact same-Agent/Session graph; Runtime callers and
+sandbox state cannot mint it. This decision completes the physical dependency cut, not later applications
+that operate that graph.
+
+**Selected semantic closure.** `[V]` The confirmed packet §§3–4 is normative scope: 25 relations, nine
+reconciliation evidence arms, eleven rotate child kinds, and all required FK, trigger-body, view and fixed
+reader/writer dependencies. Seventeen relations need complete fresh owners; eight have existing structural
+owners to consume or explicitly replace. This is neither 25 new implementations nor an executable SQL proof.
+The seventeen include eight partially X-owned tables; each complete table is emitted once with the embedded
+X contract, while the retained rotate owner alone emits its sixteen named X guards. Scope-command-owned
+batch/drain claim-link and retention guards are not duplicated. No omitted edge may become a stub.
+
+The additional fresh physical owner paths under `skeleton/runtime/src/platform/` are exactly:
+
+```text
+session-route-v12-schema.ts           route_scopes, route_batches, route_generations
+session-lifecycle-v12-schema.ts       lazy startup, lazy recovery, reconciliation, refs, FAILED recovery
+session-startup-v12-schema.ts         startup, restore-crash recovery, cleanup operation/routes, orphan
+session-workspace-v12-schema.ts       platform_workspace_manifest_candidates, workspace_operations
+session-retirement-v12-schema.ts      scope_drains, route_retirements
+session-authority-v12-cross-guards.ts cross-owner guards only; no table
+```
+
+`[V]` Full relation spellings and ownership are fixed by confirmed packet §§3.1–3.3 and 5.3–5.4. The
+seventeen table-form selections in §3.0 are accepted for annex drafting, not as performance evidence:
+explicit NOT NULL identities, STRICT rowid except reconciliation refs, candidates and cleanup routes using
+STRICT WITHOUT ROWID; the eight existing structural tables retain STRICT rowid. The retained exact-layout
+benchmark precedes final literal freeze. A material form change following adverse evidence reopens the gate.
+Every historical baseline column requires an explicit retain/replace/exclude disposition; copying the
+excluded historical installer is prohibited.
+
+**Explicit bounded supersessions of #57/#59 and the original Stage-4 packet.** `[V]`
+
+1. Replace the uncredited B1 `platform_session_lazy_scopes` relation with the complete `route_scopes` owner.
+   B1's L0 remains one node in the ten-node binding-last graph: same-Session SESSION_LAZY, IDLE, epoch 0,
+   NULL current batch and explicit claim counter 1 with no DEFAULT/caller override/MAX recovery. Preserve
+   all three BINARY scope parent candidates and the exact Session-local partial uniqueness. No alias, view,
+   dual scope row or unconditional epoch-zero update ban survives. Full state/epoch/current-batch and
+   claim-counter guards belong to the route schema; a Session-local scope cannot admit a Fleet claim.
+2. Supersede #59's identity-only allocator physical freeze with complete candidate/allocator schema coupling.
+   Exact BUILDING birth consumes the current generation and advances it once; standalone increment, skip,
+   reuse, replacement and tombstone loss reject. Candidate allocation/capture/PUT/publication/expiry/GC
+   operational APIs and external effects remain Stage 9. The current-proof reverse guard rejects departure
+   from READY until prior detach; it performs no automatic detach or publication.
+3. Freeze complete driver-neutral replacement postimages at the four existing root source paths:
+   `scope-command-authority-schema-v12.ts`, `rotate-authority-schema-v12.ts`,
+   `scope-claim-recovery-authority-schema-v12.ts`, and `scope-command-rotate-composition-schema-v12.ts`.
+   The three installers/assertions get one minimal fixed schema-install facade and exact inline two-driver
+   test adapters; the composition owner stays dependency-free SQL. Replace historical binding assertions
+   with the exact frozen Stage-3 v4 parent. Preserve the shared-tables -> rotate-tables -> nested
+   scope-command -> concrete-child view/rotate guards -> scope recovery/composition -> remaining cross-guard
+   chain. Branch assertions prove full Fleet claim linkage and absent Fleet linkage plus typed L for
+   Session-local batches. No DatabaseSync cast, duplicate installer, B-role SQL handle, opener or minter.
+4. Add only the separately owned BEFORE INSERT
+   `web_session_bindings_b1_genesis_authority_complete` cross-guard for B1's full genesis graph. Frozen R
+   object 089 remains unchanged and independently required. No relative trigger firing order is assumed.
+5. Freeze the complete accepted mutation claim link, ten-column route parent, reconciliation link and
+   six-column publisher UNIQUE, including all six claim/root guards in packet §5.5 and complete purpose
+   XOR/reverse totality. An abbreviated diagnostic mutation shape does not satisfy those interfaces.
+6. Keep #59's sixteen manifest groups in their existing order; extend B0_SESSION_SOURCE_PARENTS and
+   recompute every exact position after complete exports exist. Neither 71 nor 100 is a target. Each source
+   closure remains primary owner plus direct production inputs; root fields remain absent until Stage 6.
+
+**Additional data-changing schema paths, not operational writers.** `[V]` Packet §4.4 selects exactly:
+
+```text
+platform_session_lifecycle_reconciliation_enter_terminalize_admin -> mutations
+fleet_scope_claim_recovery_resume_cas                             -> fleet_scope_command_claim
+fleet_scope_claim_recovery_release_cas                            -> fleet_scope_command_claim
+fleet_rotate_recovery_dual_owner_cas                              -> operation + claim
+fleet_rotate_operation_terminal_release_claim                    -> fleet_scope_command_claim
+workspace_candidate_generation_advance                           -> generation allocator
+```
+
+Their exact predicates/DML are still literal-annex work. Every additional DML path requires new authority,
+not a label of harmless schema validation. B1/B2/B3 exports cannot expose any of these lifecycle, recovery,
+rotate or candidate workflows. In particular, only an exact sealed reconciliation aggregate can trigger
+displaced-Admin terminalization; no direct terminalizer or facade bypass is selected. Private structural
+SQL tests grant no product behavior credit.
+
+**Stage boundary and preserved outputs.** `[V]` Stage 4 freezes this physical schema/fixed-reader cut plus
+its accepted B1/B2/B3 operations. Stage 8 consumes these parents rather than constructing a second physical
+owner; message/Turn/navigation Result/Runtime behavior remains there. Stage 9 consumes the same candidate
+and lifecycle schemas and retains allocation/capture/PUT verification/publication/expiry/GC, lazy activation,
+hibernate/resume/restore, Fleet UP/DOWN/ROTATE/recovery and all compute/resource/external workflows.
+Stages 5–6 retain configured provider/minter/global classifier and the unique publisher/root/shared closure.
+No Stage-1–3 source, completed receipt or handoff is superseded; #59's sole Stage-2 receipt erratum remains.
+Packet §6's exclusions remain exact, including historical selector/helper parents and navigation Result.
+
+**Required next sequence.** `[V]` Record this decision and synchronize live spec/plan boundaries; draft the
+complete source-and-test annex in isolation without applying repository runtime postimages. Close exact
+baseline dispositions, every FK/key/timing/cycle and trigger/view/raw-statement ledger, table/object/export
+inventory, B1/B2/B3/carrier/manifest repairs, full real-parent dual-driver positive/negative/fault checks and
+the retained physical-layout benchmark. Then run one read-only `claude-opus-5` annex review, repair ordinary
+findings without a second review, and stop for the separate Boss whole-SHA confirmation. Only that later
+confirmation authorizes exact tests first, independently intended-reason RED, then the smallest exact
+fresh-only source GREEN. Retained Stage-1–3/Stage-2, scope/rotate/recovery, adjacent/aggregate/typecheck/diff
+and single-model implementation-review gates remain before the completion receipt and Stage-5 handoff.
+Drafting checks are not formal implementation RED/GREEN. Ordinary issues use the documented recommendation;
+only a retained gate, genuine new material fork or required external authority stops work.
+
+**Subsequent verification boundary (2026-09-09).** `[V]` During authorized isolated drafting, the unchanged
+R/A-local declarations exposed a mandatory C-parent digest-domain contradiction (bare 64 bytes versus
+prefixed 71 bytes), reproduced by both SQLite drivers with zero row changes. Evidence is
+`docs/research/stage-04-frozen-a-local-c-domain-gap-20260909.md`. `[U]` A bounded predecessor correction
+requires its own explicit authority under #57; this scope decision does not silently supersede Stage-3
+postimages. The supplemental scope remains accepted, but the complete annex cannot close against that
+contradictory frozen parent. No annex review or corrected predecessor implementation has been performed.
+
+**Why.** `[V]` Complete parents are necessary even for a model-only genesis with no sandbox. Freezing their
+constraints early breaks the dependency cycle without granting callers the later operational authority.
+One real scope, one candidate allocator, one owner per SQL object, immutable predecessors, and a separate
+literal gate are the smallest selected mechanism that preserves that distinction. This decision accepts
+scope, not SQL bytes, benchmark results, an annex PASS, implementation, Stage-4 completion or product credit.
+
+---
+
+## 61. Correct the frozen Stage-3 C projection with exact real-parent evidence — ACCEPTED
+
+**Status.** **ACCEPTED BOUNDED PREDECESSOR SUPERSESSION / FOUR LITERAL PATHS AUTHORIZED /
+TESTS-FIRST RED THEN FRESH-ONLY GREEN / EXPLICIT RETAINED LIMITS UNCHANGED.**
+
+**Acceptance authority.** `[V]` On 2026-09-10 Boss explicitly confirmed
+`docs/research/stage-03-c-projection-correction-literal-packet-20260910.md` at SHA-256
+`c69b5c3be6cea01d330a62387489fa817a4546f6b41d2662efc953bddc5ebc37`, 1,587 LF / 112,481 bytes,
+accepted its explicit retained limits, and authorized this decision plus exact intended RED, smallest
+fresh-only GREEN and the four-file implementation. The packet stays immutable; its preparation-time
+pending labels are historical after this acceptance. This does not reconfirm or reopen Decision #60.
+
+**Reason and trust boundary.** `[V]` The frozen R configuration C parent requires bare 64-hex digests,
+whereas the old A-local member CHECK required a prefixed 71-byte resolved digest. Their mandatory immediate
+five-column BINARY FK made nonempty publication impossible. Historical simplified test parents hid that
+contradiction. The control plane owns C; neither tenant/model data nor an independent relational projection
+can redefine it. The exact conversion at the codec/database boundary restores the live spec's indivisible
+C representation without changing canonical v4 content identity or introducing compatibility.
+
+**Selected exact supersession.** `[V]` Only these four existing paths under `skeleton/runtime/` change:
+
+| Path | Previous SHA-256 | Accepted postimage SHA-256 | LF / bytes |
+|---|---|---|---:|
+| src/deployment-binding-authority-v4-schema.ts | 655c1f75b6505da6ffc0420ad75dc98ce7b06bcf9a5403d484ba6d37f21a477f | fb2dcb9c2d78e0af95b0f125f7a0aa68af4712e40c26623601e221204b5d58f3 | 81 / 15,745 |
+| src/deployment-binding-v4-authority.ts | 5b04de0d7acb4e03082be8c890d7711bac5b910028349a5bc47c8b2884cf6bb2 | 52497eab1646e2de6b5e5063b8ed079e499bb04e8e36db001042c7e271693c6a | 184 / 14,047 |
+| src/deployment-binding-authority-v4-schema.test.ts | 52e754e7c7b78d248633cd6c346e3c691d9cb66a8c7ad3a276df644c127ffbd8 | 2e00862b2cce303d355422add691149a51159eb14789d23a9c1c11d86e76b064 | 54 / 4,503 |
+| src/deployment-binding-v4-authority.test.ts | 03e752ca435e748e41ed3bcc4c3d143c8f89b1f4e239080eac4a450c276f2210 | 050b8985366e510a98367c164f0b6c0a52dff08b3c761e3a9505493f0dfc9914 | 1,038 / 59,296 |
+
+`[V]` The member stores the bare resolved digest using the existing strict full-to-bare converter; its
+existing no-replace guard closes all three UNIQUE domains and sealed-parent late birth. The writer compares
+all raw member projections before parent birth and reads the actual parent/members back before publication;
+complete reads and replay share the validator in one transaction. Every operation checks foreign_keys=1
+read-only before BEGIN; it neither configures the connection nor rolls back a transaction it failed to start.
+Private construction inputs contain only the SQL methods used; no raw handle is returned by the capability.
+
+`[V]` Both existing tests consume complete unchanged R/P owners with committed nonempty positive controls,
+two Sessions of one Agent, both native A-local drivers, byte/field faults, immediate/deferred FK timing,
+zero-DML rejection, rollback/retry and retained-member attacks. The single test-only fixture is inline in the
+existing authority test; no new path, duplicate setup, cross-test import, package/tsconfig change or Stage-1
+inventory supersession is selected. Real R seeding uses Node; dual-driver credit is for A-local DDL/DML/read.
+
+**Review boundary.** `[V]` Exactly one substantive read-only high `claude-opus-5` review examined the complete
+nine-path pre-repair packet `aaa8551ff2e7759530a0b2c3e9913a4ad5d52e9c4aedef151835aa7bbe1e840b`;
+session `01e5d0ff-60dc-4f68-b5f4-ebd066c95e3c`, result `f78e0d53-ae8e-4ddf-a8f4-31fead17ad44`.
+It returned NOT PASS, P0:1/P1:3/P2:3/P3:9. All sixteen ordinary dispositions and final isolated evidence
+are in `docs/reviews/internal-alpha/stage-03-c-projection-correction-review-20260910.md`; raw review,
+immutable reviewed input and transport metadata are preserved. The receipt discloses auxiliary Haiku
+usage by the CLI, not a second requested substantive review. Final four-path bytes were locally repaired/
+verified and explicitly confirmed by Boss, not externally re-reviewed PASS. No second Claude/Fable pass
+is required or authorized for this correction under the accepted packet and Boss's single-review policy.
+
+**Retained limits, not normative waivers.** `[U]` Boss accepted the packet's explicit boundedness:
+
+1. A-local still lacks ACTIVE/current sealed-C revalidation on write/read required by
+   `route-turn-authority.md:3854–3856,3881–3882`. A separately confirmed/completed A-local predecessor
+   correction must close it before Stage-6 publisher integration/product credit; Stage-9 lifecycle preserves
+   it. Frozen R's ACTIVE-only CHECKs refute the review's hypothetical INACTIVE insertion, not the real
+   non-current-C existence gap.
+2. The pre-existing application pointer UPDATE is not the spec-required parent AFTER INSERT publication
+   trigger (`route-turn-authority.md:3894–3896`). Do not weaken that requirement. Separately confirmed
+   A-local correction must close the drift before Stage-6 publisher integration; no trigger redesign here.
+3. Restore PK/expected-deployment-epoch UNIQUE and singleton PK/no-delete retention remain incomplete under
+   Decision #45. The A-local retained-history owner must provide separately confirmed correction before
+   complete Stage-4 B1 restore coverage and Stage-6 publisher credit. Do not add triggers/object-count
+   changes in this packet or silently absorb predecessor changes into Stage 4.
+4. Four Stage-4 diagnostic A slots become stale; the authorized complete Stage-4 annex owns their complete
+   source-closure regeneration and file/repair mapping correction. Existing B1_GENESIS_REOPEN pin and Node
+   null-prototype comparison failures remain named diagnostic RED, not earlier-stage failure waivers or
+   Stage-4 completion credit. No Stage-4 file changes here.
+5. Unrelated P model-client, restore UUID, service/deployment-epoch, unknown-COMMIT, full-parent and later
+   operational requirements retain their accepted owners; no product/O12/roadmap completion is inferred.
+
+**Mandatory implementation and continuation.** `[V]` Reverify the packet's 22 input pins and four preimages,
+branch/HEAD/index and dirty state. Apply exactly the two test postimages first, reproduce all ten independent
+intended failures with recorded reasons, then apply only the two production postimages. Close material,
+negative, dual-driver, both typechecks and all affected Stage-1/2, publication-contribution, Registry,
+SQLite-foundation, C/cross-guard and scope/rotate/recovery gates; record named Stage-4 diagnostic failures.
+Write the exact bounded correction completion receipt, update all live plans and checkpoint, then write
+the corrected Stage-3-to-4 handoff before returning to authorized Stage-4 preparation. This is not a routine
+stop or a new roadmap goal. All retained material/whole-SHA/external-authority stops remain.
+
+**Preserved history and exclusions.** `[V]` The old Stage-3 packet
+`6cd9d655e2832874564163df165469eaebcea2328279020b7d30d5351fe0efff`, completion receipt
+`ac490f290469dbc6bbd8755471c18db4fe56a7e1e1d2e2b76a4744b7a485ccd6` and handoff
+`246448715f2daac7e5a2d74bcb4c2952997105076eba79547111117c4039db8d` remain byte-identical.
+Their local 21/21 is historical, not evidence of the refuted real-parent integration. This decision
+supersedes only the four named frozen postimages and qualifies their completion evidence; R/P, v4 codecs,
+file/repair ports, Stage-1/2 and every other frozen output remain unchanged. No migration, alias, fallback,
+compatibility, fixture parent, second opener, partial publisher, global root/shared digest or Stage-8/9
+behavior is introduced. Decision #60's complete Stage-4 annex and its own review/whole-SHA gates remain.
+
+---
+
+## 62. Delegate routine whole-SHA acceptance while preserving evidence and material gates — ACCEPTED
+
+**Authority.** `[V]` On 2026-09-10 Boss authorized the complete A-local restore/retention correction
+packet (UUID, PK/UNIQUE/rowid, singleton retention and restore epoch authority), then explicitly said no
+further such SHA confirmation was needed and directed resumption toward all remaining phases. This is
+advance implementation authority within accepted scope, not confirmation of a placeholder digest.
+
+**Process supersession.** `[V]` Future routine whole-SHA copy-and-confirm stops in Decisions #57–#61
+and the live execution plans are withdrawn. Freeze and hash complete literal source/test packets, perform
+the required single read-only high `claude-opus-5` review, repair ordinary findings and record final byte
+identities. Then proceed to independently intended RED, smallest fresh-only GREEN and all affected gates
+without waiting for another digest reply. Preserve reviewed inputs, findings/dispositions, final postimages,
+completion receipts and handoffs; repaired bytes are not externally re-reviewed PASS. Boss's earlier
+single-model policy continues to supersede two-model requirements.
+
+**Unchanged limits.** `[V]` This delegates routine acceptance, not uncertain material design choices,
+credentials, external coordination, deployment audiences, paid resources or destructive operations.
+Core principles, dependency order, owner boundaries, scope exclusions and genuinely new material forks
+remain binding. No compatibility, alias, migration, fallback, fixture parent, second opener or partial
+publisher is introduced. Explicitly supersede affected frozen predecessors and rerun their gates before
+descendant credit. Preparation or a green subset does not complete a Stage.
+
+**Immediate work.** `[V]` Prepare and review the authorized complete A-local restore/retention correction,
+then implement it under this delegated byte-acceptance rule. Exact schema choices and source/test bytes
+still require evidence; none are claimed built here. Current-C and binding-publication closure retain
+their Stage-6 prerequisite ownership; Stage-8/9 behavior is not pulled forward. Stage 4 must consume
+completed frozen predecessors.
+
+**Why.** `[V]` SHA identifies an artifact; it does not prove correctness or require a recurring user
+decision. Boss delegates that administrative step while retaining adversarial review, tests and real
+authority boundaries. Preserve the single unfinished Stages 1–16 goal; do not falsely complete or replace
+it merely because the product record reports blocked or a resume tool is unavailable.
+
+---
+
+## 63. Apply the reviewed complete A-local restore/retention correction under delegated acceptance — ACCEPTED
+
+**Authority.** `[V]` Boss explicitly authorized this complete correction's scope and single Opus review;
+Decision #62 subsequently delegates routine whole-SHA implementation acceptance. This decision records
+that delegated authority, not a direct Boss reply confirming a newly generated digest.
+
+**Exact generation.** `[V]` Final packet `docs/research/stage-03-restore-retention-literal-packet-20260910.md`
+SHA `28b7a2dc88f4defcd06d12c447139b583dafaac8bcd5d1ef5771b46fa972a58b` (1,819 LF / 133,029 bytes)
+contains four full existing-path replacements, 28 frozen inputs, exact pre/postimage hashes and all tests.
+It supersedes the four Decision-61 owner/test outputs only as listed in its manifest. No other runtime
+path, package, tsconfig, R/P owner or historical receipt/handoff is changed.
+
+**Selected mechanism and reason.** `[V]` The control plane owns restore lineage. Correct the impossible
+UUID CHECK, close every logical/physical replacement domain, require positive private history-row storage
+ids on the pinned engines, retain singleton birth/identity/deletion constraints and couple changed epoch
+to the existing restore-row-owned +1 CAS. Preserve all table layouts and public APIs. The existing binding
+writer records the current deployment epoch under its existing write lock using lossless BigInt, not a
+fixed 1; retained binding creator attribution is never rewritten after another restore.
+
+**Single review.** `[V]` Opus 5/high session `ea2b9e03-35f8-4a9f-bc2d-ce8160f81502`, result
+`ddc2ea9a-3f05-4fc6-afd3-d4ce5df573a9`, reviewed the preserved pre-repair input
+`85774a8f16dd90d4d92f1acb6a30f75066be567a21c0eb3802ad19f07784e382` and returned
+NOT PASS P0:0/P1:2/P2:4/P3:5. All eleven dispositions and auxiliary CLI usage are recorded in
+`docs/reviews/internal-alpha/stage-03-restore-retention-review-20260910.md`. No new material fork was
+selected, no second review is requested, and final repaired bytes are not externally re-reviewed PASS.
+
+**Required implementation evidence.** `[U]` Apply exact tests before source and record intended failures.
+Use the packet's isolated UUID-only old-source control so that unrelated UUID rejection cannot count as
+proof of every missing retention guard. Then apply the exact two source postimages, close material,
+negative, dual-driver, adjacent/aggregate/typecheck/diff gates and record the named Stage-4 diagnostic RED.
+Write the correction receipt, live-plan updates and next handoff before consuming these frozen outputs.
+This acceptance is not implementation or Stage-completion evidence by itself.
+
+**Retained limits.** `[U]` Current-C/ACTIVE, the three named binding publication/current-pointer guards
+and model-profile selector immutability remain separately required before Stage-6 publisher credit.
+Creator/current-epoch equality is a writer guarantee, not a new raw-SQL schema invariant. Stage 9 owns
+the restore filesystem workflow and public idempotent-retry classification. No Stage-8/9 behavior,
+compatibility, alias, migration, fallback, fixture parent, second opener or partial publisher is added.
+
+---
+
+## 64. Restore the normative sandbox-profile triple parent key with real-parent evidence — ACCEPTED
+
+**Authority and reason.** [V] Decision #62 delegates ordinary byte acceptance and explicit predecessor
+supersession. Complete Stage-4 lifecycle declarations exposed a real frozen-P key mismatch against the
+already accepted `route-turn-authority.md:1254` triple UNIQUE and its lazy/FAILED-recovery child FKs.
+Both native engines reproduced the mismatch. This restores the required interface, not a new design fork.
+The control plane remains the sole authority for profile/base-image identity.
+
+**Exact generation.** [V] Final complete packet
+`docs/research/stage-03-profile-parent-key-literal-packet-20260910.md`, SHA
+`6d04854a64d5b6ec86215fd593834a5b7ca58204e8de8e61b92760ce19f3161f` (1,468 LF / 78,033 bytes),
+freezes 49 inputs and three existing-path postimages. The sole production change adds
+`UNIQUE (sandbox_profile_id, sandbox_profile_digest, base_image_digest)` to the existing P owner,
+whose hash changes from `b1ff483f68a65c159d5ffe19bb3e153a1d03fee69c0645de56c16890fe4f2d1a` to
+`7c124cfabcc1ebc46dfb54e824cdb3f52115b4c42cd4efa0acacf89ea728293e`.
+Canonical bytes/digests, columns/form, existing keys, guards and API remain unchanged. Tests replace
+miniature parents with full frozen R/P/A, retain both P installers, and pin key/object/retention/reopen
+evidence. A third full test postimage mechanically replaces stale removed API spellings with the current
+API so the existing fresh-v12-schema-root gate can actually run; no compatibility alias is introduced.
+
+**Review boundary.** [V] One high read-only `claude-opus-5` review examined preserved two-file input
+`cb7aff75345ea41ae2dce66e39ba9a8cefc4d4d651d02127ae58fa2ee2cb6f2c`, session
+`01369ec6-195f-4a55-b3b2-7e2537c1aa6e`, result `f6ec77c3-f704-4662-af35-dcfeec7be849`, returning
+NOT PASS P0:0/P1:2/P2:4/P3:6. The twelve dispositions, additional mechanical test-consumer repair,
+unavailable Write rejection and automatic auxiliary CLI usage are disclosed in
+`stage-03-profile-parent-key-review-20260910.md` and its raw/transport/input siblings. Final repaired
+bytes are locally verified, not externally re-reviewed PASS; no second review is requested.
+
+**Required application and preservation.** [U] Apply both exact tests first, prove ten expected missing-key
+failures with nine passing retained controls against actual old P, then apply the one-line source GREEN.
+Close every packet gate before receipt/handoff and Stage-4 consumption. Historical artifacts are immutable:
+only the old restore packet's P input is superseded; verify its other 27 pins and four A outputs unchanged.
+The Stage-4 diagnostic's first stale pin moves from A to P_PROFILE; neither A drift nor other Stage-4
+failures are fixed by that masking. Complete annex regeneration remains Stage 4. No package/tsconfig,
+runtime path additions/deletions, second opener, partial publisher, migration, alias or fallback.
+Stage-6 current-C/publication/selector and Stage-9 workflow prerequisites remain unchanged.
+
+---
+
+## 65. Close claim-purpose parents and Fleet transition/recovery authority in Stage 4 — ACCEPTED
+
+**Authority.** `[V]` On 2026-09-11 Boss explicitly accepted Option A1–A4 in the latest complete
+claim-purpose successor packet, including bounded Fleet transition authority, compute-loss retention
+of the last durable checkpoint, typed capture recovery and complete transaction constraints. Boss
+authorized recording this decision, complete literal source/test annex generation, its single Opus
+review and implementation verification, continuing the original Stages 1–16 goal without routine
+SHA confirmation or ordinary phase-transition stops. This is material selection, not implementation.
+
+**Exact selected scope.** `[V]` The immutable selected packet is
+`docs/research/stage-04-claim-purpose-parent-scope-successor-20260910.md`, SHA-256
+`1461b209dec61d01f6b12751af86bf21f4b126db6c01f414d82b0cb0e6c30544` (581 LF / 46,996 bytes).
+Its §§2–8 as locally corrected and §10 A1–A4 form one scope; §10 supersedes the initial reviewed
+terminal alternatives. Preparation-time NOT ACCEPTED labels are now historical. The selected scope
+extends #60's 25 relations to 32: 24 fresh-owned and eight existing structural owners. It adds no
+production owner path, generic purpose parent, mutation selector, claim-link copy or seventh
+data-changing schema-trigger path. Frozen R/P/A outputs remain unchanged.
+
+**Reason and authority boundary.** `[V]` A complete common claim child does not authorize an arbitrary
+mutation. Conversely a failed capture must not leave an unowned, permanently unrecoverable Workspace
+operation. The platform control plane owns each exact Agent/Session/route graph and its retained
+claim; sandbox files, caller ids, model output and process-death observations grant no authority.
+The complete initial Fleet preparation and between-Admin intervals require explicitly accounted
+transition ownership. These are physical dependencies of Stage 4, not permission to implement the
+Stage-8/9 operational surfaces early.
+
+**Six exact purpose parents and bounded timing supersession.** `[V]` Accept the packet's six
+STRICT WITHOUT ROWID binding tables, exact ordered common header and specific secondary keys, in
+the existing retirement/startup/workspace owners. Each binding has its sole Session/Admin PK and
+four named local guards, no rowid/index/DEFAULT/target C. Parent birth sees M globally absent;
+root birth sees one raw parent in the exact compatible topology and compares its literal purpose,
+Session/snapshot/C/route/proofs. Claim-null roots exclude all six; claim-owned roots require the
+correct one. Frozen ordinary five-object guards do not gain scans of these tables.
+
+`[V]` Explicitly supersede #47's only-parent-to-M deferred rule for TWO additional mandatory edges:
+capture/restore binding -> exact future W `(Session,operation_id,mutation_id)`, both initially
+deferred. Preserve W -> M immediate and all ordinary/lazy/FAILED orders. Claim/common child commits
+earlier; admission is PSE CAS -> binding -> M -> W -> CAPTURE candidate/allocator -> required rotate
+refs -> COMMIT. All other claim bindings use PSE CAS -> binding -> M with committed secondary rows.
+No root-first purpose attach, omitted W, late repair or second W may commit.
+
+**A1 — bounded derived Fleet transition owner/blocker.** `[V]` Add the exact Fleet family in packet
+§10 A1 to the closed ownership matrix. RESTORING/prepared and CAPTURING/current-DRAINING intervals
+resolve the complete retained Fleet member/G/startup-or-retirement/common-child/RUNNING-claim graph,
+with no Turn. Either the exact compatible RUNNING Admin owns DRAINING, or no mutation owns OPEN
+and that graph is the blocker. The latter is not a generic unowned write window and excludes
+ordinary/Turn admission, lazy/FAILED arms, stale execution and early claim release. Expired/stale
+RUNNING claim evidence retains a blocker but grants no execution; existing claim recovery restores
+the current executable owner. No third mutation takeover or waiting drain is added.
+
+`[V]` RESTORE succeeds with exact SUCCEEDED W and INTENDED startup; STARTUP succeeds at HEALTHY.
+Each clears its Admin owner into the exact blocker. Whole-batch activation is a separate current-
+scope-authorized all-N transaction, no new mutation root: complete successful RESTORE/STARTUP
+provenance and healthy members, scope first then canonical BINARY Session lock order, every pointer/
+route/startup/batch/scope change or none. CAPTURE succeeds into the bounded CAPTURING interval before
+fresh ROUTE_RETIRE. CLEANUP similarly retains its exact blocker until complete source restoration.
+This expressly supersedes the prior sole-lazy-ownerless exception, not the isolation principles.
+
+**A2 — honest compute-loss settlement.** `[V]` Add only the exact HOT/CAPTURING -> COLD loss edge
+from packet §10 A2: complete attributed COMPUTE_LOST retirement, exact Session/route/C and terminal
+cleanup accounting, unchanged durable Workspace/Transcript proof and committed cwd/env. It advances
+no Workspace version and claims no durability for unpublished volatile changes. Use existing loss
+evidence, not a new FAILED reason or reconciliation aggregate arm. Deliberate destruction still
+follows the durability barrier; missing exact durable source proof leaves a blocker.
+
+**A3 — typed capture reconciliation.** `[V]` Add `platform_workspace_capture_recoveries` in the
+existing workspace owner with exactly packet §10 A3's ordered columns, STRICT WITHOUT ROWID UUIDv4
+PK and global capture-operation UNIQUE. Immediate real-parent FKs, immutable creator/source/cause,
+CLAIMED -> COMPLETED, exact source context, old-writer fence and current claim validation are
+mandatory. It is not an Admin purpose arm, fresh lease or same-M takeover. Completion atomically
+classifies the old M, terminalizes W, orphans the unpublished candidate, restores honest HOT or
+the exact A2 COLD state, clears the old owner and seals the retained result. It grants no deletion,
+publication or claim-release credit. Keep its physical schema/proofs in Stage 4 and authenticated
+external reconciliation behavior in Stage 9; negative-only retry closure is not sufficient.
+
+**A4 — complete terminal and fault closure.** `[V]` Per-Session drain/retire success is not whole-
+scope completion. The exact scope controller separately proves every member terminal/pointer shape
+before drain RETIRED and claim release. Initial Fleet intent, between-Admin intervals, every terminal
+prefix, N-member activation/cleanup/drain, recovery races/resume and stale/restored ownership all
+require complete real-parent dual-driver schedules. No committed partial prefix or hidden automatic
+terminalizer is accepted. Six existing data-changing schema paths and eight structural owners stay.
+
+**Review and execution boundary.** `[V]` The initial packet's sole Opus review returned REQUEST
+CHANGES P0:4/P1:6/P2:6/P3:4; the twenty dispositions and input limitations remain in
+`docs/reviews/internal-alpha/stage-04-claim-purpose-parent-scope-review-20260910.md`. This successor
+was locally repaired after that review; it is not externally re-reviewed PASS. No scope rerun or
+second-model vote is authorized. `[U]` Complete source AND test literal postimages, full terminal
+SQL and the retained layout/manifest/B1/B2/B3/carrier gates remain to be generated and verified.
+Freeze the whole annex, use its own single read-only high `claude-opus-5` review, repair ordinary
+findings, then formal intended-reason RED before smallest fresh-only GREEN and all retained exits.
+Decision #62 delegates routine byte acceptance, not those evidence gates. Update receipts/plans and
+next handoff before each stage advance; never complete/replace the original goal at a stage boundary.
+
+---
+
+## 66. Encode Stage-4 terminal transaction closure in bounded commit-state keys — ACCEPTED
+
+**Authority.** `[V]` On 2026-09-11 Boss replied "确认" to the recommendation to correct the
+previously fixed related key/FK structures so SQLite rejects partial terminal transactions.
+This accepts the bounded direction in `docs/research/stage-04-commit-boundary-material-gate-20260911.md`,
+not a weakened guarantee, new authority owner, complete implementation, or an externally reviewed annex.
+Decisions #62 and #65 remain accepted; no repeated routine SHA reply is needed.
+
+**Reason.** `[V]` Two complete real-parent counterexamples on both SQLite drivers committed a
+terminal RESTORE with its owner uncleared and a route-only Fleet activation. Four intended REDs
+are frozen in `stage-04-two-commit-prefixes-drafting-red-20260911.json`. Identity-only foreign
+keys cannot distinguish these states; rejecting each valid intermediate write would instead
+prevent the accepted complete transaction. Voluntary rollback is not COMMIT enforcement.
+
+**Bounded supersession.** `[V]` Permit only necessary commit-state columns/projections, exact
+parent UNIQUE keys and initially deferred state-dependent FKs in the existing Stage-4 owners.
+This expressly supersedes conflicting exact column/key/FK-count and no-generated-projection
+restrictions for those proven affected owners, including the PSE local contract. Deterministic
+row-local derived projections may encode a live/settled state but grant no new authority or
+caller-selected privilege. Preserve logical identities, immutable attribution, source snapshots,
+retention, and every unaffected parent constraint. Additional conflict domains must be inventoried
+and covered by replacement/history tests, including null-key behavior and recursive triggers OFF.
+
+**Complete scope before freeze.** `[V]` The correction must account for both directions of owner
+clearing, all-member activation/cleanup/drain and capture-recovery completion together. Freeze the
+exact legal transaction order and every partial-COMMIT test. A nullable conditional FK must not
+provide a way to evade a required state; completed historical rows must not prevent later legal
+work, GC or a new claim. A state projection is not a new semantic owner, a compatibility alias or
+a generic deferred-check framework. No automatic terminalizer or seventh data-changing trigger
+path, new table/owner/opener/provider, migration, fallback or Stage-8/9 behavior is authorized.
+Frozen R/P/A predecessor outputs remain unchanged.
+
+**Execution.** `[V]` Continue a fresh isolated successor while preserving the current 296-file
+draft and its r2 archive. Generate the complete source/test annex, consume its still-unused single
+read-only high claude-opus-5 review, resolve ordinary findings, then use the documented formal
+RED/GREEN and remaining stage exits. No additional scope review or second-model vote is requested.
+Use the original goal and update live plans/receipts/handoffs before advancing; ordinary technical
+repairs do not require another Boss selection. `[U]` Exact physical bytes and complete matrix
+verification remain drafting work, not implementation or Stage-4 completion credit.
+
+**Ordinary drafting disposition — scope-recovery retention (2026-09-12).** `[R]` Complete real-parent
+tests committed twelve missed refusals: rowid rewrite, NULL-outcome completion and recursive-OFF
+replacement of historical recovery PK/rowid using a genuinely eligible later snapshot. The exact
+evidence is `stage-04-scope-recovery-retention-intended-drafting-red-20260912.json` (12 failures,
+20 passing controls). `[V]` Repair these within the already-owned initial-state, transition and
+two action-specific CAS guards. Keep the exact one-table/eight-trigger order, all columns/keys/FKs
+and the six data-changing paths; add no object, semantic owner or operational action. The initial
+guard rejects every occupied PK/rowid/claim-expected-owner conflict before replacement; the transition
+guard freezes rowid and uses NULL-safe state/outcome comparisons. Nonpositive private storage rowids
+are rejected after allocation but before either existing claim CAS, preventing a retained placeholder
+identity from blocking a later fresh implicit allocation. Logical recovery UUIDs and fresh positive
+allocation remain unchanged. This is an in-scope retained-history correction, not a new Boss selection
+or permission for migration/compatibility. `[U]` Complete-annex review, exact final postimages and
+formal repository implementation gates remain required; targeted drafting GREEN is not Stage completion.
+
+---
+
+**Ordinary complete-annex review disposition — lifecycle closure (2026-09-14).** `[V]` The
+single native `claude-opus-5` review of annex r1 completed with frozen pins unchanged and
+REQUEST CHANGES P0:1/P1:2/P2:4/P3:8. Its result and explicit incomplete-read disclosure are
+retained in `docs/reviews/internal-alpha/stage-04-complete-annex-review-result-20260914.json`.
+Local repairs are not externally re-reviewed PASS. `[R]` r1 contains the complete archived
+literal bodies but not the complete accepted lifecycle predicates; passing declaration,
+inventory and aggregate tests did not establish that missing authority.
+
+`[R]` Reject the review's recommendation to silently reduce the six selected DML paths to
+five. Decision #60 explicitly selects the reconciliation aggregate's exact displaced-Admin
+terminal CAS; #65 preserves all six, and #66 forbids an additional automatic terminalizer
+or seventh path. This does not withdraw the existing sealed-aggregate path. Retain its
+exact eight ledger guards and repair the missing four; occupied aggregate/ref conflicts
+belong in their existing birth guards, not two extra differently named ledger guards.
+This is an interpretation of the explicitly preserved scope, not a new authority owner.
+
+`[V]` Both drivers reproduced six unauthorized HOT-to-COLD/WARM/CAPTURING commits in
+`stage-04-lifecycle-transition-behavioral-red-20260914.json`; both already rejected the
+prepared-route discard control. The ordinary correction adds the missing ACTIVE-route
+reverse commit key using the existing PSE current-route parent and constrains capture
+entry and the already closed lifecycle edge set. Exact purpose-specific authority and
+legal-history controls remain required; a label-only edge guard is not full closure.
+
+`[R]` The generic draft Admin birth check required its deadline to equal its own statement
+clock plus 60 seconds. Recovery R is born in an earlier statement and M must copy R's
+deadline exactly, so correct recovery-first admission could fail when the millisecond
+changed. Typed lazy/FAILED recovery M instead copies its exact RUNNING R verifier and
+deadline, which must still be unexpired and at most database-now plus 60 seconds. R birth
+owns initial deadline derivation. Ordinary Admin/Turn birth retains its original exact
+statement-clock deadline. No caller clock, arbitrary deadline, lease revival, or new
+ownership protocol is selected. The reproduced drafting failure is in
+`stage-04-lazy-seal-positive-drafting-20260914-r1.json`.
+
+`[U]` Complete lifecycle birth/state/lease/terminal/reverse closure, all review dispositions,
+final manifest/config regeneration, final annex identities, formal repository RED/GREEN,
+receipt and next handoff remain required. These ordinary repairs grant no Stage-8/9
+operational behavior and do not complete Stage 4.
+
+## 67. Add dedicated Session-local lifecycle and recovery physical parents — ACCEPTED
+
+**Authority.** `[V]` On 2026-09-15 Boss explicitly accepted adding dedicated Session
+lifecycle and recovery parent tables, preserving complete functionality, isolating Fleet
+authority and not pulling Stage-8/9 behavior forward, while continuing the original goal.
+This closes the new-table scope gate raised after the sole expiry-scope Opus review.
+It is scope authority, not a claim that final literal bytes or all tests already exist.
+
+**Reason.** `[R]` The current retirement graph requires a Fleet drain, ordinary HIBERNATE
+cannot allocate its capture candidate, and ordinary RESTORE/ROUTE_REPLACE has no compatible
+Workspace restore parent. Adding a purpose label or W pointer cannot supply retirement,
+startup, ownership between steps or crash recovery. Both native drivers also commit a
+forged EXPIRED proof attributed to a historical ROUTE_RETIRE Admin; those independent
+counterexamples and all seventeen scope-review dispositions remain preserved in
+`research/stage-04-expiry-and-ordinary-local-audit-20260915.md` and
+`reviews/internal-alpha/stage-04-expiry-scope-20260915-disposition.md`.
+
+**Selected boundary.** `[V]` Add dedicated retained Session-local retirement/startup and
+their recovery relations in the existing Stage-4 retirement/startup/workspace schema
+owners. Ordinary HIBERNATE, RESTORE, ROUTE_REPLACE and ROUTE_RETIRE retain real durability,
+restore and exact-route semantics. They do not impersonate Fleet claims, lazy Turn children
+or FAILED recovery. Do not reduce ordinary RESTORE to a metadata-only operation or relax
+whole-Fleet completion in order to admit premature member reuse. Existing Fleet ownership
+and its exact typed child graph remain unchanged.
+
+**Scope supersession.** `[V]` The preceding no-new-table constraint is superseded only for
+these dedicated Session-local operation/recovery parents and the necessary exact typed
+links in existing owners. The complete design must freeze ordered columns, BINARY identity,
+source/C/route/Workspace/context attribution, parent-first timing, closed success/failure
+states, current A/database-clock lease and fenced recovery, immutable history/conflict
+domains, and both directions of every terminal COMMIT. Do not create a generic purpose
+mega-row, mutable authority fallback, extra opener, production provider or partial publisher.
+No automatic terminalizer or seventh data-changing schema trigger is authorized.
+
+**Expiry correction.** `[V]` Continue the recommended named WORKSPACE_EXPIRE ordinary
+arm, explicit authority-owned Workspace-use retention and atomic proof/PSE/candidate/M
+settlement together with the new Session-local physical cut. Record exact retention events
+and all snapshot/clock rules before literal freeze. Do not derive authority from PSE's
+general update time, an old publisher, a caller timestamp or merely an EXPIRED label.
+Historical proof/candidate identity remains retained without permanently pinning old
+candidates to READY or old Sessions to EXPIRED. Honest RESTORING-to-EXPIRED failure returns
+retain their prior proof and remain legal under their exact recovery owner.
+
+**Execution and unchanged gates.** `[V]` Use a fresh isolated successor; preserve r2 and
+its complete annex. The 2026-09-15 scope review is terminal and must not be repeated or
+given a second-model vote. Complete ordinary dispositions and exact design generation in
+this accepted scope, then freeze complete source AND test postimages and satisfy their
+applicable single-model literal review, intended-reason RED, smallest fresh-only GREEN,
+targeted/negative/dual-driver/adjacent/aggregate/typecheck/diff/manifest gates. Repaired bytes
+are not externally re-reviewed PASS. #62 delegates routine SHA acceptance. Stage-8/9
+dispatchers, external capture/restore/GC and lifecycle behavior remain later work. Actual
+Stage-4 closure still requires its exact receipt, updated live plans and Stage-5 handoff;
+continue the same Stages 1–16 goal without ordinary stage stops.
+
+`[U]` Exact new relation inventory, literal bytes and executable closure are current work,
+not completed credit. The material authority above does not waive any core principle or
+authorize a genuinely different future mechanism without disclosure.
+
+---
+
+## 68. Accept a prospective Stage5 D0 replacement while retaining historical evidence loss — ACCEPTED
+
+**Authority.** `[V]` On 2026-09-17 (Asia/Shanghai), Boss explicitly accepted the
+new D0 replacement's forwarding/import corrections and old-path replacement
+duty, retained the historical loss, and directed continued preparation of the
+complete Stage5 plan. The exact final r2 is
+`research/stage-05-d0-replacement-topology-packet-20260916-r2.md`, SHA-256
+`3575ff5ede03c5e271c90acc1a6fab5f94ea05f7878b514565ff164e773a3a10`
+(511 LF / 41881 bytes). The exact user event and artifact identities are in
+`research/stage-05-d0-replacement-acceptance-receipt-20260917.md`.
+
+**Why.** `[R]` The accepted historical D0 packet/receipt/review are absent, and
+bounded local/remote recovery found no originals. A stale excluded draft or a
+plan summary cannot recreate them. The new packet openly records its stale-draft
+derivation, re-establishes a prospective topology from surviving accepted inputs,
+and enumerates the actual parent-text exceptions. This is a new authority event,
+not a historical receipt repair or proof of semantic equivalence with lost text.
+
+**Selected boundary.** `[V]` Accept r2 RD01–RD12/DR01–DR12 and §§3.2/6.1/8.1
+as one material tuple. Configured owns the actual classifier-role mint and sole
+durable class frame; its genuine zero-argument mint receives no raw, statement,
+route or session-construction capability. R owns fixed statement preparation,
+decoding and private exact-role/route/invocation/F04 association. Joint provider
+owns the one native read transaction, shared invalidation and terminal cleanup.
+R performs all provable raw/construction and provenance checks before atomic
+binding, which precedes preparation/mint. Configured methods validate their own
+receiver then directly call method-specific R-owned static dispatch; R validates
+its associated genuine ACTIVE records before work. No generic dispatcher,
+callback/registrar, second raw path or reverse import, including type-only.
+
+**Narrow supersession.** `[V]` r2 §8.1 supersedes only the conflicting frame
+`948e...` §§7–10 forwarding/import statements: the existing pair→target-acceptor
+and four writer→target cuts gain the exact configured-method→R-dispatch family.
+A0/B0 §6 configured→R seam lists gain the same family. B0's captured configured
+opener call is a runtime object call, never a reverse module dependency. Preserve
+all non-conflicting F04/F11/F12 stages, target/class/retirement/error rules, A0
+binding, B01–B09 including acquisition index 1, and full atomic F18.
+
+`[V]` For FUTURE Stage5 work, replace #57/SO02/SO05 and live-plan dependence on
+the unavailable original S01–S12/D0 §8 with this accepted RD01–RD12/DR01–DR12.
+Every new DR category requires both AST/source and executed runtime evidence;
+source-only exclusions get executed mutants/production traces, not fictitious
+runtime caller-stack or first-origin comparison. Preserve #57's dependency order
+and three complete R generations, #58's single goal and #62's routine SHA/single
+review process. The historical text and identities remain, subject to this later
+accepted prospective exception; no old record is rewritten as recovered.
+
+**Legacy source duty.** `[V]` r2 §6.1 commits Stage5 to a complete retain/change/
+delete and consumer/import ledger for the empty classifier contract, R-module
+configured mint/maps, private purpose classifier open/BEGIN paths and incompatible
+runtime wiring. Replace incompatible reachable paths in the selected generation;
+never preserve two authorities, an adapter or a second opener. Distinguish retained
+legacy files from actually implemented Stage1/2/4 outputs. Any changed frozen
+contract/file needs exact supersession and all affected predecessor gates rerun
+before descendant credit. Production filesystem wiring/publisher remains Stage6.
+
+**Historical risk retained.** `[U]` The old D0 originals, assembled Stage0
+receipt and locally absent cited step-7 Gate-2 receipt are not recovered. Historical
+Stage0 COMPLETE and its Stage1 prerequisite are recorded assertions, not a currently
+verified aggregate exit conjunction. Surviving individual decision evidence is
+not erased. Stages1–4 current bytes/tests cannot prove equivalence with the lost
+design. Acceptance permits prospective preparation with this uncertainty, not
+a blanket security waiver; any required later security claim must have fresh
+checkable evidence at its owning gate or remain unverified.
+
+**Review and continuation.** `[V]` One `claude-opus-5` high review of r1 returned
+REQUEST CHANGES P0:0/P1:3/P2:5/P3:6; r2 has fourteen local dispositions, NOT
+external re-review PASS. Preserve the partial independent coverage in
+`reviews/internal-alpha/stage-05-d0-replacement-disposition-20260916.md`; do not
+rerun this D0 review. This accepts the topology/replacement duty and authorizes
+complete Stage5 preparation only. Remaining F01–F18/C3 declarations, exact full
+source/test postimages and their applicable review/RED/GREEN/gates still precede
+implementation. No F18 coordinate, slot, raw API signature or later Stage behavior
+is selected merely by this decision. No compatibility, alias, migration, fallback,
+fixture parent, predecessor digest, second opener or partial publisher.
+
+---
+
+## 69. Restrict Stage5 evidence consumption to authenticated PSE/R recipients — ACCEPTED
+
+**Authority.** `[V]` On 2026-09-17 Boss accepted fixed authenticated interfaces
+through which only PSE/R read their necessary minimum evidence, required
+provider/root to remain unable to read it, and directed inclusion in the complete
+Stage5 packet review under the original goal. The exact user event and prior
+scope SHA are preserved in
+`research/stage-05-evidence-consumer-acceptance-receipt-20260917.md`.
+
+**Why.** `[V]` The bounded source audit
+`research/stage-05-evidence-consumption-audit-20260917.json`
+(`75777dddedf8cb30e0d0fbe4d6ce1cf6cb389f1b5012ece70e3fe309f032c9ca`)
+shows that current B1/B2/B3 temporal contribution maps register/check identity
+but do not expose their stored semantic observations to PSE/R. Transport tests
+do not establish the final classifier. Merely renaming nominal types or adding
+an unguarded map reader cannot close that authority boundary.
+
+**Selected narrow exception.** `[V]` Accept recipient-specific typed evidence
+consumption: PSE may authenticate and read only the B1/B2/B3 correlations needed
+by its own accepted predicate; the same-session R join may authenticate and read
+only the owner-local facts needed by its accepted truth table. Supersede the
+accepted carrier/order packet §7 blanket decoded-information crossing ban only
+at these fixed authenticated recipient cuts. Provider/root, configured and
+temporal orchestration, and product callers gain no reader or decoded result.
+The rejected strict opaque command/target alternative is not implemented in
+parallel or retained as fallback.
+
+**Unchanged authority.** `[V]` Issuing owners keep their private provenance maps,
+fixed SQL/statements/decoders and full validation/foreign-graph duties. No raw,
+whole-row reader, generic resolver, callback dispatcher or cross-owner rescan is
+introduced. R remains the final semantic join owner; configured remains the sole
+durable class-frame owner under #68. F04 shared invalidation, F11/F12/A0/B0
+provenance, all ten contributions/all eleven routes, structural-before-semantic
+order, B1/B2/B3-before-PSE, R-last, and primary/cleanup rules remain. Agent/Session
+isolation and interaction-application access authority do not change; no core
+principle revision is required.
+
+**Required exact closure.** `[V]` The full Stage5 packet must enumerate every
+minimum field and permitted recipient; authenticate actual issuer/factory/
+evidence/recipient/operation/F04 relations; separate PSE and R uses without
+consuming away later proof; close stale/wrong-recipient/session/forgery and
+non-escape negatives; and print the complete source/import vector. F16 semantic
+operations need explicit slot/annex disposition, not automatic NO_SLOT credit.
+This scope does not choose method names, projection bytes, arity, read lifetime
+or the atomic F18 vector by implication. Source-only first-origin guarantees
+remain source proofs, never invented runtime caller-stack checks.
+
+**Execution boundary.** `[V]` The scope gate is closed and ordinary preparation
+continues without another scope question or routine SHA request. Include this
+boundary in the COMPLETE Stage5 literal packet's applicable single Claude
+review; do not restart D0 or add a second-model vote. Complete reviewed source/
+test postimages and delegated exact selection still precede intended RED,
+smallest fresh-only GREEN and implementation. This decision is neither a review
+PASS nor Stage5 completion. Fleet/domain and Stage8/12 protocol scope choices
+are not implicitly accepted; no Stage8/9 behavior is advanced. Preserve all
+historical loss disclosures and the full original Stage1–16 goal.
+
+---
+
+## 70. Permit CFG-only authenticated minimum AST reference summaries — ACCEPTED
+
+**Authority.** `[V]` On 2026-09-18 Boss accepted the CFG minimum-summary scheme
+while expressly retaining provider/root non-disclosure. Exact user wording and
+the preceding scope packet hash are recorded in
+`research/stage-05-cfg-reference-scope-acceptance-receipt-20260918.md`.
+
+**Why.** `[V]` Existing configuration resolution requires asset digest, size,
+name, file/directory count and allowed-Tool facts. The retained missing-allowed-
+Tool negative passed 1/1, but its old production resolver opens separate
+snapshots. Keeping that path violates the joint-snapshot requirement; keeping
+only hashes or supporting only zero-reference configurations loses accepted
+semantics. Moving resolution to R or copying AST SQL into CFG changes ownership.
+
+**Selected narrow adjustment.** `[V]` Supplement #69 only with CFG as the
+authenticated semantic recipient of necessary AST-owned reference summaries
+in the same joint completed/ACTIVE snapshot. Preserve AST content validation,
+SQL, decoders and private provenance; CFG owns configuration resolution, limits
+and policy. The accepted proposal places intrinsic per-Skill root-plus-distinct-
+parent directory counting with AST so file paths need not cross; CFG retains
+the aggregate and limit. This is not a general CFG reader or permission to
+disclose canonical assets, bodies, content, run definitions, rows or raw SQL.
+
+**Unchanged isolation and required proof.** `[V]` Provider/root/configured/
+temporal/product remain unable to read. PSE/R retain only #69's own cuts.
+Recipient/factory/evidence/reference/operation/F04 and phase binding, exact
+selection totality, immutable ownership, non-escape and independent later R use
+must be literalized and tested. Preserve AST-before-CFG, reference-before-policy
+error precedence, R-last, one snapshot and cleanup rules; remove old separately
+opening calls from joint paths without erasing legitimate standalone workflows.
+No backward-compatible adapter, generic resolver or cross-owner rescan is added.
+No core principle changes are required.
+
+**Execution boundary.** `[V]` The CFG scope question is CLOSED. Continue the
+complete Stage5 package under the original goal without routine SHA requests or
+repeating D0 review. Exact minimum fields/signatures, F16 semantic accounting,
+atomic F18 source vector and full source/test postimages remain mandatory; the
+single applicable Claude review and delegated literal selection precede intended
+RED, smallest fresh-only GREEN and implementation. This acceptance is not a
+review PASS, production gate, or Stage5 completion. Other explicit material
+gates and missing historical evidence remain unchanged; no later-stage behavior
+is pulled forward.
+
+---
+
+## 71. Add fixed owner-local dependency discovery with minimum AST/CFG locator access — ACCEPTED
+
+**Authority.** `[V]` On 2026-09-18 Boss accepted the fixed dependency-discovery
+phase and AST/CFG minimum locator access for the complete Stage5 package,
+expressly preserving semantic order and provider/root opacity and directing
+continuation of the original goal. Exact wording and accepted scope hash:
+`research/stage-05-dependency-discovery-acceptance-receipt-20260918.md`.
+
+**Why.** `[V]` The complete-parent two-driver B2-only trace diagnostic selects
+two C relations that R/C direct seed queries do not find. Exact restored schema,
+empty foreign-key check and quick_check `ok` do not establish canonical C JSON.
+Known-row locators require discovery; late B results cannot silently be used by
+earlier AST/CFG, and copying all peer semantics would change ownership.
+
+**Selected narrow adjustment.** `[V]` Add explicit fixed operation-scoped
+owner-local dependency discovery in the SAME admitted read snapshot, after the
+global structural role and before the unchanged ACTIVE semantic sequence.
+Permit only authenticated minimum AST/CFG locator reads from fixed named
+discovery issuers. Source owners retain locator SQL, raw observations and private
+provenance; discovery produces no current/foreign/corrupt/durable verdict.
+Supersede the earlier blanket recipient restriction only at this additional
+locator cut. Preserve #69's PSE/R and #70's CFG summary rights independently.
+
+**Unchanged boundaries.** `[V]` PS → PP → A → AST → CFG → B1 → B2 → B3 → PSE →
+R-local/final join remains the semantic sequence. Provider/root/configured/
+temporal/product remain unreadable. Retain recipient/factory/operation/phase/
+F04 binding, one shared invalidation and independent later evidence use. No
+raw/SQL/whole-row/content disclosure, generic resolver or fixed-point scanner,
+second opener, unrestricted peer rescan, all-store ACTIVE success cache,
+duplicate full semantic pass, compatibility route or later-stage behavior.
+Do not infer a completed-phase reorder or move business predicates into the
+structural role/construction. No core principle change is required.
+
+**Required exact closure.** `[V]` The full packet must print the finite fixed
+route discovery sequence and prove totality, including serialized A references,
+minimum locator fields, malformed/missing dependencies, new early read-failure
+ordering and every exact affected-clause/source/import disposition. F15/F16/F18,
+full literal source/test review and all implementation gates remain mandatory.
+The single applicable Claude review and delegated byte selection precede formal
+RED/GREEN/runtime implementation. This scope acceptance is neither source
+approval, review PASS nor Stage5 completion; other material gates remain held.
+
+**Continuation.** `[V]` The discovery scope question is CLOSED. Continue the
+same complete Stage1–16 goal without routine SHA or repeat scope questions.
+Keep prior blocked records and missing historical evidence as history. Product
+goal status still returned BLOCKED at acceptance; do not equate user authority
+with an unobserved product-state transition or create a replacement goal.
+
+---
+
 ## Open
+
+`[V]` Subsequent 2026-09-18 continuation observed the same original goal ACTIVE.
+Decision #71 remains accepted; no further resume or discovery scope input is
+needed. Nonzero binding dependency evidence and its exact limitations are in
+`research/stage-05-nonzero-binding-dependency-disposition-20260918.md`.
+This does not select another mechanism or mark Stage5 complete.
+
+`[V]` Decision #71 closes the dependency-discovery scope gate on 2026-09-18.
+Earlier unanswered/blocked observations below are historical. Continue the full
+Stage5 packet with unchanged semantic order and provider/root opacity; product
+goal returned BLOCKED at acceptance, distinct from the closed authority gate.
+
+[V] Third consecutive unanswered dependency-discovery gate observation:
+original goal `01a062c5-41af-7450-9d72-399d28075ad8` is now BLOCKED, confirmed
+by the goal tool. #70 remains accepted; the new phase/AST/CFG locator scope is
+not authorized and no #71 is recorded. Stage5 is incomplete. No checker or
+external review is running; earlier ACTIVE notes are capture-time history.
+
+`[V]` Second consecutive dependency-discovery gate observation on 2026-09-18:
+no new Boss selection; #70 remains accepted and no #71 is recorded. Original
+goal remains ACTIVE, runtime/index pins unchanged. Await the requested material
+scope direction, not a routine SHA or repeated CFG-summary acceptance.
+
+`[U]` 2026-09-18: new Stage5 dependency-discovery phase/recipient scope, distinct
+from accepted #70, requires Boss direction. See
+`research/stage-05-dependency-discovery-material-gate-20260918.md`. The real-parent
+two-driver diagnostic demonstrates B2-only C dependencies missed by R/C direct
+seed locators and canonical corruption not caught by the measured physical
+checks. Recommend fixed owner-local discovery/minimum AST/CFG locator access,
+preserving semantic order and provider/root opacity. No Decision #71 or new
+reader is accepted. First observation; original goal remains ACTIVE.
+
+`[V]` Subsequent 2026-09-18 goal continuation returned ACTIVE for the same
+original goal. Decision #70 remains accepted; its scope is not awaiting input.
+Current reference-selection preparation is not a new material decision or a
+production gate. Prior product BLOCKED observations below are historical.
+
+`[V]` Decision #70 closes the CFG-recipient authority gate on 2026-09-18. Earlier
+unanswered/blocked records below are historical. Product goal still returned
+BLOCKED at acceptance, distinct from the now-closed substantive scope question;
+repository package preparation continues without inventing a resume action.
+
+`[V]` Third consecutive unanswered CFG-recipient scope observation: original
+goal `01a062c5-41af-7450-9d72-399d28075ad8` was marked BLOCKED by the product
+goal tool. #69 remains accepted and unchanged; no Decision #70 or CFG reader
+is authorized. See the current Stage5 handoff for the material-gate packet.
+Earlier ACTIVE notes below are capture-time history.
+
+`[U]` 2026-09-17: a new CFG reference-recipient scope requires Boss authority;
+see `research/stage-05-configuration-reference-recipient-material-gate-20260917.md`.
+Existing configuration resolution consumes AST canonical facts through separately
+opening resolvers. #69 authorizes only PSE/R evidence recipients and does not
+implicitly authorize a same-snapshot CFG reader. Recommend the narrowly scoped
+AST-to-CFG minimum summaries, preserving purpose ownership and provider/root
+non-disclosure. No new decision or runtime implementation is selected. First
+gate observation; original goal ACTIVE. Earlier no-input-needed notes predate
+this finding; #69 itself remains accepted and closed.
+
+`[V]` Subsequent 2026-09-17 continuation: `get_goal` reports ACTIVE for the same
+original goal. #69 remains the latest accepted decision. Its exact source/
+projection closure continues; the 37/37 isolated recipient-auth hypothesis is
+research evidence only, not a new selection or production gate. Prior product
+BLOCKED observations below are capture-time history.
+
+`[V]` Decision #69 closes the F15 recipient-authority scope gate below. Boss
+directed continuation of the original goal. Product goal status was last
+observed BLOCKED and has no agent resume operation; repository work continues
+without misreporting ACTIVE or creating a replacement goal. Earlier unanswered
+scope and three-turn blocker notes below are capture-time history.
+
+`[V]` 2026-09-17: the original goal is now BLOCKED following three consecutive
+unanswered F15 material-gate observations. See the current
+`handoffs/stage-05-r-replacement-c3-checkpoint-20260917.md`. This status change
+accepts no mechanism and does not alter Decision #68 or the Stage1–16 objective.
+
+`[U]` 2026-09-17 Stage5 F15 consumer-authority choice is now explicit in
+`research/stage-05-evidence-consumer-material-gate-20260917.md`. Exact current
+B1/B2/B3 contribution maps validate identity but expose no semantic observation
+consumer. A recipient-only typed projection exception is recommended; a strict
+opaque command/target protocol is the alternative. Neither is accepted. #68
+remains unchanged; do not infer a broader decoder/import exception from it.
+
+`[V]` 2026-09-17 resumed continuation: the original goal reports ACTIVE again.
+Decision #68 is unchanged and accepted. Current domain/PSE preparation is in
+`research/stage-05-domain-and-pse-coverage-preparation-20260917.md`; prior BLOCKED
+observations below are historical. No new F15/F18 material choice is selected.
+
+`[V]` Decision #68 closes the new D0 material-choice gate on 2026-09-17. Current
+work is the complete Stage5 preparation, not recovery/re-review of that packet.
+Earlier scope/ACTIVE/BLOCKED statements below are capture-time history. The
+original product goal was last observed BLOCKED; no agent resume API exists.
+
+`[V]` Decision #67 closes the 2026-09-15 dedicated Session-local parent scope gate below.
+Its prior unselected notes are historical evidence. Exact design/annex/implementation work
+continues; no new routine SHA or repeated scope review is required.
+
+`[V]` 2026-09-15 continuation: Boss authorized expiry-correction preparation; the same
+goal now reports ACTIVE. One native Opus scope review is complete with unchanged input
+pins, REQUEST CHANGES P0:3/P1:5/P2:5/P3:4 and partial reading. Its seventeen dispositions
+are in `reviews/internal-alpha/stage-04-expiry-scope-20260915-disposition.md`.
+`[U]` The complete Session-local ordinary lifecycle/recovery physical cut remains a
+genuine material choice beyond the initial expiry proposal's no-new-table scope. Do not
+select it from review advice, remove ordinary restore behavior, weaken whole-drain checks
+or alias Session operations to Fleet. No Decision #67 is accepted. Current handoff:
+`handoffs/stage-04-expiry-scope-review-20260915.md`; routine SHA acceptance stays delegated.
+
+`[U]` New Stage-4 Workspace-expiry material gate (2026-09-14): both real native drivers
+commit unowned COLD-to-EXPIRED without an EXPIRED proof, as reproduced in
+`docs/research/stage-04-ordinary-expiry-scope-probe-20260914-r2.json`. The required fenced
+Admin expiry at `specs/durable-store.md:231` has no explicitly selected discriminator in
+#47/#48's closed seven-member ordinary package. The historical WORKSPACE_EXPIRE spelling
+is not permission to add it to fresh v12 or overload another purpose. Recommendation and
+bounded obligations are in `research/stage-04-workspace-expiry-material-gap-20260914.md`.
+No Decision #67 or expiry postimage is accepted here. This material gate supersedes earlier
+no-input statements; routine whole-SHA acceptance remains delegated under #62.
+
+`[V]` The Stage-4 commit-state physical-key correction raised on 2026-09-11 is authorized by
+Decision #66 above; its earlier unselected gate note remains immutable historical evidence.
 
 | # | Decision | Blocks |
 |---|---|---|
@@ -6163,3 +7230,78 @@ handoffs and retained Boss gates preserve auditability and authority separation.
 | ~~O11~~ | ~~Reopen `hidepid=2` on its own~~ | **closed by #24** — adopted. Measured: `/proc/1/environ` becomes ENOENT for the tenant instead of EACCES, the tenant keeps its own process, and `/proc/{cpuinfo,meminfo,stat}` stay readable. The cost recorded when it was rejected belonged to `subset=pid`, which stays rejected on its own reason. |
 | ~~O8~~ | ~~The escalation path if "no virtio-fs, ever" (#17) breaks under product pressure for host-directory sharing.~~ | **closed by #56** — never auto-enable virtio-fs or a host-side guest-path resolver; any weakening must explicitly supersede #17 with a new threat model and executable adversarial evidence. |
 | ~~O6~~ | ~~skills single-file or multi-file~~ | **closed: multi-file with executable scripts — see the 5.4 revision** |
+
+---
+
+## 72. Authenticate F04 through R and retain final write errors in configured — ACCEPTED
+
+**Authority.** `[V]` On 2026-09-21 Boss accepted the R-owned read-only lifetime
+authenticator and assigned final write-operation error retention to configured,
+with temporal managing only the inner classifier invocation. Boss directed
+continuation of the same goal. Exact event, proposal hashes and preservation:
+`research/stage-05-decision-72-acceptance-receipt-20260921.md`.
+
+**Why: genuine lifetime admission.** `[R]` Calling supplied lifetime/acceptor
+methods does not authenticate their R origin: forged implementations can return
+normally for forged or invalidated inputs. Frozen shape and a consumer map
+populated from those same inputs do not fix first admission. The seven-case
+F04 consumer-auth diagnostic demonstrates this in a simulated continuation,
+not a production exploit. R already owns the necessary private provenance and
+single ACTIVE/INVALIDATED state; another mint or injected verifier is unnecessary.
+
+**Selected F04 extension.** `[V]` Add the fixed sole-R-API function
+`assertRegistryJointDatabaseSessionLifetimePairActiveV12(lifetime, acceptor): void`
+with the existing exact lifetime and acceptor interface parameter types. It
+checks both exact identities in R's existing private maps, requires the same
+record and ACTIVE, and returns no value. It invokes no supplied method/getter,
+does not mutate/mint/retain authority, and reads no raw or business data.
+Preserve all four interfaces, instance methods, pair creator, provider-only
+creator imports, one pair per owned native session and private invalidation.
+
+`[V]` Supplement frame packet §3's closed declaration block and §8's import
+vector only for this read-only proof entry. Fixed ordinary owner constructors,
+assertions and uses may directly import it from R; enumerate actual consumers
+and import order in atomic F18. Retain exact factory, role, phase, expected pair
+and operation checks. Authenticating a supplied genuine ACTIVE pair does not
+authenticate an undisclosed expected operation or its first foreign source.
+No blanket reader right or new construction position is granted. Prove the
+F16 declaration disposition; void alone is not NO_SLOT evidence.
+
+**Why: inner versus final error.** `[V]` The retained temporal §5 state machine
+freezes the classifier's error or USED state before configured selects its
+original UNKNOWN or observes a later post-RETIRED failure. The five-case exact-
+source diagnostic demonstrates differing outward and temporal errors with
+three agreeing controls. Temporal's current API receives neither the retained
+UNKNOWN nor the later retirement failure. Hidden feedback or code parsing would
+change the frozen authority surface without solving ownership explicitly.
+
+**Selected terminal ownership correction.** `[V]` Supersede carrier/order §9
+ledger item 2's broad assignment of final ordinary write primary to temporal.
+Configured's outer writer owns its final terminal outcome/error retention and
+later observation after complete cleanup/retirement/target terminalization.
+Temporal retains its exact six interfaces and §5 state machine for the INNER
+classifier invocation only. Keep T0's exact final-error replay, stable closed
+success without replaying success, R0 zero-work reentry and H0 drain-before-close.
+No feedback/finalization method, callback, class reader or second authority for
+the same operation is added. Fresh source must distinguish the two operation
+scopes; the previously discarded private draft is not retroactively accepted.
+
+**Unchanged boundaries.** `[V]` Configured alone stores durable class; joint
+provider remains class-blind and its ledger attachment opaque. Preserve R's
+immediate prebuilt semantic throw after failure command, original UNKNOWN
+before verdict, exact cleanup/retirement precedence, one retirement, nonthrowing
+target terminalization and successful private CURRENT consume before release.
+Completed/Jdb/U13 terminal owners, PSE/R/CFG/discovery minimum-recipient cuts,
+Agent/Session isolation and all core principles are unchanged. No Stage8/9
+behavior, Stage6 filesystem opener or other material row is selected.
+
+**Evidence and execution.** `[V]` Both scope questions are CLOSED. Preserve
+frozen inputs and append exact successor declarations/source/tests; rerun all
+affected source/import/predecessor gates in the full generation. The complete
+single Opus review and #62 delegated selection still precede formal intended
+RED, smallest fresh-only GREEN and runtime implementation. No review PASS or
+Stage5 completion is claimed. This decision is appended after the exact old
+decision-file bytes so historical evidence remains independently verifiable.
+Continue the original Stages1–16 goal; do not request another routine SHA or
+repeat the accepted scope questions. Product status at acceptance is observed
+BLOCKED, distinct from the now-closed authority gate.

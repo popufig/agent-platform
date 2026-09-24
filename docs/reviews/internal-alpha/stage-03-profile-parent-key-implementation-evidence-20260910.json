@@ -1,0 +1,231 @@
+{
+  "packet": "6d04854a64d5b6ec86215fd593834a5b7ca58204e8de8e61b92760ce19f3161f",
+  "baseline": "stage-03-profile-parent-key-baseline-20260910.json",
+  "formalRed": "stage-03-profile-parent-key-formal-red-20260910.json",
+  "node": "v24.15.0",
+  "nodeSQLite": "3.51.3",
+  "betterSQLite": "3.53.4",
+  "commandPrefix": "npm exec --yes --package=node@24.15.0 -- ",
+  "commands": {
+    "material": "npm run stage-03-material",
+    "freshRoot": "npm run fresh-v12-schema-root",
+    "stage1": "npm run registry-admin-policy-v12-stage-1",
+    "stage2": "node --import tsx --test src/platform/registry-agent-configuration-v12-operations.test.ts src/platform/registry-agent-assets-v12-operations.test.ts src/platform/registry-admin-policy-v12-aggregate-reopen.test.ts",
+    "publication": "npm run registry-admin-policy-v12-publication-contribution",
+    "platform": "npm run platform-registry",
+    "foundation": "npm run sqlite-publication-foundation",
+    "cross": "node --import tsx --test src/platform/registry-configuration-c-v12-schema.test.ts src/platform/registry-configuration-c-v12-schema-cross-driver.test.ts src/platform/registry-operations-cross-guards-v12-schema.test.ts",
+    "adjacent": "node --import tsx --test src/scope-command-authority-schema-v12.test.ts src/rotate-authority-schema-v12.test.ts",
+    "diagnostic": "npm run stage-04-material",
+    "typecheck": "npm run typecheck",
+    "canonicalTypecheck": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution bundler --allowImportingTsExtensions --skipLibCheck --types node src/platform/sandbox-profile-v1.test.ts"
+  },
+  "exits": [
+    {
+      "name": "material",
+      "exitCode": 0
+    },
+    {
+      "name": "freshRoot",
+      "exitCode": 0
+    },
+    {
+      "name": "stage1",
+      "exitCode": 0
+    },
+    {
+      "name": "stage2",
+      "exitCode": 0
+    },
+    {
+      "name": "publication",
+      "exitCode": 0
+    },
+    {
+      "name": "platform",
+      "exitCode": 0
+    },
+    {
+      "name": "foundation",
+      "exitCode": 0
+    },
+    {
+      "name": "cross",
+      "exitCode": 0
+    },
+    {
+      "name": "adjacent",
+      "exitCode": 0
+    },
+    {
+      "name": "diagnostic",
+      "exitCode": 1
+    },
+    {
+      "name": "typecheck",
+      "exitCode": 0
+    },
+    {
+      "name": "canonicalTypecheck",
+      "exitCode": 0
+    }
+  ],
+  "after": {
+    "aggregate": "4b4dd72cd9084d17d414d6d88c6ca78bac79bbb5f7ce037fffcd43ee559ee939",
+    "count": 261,
+    "index": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "changed": [
+      "skeleton/runtime/src/platform/final-v12-p-parent-schema.test.ts",
+      "skeleton/runtime/src/platform/sandbox-profile-v1.test.ts",
+      "skeleton/runtime/src/platform/sandbox-profile-v1.ts"
+    ],
+    "added": [],
+    "deleted": []
+  },
+  "logs": [
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-adjacent.log",
+      "sha256": "443eee03c1a750484665f3d27238db40da7e454d126cc62654b0b7672652fafe",
+      "bytes": 7805,
+      "summary": [
+        "ℹ tests 80",
+        "ℹ pass 80",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-canonicalTypecheck.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "summary": []
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-cross.log",
+      "sha256": "4c7e6abe2e824ecc4caad8c5e2b8e8b700a2c0966f2848daafcb79e9a104ef45",
+      "bytes": 5294,
+      "summary": [
+        "ℹ tests 64",
+        "ℹ pass 64",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-diagnostic.log",
+      "sha256": "2e84b9ec779b50957c82075e4d2f8e7a673032eed2690d7aa6ff42b1f4847ae2",
+      "bytes": 91967,
+      "summary": [
+        "ℹ tests 13",
+        "ℹ pass 11",
+        "ℹ fail 2",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-foundation.log",
+      "sha256": "b64562c4f878d145c8c8b61a09486e9c3a23a6e73ed9e25ae4272c7db45f2b92",
+      "bytes": 5979,
+      "summary": [
+        "ℹ tests 68",
+        "ℹ pass 68",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-freshRoot.log",
+      "sha256": "62137dc8e75ec138af7fbd84714d211728f423a304c2cf82c33237c2a9eea7d5",
+      "bytes": 3315,
+      "summary": [
+        "ℹ tests 43",
+        "ℹ pass 43",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-material.log",
+      "sha256": "4821db94f2df03f0ac9bb09274ab9a542a27742add6337dfe59ae3e76a538280",
+      "bytes": 11038,
+      "summary": [
+        "ℹ tests 103",
+        "ℹ pass 103",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-platform.log",
+      "sha256": "bdb4c9d5d9276d671ef57c71a7a97a3390e03fe4b493a9ace523a06c09d08b3c",
+      "bytes": 9112,
+      "summary": [
+        "ℹ tests 94",
+        "ℹ pass 94",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-publication.log",
+      "sha256": "473c38cc1bc07f46e007c9fec2432f21986a4afd4a9fa9d20f82b656a2c4812e",
+      "bytes": 1487,
+      "summary": [
+        "ℹ tests 16",
+        "ℹ pass 16",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-red.log",
+      "sha256": "6eb8af0ec1a62223e053509d16358b7c443a3bfeeb48172f8789619b76593ad3",
+      "bytes": 15855,
+      "summary": [
+        "ℹ tests 19",
+        "ℹ pass 9",
+        "ℹ fail 10",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-stage1.log",
+      "sha256": "548921ad90220c0f9acb6c6b15229ae70366f26131f53e5c8debb74727f5f70e",
+      "bytes": 3001,
+      "summary": [
+        "ℹ tests 29",
+        "ℹ pass 29",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-stage2.log",
+      "sha256": "2908601f7b6b5494901bd9dcb359e4af0d6a6255582ea66e8165f2ee03c3a60c",
+      "bytes": 2516,
+      "summary": [
+        "ℹ tests 24",
+        "ℹ pass 24",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/formal-typecheck.log",
+      "sha256": "8dcf5f8db4c184ebde778588c827f399a2cbbdaf623bd06c3aec6cdd0d84c50c",
+      "bytes": 75,
+      "summary": []
+    }
+  ]
+}

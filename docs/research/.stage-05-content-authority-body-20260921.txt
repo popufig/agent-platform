@@ -1,0 +1,165 @@
+// Candidate private binding experiment, NOT a production ABI or F18 source graph.
+// R, B2 and B3 sections share this research module only to test the relation.
+// Native construction, source selection and first-origin wiring are NOT proved.
+interface ContentScopeCandidate { readonly orgId: string; readonly agentId: string; readonly sessionId: string; readonly mutationId: string }
+declare const rContentRoleBrand: unique symbol, rContentRecipientBrand: unique symbol;
+declare const b2ContentRoleBrand: unique symbol, b3ContentRoleBrand: unique symbol;
+declare const b2ContentEvidenceBrand: unique symbol, b3ContentEvidenceBrand: unique symbol;
+interface RContentRoleCandidate { readonly [rContentRoleBrand]: true }
+interface RContentRecipientCandidate { readonly [rContentRecipientBrand]: true }
+interface B2ContentRoleCandidate { readonly [b2ContentRoleBrand]: true }
+interface B3ContentRoleCandidate { readonly [b3ContentRoleBrand]: true }
+interface B2ContentEvidenceCandidate { readonly [b2ContentEvidenceBrand]: true }
+interface B3ContentEvidenceCandidate { readonly [b3ContentEvidenceBrand]: true }
+interface ContentContextCandidate {
+  readonly invocation: RegistryAdminPolicyUnknownCommitInvocationV12;
+  readonly lifetime: RegistryJointDatabaseSessionLifetimeV12;
+  readonly acceptor: RegistryJointDatabaseSessionLifetimeAcceptorV12;
+}
+interface RContentRecordCandidate {
+  readonly context: ContentContextCandidate;
+  readonly recipient: RContentRecipientCandidate;
+  readonly b2: ReturnType<typeof createB2ContentFactoryCandidate>;
+  readonly b3: ReturnType<typeof createB3ContentFactoryCandidate>;
+}
+const rContentRoles = new WeakMap<RContentRoleCandidate, RContentRecordCandidate>();
+const rContentRecipients = new WeakMap<RContentRecipientCandidate, RContentRecordCandidate>();
+const rContentInvocations = new WeakMap<RegistryAdminPolicyUnknownCommitInvocationV12, RContentRecordCandidate>();
+const b2ContentFactories = new WeakSet<ReturnType<typeof createB2ContentFactoryCandidate>>();
+const b3ContentFactories = new WeakSet<ReturnType<typeof createB3ContentFactoryCandidate>>();
+
+function requireContentContextCandidate(context: ContentContextCandidate): void {
+  const session = jointSessionLifetimeRecordsV12.get(context.lifetime);
+  const binding = frameInvocationBindingsV12.get(context.invocation);
+  if (session === undefined || jointSessionLifetimeAcceptorRecordsV12.get(context.acceptor) !== session ||
+      binding?.session !== session) throw new TypeError('content context identities');
+  assertFrameSessionActiveV12(context.invocation);
+  const stage = frameInvocationsV12.get(context.invocation)?.stage;
+  if (stage !== 'ISSUED' && stage !== 'WRITER_ACCEPTED') throw new TypeError('content frame unavailable');
+}
+function requireRContentCandidate(role: RContentRoleCandidate): RContentRecordCandidate {
+  const r = rContentRoles.get(role);
+  if (r === undefined || rContentInvocations.get(r.context.invocation) !== r) throw new TypeError('content R identity');
+  requireContentContextCandidate(r.context);
+  return r;
+}
+// R-first acquisition: fixed composition factories already exist, but no B role
+// or evidence has been created. No recipient token is returned to composition.
+function createRContentCandidate(context: ContentContextCandidate,
+  b2: ReturnType<typeof createB2ContentFactoryCandidate>, b3: ReturnType<typeof createB3ContentFactoryCandidate>,
+): RContentRoleCandidate {
+  if (!b2ContentFactories.has(b2) || !b3ContentFactories.has(b3)) throw new TypeError('content factory provenance');
+  requireContentContextCandidate(context);
+  if (rContentInvocations.has(context.invocation)) throw new TypeError('content R already associated');
+  const role = Object.freeze(Object.create(null)) as RContentRoleCandidate;
+  const recipient = Object.freeze(Object.create(null)) as RContentRecipientCandidate;
+  const ownContext = Object.freeze({ invocation: context.invocation, lifetime: context.lifetime, acceptor: context.acceptor });
+  const r = Object.freeze({ context: ownContext, recipient, b2, b3 });
+  rContentRoles.set(role, r); rContentRecipients.set(recipient, r); rContentInvocations.set(context.invocation, r);
+  return role;
+}
+function contentScopeCandidate(scope: ContentScopeCandidate): ContentScopeCandidate {
+  // This private input is owned decoded data, not a public hostile-object parser.
+  return Object.freeze({ orgId: boundedText(scope.orgId), agentId: boundedText(scope.agentId),
+    sessionId: boundedText(scope.sessionId), mutationId: boundedText(scope.mutationId) });
+}
+function createB2ContentFactoryCandidate() {
+  const roles = new WeakMap<B2ContentRoleCandidate, RContentRecordCandidate>();
+  const evidence = new WeakMap<B2ContentEvidenceCandidate, Readonly<{
+    role: B2ContentRoleCandidate; r: RContentRecordCandidate; scope: ContentScopeCandidate; content: OpaqueContentCandidateV1;
+  }>>();
+  function owner(role: B2ContentRoleCandidate): RContentRecordCandidate {
+    const r = roles.get(role);
+    if (r === undefined || r.b2 !== factory) throw new TypeError('content B2 owner/factory');
+    requireContentContextCandidate(r.context); return r;
+  }
+  const factory = Object.freeze({
+    create(role: RContentRoleCandidate): B2ContentRoleCandidate {
+      if (this !== factory) throw new TypeError('content B2 factory receiver');
+      const r = requireRContentCandidate(role);
+      if (r.b2 !== factory) throw new TypeError('content B2 expected factory');
+      const result = Object.freeze(Object.create(null)) as B2ContentRoleCandidate;
+      roles.set(result, r); return result;
+    },
+    assert(role: B2ContentRoleCandidate, expected: RContentRoleCandidate): void {
+      if (this !== factory || owner(role) !== requireRContentCandidate(expected)) throw new TypeError('content B2 expected operation');
+    },
+    issue(role: B2ContentRoleCandidate, scope: ContentScopeCandidate, requestScope: unknown,
+      bytes: unknown, digestBytes: unknown): B2ContentEvidenceCandidate {
+      if (this !== factory) throw new TypeError('content B2 factory receiver');
+      const r = owner(role), ownScope = contentScopeCandidate(scope);
+      // Native source/Action first-owner totality is a separate prerequisite.
+      const parsed = parseInteractionCandidateV1(requestScope, bytes, digestBytes);
+      const rs = record(requestScope, ['eventKind','orgId','agentId','sessionId','applicationId','installationId','conversationId','eventId']);
+      if (rs.orgId !== ownScope.orgId || rs.agentId !== ownScope.agentId || rs.sessionId !== ownScope.sessionId) {
+        throw new TypeError('content B2 source scope');
+      }
+      requireContentContextCandidate(r.context);
+      const result = Object.freeze(Object.create(null)) as B2ContentEvidenceCandidate;
+      evidence.set(result, Object.freeze({ role, r, scope: ownScope, content: parsed.content })); return result;
+    },
+    read(role: B2ContentRoleCandidate, value: B2ContentEvidenceCandidate, recipient: RContentRecipientCandidate) {
+      if (this !== factory) throw new TypeError('content B2 factory receiver');
+      const r = owner(role), item = evidence.get(value);
+      if (rContentRecipients.get(recipient) !== r || item === undefined || item.role !== role || item.r !== r) {
+        throw new TypeError('content B2 evidence/recipient');
+      }
+      return Object.freeze({ scope: item.scope, content: item.content });
+    },
+  });
+  b2ContentFactories.add(factory); return factory;
+}
+function createB3ContentFactoryCandidate() {
+  const roles = new WeakMap<B3ContentRoleCandidate, RContentRecordCandidate>();
+  const evidence = new WeakMap<B3ContentEvidenceCandidate, Readonly<{
+    role: B3ContentRoleCandidate; r: RContentRecordCandidate; scope: ContentScopeCandidate; content: OpaqueContentCandidateV1;
+  }>>();
+  function owner(role: B3ContentRoleCandidate): RContentRecordCandidate {
+    const r = roles.get(role);
+    if (r === undefined || r.b3 !== factory) throw new TypeError('content B3 owner/factory');
+    requireContentContextCandidate(r.context); return r;
+  }
+  const factory = Object.freeze({
+    create(role: RContentRoleCandidate): B3ContentRoleCandidate {
+      if (this !== factory) throw new TypeError('content B3 factory receiver');
+      const r = requireRContentCandidate(role);
+      if (r.b3 !== factory) throw new TypeError('content B3 expected factory');
+      const result = Object.freeze(Object.create(null)) as B3ContentRoleCandidate;
+      roles.set(result, r); return result;
+    },
+    assert(role: B3ContentRoleCandidate, expected: RContentRoleCandidate): void {
+      if (this !== factory || owner(role) !== requireRContentCandidate(expected)) throw new TypeError('content B3 expected operation');
+    },
+    issue(role: B3ContentRoleCandidate, scope: ContentScopeCandidate, body: unknown): B3ContentEvidenceCandidate {
+      if (this !== factory) throw new TypeError('content B3 factory receiver');
+      const r = owner(role), ownScope = contentScopeCandidate(scope);
+      // Entry/Action/ordinal/source membership remains B3's native prerequisite.
+      const content = userBodyContentCandidateV1(body);
+      requireContentContextCandidate(r.context);
+      const result = Object.freeze(Object.create(null)) as B3ContentEvidenceCandidate;
+      evidence.set(result, Object.freeze({ role, r, scope: ownScope, content })); return result;
+    },
+    read(role: B3ContentRoleCandidate, value: B3ContentEvidenceCandidate, recipient: RContentRecipientCandidate) {
+      if (this !== factory) throw new TypeError('content B3 factory receiver');
+      const r = owner(role), item = evidence.get(value);
+      if (rContentRecipients.get(recipient) !== r || item === undefined || item.role !== role || item.r !== r) {
+        throw new TypeError('content B3 evidence/recipient');
+      }
+      return Object.freeze({ scope: item.scope, content: item.content });
+    },
+  });
+  b3ContentFactories.add(factory); return factory;
+}
+// R-private predicate, never a provider/classifier result or public comparison API.
+function compareContentInRCandidate(role: RContentRoleCandidate,
+  b2Role: B2ContentRoleCandidate, b2Evidence: B2ContentEvidenceCandidate,
+  b3Role: B3ContentRoleCandidate, b3Evidence: B3ContentEvidenceCandidate,
+): boolean {
+  const r = requireRContentCandidate(role);
+  const left = r.b2.read(b2Role, b2Evidence, r.recipient);
+  const right = r.b3.read(b3Role, b3Evidence, r.recipient);
+  requireContentContextCandidate(r.context);
+  return left.scope.orgId === right.scope.orgId && left.scope.agentId === right.scope.agentId &&
+    left.scope.sessionId === right.scope.sessionId && left.scope.mutationId === right.scope.mutationId &&
+    sameContentCandidateV1(left.content, right.content);
+}

@@ -19,21 +19,19 @@ import {
 } from "./registry-agent-configuration-v12-operations.ts";
 import type { RegistryAgentAssetResolverPortV12 } from "./registry-agent-assets-v12-operations.ts";
 import {
-  createRegistryAgentCreateSqliteProviderV12,
-} from "./registry-admin-policy-v12-agent-create-sqlite.ts";
+  installRegistryAdminPolicyV12PublicationContribution,
+} from "./registry-admin-policy-v12-publication-contribution.ts";
+import type {
+  PublicationBindings,
+  PublicationMutationSql,
+} from "./control-plane-publication-kernel.ts";
 import {
-  createRegistryAdminPolicyV12MainlineTestDatabase,
-  type RegistryAdminPolicyV12MainlineTestContext,
-} from "./registry-admin-policy-v12-mainline-test-support.ts";
-import {
-  createRegistryAgentCreateVerticalV12,
   RegistryWriterErrorV12,
   type RegistryActorFactIntegrityPortV12,
   type RegistryAuthenticatedRequestAcceptorV12,
   type RegistryAuthenticatedRequestContextV12,
   type RegistryAuthenticatedServiceAcceptorV12,
   type RegistryAuthenticatedServiceContextV12,
-  type RegistryCreateAgentInputV12,
   type RegistryStoredActorFactIntegrityPortV12,
   type RegistryStoredConfigurationPublicationFactV12,
   type RegistryVerifiedWriteHandleAcceptorV12,
@@ -43,7 +41,200 @@ import {
   type RegistryWriterErrorCodeV12,
 } from "./registry-admin-policy-v12.ts";
 
-const ROOT = new Uint8Array(32).fill(0x61);
+interface RegistryAdminPolicyV12MainlineTestContext {
+  readonly orgId: string;
+  readonly applicationId: string;
+  readonly installationId: string;
+  readonly actorId: string;
+  readonly authSessionId: string;
+  readonly issuer: string;
+  readonly servicePrincipalId: string;
+  readonly groupSubjectId: string;
+  readonly roleSubjectId: string;
+}
+
+interface RegistryAdminPolicyV12MainlineTestDatabase {
+  readonly database: DatabaseSync;
+  readonly databasePath: string;
+  readonly context: RegistryAdminPolicyV12MainlineTestContext;
+}
+
+const MAINLINE_CONTEXT: RegistryAdminPolicyV12MainlineTestContext = Object.freeze({
+  orgId: "org-stage2-configuration",
+  applicationId: "application-stage2-configuration",
+  installationId: "ins_CCCCCCCCCCCCCCCCCCCCCC",
+  actorId: "act_CCCCCCCCCCCCCCCCCCCCCC",
+  authSessionId: "was_CCCCCCCCCCCCCCCCCCCCCC",
+  issuer: "https://identity.stage2-configuration.test",
+  servicePrincipalId: "registry-stage2-configuration-test",
+  groupSubjectId: "group-stage2-configuration",
+  roleSubjectId: "role-stage2-configuration",
+});
+
+const createStage2SqlFacade = (database: DatabaseSync): PublicationMutationSql => {
+  let savepointOrdinal = 0;
+  const facade: PublicationMutationSql = {
+    execute(sql: string, bindings: PublicationBindings = []): void {
+      database.prepare(sql).run(...bindings);
+    },
+    queryOne<Row extends object>(sql: string, bindings: PublicationBindings = []): Row | undefined {
+      return database.prepare(sql).get(...bindings) as Row | undefined;
+    },
+    queryAll<Row extends object>(sql: string, bindings: PublicationBindings = []): readonly Row[] {
+      return database.prepare(sql).all(...bindings) as Row[];
+    },
+    withSavepoint<Result>(_label: string, body: (sql: PublicationMutationSql) => Result): Result {
+      const name = `stage2_configuration_fixture_${savepointOrdinal++}`;
+      database.exec(`SAVEPOINT ${name}`);
+      try {
+        const result = body(facade);
+        database.exec(`RELEASE SAVEPOINT ${name}`);
+        return result;
+      } catch (cause) {
+        try {
+          database.exec(`ROLLBACK TO SAVEPOINT ${name}; RELEASE SAVEPOINT ${name}`);
+        } catch (rollbackCause) {
+          throw new AggregateError([cause, rollbackCause], "Stage-2 fixture savepoint cleanup failed");
+        }
+        throw cause;
+      }
+    },
+  };
+  return facade;
+};
+
+function seedStage2MainlineContext(database: DatabaseSync): void {
+  const context = MAINLINE_CONTEXT;
+  database.prepare("INSERT INTO platform_service_principals(service_principal_id) VALUES (?)")
+    .run(context.servicePrincipalId);
+  database.prepare(
+    `INSERT INTO web_application_installations(
+       org_id, application_id, installation_id, identity_ingress_key_verifier,
+       created_by_service_principal_id, created_trace_id, created_at_ms
+     ) VALUES (?, ?, ?, ?, ?, ?, CAST(unixepoch('subsec') * 1000 AS INTEGER))`,
+  ).run(context.orgId, context.applicationId, context.installationId, new Uint8Array(32).fill(0x11), context.servicePrincipalId, "trc_CCCCCCCCCCCCCCCCCCCCCC");
+  database.prepare(
+    `INSERT INTO platform_actor_identities(
+       org_id, actor_id, issuer, provider_subject_lookup_v2, status, row_version,
+       created_by_service_principal_id, created_trace_id, created_at_ms,
+       revoked_by_service_principal_id, revoked_trace_id, revoked_at_ms
+     ) VALUES (?, ?, ?, ?, 'ACTIVE', 1, ?, ?, CAST(unixepoch('subsec') * 1000 AS INTEGER), NULL, NULL, NULL)`,
+  ).run(context.orgId, context.actorId, context.issuer, new Uint8Array(32).fill(0x22), context.servicePrincipalId, "trc_DDDDDDDDDDDDDDDDDDDDDD");
+  const subject = database.prepare(
+    `INSERT INTO web_auth_session_subjects(
+       org_id, application_id, installation_id, auth_session_id, subject_kind, subject_id
+     ) VALUES (?, ?, ?, ?, ?, ?)`,
+  );
+  subject.run(context.orgId, context.applicationId, context.installationId, context.authSessionId, "GROUP", context.groupSubjectId);
+  subject.run(context.orgId, context.applicationId, context.installationId, context.authSessionId, "ROLE", context.roleSubjectId);
+  database.prepare(
+    `INSERT INTO web_auth_sessions(
+       org_id, application_id, installation_id, auth_session_id,
+       token_digest, csrf_digest, actor_id, issuer,
+       provider_issued_at_ms, provider_expires_at_ms, expires_at_ms,
+       group_subject_count, role_subject_count, status, row_version,
+       created_by_service_principal_id, created_trace_id, created_at_ms,
+       revoked_by_service_principal_id, revoked_trace_id, revoked_at_ms
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?,
+       CAST(unixepoch('subsec') * 1000 AS INTEGER) - 1000,
+       CAST(unixepoch('subsec') * 1000 AS INTEGER) + 600000,
+       CAST(unixepoch('subsec') * 1000 AS INTEGER) + 300000,
+       1, 1, 'ACTIVE', 1, ?, ?, CAST(unixepoch('subsec') * 1000 AS INTEGER), NULL, NULL, NULL)`,
+  ).run(context.orgId, context.applicationId, context.installationId, context.authSessionId, new Uint8Array(32).fill(0x33), new Uint8Array(32).fill(0x44), context.actorId, context.issuer, context.servicePrincipalId, "trc_EEEEEEEEEEEEEEEEEEEEEE");
+  const insertGrant = database.prepare(
+    `INSERT INTO platform_org_admin_action_grants(
+       org_id, action, subject_kind, subject_issuer, subject_id, current_revision
+     ) VALUES (?, ?, 'ROLE', ?, ?, 1)`,
+  );
+  const insertRevision = database.prepare(
+    `INSERT INTO platform_org_admin_action_grant_revisions(
+       org_id, action, subject_kind, subject_issuer, subject_id,
+       revision, status, write_operation_id, changed_by_actor_id,
+       changed_by_actor_assertion_id, changed_by_audit_event_id,
+       seeded_by_service_principal_id, change_trace_id, changed_at_ms
+     ) VALUES (?, ?, 'ROLE', ?, ?, 1, 'ACTIVE', NULL, NULL, NULL, NULL, ?, ?,
+       CAST(unixepoch('subsec') * 1000 AS INTEGER))`,
+  );
+  for (const [action, traceId] of [
+    ["AGENT_CREATE", "trc_FFFFFFFFFFFFFFFFFFFFFF"],
+    ["AGENT_ADMIN_GRANT_MANAGE", "trc_GGGGGGGGGGGGGGGGGGGGGG"],
+  ] as const) {
+    insertGrant.run(context.orgId, action, context.issuer, context.roleSubjectId);
+    insertRevision.run(context.orgId, action, context.issuer, context.roleSubjectId, context.servicePrincipalId, traceId);
+  }
+}
+
+function createStage2Agent(database: DatabaseSync): string {
+  const context = MAINLINE_CONTEXT;
+  const agentId = platformId("agt_", "D");
+  const operationId = platformId("rwo_", "D");
+  const assertionId = platformId("asn_", "D");
+  const auditEventId = platformId("aud_", "D");
+  const traceId = platformId("trc_", "H");
+  const requestBytes = new TextEncoder().encode("stage2-configuration-agent-create-v1");
+  const requestDigest = new Uint8Array(createHash("sha256").update(requestBytes).digest());
+  const now = bigintStatement(database, "SELECT CAST(unixepoch('subsec') * 1000 AS INTEGER) AS now_ms").get()!.now_ms as bigint;
+  const expiresAt = now + 60_000n;
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    database.prepare(
+      `INSERT INTO main.web_registry_write_operations(
+         operation_id, org_id, application_id, installation_id, auth_session_id, actor_id,
+         authorizing_action, fact_kind, canonical_request_bytes, canonical_request_digest,
+         assertion_id, audit_event_id, trace_id, executor_service_principal_id,
+         issued_at_ms, expires_at_ms, committed_at_ms, agent_id, agent_fact_assertion_id
+       ) VALUES (?, ?, ?, ?, ?, ?, 'AGENT_CREATE', 'AGENT', ?, ?, ?, ?, ?, ?, ?, ?,
+         CAST(unixepoch('subsec') * 1000 AS INTEGER), ?, ?)`,
+    ).run(operationId, context.orgId, context.applicationId, context.installationId, context.authSessionId, context.actorId, requestBytes, requestDigest, assertionId, auditEventId, traceId, context.servicePrincipalId, now, expiresAt, agentId, assertionId);
+    const committedAt = bigintStatement(database, "SELECT committed_at_ms FROM main.web_registry_write_operations WHERE operation_id = ?").get(operationId)!.committed_at_ms as bigint;
+    database.prepare(
+      `INSERT INTO main.platform_actor_assertions(
+         assertion_id, org_id, auth_session_id, actor_id, write_operation_id,
+         action, authorization_plane, authorizing_action, agent_id,
+         matched_subject_kind, matched_subject_issuer, matched_subject_id,
+         authorization_revision, trace_id, expires_at_ms, created_at_ms
+       ) VALUES (?, ?, ?, ?, ?, 'AGENT_CREATE', 'ORG_ADMIN', 'AGENT_CREATE', ?, 'ROLE', ?, ?, 1, ?, ?, ?)`,
+    ).run(assertionId, context.orgId, context.authSessionId, context.actorId, operationId, agentId, context.issuer, context.roleSubjectId, traceId, expiresAt, committedAt);
+    database.prepare(
+      `INSERT INTO main.platform_actor_audit_events(
+         audit_event_id, actor_assertion_id, write_operation_id, audit_action,
+         org_id, actor_id, executor_service_principal_id, trace_id, created_at_ms, agent_id
+       ) VALUES (?, ?, ?, 'AGENT_CREATED', ?, ?, ?, ?, ?, ?)`,
+    ).run(auditEventId, assertionId, operationId, context.orgId, context.actorId, context.servicePrincipalId, traceId, committedAt, agentId);
+    database.prepare(
+      `INSERT INTO main.platform_agents(
+         org_id, agent_id, display_name, status, current_config_version, next_config_version,
+         row_version, created_by_actor_id, created_by_actor_assertion_id,
+         created_by_write_operation_id, created_trace_id, created_at_ms, updated_at_ms
+       ) VALUES (?, ?, ?, 'ACTIVE', NULL, 1, 1, ?, ?, ?, ?, ?, ?)`,
+    ).run(context.orgId, agentId, "Configuration Test Agent", context.actorId, assertionId, operationId, traceId, committedAt, committedAt);
+    database.exec("COMMIT");
+  } catch (cause) {
+    if (database.isTransaction) database.exec("ROLLBACK");
+    throw cause;
+  }
+  return agentId;
+}
+
+function createStage2MainlineTestDatabase(databasePath: string): RegistryAdminPolicyV12MainlineTestDatabase {
+  const database = new DatabaseSync(databasePath, {
+    allowExtension: false,
+    enableForeignKeyConstraints: true,
+    enableDoubleQuotedStringLiterals: false,
+  });
+  database.exec("PRAGMA foreign_keys = ON; PRAGMA recursive_triggers = ON; PRAGMA ignore_check_constraints = OFF; PRAGMA defer_foreign_keys = OFF; PRAGMA trusted_schema = OFF; PRAGMA journal_mode = WAL;");
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    installRegistryAdminPolicyV12PublicationContribution(createStage2SqlFacade(database));
+    seedStage2MainlineContext(database);
+    database.exec("COMMIT");
+  } catch (cause) {
+    if (database.isTransaction) database.exec("ROLLBACK");
+    database.close();
+    throw cause;
+  }
+  return Object.freeze({ database, databasePath, context: MAINLINE_CONTEXT });
+}
 
 function exactRecord<Result extends object>(
   entries: readonly (readonly [PropertyKey, unknown])[],
@@ -128,83 +319,6 @@ function serviceFor(
   return exactRecord<RegistryAuthenticatedServiceContextV12>([
     ["servicePrincipalId", context.servicePrincipalId],
   ]);
-}
-
-function seedOrganizationGrant(
-  database: DatabaseSync,
-  context: RegistryAdminPolicyV12MainlineTestContext,
-  action: "AGENT_ADMIN_GRANT_MANAGE",
-): void {
-  database.exec("BEGIN IMMEDIATE");
-  try {
-    database.prepare(
-      `INSERT INTO main.platform_org_admin_action_grants(
-         org_id, action, subject_kind, subject_issuer, subject_id, current_revision
-       ) VALUES (?, ?, 'ROLE', ?, ?, 1)`,
-    ).run(context.orgId, action, context.issuer, context.roleSubjectId);
-    database.prepare(
-      `INSERT INTO main.platform_org_admin_action_grant_revisions(
-         org_id, action, subject_kind, subject_issuer, subject_id,
-         revision, status, write_operation_id,
-         changed_by_actor_id, changed_by_actor_assertion_id,
-         changed_by_audit_event_id, seeded_by_service_principal_id,
-         change_trace_id, changed_at_ms
-       ) VALUES (
-         ?, ?, 'ROLE', ?, ?, 1, 'ACTIVE', NULL,
-         NULL, NULL, NULL, ?, ?,
-         CAST(unixepoch('subsec') * 1000 AS INTEGER)
-       )`,
-    ).run(
-      context.orgId,
-      action,
-      context.issuer,
-      context.roleSubjectId,
-      context.servicePrincipalId,
-      platformId("trc_", "L"),
-    );
-    database.exec("COMMIT");
-  } catch (error) {
-    if (database.isTransaction) database.exec("ROLLBACK");
-    throw error;
-  }
-}
-
-function createAgent(
-  database: DatabaseSync,
-  databasePath: string,
-  context: RegistryAdminPolicyV12MainlineTestContext,
-  request: RegistryAuthenticatedRequestContextV12,
-  service: RegistryAuthenticatedServiceContextV12,
-): string {
-  seedOrganizationGrant(database, context, "AGENT_ADMIN_GRANT_MANAGE");
-  const requestAcceptor = exactRecord<RegistryAuthenticatedRequestAcceptorV12>([
-    ["accept", function accept(value: unknown): RegistryAuthenticatedRequestContextV12 {
-      if (value !== request) throw new TypeError("request rejected");
-      return request;
-    }],
-  ]);
-  const serviceAcceptor = exactRecord<RegistryAuthenticatedServiceAcceptorV12>([
-    ["accept", function accept(value: unknown): RegistryAuthenticatedServiceContextV12 {
-      if (value !== service) throw new TypeError("service rejected");
-      return service;
-    }],
-  ]);
-  const provider = createRegistryAgentCreateSqliteProviderV12({
-    configuredWriteDatabase: database,
-    openFreshClassifierConnection: () => openFreshReadOnly(databasePath),
-    openFreshDisclosureConnection: () => openFreshReadOnly(databasePath),
-  });
-  const writer = createRegistryAgentCreateVerticalV12({
-    ...provider,
-    requestAcceptor,
-    serviceAcceptor,
-    registryRequestRoot: ROOT,
-  });
-  const createInput = exactRecord<RegistryCreateAgentInputV12>([
-    ["displayName", "Configuration Test Agent"],
-  ]);
-  const prepared = writer.prepareCreateAgent(request, service, createInput);
-  return writer.commitCreateAgent(request, service, createInput, prepared.operationHandle).agentId;
 }
 
 function seedConfigurationGrant(
@@ -477,20 +591,14 @@ interface HarnessOptions {
 function createHarness(t: TestContext, options: HarnessOptions = {}): Harness {
   const directory = mkdtempSync(join(tmpdir(), "registry-configuration-v12-"));
   const databasePath = join(directory, "control-plane.sqlite");
-  const fixture = createRegistryAdminPolicyV12MainlineTestDatabase(databasePath);
+  const fixture = createStage2MainlineTestDatabase(databasePath);
   t.after(() => {
     if (fixture.database.isOpen) fixture.database.close();
     rmSync(directory, { recursive: true, force: true });
   });
   const request = requestFor(fixture.database, fixture.context);
   const service = serviceFor(fixture.context);
-  const agentId = createAgent(
-    fixture.database,
-    databasePath,
-    fixture.context,
-    request,
-    service,
-  );
+  const agentId = createStage2Agent(fixture.database);
   seedConfigurationGrant(fixture.database, fixture.context, agentId);
   const requestAcceptor = exactRecord<RegistryAuthenticatedRequestAcceptorV12>([
     ["accept", function accept(value: unknown) {
@@ -1108,7 +1216,7 @@ test("configuration resolver performs Tool then Skill reference reads and reject
         selectedAgentId: string,
         assetVersionId: string,
       ) {
-        assert.equal(orgId, "org-mainline");
+        assert.equal(orgId, harness.context.orgId);
         assert.equal(selectedAgentId, agentId);
         assert.equal(assetVersionId, toolId);
         calls.push(`tool:${assetVersionId}`);
@@ -1119,7 +1227,7 @@ test("configuration resolver performs Tool then Skill reference reads and reject
         selectedAgentId: string,
         assetVersionId: string,
       ) {
-        assert.equal(orgId, "org-mainline");
+        assert.equal(orgId, harness.context.orgId);
         assert.equal(selectedAgentId, agentId);
         assert.equal(assetVersionId, skillId);
         calls.push(`skill:${assetVersionId}`);

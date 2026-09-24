@@ -1,0 +1,371 @@
+{
+  "status": "PASS private B1 retained canonical-context bytes and five stored digest families; complete B1/C05/Stage5 INCOMPLETE",
+  "recordedAt": "2026-09-24T03:32:45.633Z",
+  "inputs": [
+    {
+      "path": "docs/research/.stage-05-b1-context-evidence-20260924.mjs",
+      "sha256": "fba0ff6c579e8424b6e9335c4b86911a2b4654f83fc36978f06e43a90a943723"
+    },
+    {
+      "path": "docs/research/stage-05-b1-capture-recovery-evidence-20260924.json",
+      "sha256": "94e7e565deee8db5da970a3674a0893712872a8c1cc55c7725844adcee31ddd3"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-capture-recovery-evidence-20260924.mjs",
+      "sha256": "c7aaebc605f48e253e47b4fbb2b9ccfb0dde413de5bba326518db39bf8a2011e"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-context-render-20260924.mjs",
+      "sha256": "e33400f564542abe66ca021ebc48035ae4cb2c4715c0822475cd4ca5d03f1006"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-context-draft-20260924.ts",
+      "sha256": "bcfb1a635a7eb8ed3968532bcf46141dbbaa1a66d7dbb448f8f9a09ed1e3dac4"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-context-body-20260924.ts",
+      "sha256": "c1161eaa34ce1560f15e01f89392b09e774d0b585b35a6c5968f6e2833163850"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-capture-recovery-draft-20260924.ts",
+      "sha256": "c244adcfcb420945261c7cc110d9b96ef73c8e08250198773fa37b29de7d4b06"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-context-v1.ts",
+      "sha256": "41b36e6a03088a24a1d23fdd67cb699b542f2a6dfa22f09d2abbf8b5f4d2b906"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-startup-v12-schema.ts",
+      "sha256": "47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-retirement-v12-schema.ts",
+      "sha256": "8322a90bef2f562bb34232c8c50b7d50a60b9ecc1db8519c44e6e2caaee1fff8"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-lifecycle-v12-schema.ts",
+      "sha256": "923028f18234e40df79519c9e5508ba921847c829c536c7bc44b27dc86aa5969"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-route-v12-schema.ts",
+      "sha256": "82810debef8bf4fe7d55750a3a2d2326de5fad2ed2cb4bf4c3adfb45e7e4b1fc"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-workspace-v12-schema.ts",
+      "sha256": "10d3572f14a3921b9f82087a405f3ce9c0649b8b929d30ae4e2415b89f77d7bf"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-lifecycle-v12-real-parent-test-support.ts",
+      "sha256": "67d80d08d1c9001ad79d2700ff3308818a0d73cb1b77c67420d65d1253e3a0f9"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-claim-purpose-v12-capture-test-support.ts",
+      "sha256": "3cdced496831b11073204cbd5d9dbbd540a232101275c4b3920caa9992184fc7"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-context-20260924.test.mjs",
+      "sha256": "bc2bd930f4039c48e6986da02386a317be90a9830ae5eb9e9f42a7e6f8cf45de"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-capture-recovery-20260924.test.mjs",
+      "sha256": "37a4e57d66413934ea9b938b1f9d523732b125fadce81080394c232ec70bb7c9"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-workspace-purpose-20260924.test.mjs",
+      "sha256": "dca65ba2bf7fc0ce6deb43ae4ab4907e919a9e7dee5fec407394a8f0eff0f77b"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-workspace-operation-20260923.test.mjs",
+      "sha256": "3c1bb06bd031d0279b0e4f88a9a2248a67b64920c9a831cc6ce5e10c37db273f"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-context-v1.test.ts",
+      "sha256": "9f48de62bba9c977a8354cb10e8529d8d2661589416d9ab3fcbd05fc7d6dcb65"
+    }
+  ],
+  "before": {
+    "status": "PASS exact private B1 capture-recovery predicates and predecessor pins; tests NOT rerun",
+    "sha256": "94e7e565deee8db5da970a3674a0893712872a8c1cc55c7725844adcee31ddd3",
+    "frozenRuntimeFiles": 345
+  },
+  "after": {
+    "status": "PASS exact private B1 capture-recovery predicates and predecessor pins; tests NOT rerun",
+    "sha256": "94e7e565deee8db5da970a3674a0893712872a8c1cc55c7725844adcee31ddd3",
+    "frozenRuntimeFiles": 345
+  },
+  "rendered": {
+    "path": "docs/research/.stage-05-b1-context-draft-20260924.ts",
+    "sha256": "bcfb1a635a7eb8ed3968532bcf46141dbbaa1a66d7dbb448f8f9a09ed1e3dac4",
+    "census": [
+      "platform_session_lazy_startups",
+      "platform_session_lifecycle_recovery_operations",
+      "platform_session_route_retirements",
+      "platform_session_route_startups",
+      "platform_workspace_capture_recoveries",
+      "route_generations",
+      "route_retirements"
+    ],
+    "projections": [
+      {
+        "suffix": "STARTUP",
+        "table": "platform_session_route_startups",
+        "fields": [
+          {
+            "name": "org_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "agent_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "session_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "startup_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_cwd",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_agent_env_json",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_context_digest",
+            "type": "TEXT"
+          }
+        ]
+      },
+      {
+        "suffix": "RETIREMENT",
+        "table": "platform_session_route_retirements",
+        "fields": [
+          {
+            "name": "org_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "agent_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "session_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "retirement_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_cwd",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_agent_env_json",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_context_digest",
+            "type": "TEXT"
+          }
+        ]
+      },
+      {
+        "suffix": "FLEET_RETIREMENT",
+        "table": "route_retirements",
+        "fields": [
+          {
+            "name": "org_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "agent_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "session_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "retirement_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_cwd",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_agent_env_json",
+            "type": "TEXT"
+          }
+        ]
+      },
+      {
+        "suffix": "LAZY",
+        "table": "platform_session_lazy_startups",
+        "fields": [
+          {
+            "name": "org_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "agent_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "session_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "lazy_startup_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_cwd",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_agent_env_json",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_context_digest",
+            "type": "TEXT"
+          }
+        ]
+      },
+      {
+        "suffix": "FAILED",
+        "table": "platform_session_lifecycle_recovery_operations",
+        "fields": [
+          {
+            "name": "org_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "agent_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "session_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "recovery_operation_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_cwd",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_agent_env_json",
+            "type": "TEXT"
+          },
+          {
+            "name": "source_context_digest",
+            "type": "TEXT"
+          }
+        ]
+      },
+      {
+        "suffix": "ROUTE",
+        "table": "route_generations",
+        "fields": [
+          {
+            "name": "org_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "agent_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "session_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "route_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "scope_kind",
+            "type": "TEXT"
+          },
+          {
+            "name": "fleet_source_lifecycle_state",
+            "type": "TEXT"
+          },
+          {
+            "name": "fleet_source_cwd",
+            "type": "TEXT"
+          },
+          {
+            "name": "fleet_source_agent_env_json",
+            "type": "TEXT"
+          }
+        ]
+      }
+    ]
+  },
+  "run": {
+    "node": "v24.15.0",
+    "command": [
+      "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+      "--import",
+      "./skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+      "--test",
+      "--test-reporter=spec",
+      "docs/research/.stage-05-b1-context-20260924.test.mjs",
+      "docs/research/.stage-05-b1-capture-recovery-20260924.test.mjs",
+      "docs/research/.stage-05-b1-workspace-purpose-20260924.test.mjs",
+      "docs/research/.stage-05-b1-workspace-operation-20260923.test.mjs",
+      "skeleton/runtime/src/platform/session-context-v1.test.ts"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "stdout": "✔ all 27 fields including four generated obligations are fixed, private, unfiltered and strictly typed (477.894667ms)\n✔ node:sqlite: actual no-recovery, CLAIMED, completed and later GC history remain locally valid (685.522167ms)\n✔ node:sqlite: retained wrong recovery base manifest survives restored schema/FK/quick yet rejects (563.256666ms)\n✔ better-sqlite3: actual no-recovery, CLAIMED, completed and later GC history remain locally valid (529.842209ms)\n✔ better-sqlite3: retained wrong recovery base manifest survives restored schema/FK/quick yet rejects (509.64175ms)\n✔ all native storage coordinates, descriptors, raw text and duplicate recovery/capture identities reject (469.172959ms)\n✔ reason, source state, UUID and epoch comparisons use immutable source admission, not current authority (452.91175ms)\n✔ all generated obligations, nullability and terminal result/time domains are exact (476.145ms)\n✔ exact recovery Session/operation/purpose/candidate/base correlations and selected SERVICE kind reject splices (443.623209ms)\n✔ CLAIMED operational state and COMPLETED historical result remain distinct; no terminal PSE replay (479.0195ms)\n✔ environment shape inspects every duplicate entry without normalizing or claiming canonical context/digest (0.379667ms)\n✔ four anchored omission mutants expose recovery base, epoch, owner-failure source and generated obligations (511.342667ms)\n✔ frozen context codec reused; seven table census, six fixed projections, no peer/PSE read and strict types (595.719167ms)\n✔ all six projected families accept both exact golden vectors; unused digest fields are not invented (1.559333ms)\n✔ node:sqlite: actual Fleet/capture native graph with canonical source digest passes alongside previous Workspace predicates (942.7ms)\n✔ node:sqlite: native digest/whitespace/path damage passes restored schema/FK/quick and old shape but fails canonical context (559.228125ms)\n✔ node:sqlite: real lazy/FAILED ancestry with only birth digest fixture literals corrected; no alternate schema/parent (826.251667ms)\n✔ node:sqlite: preserved old native lazy fixture has an intentionally synthetic digest and is not semantic-positive evidence (337.393ms)\n✔ better-sqlite3: actual Fleet/capture native graph with canonical source digest passes alongside previous Workspace predicates (802.726958ms)\n✔ better-sqlite3: native digest/whitespace/path damage passes restored schema/FK/quick and old shape but fails canonical context (502.600209ms)\n✔ better-sqlite3: real lazy/FAILED ancestry with only birth digest fixture literals corrected; no alternate schema/parent (789.65275ms)\n✔ better-sqlite3: preserved old native lazy fixture has an intentionally synthetic digest and is not semantic-positive evidence (321.923875ms)\n✔ every projection storage field and exact descriptor rejects, including duplicate context identity (4.411ms)\n✔ all frozen canonical limits, duplicate/escape/order rules and raw byte encodings reject without leaking context (1.207667ms)\n✔ Fleet versus Session route context nullability is exhaustive without current-state comparison (0.681833ms)\n✔ byte-source protocol errors and unexpected codec failures are not relabeled stored corruption (68.11925ms)\n✔ four executed anchored omissions admit stale digest, noncanonical bytes, skipped family or forbidden Session route context (50.087084ms)\n✔ exact 50-column plus physical rowid fixed projection, private composition and strict source/types/render (483.882084ms)\n✔ node:sqlite: actual genesis has no operations; native capture graph contains both exact operation kinds (892.79575ms)\n✔ node:sqlite: retained capture may be RUNNING with READY candidate; no current-admission or invented status equivalence (495.018959ms)\n✔ node:sqlite: wrong expected manifest can pass restored schema/FK/quick but fails exact capture/candidate relation (490.93ms)\n✔ better-sqlite3: actual genesis has no operations; native capture graph contains both exact operation kinds (717.570417ms)\n✔ better-sqlite3: retained capture may be RUNNING with READY candidate; no current-admission or invented status equivalence (437.4185ms)\n✔ better-sqlite3: wrong expected manifest can pass restored schema/FK/quick but fails exact capture/candidate relation (437.933125ms)\n✔ every native storage coordinate, projection getter and physical/logical duplicate rejects (425.512916ms)\n✔ capture and candidate match both directions on S, operation, mutation, generation and base checkpoint (424.519667ms)\n✔ operation terminal shape preserves all five states and optional failure error fields without replaying birth time (423.015834ms)\n✔ CAPTURE rejects every restore-only coordinate and missing candidate generation (430.656583ms)\n✔ all four RESTORE branch shapes and selector exclusivity are checked without claiming their missing peer parents (416.652625ms)\n✔ thirteen-coordinate rotate tuple is exact, kind-bound, all-or-none and forbidden on Session-local restore (403.626292ms)\n✔ bounded raw operation/error/path domains and independent historical base snapshots remain explicit (400.395084ms)\n✔ four executed omission mutants expose base correlation, capture totality, restore selector and terminal error rules (439.312291ms)\n✔ two complete frozen-source projections, no authority surface and strict source/types/render (490.971ms)\n✔ node:sqlite: real empty genesis and full Fleet graph; completed restore purpose is not current admission (870.666458ms)\n✔ node:sqlite: both purpose base-manifest counterexamples survive exact schema/FK/quick, fail retained correlation and roll back (530.833458ms)\n✔ better-sqlite3: real empty genesis and full Fleet graph; completed restore purpose is not current admission (720.845958ms)\n✔ better-sqlite3: both purpose base-manifest counterexamples survive exact schema/FK/quick, fail retained correlation and roll back (477.9585ms)\n✔ all 41 storage coordinates, exact descriptors, invalid UTF-8 and lossless bigint domains reject (433.538542ms)\n✔ purpose intrinsic UUID, branch, positive counters, digest and nullable text bounds remain exact (422.730334ms)\n✔ each independent Session, operation, mutation and base checkpoint link rejects cross-splice (422.977416ms)\n✔ capture candidate route/config/admission and restore operation route/config are historical exact snapshots (420.908333ms)\n✔ scope remains explicit: no all-operation purpose inference and no peer transcript/reconciliation/currentness verdict (426.080209ms)\n✔ four anchored omission mutants expose lifecycle, base, capture deployment and restore configuration omissions (468.505666ms)\n✔ trusted codec and Session-execution SQL backstop freeze identical limits (0.666209ms)\n✔ golden vector 1 freezes fresh Session context bytes and digest (0.411833ms)\n✔ golden vector 2 pins ASCII key order, minimal escaping, UTF-8, and digest (0.253416ms)\n✔ reader accepts both golden vectors and re-derives the same semantic snapshot (0.277833ms)\n✔ both SQLite drivers preserve canonical TEXT bytes and reader rejects DB-boundary drift (7.746208ms)\n✔ all C0 controls use lowercase u00xx while quote, backslash, slash, and scalars stay frozen (0.405958ms)\n✔ writer snapshots a frozen null-prototype env and returns defensive byte copies (0.2815ms)\n✔ verified result prototype is immutable and its constructor cannot forge trusted contexts (0.28175ms)\n✔ reader copies supplied buffers before exposing a defensive immutable result (0.219917ms)\n✔ writer accepts only exact plain data records and never evaluates accessors or proxies (0.638208ms)\n✔ writer never calls toJSON or coerces boxed and non-string values (0.332166ms)\n✔ legal prototype-shaped and toJSON env keys remain inert string data (0.276084ms)\n✔ cwd grammar and Unicode-scalar rules fail closed (0.359666ms)\n✔ cwd byte bound accepts exactly 4096 bytes and rejects 4097 (0.450291ms)\n✔ env grammar, scalar strings, and NUL rules fail closed without exposing keys or values (0.397625ms)\n✔ env accepts exactly 256 entries and rejects 257 before canonical publication (1.415208ms)\n✔ canonical env byte bound accepts exactly 65536 bytes and rejects escaped expansion beyond it (16.08ms)\n✔ ASCII byte ordering is locale-independent and Unicode normalization is never performed (0.146958ms)\n✔ seeded valid contexts round-trip identically across deterministic insertion-order variants (21.383042ms)\n✔ reader accepts only exact records and byte views with an accepted prototype and fixed non-shared backing (1.994708ms)\n✔ reader rejects fixed or growable shared and every resizable backing view for both byte fields (0.61775ms)\n✔ fatal UTF-8 decoding rejects every malformed sequence class in both fields (0.223834ms)\n✔ reader distinguishes invalid JSON from valid but semantically invalid env (0.173167ms)\n✔ reader rejects every noncanonical raw env representation after reparsing (0.149958ms)\n✔ UTF-8 BOMs and undeclared raw fields fail closed (0.068042ms)\n✔ domain separator, field order, and u32be lengths are all digest-significant (0.059666ms)\nℹ tests 79\nℹ suites 0\nℹ pass 79\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 7700.125375\n",
+    "stderr": "",
+    "tests": 79,
+    "targeted": 15,
+    "adjacent": 64,
+    "adjacentBreakdown": {
+      "captureRecovery": 12,
+      "workspacePurpose": 11,
+      "workspaceOperation": 15,
+      "frozenContextCodec": 26
+    },
+    "pass": 79,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "executedNewMutants": 4
+  },
+  "preservedPriorEvidence": {
+    "receipt": "docs/research/stage-05-b1-capture-recovery-evidence-20260924.json",
+    "sha256": "94e7e565deee8db5da970a3674a0893712872a8c1cc55c7725844adcee31ddd3",
+    "allPriorTestsRerun": false,
+    "reason": "Only 64 affected adjacent tests rerun. Other historical runs are pinned, not recounted. Full Stage5 aggregate remains an exit gate."
+  },
+  "evidence": [
+    "The five frozen B1 schema modules contain exactly seven tables with source/fleet-source environment context. Six new fixed unfiltered identity/context projections cover 42 fields; capture recovery reuses its existing full projection. Current PSE is not queried. Exact prior Workspace/recovery source is preserved as a prefix.",
+    "The owner-private helper imports only the frozen session-context-v1 canonical byte parser and validation error, source SHA 41b36e6a03088a24a1d23fdd67cb699b542f2a6dfa22f09d2abbf8b5f4d2b906. It does not invent a digest/codec. Persisted cwd/env must re-encode exactly; five stored source_context_digest families match the codec result. Fleet retirement and Fleet route carry no such digest, so none is invented.",
+    "Ordinary startup/retirement, lazy startup, failed recovery, capture recovery, Fleet retirement and Fleet route snapshots are checked. Fleet route source lifecycle is NEW/WARM/COLD/EXPIRED with canonical context; Session-local route source fields must all be null. No retained context is compared with the current Session context.",
+    "Both native drivers exercise real Fleet/capture graphs with a genuine default-context digest, and pass prior Workspace/recovery predicates plus context checks. Restored exact-schema/FK/quick counterexamples for stale digest, whitespace JSON and noncanonical path remain accepted by prior local shape checks but fail the new context predicate.",
+    "Both drivers exercise real lazy and FAILED ancestry with exactly two test-only source_context_digest birth literals replaced by the independently pinned default golden digest. All schema, SQL, identity/authority and physical-parent builders remain the frozen ones. The original helper is unchanged and explicitly retained as a negative context-semantic control for its synthetic repeated-5 digest.",
+    "All six projected families have pure default/rich golden controls. Tests cover all 42 storage coordinates, duplicates, hostile descriptors, canonical path/key/order/escape/Unicode/entry bounds, shared backing and route nullability. Only codec validation errors map to opaque B1 corruption; unexpected errors and falsy thrown values propagate unchanged with no source-containing cause.",
+    "Four executed mutants admit stale digest, noncanonical bytes, omitted startup family or forbidden Session-route source context. Strict source/types/render and all 26 frozen codec tests pass; 15 targeted plus 64 adjacent total 79 with no skip/todo."
+  ],
+  "limits": [
+    "This closes local retained-context canonical bytes/digest checking for the seven inventoried B1 tables, not every B1 lifecycle/parent/history fact, C05 acquisition or actual F04 integration. Ordinary Session startup/retirement context positives here are pure projected vectors, not newly built full native branch graphs.",
+    "Current PSE context must arrive through its fixed authorized B1 projection. Parent equality, source/current distinctions, exact mutation/proof/config/claim/service/trace correspondence and context-action producer semantics remain separate. No B1 raw PSE scan or new peer reader is added.",
+    "Tests that intentionally used synthetic context digests cannot be promoted to full semantic-positive evidence. The in-memory two-literal test adaptation is explicit; frozen files are not edited or silently repaired. Future integrated fixtures must carry correct real digest inputs before birth.",
+    "Enumerate the fixed pure codec imports in complete F18 and preserve the existing F16 declaration grammar. Final-F operation intake, actual Jdb teardown-before-F, terminal ownership, complete packet/material selection, one external review, formal RED/GREEN and Stage5 aggregate remain pending.",
+    "No runtime implementation, new accepted material choice, Stage8/9 behavior, compatibility, second opener, fixture parent or partial publisher. Runtime345/branch/HEAD/index and predecessor evidence preserved; original goal active."
+  ]
+}

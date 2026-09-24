@@ -1,0 +1,141 @@
+{
+  "kind": "isolated one-defect-at-a-time sensitivity evidence, not formal repository RED",
+  "reviewedInput": "85774a8f16dd90d4d92f1acb6a30f75066be567a21c0eb3802ad19f07784e382",
+  "variants": [
+    {
+      "name": "binding-creator-epoch",
+      "source": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutants/binding-creator-epoch/runtime/src/deployment-binding-v4-authority.ts",
+      "sourceSha256": "dca3152969ed7bd5dc30a80bd1bf811c83ee34f30879e4e12f08b9b549528e58",
+      "log": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutation-binding-creator-epoch.log",
+      "logSha256": "bee03fd47dbc75770d856b609f326ec853bc4e71d54f8ecb5c922c11e4bba87f",
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 4",
+        "ℹ pass 0",
+        "ℹ fail 4",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "name": "binding-positive-rowid",
+      "source": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutants/binding-positive-rowid/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sourceSha256": "cd46d400a258d8d0cddd3cabd3c5511adab1132feb7d9c71d53f624a4001d50d",
+      "log": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutation-binding-positive-rowid.log",
+      "logSha256": "f05685bbf09a39095516a2eba0b8939ddd25d7bd8c3e4dee95aba18b01bfe514",
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 4",
+        "ℹ pass 0",
+        "ℹ fail 4",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "name": "binding-rowid-predicate",
+      "source": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutants/binding-rowid-predicate/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sourceSha256": "a8ca7625dee5d8074b081ec0b3f60762381622740d6c215ec9ac0b9593666344",
+      "log": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutation-binding-rowid-predicate.log",
+      "logSha256": "2f230ec51f697e63f38b81fdee9b375af330c2a5f137212c082fa408b9b2a85e",
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 4",
+        "ℹ pass 0",
+        "ℹ fail 4",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "name": "epoch-reverse",
+      "source": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutants/epoch-reverse/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sourceSha256": "8ad06b625d87c19d25101b17c1acd894b9a5412186d37dcf701d3714986e9dda",
+      "log": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutation-epoch-reverse.log",
+      "logSha256": "7b1e226fb8caca75a8c0d192429ea32e5492b2193a64a5916f7a5e883273da81",
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 4",
+        "ℹ pass 0",
+        "ℹ fail 4",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "name": "restore-no-replace",
+      "source": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutants/restore-no-replace/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sourceSha256": "0ff8c3df08d7a4353a1d9062162d7ff9e2b2242972a01f56a746cbb248c6c72f",
+      "log": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutation-restore-no-replace.log",
+      "logSha256": "c4529f8e87033aedbff397719c215a91bb1b4b06beba302e6c42d475e169e35a",
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 4",
+        "ℹ pass 0",
+        "ℹ fail 4",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "name": "restore-positive-rowid",
+      "source": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutants/restore-positive-rowid/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sourceSha256": "0ac66c87e302230583cef13eea4eddc959c64f6982412df8a41e89811e34804c",
+      "log": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutation-restore-positive-rowid.log",
+      "logSha256": "2ef939b1f2c9f95d8fd565395f861b4426fe51a5f5d7f7540834126afb6a3bf2",
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 4",
+        "ℹ pass 0",
+        "ℹ fail 4",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "name": "singleton-birth",
+      "source": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutants/singleton-birth/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sourceSha256": "79dc1bf6bd3e898e814378082b91c682c3cf9092ff3d5f6dfa6ce53ac48c3756",
+      "log": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutation-singleton-birth.log",
+      "logSha256": "c95eccdcc728fa1fa62490fdb610004ebe96bac218850f734a1f2e471c836461",
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 2",
+        "ℹ pass 0",
+        "ℹ fail 2",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "name": "singleton-no-replace",
+      "source": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutants/singleton-no-replace/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sourceSha256": "5f251f3b10835621c38379f2a4f4b1b2f4395d6f57de82841012b367dca512ca",
+      "log": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutation-singleton-no-replace.log",
+      "logSha256": "00f2123fc8935583e4994eb52a0cbc25c853d13e85dca9093d935c53f1c05b39",
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 4",
+        "ℹ pass 0",
+        "ℹ fail 4",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "name": "singleton-retained",
+      "source": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutants/singleton-retained/runtime/src/deployment-binding-authority-v4-schema.ts",
+      "sourceSha256": "35e3c2924cbde9c38524614cafd949d73c95052b144eed932aa63b5ed9deca8b",
+      "log": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/mutation-singleton-retained.log",
+      "logSha256": "7658feccaa4f5cbdda9458bf8f09b532ce9822b03ecb7cc58a2df12c23da8ffd",
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 4",
+        "ℹ pass 0",
+        "ℹ fail 4",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    }
+  ]
+}

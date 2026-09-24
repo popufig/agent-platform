@@ -1,0 +1,2787 @@
+{
+  "status": "ISOLATED DRAFT ONLY; NOT FORMAL RED/GREEN, IMPLEMENTATION OR STAGE COMPLETION",
+  "cwd": "/tmp/agent-platform-stage4-session-local-20260915/skeleton/runtime",
+  "args": [
+    "exec",
+    "--yes",
+    "--package=node@24.15.0",
+    "--",
+    "node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "src/platform/session-execution-v12-schema.test.ts",
+    "src/platform/session-execution-v12-schema-cross-driver.test.ts"
+  ],
+  "startedAt": "2026-09-15T20:46:56.901Z",
+  "finishedAt": "2026-09-15T20:47:34.873Z",
+  "inputPins": [
+    {
+      "path": ".node-version",
+      "sha256": "b911698dc3cf3227d34d0ad6727f1c4408791203c9665de99ab959331a1fb07d"
+    },
+    {
+      "path": ".npmrc",
+      "sha256": "7151cf397def0c2cb0ab65643701d27d335a72c90f775675b5f826bc7005818a"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "65f192a8d12ad420c6aa3dc993a74d358b209fbe8e616558bac6e76d7c7b8fb2"
+    },
+    {
+      "path": "package.json",
+      "sha256": "aba6ed9f7ba4d166c2cacda65c02b26eb45f317f0140ef0fc6c0081e73a8363f"
+    },
+    {
+      "path": "scripts/assert-node-version.mjs",
+      "sha256": "99edbe46386efda33d97ba307e63e702c6080395d1f8f58d25e4d3156ab58431"
+    },
+    {
+      "path": "scripts/run-gate-2-permission-grpc-tls-linux.sh",
+      "sha256": "0b5ee07fb19a4f9799d3ae2f8b97847a0742ac6ae93488d1670b13f8f0076b99"
+    },
+    {
+      "path": "scripts/run-gate-2-permission-grpc-tls.sh",
+      "sha256": "95889a47b96f7f0fda4f74c498c016bfa07d7dfc5ea6f2199b60ec0a9c937417"
+    },
+    {
+      "path": "src/agent.ts",
+      "sha256": "730e1aa0bc1a4224c8f9e549c73e00c9deba7007e8aeec40e5ef2b4cefa3a2f6"
+    },
+    {
+      "path": "src/authority-session-backend.ts",
+      "sha256": "2b81b63f5f60fb5c92b42abc1dad256e7bfcb2dfc58105581088ca96685fd153"
+    },
+    {
+      "path": "src/authority-test-route-support.ts",
+      "sha256": "bcf026100d710aaa963db2371ec37a32bc4e2a7bb532075c95bb655b00502adb"
+    },
+    {
+      "path": "src/conformance.ts",
+      "sha256": "d9a13eb8a8c4bb8ec9e52b4e332f4c54e2087e1d7b6cf2cfbd9af1a71686e06b"
+    },
+    {
+      "path": "src/console.ts",
+      "sha256": "d68800c03c8f7a32e352c32a33aa45c77d97ae70c1456acc3c2eebdf7a1905b2"
+    },
+    {
+      "path": "src/control-auth-check.ts",
+      "sha256": "329124b568ccd24685108bc7780e2e34a97172d11d14768e95d79e5a5129cdfc"
+    },
+    {
+      "path": "src/control-auth.ts",
+      "sha256": "4ea93a985a69ebba94cfe010b76a9376f265f16b6a79a8e1ea792ae5426e72a5"
+    },
+    {
+      "path": "src/control-plane-authority-ordering-child.ts",
+      "sha256": "348394ed6afe87242608c51dce3135110ad43d17ea84d02e1cf56c08f11ad979"
+    },
+    {
+      "path": "src/control-plane-authority-race-child.ts",
+      "sha256": "f08389bd6ce123bd84892bbfba390a7920bdc3a7a48a0a85346df0a154727b17"
+    },
+    {
+      "path": "src/control-plane-authority.test.ts",
+      "sha256": "3786ef7a86794f9b0e66e907edf57cc38c7c83c162b50e4d82f09a1dc7dd905c"
+    },
+    {
+      "path": "src/control-plane-authority.ts",
+      "sha256": "76b88d820c2fbf8eb418eb79f98642b75dbc53401f1256134e7587adba6466bc"
+    },
+    {
+      "path": "src/control-plane-env.ts",
+      "sha256": "c7484f037015a67c88f16fefdf9cc9aa1c2bff3aef9dfc7024e36164ce323212"
+    },
+    {
+      "path": "src/deployment-binding-authority-schema-v12.test.ts",
+      "sha256": "114c2ffb04955e1b17f8a84e32e3a6814d4a8b58a2375e5bc44df09ecea179f5"
+    },
+    {
+      "path": "src/deployment-binding-authority-schema-v12.ts",
+      "sha256": "2e0847f892209b4ebf36620c7dcb50fd11a3bb43546943c57d14bc646748a923"
+    },
+    {
+      "path": "src/deployment-binding-authority-v12.test.ts",
+      "sha256": "6d34e37d735830a2913f0ffc990f7ddfce70b7372a352c1e236ce999369758d7"
+    },
+    {
+      "path": "src/deployment-binding-authority-v12.ts",
+      "sha256": "83a8e19cb5319b529807817b8846ae7b739acdeaade36ef1416389308de1de09"
+    },
+    {
+      "path": "src/deployment-binding-authority-v4-schema.test.ts",
+      "sha256": "492fccd17253ff47307421a58979a3d64f7842fed2395364758a5ce0b2a4f8ad"
+    },
+    {
+      "path": "src/deployment-binding-authority-v4-schema.ts",
+      "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+    },
+    {
+      "path": "src/deployment-binding-file-repair-v4.test.ts",
+      "sha256": "f0d9a625f60525e4a7bdb1b31dc0426e53364811028dbe3d27cc482f61257afd"
+    },
+    {
+      "path": "src/deployment-binding-file-v4.ts",
+      "sha256": "c8df7477a40d895c3e6ff040c70021f0684e41f8167d0b2ff313c38f7399510f"
+    },
+    {
+      "path": "src/deployment-binding-repair-v4.ts",
+      "sha256": "fdf2c6eb0f7579fb002e5d57a4499987e9073a60bc6aa5f09bc692157e5e6298"
+    },
+    {
+      "path": "src/deployment-binding-v3.test.ts",
+      "sha256": "5448829652ee178227c62b3f72c1da8a80a29efff2b3f1947e7aad2823b405e5"
+    },
+    {
+      "path": "src/deployment-binding-v3.ts",
+      "sha256": "73a76ca3e11313c8245eaf6fc0c2d6ebc14a3729ce338c9c2ce0436a1aba72c5"
+    },
+    {
+      "path": "src/deployment-binding-v4-authority.test.ts",
+      "sha256": "7cfb3413b0902615c7c160f3b7a70a8ea2cc6dc2e859b7b8878ef42216280aa1"
+    },
+    {
+      "path": "src/deployment-binding-v4-authority.ts",
+      "sha256": "35bfdc44ee24c149db3950ca7293b7b571cef433f65f35aa216db5f1e2b4508a"
+    },
+    {
+      "path": "src/deployment-binding-v4.test.ts",
+      "sha256": "caf214e76c95c3a46a3b80524d0b16a68206c06023aab153205844d7bcf14a3d"
+    },
+    {
+      "path": "src/deployment-binding-v4.ts",
+      "sha256": "d07b948885a94585ccf9245ff8d6bb20030ec750e106f9158d052b479fb095dc"
+    },
+    {
+      "path": "src/deployment-model-profile.test.ts",
+      "sha256": "f80a6b0ceef85628deca75781c584856b17996bb71d5392091546736fbea0922"
+    },
+    {
+      "path": "src/deployment-model-profile.ts",
+      "sha256": "5b07ea560d57593f7308149b8f623fc4834ed92ef410e30eae8209e4abc36fea"
+    },
+    {
+      "path": "src/dialer.ts",
+      "sha256": "ba5decea76eb1fb6e2506d03fb57bf8c895237cf79682bfe9902c7b4630141aa"
+    },
+    {
+      "path": "src/docker-workspace-controller.test.ts",
+      "sha256": "37f534d7280ca7d9597c44319d9af4c5ecf6eb9edcf794877bc525c4450241ca"
+    },
+    {
+      "path": "src/docker-workspace-controller.ts",
+      "sha256": "5aecf6a0e9625a9a773cb6798bef451e622bddcf34fbb391f9a36fb7ae73bed7"
+    },
+    {
+      "path": "src/fenced-session-storage.test.ts",
+      "sha256": "d000b0ad15e859adc6e1f09a7166a1694d10eb7fef55e5df137485690ffd7aab"
+    },
+    {
+      "path": "src/fenced-session-storage.ts",
+      "sha256": "e9dda8929879ea92584d6a3883390634688bbedc5f64c42e4bffb5017d8ab597"
+    },
+    {
+      "path": "src/fleet-authority.test.ts",
+      "sha256": "ac5e43d887a6f34cd09f25f6cf6d180d77253a92d36a24f24a7ba2091786cabe"
+    },
+    {
+      "path": "src/fleet-crash-matrix.ts",
+      "sha256": "3f1d424c31455e8db25d1928178dc0c20e3955525a134480f011550ae6246b45"
+    },
+    {
+      "path": "src/fleet-hard-loss-runtime-child.ts",
+      "sha256": "ad5d05ecb6992933d5bac637b165203bf5ff70fb4d3c6a411a979bd432492d17"
+    },
+    {
+      "path": "src/fleet-isolation.ts",
+      "sha256": "a0d4404202007a9c5f3c06f5897d8c15678583013a53ea54ad796a182db9472f"
+    },
+    {
+      "path": "src/fleet-lifecycle-check.ts",
+      "sha256": "0180c7f79e291014777991d851c91cf428786036255de60b2082076e783c77c2"
+    },
+    {
+      "path": "src/fleet-mutation-lock-child.ts",
+      "sha256": "45f61700a4d70dc3492d077a99fc06a51bd543c45dcfa7d1069dc492e3b552a3"
+    },
+    {
+      "path": "src/fleet-mutation-lock.test.ts",
+      "sha256": "edbad5334fb20eb7992d718d258d5a6aba7ba7841306545ecfe7092ae09657cd"
+    },
+    {
+      "path": "src/fleet-route-rotation.ts",
+      "sha256": "12137abd9dbecbac1bb85661f863e717a1de92026e6487f7c4542157d7298e08"
+    },
+    {
+      "path": "src/fleet-server-http-authority.test.ts",
+      "sha256": "4942debca31658bd43f4ef84d697b483ba1d3fe197a01f0408b43cd518ebc0d8"
+    },
+    {
+      "path": "src/fleet-server-http-test-support.ts",
+      "sha256": "85a3b74497a901146fd263dbb08e75eec9719e5c56de9a3911361a10373888f5"
+    },
+    {
+      "path": "src/fleet-server-http-tool-authority.test.ts",
+      "sha256": "fe19c88a2a29084fa23631947177c20024ec745e07c235f51a01f05f7c0d36b6"
+    },
+    {
+      "path": "src/fleet-server-renewal.test.ts",
+      "sha256": "574961e1df079603d1e7128dc018c3e20308e9ad1b7f6a1bb9513ae2b875295d"
+    },
+    {
+      "path": "src/fleet-server-shutdown-child.ts",
+      "sha256": "3243f92a51cd634135bbc88be3dedf83ff65d3d454503e5c7738bc796bb5c38c"
+    },
+    {
+      "path": "src/fleet-server-shutdown.test.ts",
+      "sha256": "1226d9e5d61196f46a369f9ac9774752ee4658473f9f1c212fea4a249c8eda98"
+    },
+    {
+      "path": "src/fleet-server-workspace-durability.test.ts",
+      "sha256": "ac902672e29a7b2ad0299e2e93dc02eb5313e9a79d8d25528e63d3be7fe54799"
+    },
+    {
+      "path": "src/fleet-server.ts",
+      "sha256": "cf3da36ce772f64685decb140e98fc4617af63c8ea201bd6aa3ae3646263c575"
+    },
+    {
+      "path": "src/fleet-state-root.test.ts",
+      "sha256": "52436e1f684beb37a67b1547a31c408108c80412bb800a47147b291dfdff87a0"
+    },
+    {
+      "path": "src/fleet.html",
+      "sha256": "c39b73c63a602be2bd290c88a60d03ac66a44f63809ba5ecb6f8fcf1c0294fef"
+    },
+    {
+      "path": "src/fleet.ts",
+      "sha256": "92b1178e24b7fca58fd2bca9fe2821a94424e917ee47272acfb5304ad8a415f2"
+    },
+    {
+      "path": "src/gate-2-permission-grpc-tls.ts",
+      "sha256": "22a904adb171d85f9d738e58095675890d9289d28a4b893441a8e7f93da51eaf"
+    },
+    {
+      "path": "src/latency.ts",
+      "sha256": "da8d82ea52ed882158dd3c725f1f5c05af44064913858ae5295fcad54e2033fe"
+    },
+    {
+      "path": "src/manifest-check.ts",
+      "sha256": "5e0e2834eb5be554a52a8ecf7d2b4f9b963b7350a998b759c19aa72b749ad68a"
+    },
+    {
+      "path": "src/manifest-tools.test.ts",
+      "sha256": "07314992382b19416524ab9bd0bec15b1c54103ea1da13c7e98bd00d4bd338ba"
+    },
+    {
+      "path": "src/manifest-tools.ts",
+      "sha256": "d32b21ad81600f08fc29424f24c575433dc6222b32a6373083a2ce6c6e0eb068"
+    },
+    {
+      "path": "src/mutation-link-authority-schema-v12.test.ts",
+      "sha256": "0abe7e04f65044aeb91ebdebeff093306b44676573dfabad819f45876402b453"
+    },
+    {
+      "path": "src/mutation-link-authority-schema-v12.ts",
+      "sha256": "a6735c2da1a3ff07cbc852df7af2a5221295467ec3aa8afd723bae7a2feea046"
+    },
+    {
+      "path": "src/mux.ts",
+      "sha256": "fd273ff73b0cbfe33b7e877016dc5267765773210413e53e0891e8d199525eb7"
+    },
+    {
+      "path": "src/node-package-root-agreement.test.ts",
+      "sha256": "b7310192435b0cd37407501860f46824b57c16740359844164426193515d7b14"
+    },
+    {
+      "path": "src/path-policy.ts",
+      "sha256": "b6efb5b032a7ddadb4c996283e3214aad412a612b458873384871f7472d32fd0"
+    },
+    {
+      "path": "src/platform/agent-assets.test.ts",
+      "sha256": "cca5bf6439f1152feb4ccb35cb60d62d3d33f675a1568c5a48deffa8312a41bd"
+    },
+    {
+      "path": "src/platform/agent-config-v1.test.ts",
+      "sha256": "db8d81cb27a4e38b9310aa6fa45816b8dd97b1e18761dbedba1209c3c0981e14"
+    },
+    {
+      "path": "src/platform/agent-config-v1.ts",
+      "sha256": "9c73eea323c8a56ab44af2fbafa05abc73f669cfc14f9c0643ca4f254440914a"
+    },
+    {
+      "path": "src/platform/assertion-consumption-v12-cross-driver.test.ts",
+      "sha256": "e1318d9fee2a71a1db674c3fbd617992f3be5a62fa459655359baddc91475b51"
+    },
+    {
+      "path": "src/platform/assertion-consumption-v12.ts",
+      "sha256": "e42a2f2d217affa91864e5ac67ae16ae9209adec758015d42292323c4baff139"
+    },
+    {
+      "path": "src/platform/canonical-final-v12-model-profile.test.ts",
+      "sha256": "dc770670703682c639f34edd11c0116c5b8a58a163e6fa1d5bf9b3c6218c8369"
+    },
+    {
+      "path": "src/platform/canonical-final-v12-model-profile.ts",
+      "sha256": "7b7cbaaf7d5918be7e5e7de39212fef3fbd25b06dc46eab3161f9ff31119fad7"
+    },
+    {
+      "path": "src/platform/control-plane-publication-bootstrap.test.ts",
+      "sha256": "610fe2e63d0bebd3cf646d08e12396b70822211605accbc4e0ed0767eb3aa57c"
+    },
+    {
+      "path": "src/platform/control-plane-publication-bootstrap.ts",
+      "sha256": "f2d62d60908b7f8328190a9cee1e037fbb75645525e8f9e228f3cb10c0eaea3f"
+    },
+    {
+      "path": "src/platform/control-plane-publication-catalog-v12.test.ts",
+      "sha256": "ab8a2c01c5b345a1054f32d474bb03e4e913054f1989d8f04bc110bfbdc59d42"
+    },
+    {
+      "path": "src/platform/control-plane-publication-catalog-v12.ts",
+      "sha256": "f00b0eaf0d63baf7585da76a1b43b41e2d138e4cbaa8e60244b3e81a49fe0e0f"
+    },
+    {
+      "path": "src/platform/control-plane-publication-kernel.test.ts",
+      "sha256": "4b4116a401d49c0a7922fac7faaeafbcc7caa8d5b1b6f75238511e421051bc0a"
+    },
+    {
+      "path": "src/platform/control-plane-publication-kernel.ts",
+      "sha256": "f8d1945eb65877ff433d68004363036113b61dcb813af947e2dd095e42967874"
+    },
+    {
+      "path": "src/platform/final-v12-active-physical-position.test.ts",
+      "sha256": "57108668ec32544f8481d52f9aa14e3049d377a359ab48bb265da5525d6c292c"
+    },
+    {
+      "path": "src/platform/final-v12-active-position-manifest.test.ts",
+      "sha256": "75dc14c9f531b4fb631f8671cbc944add64788ac5813ac11369c063b479a82f1"
+    },
+    {
+      "path": "src/platform/final-v12-active-position-manifest.ts",
+      "sha256": "0637cceaa4481ac2dcc5839b0e8f7d72221138cffcd4def8178a195cdcf2c601"
+    },
+    {
+      "path": "src/platform/final-v12-active-upstream-position.test.ts",
+      "sha256": "a85550067add068675cb53d667764eb3d6e44b8ffbb73fbf4d79b964b26c5658"
+    },
+    {
+      "path": "src/platform/final-v12-p-parent-schema.test.ts",
+      "sha256": "fb6546546d7333fe36b962f4c46c17caef679b0c923ec65e010c12291bd9b65e"
+    },
+    {
+      "path": "src/platform/final-v12-temporal-owner-real-parent.test.ts",
+      "sha256": "4bc62c519a14a34c54413edc1c2485ee13ada71249616f896d659a80a0103cb9"
+    },
+    {
+      "path": "src/platform/final-v12-unknown-commit-temporal-carrier.test.ts",
+      "sha256": "e7b02c3ec865e2b5328e5af48ed619f23c6ab0fddbe142520fdb828a86cf4b29"
+    },
+    {
+      "path": "src/platform/final-v12-unknown-commit-temporal-carrier.ts",
+      "sha256": "43b1c6ff58ebb2d322d8cb7dfd38a14781bae1cccb313eb87a73a10b8e97f19d"
+    },
+    {
+      "path": "src/platform/identity-ingress-crypto-v2.test.ts",
+      "sha256": "6ea7dc8116c6d8f188d31a88bba629ddf2a8fdf5b3db93695caef3eda025a5c3"
+    },
+    {
+      "path": "src/platform/identity-ingress-crypto-v2.ts",
+      "sha256": "3984206f62e14a4b9be47ecb697f99415dbf1ba181f652124cbe79010e1743da"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-real-parent-test-support.ts",
+      "sha256": "4175de4ea643b6a1dcda792dc18c70d22c68309f0a7453b82f567776f951c7ac"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema-cross-driver.test.ts",
+      "sha256": "96e5cab8eb12cf26b795f7daaf426b83f38b5c26db438697718298b6e72356fd"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema.test.ts",
+      "sha256": "c1ef0df337a1d1f021a1b2a57097e71e10d5aea99cb2b4265ae0d12e2b34e416"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema.ts",
+      "sha256": "ad5745839b5610a5530bd9031f47ec1647df9563f2c484dcb9a3742505cb3b69"
+    },
+    {
+      "path": "src/platform/policy-recovery.test.ts",
+      "sha256": "2c02e177e59ced55d2de5585dbf501f72d6163ac365506c41ff4f060c1bb5934"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-agent-create-sqlite.test.ts",
+      "sha256": "ffe3c12865f8f71d8611a5e6c871201e75340a0843d2ab63a5c151585c7a6abc"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-agent-create-sqlite.ts",
+      "sha256": "b0650450c0ae3bcd1f37aca66611cddaba958c15627d8ec4202283ef4d165684"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-aggregate-reopen.test.ts",
+      "sha256": "ac3436babb195261f0e6cb9b3e787971c909bda54e36cc0f265f84ad01efaf69"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-aggregate-reopen.ts",
+      "sha256": "5911b1963a48f8886a87eb292208d67ef9423482bba667b4279eed5320849f75"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-authority-wiring.test.ts",
+      "sha256": "fa47da2403ad12adc8b03ff186d39a97015889be0c57e7b2ce973d4aa4c30faf"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-conversation-policy-sqlite.test.ts",
+      "sha256": "847ec2a4cd88754c9d8e09cb3153d21a2842a5144a7ae923e51535a74585377c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-conversation-policy-sqlite.ts",
+      "sha256": "3b183e10b2eb9a13cffe8b2344c5a568f3af14702c9bd8dd3cf3828f6d0d9b61"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-dev-preview.test.ts",
+      "sha256": "5a085f9a3f3adb69d3853245e7f3f58bee0b50c937edaf18e275231dfc11cc82"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-dev-preview.ts",
+      "sha256": "d8e820552e095f32a7d530b4bba3f7afa710b00fa9d3042b58deea52d27adc65"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-kernel.test.ts",
+      "sha256": "00d1b6101e08441472f6a34b02d78a276cd7fa7c7a5af41e72ece94b1908a8ef"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-live-reader-sqlite.test.ts",
+      "sha256": "753157af20ff5d21391e6ea625f2e2e3b7827d6b7c52acd01ae2411abe8c4ce0"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-live-reader-sqlite.ts",
+      "sha256": "3b87b693c48de613e70be8f12ed184ac1e4be7084801fc34e5fc0c0d30029922"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-local-kernel.ts",
+      "sha256": "91597c27970280de3b7ecce9f6b7b65f6ce332aeac0b8610e67b52e08dcc71f1"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-local-reopen-sqlite.test.ts",
+      "sha256": "3170a2b107824b26d333bf846c77114efccbc9c1ce57a31f4e833eb1c38efccc"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-local-reopen-sqlite.ts",
+      "sha256": "2ffd90e84e07a24329697b9be2c60aba9cd3095bd628c15286f10004300972ff"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-mainline-test-support.test.ts",
+      "sha256": "4547828663cce3e1b3a5ddb4ce04090974012961d87c39714f689df1469fd32a"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-mainline-test-support.ts",
+      "sha256": "d4d8fdf2992c7708d1a30938bde277e62a2c059225131a58597cdc1361840a1c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-policy-grants-sqlite.test.ts",
+      "sha256": "b02d3ce37cb931f9415dd1dc82b91a899581f2dedf385bce223e5d6aecdd0942"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-policy-grants-sqlite.ts",
+      "sha256": "e95af2fb6e2f082e84fbdba33815184966c709680f86b589e895b259251abf62"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-assembly.test.ts",
+      "sha256": "c1d6054b4c195ec1ab9faef6941b8906ad52c29fa5f2ec211737e5f4228e4604"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-assembly.ts",
+      "sha256": "952c2725c06ed4bf9102202a0f329313639451ffba7c8facbb4199103cd73399"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-runtime-e2e.test.ts",
+      "sha256": "f53ff27aec9699d83a0b6a4c82f7c57df542e70bd4e5f1f1b0323c21cdf110d8"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-runtime.test.ts",
+      "sha256": "6b34890696b8a4cdadf68f3486f541813e7b57694b2dc89f4fa593b808a3b8a5"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-runtime.ts",
+      "sha256": "7366a7bfa95a5a21f84ac0c3725c977d44656f65718de5b810b5012717467a09"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-publication-contribution.test.ts",
+      "sha256": "c88b2d994dede0e28fb9beda242919c0041c2b353ab9afc7f6d9d11e9e2ab8aa"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-publication-contribution.ts",
+      "sha256": "70256936c48bfc167ad8b5fd585368928376075da2e3ca5c80ed70b5b5d9564c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-random-id.test.ts",
+      "sha256": "ca5c92cc4b6ceb3aab21700085194fcc037e5628d0baa285693020b7d2a3a32c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-schema.test.ts",
+      "sha256": "11ae32340d8325e6cd12b9b4f2873d0b37ccc372e5fec1dcc429aa11aaab9812"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-schema.ts",
+      "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-session-create-sqlite.test.ts",
+      "sha256": "e70392fdcb604c7d5e06e1a2d9f9a1bf2dec2518fad0e8df233b02c059039642"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-session-create-sqlite.ts",
+      "sha256": "1653480a9521b32c6a832d6ccbd0f72ddab48629b11e79ebf37a6dcce084ed10"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-boundary.test.ts",
+      "sha256": "331cf3af962c57dc9d47fe98ad85bf1aceba378bb0d2ca8083245d48445a6ba8"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-canonical.test.ts",
+      "sha256": "b5a417b8b599631da60358e86bd5fa95e938bb7fd01e1be86051bc19b54b34f7"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-session-authority.test.ts",
+      "sha256": "041ca798e62a5a4329e82a81404834bd34c48fd341ef8e857cda309ebf39a615"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-surface.test.ts",
+      "sha256": "c9b14b6091f643f1abfcc1dfac6e6e7c107b2baeb52ac47076e3431105a00fa4"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.test.ts",
+      "sha256": "cce7d32d4ea506df6a065cbdd1e07ce4c3c6bac62bc8a8e3f80a03a5072cc88e"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts",
+      "sha256": "ac5ac6da734f75d44b49a6288341c3cff65aa6b32067c931ba3e0dbdf093d0f3"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12.ts",
+      "sha256": "590d8e5a7e38b7032d0dfe2a2d5c774e719044b28e82158e65206c67c75a5ae8"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-operations.test.ts",
+      "sha256": "349ec39543148dcc103324e6bc0e28febc6d82779823de28fcfaae48e3a6945a"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-operations.ts",
+      "sha256": "7d2984252c758ce8c90b4344eca2fabdb3f6da6e3b267a9f696f1f18a8df2e57"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-schema-cross-driver.test.ts",
+      "sha256": "26b311e88b9acdf50b708536452a62f1cb9159ac040fc6f3ce3fd58519354915"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-schema.test.ts",
+      "sha256": "71fd9be049c339754a58a503502711ad9169503ba20485de100300e6b803c283"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-schema.ts",
+      "sha256": "85c638cf5e83f543bb1147cc74e8537538e4dc944f1c1419fc691bb6ee12d444"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v2.test.ts",
+      "sha256": "fa587e66edefb04baccbd1ecc9b43dd6b2dca503b08162bb0fe89ed85ff0f49f"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v2.ts",
+      "sha256": "5bc76abac187115ea553b97d24f149606a53c4e65a3f1672ccba3cbb8a56c924"
+    },
+    {
+      "path": "src/platform/registry-agent-configuration-v12-operations.test.ts",
+      "sha256": "5117fdc5fd14e6dd442b30a1d2ef30f71c4a77ab7898c553687ddec78f3fd2a1"
+    },
+    {
+      "path": "src/platform/registry-agent-configuration-v12-operations.ts",
+      "sha256": "c0808f02a15652958dd420e7a509e30115bd1130895a3d81e992b612dc8c66d6"
+    },
+    {
+      "path": "src/platform/registry-configuration-c-v12-schema-cross-driver.test.ts",
+      "sha256": "07608404f6a33be8d4fac75b3b534ad5a17d98406f217168d61cb68f35215f21"
+    },
+    {
+      "path": "src/platform/registry-configuration-c-v12-schema.test.ts",
+      "sha256": "71403cefcd75e9b4893d6c153a8fbd91a280aac25ff32af1816bb32fe56a5d04"
+    },
+    {
+      "path": "src/platform/registry-configuration-c-v12-schema.ts",
+      "sha256": "43cb86f47b9d4733a54b1c92c9911669823386ee6431265cbc5feb49628f49cc"
+    },
+    {
+      "path": "src/platform/registry-configuration-v2.test.ts",
+      "sha256": "4f7c228d83d45c1e0f00cc87e376a2043e65ae750defd0ca0b72fe37870ebc5e"
+    },
+    {
+      "path": "src/platform/registry-configuration-v2.ts",
+      "sha256": "d091a658ede0822d2685912572f3d042c424f9390cdca3c0f763942de187b017"
+    },
+    {
+      "path": "src/platform/registry-identity-ingress-v12-schema-cross-driver.test.ts",
+      "sha256": "b08bf544ea0a7a0451e20acf29c36ad102aa7749cbbeb869b70969beb84b5706"
+    },
+    {
+      "path": "src/platform/registry-identity-ingress-v12-schema.test.ts",
+      "sha256": "4e086b109ff74c8308e63d6747829f5e484d15f6cae19db6ca2b8589eeb998f8"
+    },
+    {
+      "path": "src/platform/registry-identity-ingress-v12-schema.ts",
+      "sha256": "cc4607b99cd7501e3f20954c5fb1ab598acbb40b748055e07656ed7d06eb1ddd"
+    },
+    {
+      "path": "src/platform/registry-model-only-message-preview-v12.test.ts",
+      "sha256": "14f3cf520e4d75952b3ba832b9114a7ce64ed9515afded4bff7ddd495fc4c8fd"
+    },
+    {
+      "path": "src/platform/registry-model-only-message-preview-v12.ts",
+      "sha256": "d9b5947af93196249f179da7ca41fb87de1838e10ce9c983ba598546c37d92dc"
+    },
+    {
+      "path": "src/platform/registry-operations-cross-guards-v12-schema.test.ts",
+      "sha256": "6d10d331a7ad5898cb603cefbac29d408086309bf537872113ecfd999aba867f"
+    },
+    {
+      "path": "src/platform/registry-operations-cross-guards-v12-schema.ts",
+      "sha256": "5be17db86a8b7306d61ee429828bf739440d02dcaf8b42cbf6134d26b820f675"
+    },
+    {
+      "path": "src/platform/registry-test-support.ts",
+      "sha256": "9f2c97bf98d98d3c2c2c35028d7622d26349257a7e190b3b21508e89397c6de4"
+    },
+    {
+      "path": "src/platform/registry-v7-core-schema-cross-driver.test.ts",
+      "sha256": "0c231e767bb9e7f02077ac48aef382bca04745f9052b31ca77670e78ab6452fc"
+    },
+    {
+      "path": "src/platform/registry-v7-core-schema.test.ts",
+      "sha256": "d7402de6fd485fb0645f439cc3c72b51b6ad90f88665e0a89b74e183f6e267e2"
+    },
+    {
+      "path": "src/platform/registry-v7-core-schema.ts",
+      "sha256": "255f313b04d99b2983745b06d9194c7fc8f034f4b92fd760c65c99f43aeb81e4"
+    },
+    {
+      "path": "src/platform/registry-v7-replacement-exclusion.test.ts",
+      "sha256": "c2ab9081c6e15a458f340d7666a092b71a5c7e2ff7dc7d3ff020e2d11aacde04"
+    },
+    {
+      "path": "src/platform/registry-v7-schema-primitives.test.ts",
+      "sha256": "1b6ca65c5ea64fcbdfb1658ebda8dd88ca19477d4f0bd47bc617d821532cff08"
+    },
+    {
+      "path": "src/platform/registry-v7-schema-primitives.ts",
+      "sha256": "dfa0c4b6318d4ac69f9452a2b4fbacee3cdf403e5e6a8f6d40b54ac48eaacb4f"
+    },
+    {
+      "path": "src/platform/registry.test.ts",
+      "sha256": "3ed70ed6d697e8f27bdf3dd353735bfe69496afb7a93e7014f7da84dda48c4c5"
+    },
+    {
+      "path": "src/platform/registry.ts",
+      "sha256": "f4bf385885fa7a7478e426bdde1432eb7132f297a71f0edb16d76c19ac4eef1d"
+    },
+    {
+      "path": "src/platform/sandbox-profile-v1.test.ts",
+      "sha256": "e136693e1b6910c2b756db98237edb22604f99e0d771392aae7f512b3bd15a86"
+    },
+    {
+      "path": "src/platform/sandbox-profile-v1.ts",
+      "sha256": "7c124cfabcc1ebc46dfb54e824cdb3f52115b4c42cd4efa0acacf89ea728293e"
+    },
+    {
+      "path": "src/platform/service-principal-namespace-v12-schema-cross-driver.test.ts",
+      "sha256": "b220f5b2dde39fb3f9e83d2a13d427d64e1d9ee18f29039d36af85875faac7eb"
+    },
+    {
+      "path": "src/platform/service-principal-namespace-v12-schema.test.ts",
+      "sha256": "061a277fdad8422f7b3488d83bcdbdbfbea443327e13f65eb0b227df850454a5"
+    },
+    {
+      "path": "src/platform/service-principal-namespace-v12-schema.ts",
+      "sha256": "1daa5968d5a0126306564c8b705efa79560c02e333be1dc271747cca30bb8483"
+    },
+    {
+      "path": "src/platform/service-principal-seed-v1.test.ts",
+      "sha256": "53971c56f9295e22f20dc58bf711cdcc5bccf4fd5a7f961e73f7c8caf478041a"
+    },
+    {
+      "path": "src/platform/service-principal-seed-v1.ts",
+      "sha256": "580f2fef7051c2f1fdf3f052548845c2099ca553e285e0f9ded51ab319c78b32"
+    },
+    {
+      "path": "src/platform/session-authority-composition-v12-draft.test.ts",
+      "sha256": "c571155afdb583ed7194a2f32eee7575f1a096bcb07a43e0fcb1d69bf793e2af"
+    },
+    {
+      "path": "src/platform/session-authority-schema-facade-v12.test.ts",
+      "sha256": "9bf726bd29f351912fe6c09de21948848cbae4242bc9d7fbe32bc7c70b19fd17"
+    },
+    {
+      "path": "src/platform/session-authority-v12-cross-guards.ts",
+      "sha256": "6ed2198572dca00244bc03e0740d698b71250988807926732f87d623eee9e1f6"
+    },
+    {
+      "path": "src/platform/session-authority-v12-layout-reopen.test.ts",
+      "sha256": "8b2d26f060dc1e4993df526213d053f4d527f62c35d1894871eef35fcbe04440"
+    },
+    {
+      "path": "src/platform/session-authority-v12-real-session-test-support.ts",
+      "sha256": "c94a267bac6f26d1d687d1cc6849ce11f84c167c17bba2a874eb982339017722"
+    },
+    {
+      "path": "src/platform/session-capture-claim-recovery-v12.test.ts",
+      "sha256": "0e278b07b77d8f02286e64dd3b958b00900cf7798ab27895c604174c9560c722"
+    },
+    {
+      "path": "src/platform/session-capture-expiry-v12-commit.test.ts",
+      "sha256": "817bf961a009dbcdb3fbbf9cdf5b8e2f1b75f3f36c7362253d2d22a5558783ca"
+    },
+    {
+      "path": "src/platform/session-capture-restored-claim-v12.test.ts",
+      "sha256": "46ecda469fdecc76901ccbbd7bcefa24a156b267dac698bf523583cbf186c757"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-blocker-reverse.test.ts",
+      "sha256": "2999f85e0c0a8d3c098404831eb006021c1ca4e84f79387195286ef59583e1ee"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-capture-recovery.test.ts",
+      "sha256": "8bf2a57d9743f0d1775afd1a78dbd5403a897d20b06fbfacb03b90b2167d85d0"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-capture-test-support.ts",
+      "sha256": "3cdced496831b11073204cbd5d9dbbd540a232101275c4b3920caa9992184fc7"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-commit-prefix.test.ts",
+      "sha256": "ed579fda7fe85a2aa90d19e7471caeb6d8258c9c43e46ab9080e13725325e582"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-declaration.test.ts",
+      "sha256": "8a95b0590a455205dfa7c6a9a0f359b4930fceaf2cd64c9520bb98e49d6740b1"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-fleet-test-support.ts",
+      "sha256": "4eb7d7a68f3eb90ab2f8b0558e20e0a785342949c86a3d300895182f9853dcc0"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-restore-birth.test.ts",
+      "sha256": "a2e7b72ce66f2e08a4c9b55dc28b940276af818a31bde6f1641e60c9ce3d0a4b"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-secondary-owner.test.ts",
+      "sha256": "059ecd0a86db3c23f55b59f845fe82a4d748f4cb0d0192f131f8f7e41fb5aebb"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-terminal.test.ts",
+      "sha256": "cf6c24efa7aeeb05907be5df9397a84482a13661f4e1a56deea7dd9bf890eaca"
+    },
+    {
+      "path": "src/platform/session-claim-recovery-v12-test-support.ts",
+      "sha256": "7dfb242f07d85dc7acb420b578d3e105e5e229344d07b7061582597d7a997311"
+    },
+    {
+      "path": "src/platform/session-commit-state-v12-declaration.test.ts",
+      "sha256": "cb77cbf2f8f21e29e64919f97a54c3d874cfcd5e8e0772cd697062401609df16"
+    },
+    {
+      "path": "src/platform/session-context-v1.test.ts",
+      "sha256": "9f48de62bba9c977a8354cb10e8529d8d2661589416d9ab3fcbd05fc7d6dcb65"
+    },
+    {
+      "path": "src/platform/session-context-v1.ts",
+      "sha256": "41b36e6a03088a24a1d23fdd67cb699b542f2a6dfa22f09d2abbf8b5f4d2b906"
+    },
+    {
+      "path": "src/platform/session-effect-outbox-v12-operations.ts",
+      "sha256": "8fed5c462d01a204425ad91cff2d90a806d8e5d1b7b01b15e580f959b209a342"
+    },
+    {
+      "path": "src/platform/session-execution-v12-real-parent-test-support.ts",
+      "sha256": "ebf4ff1020aa5c62825121ef42078c86246a3cdebc21343a7306bd61ddeac8d8"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema-cross-driver.test.ts",
+      "sha256": "9ab1e2801d69707b44e260f7f328e001f270a8505632246dd8fe5d42102e588b"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema.test.ts",
+      "sha256": "59818f9c437e4f3717d3bb942b24332f8d2cfad1eb467c92fd45e810aadf9f54"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema.ts",
+      "sha256": "95d22f8fa5212d55ab79a2a26645f85a9737a139648da3250287639d1d469505"
+    },
+    {
+      "path": "src/platform/session-fleet-cleanup-v12-multi-member.test.ts",
+      "sha256": "c5dd41778b8295e8906194927354fc386d01bf951fb6cc2012f07dca98fe4bc1"
+    },
+    {
+      "path": "src/platform/session-fleet-cleanup-v12-terminal.test.ts",
+      "sha256": "21f1aec07e5ee461a360def57b243959980563bfe35eb4437757d1a1a567c398"
+    },
+    {
+      "path": "src/platform/session-fleet-down-v12-captured-terminal.test.ts",
+      "sha256": "a282794633892ae009afcb7f8a51dd08ebe96b4b7f5d8dbb84e164a1955ae2f3"
+    },
+    {
+      "path": "src/platform/session-fleet-down-v12-loss-terminal.test.ts",
+      "sha256": "28bbff276305b94f1b3202f7ad78646b499f439c5af55116ec9ea88b760b80f6"
+    },
+    {
+      "path": "src/platform/session-fleet-down-v12-multi-member.test.ts",
+      "sha256": "56f02b038c99279e6487e68d706674e2c2cd98a562e5d30c364a7ffb9bf906f3"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-drain.test.ts",
+      "sha256": "91cdd992ca996291a297531118dc9b942f121c8d429f634245977b69f7332f39"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-recovery.test.ts",
+      "sha256": "7cf0522fe71b6eb28be277cfab424afe68fd3528701857e33c12706c7eb315dc"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-shared-probe-test-support.ts",
+      "sha256": "1dda38b6f9573fe425308fc7c1e19ee90190d46dd9d886a2a3d0c68df18ff57e"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-terminal-test-support.ts",
+      "sha256": "0e432e5031c23744b69cba5eb0ec37b89d3982727de56851dd14bc8fd116abef"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-test-support.ts",
+      "sha256": "438f92286b5655e22921b6cd67cdfc6bc211faf3d75c83d7b43b1d839e1ea422"
+    },
+    {
+      "path": "src/platform/session-fleet-up-v12-first-graph.test.ts",
+      "sha256": "38f1651d6d0157ebc7d832e8367013248d115a7c469712dd60dd4f40c33bfd35"
+    },
+    {
+      "path": "src/platform/session-fleet-up-v12-multi-member.test.ts",
+      "sha256": "c44bac415b98c1205d8a12d5f7aa966586b8ad592b646a6ddc1c146174ad72ef"
+    },
+    {
+      "path": "src/platform/session-genesis-v12-binding-last.test.ts",
+      "sha256": "6707dcd67bc5038a6e1a9fc53cbd6326c7c535a8101797cf9b1d1d3fc787cdfc"
+    },
+    {
+      "path": "src/platform/session-genesis-v12-real-parent-test-support.ts",
+      "sha256": "2d735e5c171abddfcea850dc29b883148bcb2b10807a45c89eee9d0b95a50a63"
+    },
+    {
+      "path": "src/platform/session-genesis-v12.test.ts",
+      "sha256": "32b29eb3b964a18d78ccabdf559937f719f7de202bb4c850c21eb9b6237cb8a4"
+    },
+    {
+      "path": "src/platform/session-genesis-v12.ts",
+      "sha256": "37c7786bca1bb7a7e8fa4004868d573002db7675a2695380efa3f38871d052ca"
+    },
+    {
+      "path": "src/platform/session-interaction-event-v12-schema.ts",
+      "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8"
+    },
+    {
+      "path": "src/platform/session-interaction-v12-real-parent-test-support.ts",
+      "sha256": "ecb41ec59658637689fcf8fb3a617ef4cca0719f15d2c154dcf51337cd39f1ff"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-birth-authority.test.ts",
+      "sha256": "64cb8f4a0e48e6d47f51444415baaf2524c049e72ebec1dcfdad0665b2ab1f13"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-declaration.test.ts",
+      "sha256": "550bed5bf84ac354465be2b753d9a977492407349ede39e5b83a25db085e8aba"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-failed-recovery-lease.test.ts",
+      "sha256": "ef9c1150b0bd91f209717e893c2108644942e741840a83a4caf82b7700129699"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-failed-recovery.test.ts",
+      "sha256": "0eeebae47614deb737290f70bced5ac24f14f5df8489e5b7e7c84e169a1e512f"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-real-parent-test-support.ts",
+      "sha256": "67d80d08d1c9001ad79d2700ff3308818a0d73cb1b77c67420d65d1253e3a0f9"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-reconciliation-real-parent.test.ts",
+      "sha256": "886cd4821cb7eaff67c75b06b1e11c87bfcecb3be311bea267aeb1347567758f"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-recovery-lease.test.ts",
+      "sha256": "2ee1a27044a77d2d743d1825412ce5668d9a61f6f874a37a8854cc38b7e79ef7"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-schema.ts",
+      "sha256": "923028f18234e40df79519c9e5508ba921847c829c536c7bc44b27dc86aa5969"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-state-authority.test.ts",
+      "sha256": "b7a7fc6b4547713c6558c27295ddf68435037663784471a67d227539a8158a63"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-transition-authority.test.ts",
+      "sha256": "600e0ee29ce4f860bdcf9b2e7de422bdab94e3411592c1aad429e54c3a41caa9"
+    },
+    {
+      "path": "src/platform/session-local-retirement-v12-birth.test.ts",
+      "sha256": "c08de554a6b79563b1b4b7fe0c020e614edcb57780ea0826efbffdef4d348ce5"
+    },
+    {
+      "path": "src/platform/session-local-retirement-v12-capture.test.ts",
+      "sha256": "a34cce3f5caaff9e75c74e4dae2713d4322c2940ec9c76ecdc3e01ed7f844e93"
+    },
+    {
+      "path": "src/platform/session-local-retirement-v12-recovery-test-support.ts",
+      "sha256": "d202d28db7c94f1f626865acd85597d0b4f4a25ac17ff7608849931db7587a1d"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-birth-authority.test.ts",
+      "sha256": "9c37af958f613bfdd561edb59cc798c393e697dfb931c7b20669c06a1ef9c807"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-birth-predicates.test.ts",
+      "sha256": "ae50e7d47476d64c27561813f3522ff6b7b6de33793fda6925d7b008a6bcc943"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-parent-contract.test.ts",
+      "sha256": "a3752b6915b0d0de0cd8994feb07dc376f5a471e1e9fbc5633cb4e9895e404f1"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-schema.ts",
+      "sha256": "4fa78d1682db3e3f52534a3abd267dbc51b9e7cf397e0759d16d9b82535bd224"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema-cross-driver.test.ts",
+      "sha256": "3b4d971f763dc12c7a5b0a5d0dbaeee279d92809311ef8d115bcf48fad0cdf1a"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema.test.ts",
+      "sha256": "c108622dd77976976821ced8a58a352a6cb9ca967f1e53f19e6e39e3ba0e871d"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema.ts",
+      "sha256": "4ecc2e1f1bbf06b26776fc12d1bf355779acdce1b10c1f44243b1ffbb6b04d23"
+    },
+    {
+      "path": "src/platform/session-restore-v12-concurrency.test.ts",
+      "sha256": "3aaad912038e4b98817763720d5fe565112759a653acbb1b92b7ed2336564c8a"
+    },
+    {
+      "path": "src/platform/session-retirement-v12-declaration.test.ts",
+      "sha256": "2385784cb8802a5697942c2fd79e7fc0769aa4895833ac0eb5bd1d1abba49e6b"
+    },
+    {
+      "path": "src/platform/session-retirement-v12-schema.ts",
+      "sha256": "089bc21ec4f24b1a2459d1bcab405d0ddb260c03709fcaeb0bfc35f01a1ae646"
+    },
+    {
+      "path": "src/platform/session-route-v12-currentness-predicates.test.ts",
+      "sha256": "0e6599d7458efef3239ad19f8d85b1dbedfc4da177b495629524e06f8f5d3e52"
+    },
+    {
+      "path": "src/platform/session-route-v12-member-declaration.test.ts",
+      "sha256": "29bc7980d114c118acdabc0cee1320e6c4330061ae653bbb6eda55c55f71a7c6"
+    },
+    {
+      "path": "src/platform/session-route-v12-pointer-predicates.test.ts",
+      "sha256": "cd22decae7d6a56e8cbc067dda822b560dd205e537118987e987860fe6f8817b"
+    },
+    {
+      "path": "src/platform/session-route-v12-schema.ts",
+      "sha256": "82810debef8bf4fe7d55750a3a2d2326de5fad2ed2cb4bf4c3adfb45e7e4b1fc"
+    },
+    {
+      "path": "src/platform/session-route-v12-scope-declaration.test.ts",
+      "sha256": "b0c4c386e407ecac3eae9c3c4390bf69d1e34124070f3ff7748887b35ba93ec5"
+    },
+    {
+      "path": "src/platform/session-runtime-producer-v12-bridge.ts",
+      "sha256": "0f00806c824e66bec2d4b4cfdce918990c59e297490abbf33ba05b8b9c787142"
+    },
+    {
+      "path": "src/platform/session-scope-claim-v12-birth.test.ts",
+      "sha256": "d7a9956fcdd0f8c0a788f2eae2e9df2188329c6a8926371cc152f452508be29e"
+    },
+    {
+      "path": "src/platform/session-source-parents-v12-cross-driver.test.ts",
+      "sha256": "6ce8493de923da687f7d27f046d3164084cbe1bcba8a954b166f741c90d4fd7a"
+    },
+    {
+      "path": "src/platform/session-startup-v12-declaration.test.ts",
+      "sha256": "f7d805c471849d7364f46951d23afe7e2689eaf7166285d8d1e796cb5992d74f"
+    },
+    {
+      "path": "src/platform/session-startup-v12-schema.ts",
+      "sha256": "47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-codec.ts",
+      "sha256": "ab9704629a6ae7a4eb26dc9a1ae7340a94a1ea976f915a38a7096b8512f713b2"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-cross-driver.test.ts",
+      "sha256": "73ef5cb9a77531120008917ac1119bea2da6d5063181a00172958ddb70677521"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-operations.ts",
+      "sha256": "3cec219fc8c90d440a4b30f363be3dfb947ce7a343cb0bb4b3dcd5a98b7c2f79"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-schema.ts",
+      "sha256": "3f86b5af9076735bf609fa23ae49c9d57c2c8112302cbd583a41de716e8bfb94"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12.test.ts",
+      "sha256": "3e0e519e77623b380c1fc4c33157e874650f59d96d27b8e5ff96bbe643dc46b6"
+    },
+    {
+      "path": "src/platform/session-tree-navigation-v12-schema.ts",
+      "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-allocation-guards.test.ts",
+      "sha256": "2e9c108b075ccd65b5c692a1ba4026f8b0a93e356f550a7f6f9df637af66b892"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-declaration.test.ts",
+      "sha256": "e28d264244074e65982ddd71cc98f566eff19b9e9be4643853ff9d16d5b435f7"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-proof-authority.test.ts",
+      "sha256": "679d5ecec5f582ac995b73776a2bff93a18cbd30f05aa88f1b56faa40778f825"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-proof-settlement.test.ts",
+      "sha256": "b9a19bdb156d6751cb3cc20e6cc3a38123e3bd3cf78dc16461a56c48567e9978"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-schema.ts",
+      "sha256": "10d3572f14a3921b9f82087a405f3ce9c0649b8b929d30ae4e2415b89f77d7bf"
+    },
+    {
+      "path": "src/platform/sqlite-control-plane-roles.test.ts",
+      "sha256": "08fc21afdf5c890888ca2cd7a67921768d50178c4f83c25f20d4275bcc79fe41"
+    },
+    {
+      "path": "src/platform/sqlite-control-plane.ts",
+      "sha256": "3b60f55b232c573c0cea59985f08b7f30b02af78ebb18446a5203b9aa5556e2e"
+    },
+    {
+      "path": "src/platform/sqlite-driver-conformance.test.ts",
+      "sha256": "f6d55fa3ffe70c0b2f2bb74feb1f18189a11d0c88ebe42cbe77c93860e2dd29e"
+    },
+    {
+      "path": "src/platform/sqlite-publication-handoff.test.ts",
+      "sha256": "0d951b4b90b42985b13acae57253e88d40777162f5901849e9547db94dc75430"
+    },
+    {
+      "path": "src/platform/verified-web-identity.test.ts",
+      "sha256": "a2f7d2a54ce2f087afc122fad5e96fca0937b8db0b17919415ddd00bf981deb2"
+    },
+    {
+      "path": "src/platform/verified-web-identity.ts",
+      "sha256": "36d031362181183ffd445c821f9720ec8fa4c805ca7960fecacb0f7f597ba52b"
+    },
+    {
+      "path": "src/platform/verified-web-interaction.test.ts",
+      "sha256": "17dae546c6467ac50522afe685b7d6b4509e38151513871d64fadadc67cb6105"
+    },
+    {
+      "path": "src/platform/verified-web-interaction.ts",
+      "sha256": "6cd8f94f175cea4f2a9f2e338155b91d27a2e81a79b21fe7867b75b16f08db97"
+    },
+    {
+      "path": "src/platform/web-authorization.test.ts",
+      "sha256": "2fa47a20d30efab83b26dfa78e97c7a4976eace07d7aac43197a9a2bc7607940"
+    },
+    {
+      "path": "src/policy-check.ts",
+      "sha256": "cd3111798f574e832241bf1d8fee453f5ead9f5789da4ad5eda0e4d47c8e209f"
+    },
+    {
+      "path": "src/registry-web-app/.gitignore",
+      "sha256": "6357d8cfc2c6e49b5cba69b71938c004cda2c400db1ed8ee28e2242eb506fa7a"
+    },
+    {
+      "path": "src/registry-web-app/.npmrc",
+      "sha256": "7151cf397def0c2cb0ab65643701d27d335a72c90f775675b5f826bc7005818a"
+    },
+    {
+      "path": "src/registry-web-app/BACKEND-INTEGRATION.md",
+      "sha256": "963f1cab1f76d4d41777b8c4931523c27c3b443ae97f8697a79cded57723ddab"
+    },
+    {
+      "path": "src/registry-web-app/index.html",
+      "sha256": "10c73f5ae8d86c76eeb5013527c186c57eeeac61057239ee21bd8c93c722009a"
+    },
+    {
+      "path": "src/registry-web-app/package-lock.json",
+      "sha256": "d6b66421fbc12c620cc26981dced9ea69247b9206efba611c31e74c76127b2a5"
+    },
+    {
+      "path": "src/registry-web-app/package.json",
+      "sha256": "ef4be581fb0da94810e01143e6704951f27c089c4347a590cba624c82dfd5dad"
+    },
+    {
+      "path": "src/registry-web-app/src/abortable-delay.ts",
+      "sha256": "d8da5463c885b9c30b695c8dcf8653e0a90da441e7c0e14872c5f8ac0f874c77"
+    },
+    {
+      "path": "src/registry-web-app/src/api-client.test.ts",
+      "sha256": "65d8177aabe528926c32747063b0d502983193a2acb91fd53f292c405e4f85ae"
+    },
+    {
+      "path": "src/registry-web-app/src/api-client.ts",
+      "sha256": "4080a52af0134a9d89ecccb4be8f2a038d0648b91cff5b51ddce258d0ff1c2ed"
+    },
+    {
+      "path": "src/registry-web-app/src/app.tsx",
+      "sha256": "7a3e957bc483acd48fe7e5450d1ebdadb18daf6462ef9b8250224a6fbba3c2ea"
+    },
+    {
+      "path": "src/registry-web-app/src/assets.d.ts",
+      "sha256": "35d26ea66c86da9701e4f4b467913481ffeae910761cea34c775c5dacb7f8eaa"
+    },
+    {
+      "path": "src/registry-web-app/src/auth.ts",
+      "sha256": "7d8497f17c8734971162479cb87b2a4f177fe5da0c5de98a2bacb5522c0c2ac7"
+    },
+    {
+      "path": "src/registry-web-app/src/composer-submit.test.ts",
+      "sha256": "69afe21d6ad59673824b39fc3094712e4ffd637983735f4a7274c57cdc49a13b"
+    },
+    {
+      "path": "src/registry-web-app/src/composer-submit.ts",
+      "sha256": "c0876ee554e0591fb65389ed18ada61605e35e475c31fa3031fe0d3183536034"
+    },
+    {
+      "path": "src/registry-web-app/src/contracts.test.ts",
+      "sha256": "3f1f6b6a3bec574391ea4ccbf752399080cc98c2b8f6606c22262a2e7b34f0eb"
+    },
+    {
+      "path": "src/registry-web-app/src/contracts.ts",
+      "sha256": "c16943b0dd2a6dbda93ecf2a2e8d9e774d35e61ae4fd902e54991a045c5a9f16"
+    },
+    {
+      "path": "src/registry-web-app/src/main.tsx",
+      "sha256": "9961b4699b9283222791981211177e93d49999f6519ecbc39a66d5b76fc6f3d8"
+    },
+    {
+      "path": "src/registry-web-app/src/runtime-provider.test.ts",
+      "sha256": "6bf4cc235229136b28f7faed60a9d3c5c892b66e8fcd98b111513260f08871bc"
+    },
+    {
+      "path": "src/registry-web-app/src/runtime-provider.tsx",
+      "sha256": "1a57dd60b21aa671730c6f1ef2d672cb0c94db137b946233a4cb8edb4644309b"
+    },
+    {
+      "path": "src/registry-web-app/src/sse.test.ts",
+      "sha256": "bc70804533a76c4df125a49e6a9fcd1742a1a20cd02a5e9459440d43ffab4346"
+    },
+    {
+      "path": "src/registry-web-app/src/sse.ts",
+      "sha256": "dcf674c88d476130cca65714bbbdfd9e8b57f05b2b51acce3134f5fc73551f8a"
+    },
+    {
+      "path": "src/registry-web-app/src/styles.css",
+      "sha256": "483f6c41b52d165e14cdbed8a90436c2ea2e6d5a551286cc1e34106ba5465b83"
+    },
+    {
+      "path": "src/registry-web-app/src/thread-state.test.ts",
+      "sha256": "11fb3b44050a825a83b2475f2a023dd79ea0034e99f5413aff75829c3cc6c437"
+    },
+    {
+      "path": "src/registry-web-app/src/thread-state.ts",
+      "sha256": "986cd1b13c56f12fc940e93ce7ab0f6fe21c19070c7b83a4be60111f04e83924"
+    },
+    {
+      "path": "src/registry-web-app/tsconfig.json",
+      "sha256": "67702d8efe6964d8d8a9bda8f498ab30d50b6cc2fe5e7f4075681a291bd5669d"
+    },
+    {
+      "path": "src/registry-web-app/vite.config.ts",
+      "sha256": "b0af4ba2c5decd1a01865dbf2fc5896c3fef25e9d5d4a781eb7c7d30c19ec22e"
+    },
+    {
+      "path": "src/registry-web-bounded-responses-provider.ts",
+      "sha256": "0e09c5c3d565cd20ceabf12e61449c26a10326ee057f08c24f2f2998ebaf8dab"
+    },
+    {
+      "path": "src/registry-web-message-adapter.test.ts",
+      "sha256": "48d057899ec02c8d4e60c02cb3a9ac14708febba2e09afede5714dda04d10a82"
+    },
+    {
+      "path": "src/registry-web-message-adapter.ts",
+      "sha256": "f80ad22897123caf01287e2efe202e472f7f2a8548d4b59002bdbabed232a385"
+    },
+    {
+      "path": "src/registry-web-message-service.test.ts",
+      "sha256": "608eb2c7a7c629726920bc7d2d441ace1a252c8f2f4d2c7653d92427e617f200"
+    },
+    {
+      "path": "src/registry-web-message-service.ts",
+      "sha256": "ba0a5ef34578dcfd8b2daa26eb117ee1bd15b6e53923107a8c27205c95c5485e"
+    },
+    {
+      "path": "src/registry-web-model-runner.test.ts",
+      "sha256": "7785af1d7b16b6f2aa608713808b261d8fbb9fc08ea0138cafe0c03ab630cca4"
+    },
+    {
+      "path": "src/registry-web-model-runner.ts",
+      "sha256": "fadbd6cea951692b7ece2df69c9ea28cb7384b873e7ed1b8a9c4c13cdb1e3ec2"
+    },
+    {
+      "path": "src/registry-web-server.test.ts",
+      "sha256": "589d679a45cfdecf9ea3876e5b2709a0855c6c5785f596ed1bb6de20534990da"
+    },
+    {
+      "path": "src/registry-web-server.ts",
+      "sha256": "f486207d5e34320e2274c1005c95834b8e781e320ff9b9411a261be1829d7523"
+    },
+    {
+      "path": "src/registry-web-wire-limits.ts",
+      "sha256": "dcf768278e39693a62efaf1c49e8afef754d93278a5ea51064018217357c8917"
+    },
+    {
+      "path": "src/resolved-agent-assets.ts",
+      "sha256": "0d8ac0183a8f713b01079a5614fb836dca8195fdd44a24bd62668a14b2704be9"
+    },
+    {
+      "path": "src/rig-product-bootstrap.ts",
+      "sha256": "0c3b60211ebcfc46c27a8677dc9c9595f588cd982a5cd46b1b244eb7c4bb7663"
+    },
+    {
+      "path": "src/rotate-authority-schema-v12.test.ts",
+      "sha256": "fcea9a11746f69f9c8fe2df31e1b813a7a4b8e8f600428a3993bb5608387aa8b"
+    },
+    {
+      "path": "src/rotate-authority-schema-v12.ts",
+      "sha256": "9cc0aa7eea1b6e9a58390760d51a08db3dcd024fca12560d4584db026f55ea10"
+    },
+    {
+      "path": "src/rotate-authority-v12-real-parent-behavior.test.ts",
+      "sha256": "8a80654a3f41c6f3858e1ee859e668f2050c8c9892a029f97158357d3bffb1b1"
+    },
+    {
+      "path": "src/rotate-authority-v12-real-parent-declaration.test.ts",
+      "sha256": "221190e7eff34600a428fc2d6caecfcd930889207565919c04c48c1f4518206e"
+    },
+    {
+      "path": "src/rotate-authority-v12-session-composition.test.ts",
+      "sha256": "f47eddf31300f6fdc1c06a64e17e11175938fece997bed6568f9bb84195c22b4"
+    },
+    {
+      "path": "src/scope-claim-recovery-authority-schema-v12.ts",
+      "sha256": "44afa7a2fc390b2cd1344efa6d75cbd04e38585bbc6287dabf4e4c734479e15e"
+    },
+    {
+      "path": "src/scope-claim-recovery-v12-real-parent-behavior.test.ts",
+      "sha256": "b30f6b0bbbf11225330116d4e8f1fa197ae0f4482df269da55c2e5ec000f87a4"
+    },
+    {
+      "path": "src/scope-claim-recovery-v12-retention.test.ts",
+      "sha256": "9b13dc7365fa57b2babf32e699ff998e123c61089eecc4976f0c668038471e12"
+    },
+    {
+      "path": "src/scope-command-authority-schema-v12.test.ts",
+      "sha256": "9ed9767f8f54670f30b0f2634ab8b4305afdb1be8f0e8c380bb377b01aa8ed20"
+    },
+    {
+      "path": "src/scope-command-authority-schema-v12.ts",
+      "sha256": "80a3f47515adbd3825026a595afcc01c5c399764acba931841d27f43942011ea"
+    },
+    {
+      "path": "src/scope-command-authority-v12-real-parent-declaration.test.ts",
+      "sha256": "4e27dabc3eeaa62448361f4ff04ae8467ac8274ec2f9adb8200bf1f43da9515e"
+    },
+    {
+      "path": "src/scope-command-rotate-composition-schema-v12.ts",
+      "sha256": "2f4cb07532728b7c7852ac7d85f0213d9fcecadb9ba8db30d33c768ac37af214"
+    },
+    {
+      "path": "src/session-route-env.ts",
+      "sha256": "c2de7c2b98b3f4c9205f3566a280e7877c89ee41f2b0ebd39d2233e2428d101f"
+    },
+    {
+      "path": "src/sqlite-schema-sql.test.ts",
+      "sha256": "0533f17c983e369e08690dea3bd3286b6deb41938779467ade245dfe613b9d48"
+    },
+    {
+      "path": "src/sqlite-schema-sql.ts",
+      "sha256": "e8793c4a7aa0eb2f01794a3b4a7ec09cefe9ff6799fb3d87b7198abbf337c8aa"
+    },
+    {
+      "path": "src/stage-03-intended-red.test.ts",
+      "sha256": "161d1c60a31ef23f0bfaf2b303b4fab99e5f23edcb305c85f73b790731f268c3"
+    },
+    {
+      "path": "src/stage-03-owner-boundary.test.ts",
+      "sha256": "e7f223ed77b491103a44997b4f81412b4bb33f73787b086771544a7a8a112c09"
+    },
+    {
+      "path": "src/stage-04-intended-red.test.ts",
+      "sha256": "4aced1c5c0c49fdb6423b58f27b4e2714022328916f5cc9fb629622ff5fb5ca1"
+    },
+    {
+      "path": "src/stage-04-owner-boundary.test.ts",
+      "sha256": "37b76674695c675228bafee81b18bfdd787831ff1b9743b4f9712e3dd8455169"
+    },
+    {
+      "path": "src/tool-execution-surface-owner.test.ts",
+      "sha256": "0fe59840f0dbc3469d40dbcf7ee0fb877e209a7e4ebe7490ee92fc46dbef53aa"
+    },
+    {
+      "path": "src/tools.ts",
+      "sha256": "7af685eba98494c9504dfe34ff5aeb0384052f831dc3d73414ce547ec4e9cabf"
+    },
+    {
+      "path": "src/turn-authority-harness.test.ts",
+      "sha256": "f17446db24f820007840c2b711a02838d08e6d59605921128f70f610c22c3f47"
+    },
+    {
+      "path": "src/ui.html",
+      "sha256": "28c30ef06a71c0a32335c9a01b6cfeb18d50b2b10bd6fee95427cba7c0e11730"
+    },
+    {
+      "path": "src/vsock-env.ts",
+      "sha256": "4da215595847fb960ac2894d0b472df316a52786c4a86fd9841f4c3af1a5a221"
+    },
+    {
+      "path": "src/web-docker-route-binding.ts",
+      "sha256": "b0215bc1fa267a001e202d703fcbed7ef02031795fc3fde036de1229868fa3c8"
+    },
+    {
+      "path": "src/web.ts",
+      "sha256": "6d40eef10311e7354658a7e4da62f63cb355b074fe661aacec62359a478a8b21"
+    },
+    {
+      "path": "src/workspace-backup.ts",
+      "sha256": "ce92d785391949e71bb4a60a4096dc3f79630c8fbb5b5ed3d26affbe8cbc17f6"
+    },
+    {
+      "path": "src/workspace-bundle-store.ts",
+      "sha256": "78fba5ded3a1dbec863b7ad461b46092ca82868053c7584c9cfca053a2c422cf"
+    },
+    {
+      "path": "src/workspace-bundle.test.ts",
+      "sha256": "08a74d0c840118298bce277ddc2ff5dfe2786a9bfe5bb02190fbfbe2cd63d475"
+    },
+    {
+      "path": "src/workspace-bundle.ts",
+      "sha256": "d6ac3afb7e2fd678d73ed37d98a61041e2206bd135d98af8fa7eb2d0668e6196"
+    },
+    {
+      "path": "src/workspace-durability-authority.test.ts",
+      "sha256": "4f53926c8de7ebd4b77aee984a6af4910522db74859f8b6b44a82b3edc7b77e2"
+    },
+    {
+      "path": "src/workspace-durability-service.test.ts",
+      "sha256": "3ca2fd51c14178140e5a3148adb280f8d00521c9568b4f338d7b1670a54cf5f1"
+    },
+    {
+      "path": "src/workspace-durability-service.ts",
+      "sha256": "573c7bac1a58d9a402ea55427739ccd6f004ec0518f9ff5ef05e791fe10be978"
+    },
+    {
+      "path": "src/workspace-preview-policy.ts",
+      "sha256": "d464a9dec7d8b81f40595418e794c8252990538a06c5590967998adf9fc747a9"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "695c40dfdd5e7f9979cab482d4272f3b77d23fb0cd473d1cd862e5ca875f8994"
+    },
+    {
+      "path": "tsconfig.stages-03-04.json",
+      "sha256": "1b508984e2e8704529f51a5bb19314e5528b11c3c6aae08fb3aae1a2ad983192"
+    }
+  ],
+  "outputPins": [
+    {
+      "path": ".node-version",
+      "sha256": "b911698dc3cf3227d34d0ad6727f1c4408791203c9665de99ab959331a1fb07d"
+    },
+    {
+      "path": ".npmrc",
+      "sha256": "7151cf397def0c2cb0ab65643701d27d335a72c90f775675b5f826bc7005818a"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "65f192a8d12ad420c6aa3dc993a74d358b209fbe8e616558bac6e76d7c7b8fb2"
+    },
+    {
+      "path": "package.json",
+      "sha256": "aba6ed9f7ba4d166c2cacda65c02b26eb45f317f0140ef0fc6c0081e73a8363f"
+    },
+    {
+      "path": "scripts/assert-node-version.mjs",
+      "sha256": "99edbe46386efda33d97ba307e63e702c6080395d1f8f58d25e4d3156ab58431"
+    },
+    {
+      "path": "scripts/run-gate-2-permission-grpc-tls-linux.sh",
+      "sha256": "0b5ee07fb19a4f9799d3ae2f8b97847a0742ac6ae93488d1670b13f8f0076b99"
+    },
+    {
+      "path": "scripts/run-gate-2-permission-grpc-tls.sh",
+      "sha256": "95889a47b96f7f0fda4f74c498c016bfa07d7dfc5ea6f2199b60ec0a9c937417"
+    },
+    {
+      "path": "src/agent.ts",
+      "sha256": "730e1aa0bc1a4224c8f9e549c73e00c9deba7007e8aeec40e5ef2b4cefa3a2f6"
+    },
+    {
+      "path": "src/authority-session-backend.ts",
+      "sha256": "2b81b63f5f60fb5c92b42abc1dad256e7bfcb2dfc58105581088ca96685fd153"
+    },
+    {
+      "path": "src/authority-test-route-support.ts",
+      "sha256": "bcf026100d710aaa963db2371ec37a32bc4e2a7bb532075c95bb655b00502adb"
+    },
+    {
+      "path": "src/conformance.ts",
+      "sha256": "d9a13eb8a8c4bb8ec9e52b4e332f4c54e2087e1d7b6cf2cfbd9af1a71686e06b"
+    },
+    {
+      "path": "src/console.ts",
+      "sha256": "d68800c03c8f7a32e352c32a33aa45c77d97ae70c1456acc3c2eebdf7a1905b2"
+    },
+    {
+      "path": "src/control-auth-check.ts",
+      "sha256": "329124b568ccd24685108bc7780e2e34a97172d11d14768e95d79e5a5129cdfc"
+    },
+    {
+      "path": "src/control-auth.ts",
+      "sha256": "4ea93a985a69ebba94cfe010b76a9376f265f16b6a79a8e1ea792ae5426e72a5"
+    },
+    {
+      "path": "src/control-plane-authority-ordering-child.ts",
+      "sha256": "348394ed6afe87242608c51dce3135110ad43d17ea84d02e1cf56c08f11ad979"
+    },
+    {
+      "path": "src/control-plane-authority-race-child.ts",
+      "sha256": "f08389bd6ce123bd84892bbfba390a7920bdc3a7a48a0a85346df0a154727b17"
+    },
+    {
+      "path": "src/control-plane-authority.test.ts",
+      "sha256": "3786ef7a86794f9b0e66e907edf57cc38c7c83c162b50e4d82f09a1dc7dd905c"
+    },
+    {
+      "path": "src/control-plane-authority.ts",
+      "sha256": "76b88d820c2fbf8eb418eb79f98642b75dbc53401f1256134e7587adba6466bc"
+    },
+    {
+      "path": "src/control-plane-env.ts",
+      "sha256": "c7484f037015a67c88f16fefdf9cc9aa1c2bff3aef9dfc7024e36164ce323212"
+    },
+    {
+      "path": "src/deployment-binding-authority-schema-v12.test.ts",
+      "sha256": "114c2ffb04955e1b17f8a84e32e3a6814d4a8b58a2375e5bc44df09ecea179f5"
+    },
+    {
+      "path": "src/deployment-binding-authority-schema-v12.ts",
+      "sha256": "2e0847f892209b4ebf36620c7dcb50fd11a3bb43546943c57d14bc646748a923"
+    },
+    {
+      "path": "src/deployment-binding-authority-v12.test.ts",
+      "sha256": "6d34e37d735830a2913f0ffc990f7ddfce70b7372a352c1e236ce999369758d7"
+    },
+    {
+      "path": "src/deployment-binding-authority-v12.ts",
+      "sha256": "83a8e19cb5319b529807817b8846ae7b739acdeaade36ef1416389308de1de09"
+    },
+    {
+      "path": "src/deployment-binding-authority-v4-schema.test.ts",
+      "sha256": "492fccd17253ff47307421a58979a3d64f7842fed2395364758a5ce0b2a4f8ad"
+    },
+    {
+      "path": "src/deployment-binding-authority-v4-schema.ts",
+      "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+    },
+    {
+      "path": "src/deployment-binding-file-repair-v4.test.ts",
+      "sha256": "f0d9a625f60525e4a7bdb1b31dc0426e53364811028dbe3d27cc482f61257afd"
+    },
+    {
+      "path": "src/deployment-binding-file-v4.ts",
+      "sha256": "c8df7477a40d895c3e6ff040c70021f0684e41f8167d0b2ff313c38f7399510f"
+    },
+    {
+      "path": "src/deployment-binding-repair-v4.ts",
+      "sha256": "fdf2c6eb0f7579fb002e5d57a4499987e9073a60bc6aa5f09bc692157e5e6298"
+    },
+    {
+      "path": "src/deployment-binding-v3.test.ts",
+      "sha256": "5448829652ee178227c62b3f72c1da8a80a29efff2b3f1947e7aad2823b405e5"
+    },
+    {
+      "path": "src/deployment-binding-v3.ts",
+      "sha256": "73a76ca3e11313c8245eaf6fc0c2d6ebc14a3729ce338c9c2ce0436a1aba72c5"
+    },
+    {
+      "path": "src/deployment-binding-v4-authority.test.ts",
+      "sha256": "7cfb3413b0902615c7c160f3b7a70a8ea2cc6dc2e859b7b8878ef42216280aa1"
+    },
+    {
+      "path": "src/deployment-binding-v4-authority.ts",
+      "sha256": "35bfdc44ee24c149db3950ca7293b7b571cef433f65f35aa216db5f1e2b4508a"
+    },
+    {
+      "path": "src/deployment-binding-v4.test.ts",
+      "sha256": "caf214e76c95c3a46a3b80524d0b16a68206c06023aab153205844d7bcf14a3d"
+    },
+    {
+      "path": "src/deployment-binding-v4.ts",
+      "sha256": "d07b948885a94585ccf9245ff8d6bb20030ec750e106f9158d052b479fb095dc"
+    },
+    {
+      "path": "src/deployment-model-profile.test.ts",
+      "sha256": "f80a6b0ceef85628deca75781c584856b17996bb71d5392091546736fbea0922"
+    },
+    {
+      "path": "src/deployment-model-profile.ts",
+      "sha256": "5b07ea560d57593f7308149b8f623fc4834ed92ef410e30eae8209e4abc36fea"
+    },
+    {
+      "path": "src/dialer.ts",
+      "sha256": "ba5decea76eb1fb6e2506d03fb57bf8c895237cf79682bfe9902c7b4630141aa"
+    },
+    {
+      "path": "src/docker-workspace-controller.test.ts",
+      "sha256": "37f534d7280ca7d9597c44319d9af4c5ecf6eb9edcf794877bc525c4450241ca"
+    },
+    {
+      "path": "src/docker-workspace-controller.ts",
+      "sha256": "5aecf6a0e9625a9a773cb6798bef451e622bddcf34fbb391f9a36fb7ae73bed7"
+    },
+    {
+      "path": "src/fenced-session-storage.test.ts",
+      "sha256": "d000b0ad15e859adc6e1f09a7166a1694d10eb7fef55e5df137485690ffd7aab"
+    },
+    {
+      "path": "src/fenced-session-storage.ts",
+      "sha256": "e9dda8929879ea92584d6a3883390634688bbedc5f64c42e4bffb5017d8ab597"
+    },
+    {
+      "path": "src/fleet-authority.test.ts",
+      "sha256": "ac5e43d887a6f34cd09f25f6cf6d180d77253a92d36a24f24a7ba2091786cabe"
+    },
+    {
+      "path": "src/fleet-crash-matrix.ts",
+      "sha256": "3f1d424c31455e8db25d1928178dc0c20e3955525a134480f011550ae6246b45"
+    },
+    {
+      "path": "src/fleet-hard-loss-runtime-child.ts",
+      "sha256": "ad5d05ecb6992933d5bac637b165203bf5ff70fb4d3c6a411a979bd432492d17"
+    },
+    {
+      "path": "src/fleet-isolation.ts",
+      "sha256": "a0d4404202007a9c5f3c06f5897d8c15678583013a53ea54ad796a182db9472f"
+    },
+    {
+      "path": "src/fleet-lifecycle-check.ts",
+      "sha256": "0180c7f79e291014777991d851c91cf428786036255de60b2082076e783c77c2"
+    },
+    {
+      "path": "src/fleet-mutation-lock-child.ts",
+      "sha256": "45f61700a4d70dc3492d077a99fc06a51bd543c45dcfa7d1069dc492e3b552a3"
+    },
+    {
+      "path": "src/fleet-mutation-lock.test.ts",
+      "sha256": "edbad5334fb20eb7992d718d258d5a6aba7ba7841306545ecfe7092ae09657cd"
+    },
+    {
+      "path": "src/fleet-route-rotation.ts",
+      "sha256": "12137abd9dbecbac1bb85661f863e717a1de92026e6487f7c4542157d7298e08"
+    },
+    {
+      "path": "src/fleet-server-http-authority.test.ts",
+      "sha256": "4942debca31658bd43f4ef84d697b483ba1d3fe197a01f0408b43cd518ebc0d8"
+    },
+    {
+      "path": "src/fleet-server-http-test-support.ts",
+      "sha256": "85a3b74497a901146fd263dbb08e75eec9719e5c56de9a3911361a10373888f5"
+    },
+    {
+      "path": "src/fleet-server-http-tool-authority.test.ts",
+      "sha256": "fe19c88a2a29084fa23631947177c20024ec745e07c235f51a01f05f7c0d36b6"
+    },
+    {
+      "path": "src/fleet-server-renewal.test.ts",
+      "sha256": "574961e1df079603d1e7128dc018c3e20308e9ad1b7f6a1bb9513ae2b875295d"
+    },
+    {
+      "path": "src/fleet-server-shutdown-child.ts",
+      "sha256": "3243f92a51cd634135bbc88be3dedf83ff65d3d454503e5c7738bc796bb5c38c"
+    },
+    {
+      "path": "src/fleet-server-shutdown.test.ts",
+      "sha256": "1226d9e5d61196f46a369f9ac9774752ee4658473f9f1c212fea4a249c8eda98"
+    },
+    {
+      "path": "src/fleet-server-workspace-durability.test.ts",
+      "sha256": "ac902672e29a7b2ad0299e2e93dc02eb5313e9a79d8d25528e63d3be7fe54799"
+    },
+    {
+      "path": "src/fleet-server.ts",
+      "sha256": "cf3da36ce772f64685decb140e98fc4617af63c8ea201bd6aa3ae3646263c575"
+    },
+    {
+      "path": "src/fleet-state-root.test.ts",
+      "sha256": "52436e1f684beb37a67b1547a31c408108c80412bb800a47147b291dfdff87a0"
+    },
+    {
+      "path": "src/fleet.html",
+      "sha256": "c39b73c63a602be2bd290c88a60d03ac66a44f63809ba5ecb6f8fcf1c0294fef"
+    },
+    {
+      "path": "src/fleet.ts",
+      "sha256": "92b1178e24b7fca58fd2bca9fe2821a94424e917ee47272acfb5304ad8a415f2"
+    },
+    {
+      "path": "src/gate-2-permission-grpc-tls.ts",
+      "sha256": "22a904adb171d85f9d738e58095675890d9289d28a4b893441a8e7f93da51eaf"
+    },
+    {
+      "path": "src/latency.ts",
+      "sha256": "da8d82ea52ed882158dd3c725f1f5c05af44064913858ae5295fcad54e2033fe"
+    },
+    {
+      "path": "src/manifest-check.ts",
+      "sha256": "5e0e2834eb5be554a52a8ecf7d2b4f9b963b7350a998b759c19aa72b749ad68a"
+    },
+    {
+      "path": "src/manifest-tools.test.ts",
+      "sha256": "07314992382b19416524ab9bd0bec15b1c54103ea1da13c7e98bd00d4bd338ba"
+    },
+    {
+      "path": "src/manifest-tools.ts",
+      "sha256": "d32b21ad81600f08fc29424f24c575433dc6222b32a6373083a2ce6c6e0eb068"
+    },
+    {
+      "path": "src/mutation-link-authority-schema-v12.test.ts",
+      "sha256": "0abe7e04f65044aeb91ebdebeff093306b44676573dfabad819f45876402b453"
+    },
+    {
+      "path": "src/mutation-link-authority-schema-v12.ts",
+      "sha256": "a6735c2da1a3ff07cbc852df7af2a5221295467ec3aa8afd723bae7a2feea046"
+    },
+    {
+      "path": "src/mux.ts",
+      "sha256": "fd273ff73b0cbfe33b7e877016dc5267765773210413e53e0891e8d199525eb7"
+    },
+    {
+      "path": "src/node-package-root-agreement.test.ts",
+      "sha256": "b7310192435b0cd37407501860f46824b57c16740359844164426193515d7b14"
+    },
+    {
+      "path": "src/path-policy.ts",
+      "sha256": "b6efb5b032a7ddadb4c996283e3214aad412a612b458873384871f7472d32fd0"
+    },
+    {
+      "path": "src/platform/agent-assets.test.ts",
+      "sha256": "cca5bf6439f1152feb4ccb35cb60d62d3d33f675a1568c5a48deffa8312a41bd"
+    },
+    {
+      "path": "src/platform/agent-config-v1.test.ts",
+      "sha256": "db8d81cb27a4e38b9310aa6fa45816b8dd97b1e18761dbedba1209c3c0981e14"
+    },
+    {
+      "path": "src/platform/agent-config-v1.ts",
+      "sha256": "9c73eea323c8a56ab44af2fbafa05abc73f669cfc14f9c0643ca4f254440914a"
+    },
+    {
+      "path": "src/platform/assertion-consumption-v12-cross-driver.test.ts",
+      "sha256": "e1318d9fee2a71a1db674c3fbd617992f3be5a62fa459655359baddc91475b51"
+    },
+    {
+      "path": "src/platform/assertion-consumption-v12.ts",
+      "sha256": "e42a2f2d217affa91864e5ac67ae16ae9209adec758015d42292323c4baff139"
+    },
+    {
+      "path": "src/platform/canonical-final-v12-model-profile.test.ts",
+      "sha256": "dc770670703682c639f34edd11c0116c5b8a58a163e6fa1d5bf9b3c6218c8369"
+    },
+    {
+      "path": "src/platform/canonical-final-v12-model-profile.ts",
+      "sha256": "7b7cbaaf7d5918be7e5e7de39212fef3fbd25b06dc46eab3161f9ff31119fad7"
+    },
+    {
+      "path": "src/platform/control-plane-publication-bootstrap.test.ts",
+      "sha256": "610fe2e63d0bebd3cf646d08e12396b70822211605accbc4e0ed0767eb3aa57c"
+    },
+    {
+      "path": "src/platform/control-plane-publication-bootstrap.ts",
+      "sha256": "f2d62d60908b7f8328190a9cee1e037fbb75645525e8f9e228f3cb10c0eaea3f"
+    },
+    {
+      "path": "src/platform/control-plane-publication-catalog-v12.test.ts",
+      "sha256": "ab8a2c01c5b345a1054f32d474bb03e4e913054f1989d8f04bc110bfbdc59d42"
+    },
+    {
+      "path": "src/platform/control-plane-publication-catalog-v12.ts",
+      "sha256": "f00b0eaf0d63baf7585da76a1b43b41e2d138e4cbaa8e60244b3e81a49fe0e0f"
+    },
+    {
+      "path": "src/platform/control-plane-publication-kernel.test.ts",
+      "sha256": "4b4116a401d49c0a7922fac7faaeafbcc7caa8d5b1b6f75238511e421051bc0a"
+    },
+    {
+      "path": "src/platform/control-plane-publication-kernel.ts",
+      "sha256": "f8d1945eb65877ff433d68004363036113b61dcb813af947e2dd095e42967874"
+    },
+    {
+      "path": "src/platform/final-v12-active-physical-position.test.ts",
+      "sha256": "57108668ec32544f8481d52f9aa14e3049d377a359ab48bb265da5525d6c292c"
+    },
+    {
+      "path": "src/platform/final-v12-active-position-manifest.test.ts",
+      "sha256": "75dc14c9f531b4fb631f8671cbc944add64788ac5813ac11369c063b479a82f1"
+    },
+    {
+      "path": "src/platform/final-v12-active-position-manifest.ts",
+      "sha256": "0637cceaa4481ac2dcc5839b0e8f7d72221138cffcd4def8178a195cdcf2c601"
+    },
+    {
+      "path": "src/platform/final-v12-active-upstream-position.test.ts",
+      "sha256": "a85550067add068675cb53d667764eb3d6e44b8ffbb73fbf4d79b964b26c5658"
+    },
+    {
+      "path": "src/platform/final-v12-p-parent-schema.test.ts",
+      "sha256": "fb6546546d7333fe36b962f4c46c17caef679b0c923ec65e010c12291bd9b65e"
+    },
+    {
+      "path": "src/platform/final-v12-temporal-owner-real-parent.test.ts",
+      "sha256": "4bc62c519a14a34c54413edc1c2485ee13ada71249616f896d659a80a0103cb9"
+    },
+    {
+      "path": "src/platform/final-v12-unknown-commit-temporal-carrier.test.ts",
+      "sha256": "e7b02c3ec865e2b5328e5af48ed619f23c6ab0fddbe142520fdb828a86cf4b29"
+    },
+    {
+      "path": "src/platform/final-v12-unknown-commit-temporal-carrier.ts",
+      "sha256": "43b1c6ff58ebb2d322d8cb7dfd38a14781bae1cccb313eb87a73a10b8e97f19d"
+    },
+    {
+      "path": "src/platform/identity-ingress-crypto-v2.test.ts",
+      "sha256": "6ea7dc8116c6d8f188d31a88bba629ddf2a8fdf5b3db93695caef3eda025a5c3"
+    },
+    {
+      "path": "src/platform/identity-ingress-crypto-v2.ts",
+      "sha256": "3984206f62e14a4b9be47ecb697f99415dbf1ba181f652124cbe79010e1743da"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-real-parent-test-support.ts",
+      "sha256": "4175de4ea643b6a1dcda792dc18c70d22c68309f0a7453b82f567776f951c7ac"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema-cross-driver.test.ts",
+      "sha256": "96e5cab8eb12cf26b795f7daaf426b83f38b5c26db438697718298b6e72356fd"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema.test.ts",
+      "sha256": "c1ef0df337a1d1f021a1b2a57097e71e10d5aea99cb2b4265ae0d12e2b34e416"
+    },
+    {
+      "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema.ts",
+      "sha256": "ad5745839b5610a5530bd9031f47ec1647df9563f2c484dcb9a3742505cb3b69"
+    },
+    {
+      "path": "src/platform/policy-recovery.test.ts",
+      "sha256": "2c02e177e59ced55d2de5585dbf501f72d6163ac365506c41ff4f060c1bb5934"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-agent-create-sqlite.test.ts",
+      "sha256": "ffe3c12865f8f71d8611a5e6c871201e75340a0843d2ab63a5c151585c7a6abc"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-agent-create-sqlite.ts",
+      "sha256": "b0650450c0ae3bcd1f37aca66611cddaba958c15627d8ec4202283ef4d165684"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-aggregate-reopen.test.ts",
+      "sha256": "ac3436babb195261f0e6cb9b3e787971c909bda54e36cc0f265f84ad01efaf69"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-aggregate-reopen.ts",
+      "sha256": "5911b1963a48f8886a87eb292208d67ef9423482bba667b4279eed5320849f75"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-authority-wiring.test.ts",
+      "sha256": "fa47da2403ad12adc8b03ff186d39a97015889be0c57e7b2ce973d4aa4c30faf"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-conversation-policy-sqlite.test.ts",
+      "sha256": "847ec2a4cd88754c9d8e09cb3153d21a2842a5144a7ae923e51535a74585377c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-conversation-policy-sqlite.ts",
+      "sha256": "3b183e10b2eb9a13cffe8b2344c5a568f3af14702c9bd8dd3cf3828f6d0d9b61"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-dev-preview.test.ts",
+      "sha256": "5a085f9a3f3adb69d3853245e7f3f58bee0b50c937edaf18e275231dfc11cc82"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-dev-preview.ts",
+      "sha256": "d8e820552e095f32a7d530b4bba3f7afa710b00fa9d3042b58deea52d27adc65"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-kernel.test.ts",
+      "sha256": "00d1b6101e08441472f6a34b02d78a276cd7fa7c7a5af41e72ece94b1908a8ef"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-live-reader-sqlite.test.ts",
+      "sha256": "753157af20ff5d21391e6ea625f2e2e3b7827d6b7c52acd01ae2411abe8c4ce0"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-live-reader-sqlite.ts",
+      "sha256": "3b87b693c48de613e70be8f12ed184ac1e4be7084801fc34e5fc0c0d30029922"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-local-kernel.ts",
+      "sha256": "91597c27970280de3b7ecce9f6b7b65f6ce332aeac0b8610e67b52e08dcc71f1"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-local-reopen-sqlite.test.ts",
+      "sha256": "3170a2b107824b26d333bf846c77114efccbc9c1ce57a31f4e833eb1c38efccc"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-local-reopen-sqlite.ts",
+      "sha256": "2ffd90e84e07a24329697b9be2c60aba9cd3095bd628c15286f10004300972ff"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-mainline-test-support.test.ts",
+      "sha256": "4547828663cce3e1b3a5ddb4ce04090974012961d87c39714f689df1469fd32a"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-mainline-test-support.ts",
+      "sha256": "d4d8fdf2992c7708d1a30938bde277e62a2c059225131a58597cdc1361840a1c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-policy-grants-sqlite.test.ts",
+      "sha256": "b02d3ce37cb931f9415dd1dc82b91a899581f2dedf385bce223e5d6aecdd0942"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-policy-grants-sqlite.ts",
+      "sha256": "e95af2fb6e2f082e84fbdba33815184966c709680f86b589e895b259251abf62"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-assembly.test.ts",
+      "sha256": "c1d6054b4c195ec1ab9faef6941b8906ad52c29fa5f2ec211737e5f4228e4604"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-assembly.ts",
+      "sha256": "952c2725c06ed4bf9102202a0f329313639451ffba7c8facbb4199103cd73399"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-runtime-e2e.test.ts",
+      "sha256": "f53ff27aec9699d83a0b6a4c82f7c57df542e70bd4e5f1f1b0323c21cdf110d8"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-runtime.test.ts",
+      "sha256": "6b34890696b8a4cdadf68f3486f541813e7b57694b2dc89f4fa593b808a3b8a5"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-production-runtime.ts",
+      "sha256": "7366a7bfa95a5a21f84ac0c3725c977d44656f65718de5b810b5012717467a09"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-publication-contribution.test.ts",
+      "sha256": "c88b2d994dede0e28fb9beda242919c0041c2b353ab9afc7f6d9d11e9e2ab8aa"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-publication-contribution.ts",
+      "sha256": "70256936c48bfc167ad8b5fd585368928376075da2e3ca5c80ed70b5b5d9564c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-random-id.test.ts",
+      "sha256": "ca5c92cc4b6ceb3aab21700085194fcc037e5628d0baa285693020b7d2a3a32c"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-schema.test.ts",
+      "sha256": "11ae32340d8325e6cd12b9b4f2873d0b37ccc372e5fec1dcc429aa11aaab9812"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-schema.ts",
+      "sha256": "36cc6de3fff6fce78b0020674c5e9e0c2c5cf718b813c306a98bc5515d80b07f"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-session-create-sqlite.test.ts",
+      "sha256": "e70392fdcb604c7d5e06e1a2d9f9a1bf2dec2518fad0e8df233b02c059039642"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-session-create-sqlite.ts",
+      "sha256": "1653480a9521b32c6a832d6ccbd0f72ddab48629b11e79ebf37a6dcce084ed10"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-boundary.test.ts",
+      "sha256": "331cf3af962c57dc9d47fe98ad85bf1aceba378bb0d2ca8083245d48445a6ba8"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-canonical.test.ts",
+      "sha256": "b5a417b8b599631da60358e86bd5fa95e938bb7fd01e1be86051bc19b54b34f7"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-session-authority.test.ts",
+      "sha256": "041ca798e62a5a4329e82a81404834bd34c48fd341ef8e857cda309ebf39a615"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stage-1-surface.test.ts",
+      "sha256": "c9b14b6091f643f1abfcc1dfac6e6e7c107b2baeb52ac47076e3431105a00fa4"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.test.ts",
+      "sha256": "cce7d32d4ea506df6a065cbdd1e07ce4c3c6bac62bc8a8e3f80a03a5072cc88e"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts",
+      "sha256": "ac5ac6da734f75d44b49a6288341c3cff65aa6b32067c931ba3e0dbdf093d0f3"
+    },
+    {
+      "path": "src/platform/registry-admin-policy-v12.ts",
+      "sha256": "590d8e5a7e38b7032d0dfe2a2d5c774e719044b28e82158e65206c67c75a5ae8"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-operations.test.ts",
+      "sha256": "349ec39543148dcc103324e6bc0e28febc6d82779823de28fcfaae48e3a6945a"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-operations.ts",
+      "sha256": "7d2984252c758ce8c90b4344eca2fabdb3f6da6e3b267a9f696f1f18a8df2e57"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-schema-cross-driver.test.ts",
+      "sha256": "26b311e88b9acdf50b708536452a62f1cb9159ac040fc6f3ce3fd58519354915"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-schema.test.ts",
+      "sha256": "71fd9be049c339754a58a503502711ad9169503ba20485de100300e6b803c283"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v12-schema.ts",
+      "sha256": "85c638cf5e83f543bb1147cc74e8537538e4dc944f1c1419fc691bb6ee12d444"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v2.test.ts",
+      "sha256": "fa587e66edefb04baccbd1ecc9b43dd6b2dca503b08162bb0fe89ed85ff0f49f"
+    },
+    {
+      "path": "src/platform/registry-agent-assets-v2.ts",
+      "sha256": "5bc76abac187115ea553b97d24f149606a53c4e65a3f1672ccba3cbb8a56c924"
+    },
+    {
+      "path": "src/platform/registry-agent-configuration-v12-operations.test.ts",
+      "sha256": "5117fdc5fd14e6dd442b30a1d2ef30f71c4a77ab7898c553687ddec78f3fd2a1"
+    },
+    {
+      "path": "src/platform/registry-agent-configuration-v12-operations.ts",
+      "sha256": "c0808f02a15652958dd420e7a509e30115bd1130895a3d81e992b612dc8c66d6"
+    },
+    {
+      "path": "src/platform/registry-configuration-c-v12-schema-cross-driver.test.ts",
+      "sha256": "07608404f6a33be8d4fac75b3b534ad5a17d98406f217168d61cb68f35215f21"
+    },
+    {
+      "path": "src/platform/registry-configuration-c-v12-schema.test.ts",
+      "sha256": "71403cefcd75e9b4893d6c153a8fbd91a280aac25ff32af1816bb32fe56a5d04"
+    },
+    {
+      "path": "src/platform/registry-configuration-c-v12-schema.ts",
+      "sha256": "43cb86f47b9d4733a54b1c92c9911669823386ee6431265cbc5feb49628f49cc"
+    },
+    {
+      "path": "src/platform/registry-configuration-v2.test.ts",
+      "sha256": "4f7c228d83d45c1e0f00cc87e376a2043e65ae750defd0ca0b72fe37870ebc5e"
+    },
+    {
+      "path": "src/platform/registry-configuration-v2.ts",
+      "sha256": "d091a658ede0822d2685912572f3d042c424f9390cdca3c0f763942de187b017"
+    },
+    {
+      "path": "src/platform/registry-identity-ingress-v12-schema-cross-driver.test.ts",
+      "sha256": "b08bf544ea0a7a0451e20acf29c36ad102aa7749cbbeb869b70969beb84b5706"
+    },
+    {
+      "path": "src/platform/registry-identity-ingress-v12-schema.test.ts",
+      "sha256": "4e086b109ff74c8308e63d6747829f5e484d15f6cae19db6ca2b8589eeb998f8"
+    },
+    {
+      "path": "src/platform/registry-identity-ingress-v12-schema.ts",
+      "sha256": "cc4607b99cd7501e3f20954c5fb1ab598acbb40b748055e07656ed7d06eb1ddd"
+    },
+    {
+      "path": "src/platform/registry-model-only-message-preview-v12.test.ts",
+      "sha256": "14f3cf520e4d75952b3ba832b9114a7ce64ed9515afded4bff7ddd495fc4c8fd"
+    },
+    {
+      "path": "src/platform/registry-model-only-message-preview-v12.ts",
+      "sha256": "d9b5947af93196249f179da7ca41fb87de1838e10ce9c983ba598546c37d92dc"
+    },
+    {
+      "path": "src/platform/registry-operations-cross-guards-v12-schema.test.ts",
+      "sha256": "6d10d331a7ad5898cb603cefbac29d408086309bf537872113ecfd999aba867f"
+    },
+    {
+      "path": "src/platform/registry-operations-cross-guards-v12-schema.ts",
+      "sha256": "5be17db86a8b7306d61ee429828bf739440d02dcaf8b42cbf6134d26b820f675"
+    },
+    {
+      "path": "src/platform/registry-test-support.ts",
+      "sha256": "9f2c97bf98d98d3c2c2c35028d7622d26349257a7e190b3b21508e89397c6de4"
+    },
+    {
+      "path": "src/platform/registry-v7-core-schema-cross-driver.test.ts",
+      "sha256": "0c231e767bb9e7f02077ac48aef382bca04745f9052b31ca77670e78ab6452fc"
+    },
+    {
+      "path": "src/platform/registry-v7-core-schema.test.ts",
+      "sha256": "d7402de6fd485fb0645f439cc3c72b51b6ad90f88665e0a89b74e183f6e267e2"
+    },
+    {
+      "path": "src/platform/registry-v7-core-schema.ts",
+      "sha256": "255f313b04d99b2983745b06d9194c7fc8f034f4b92fd760c65c99f43aeb81e4"
+    },
+    {
+      "path": "src/platform/registry-v7-replacement-exclusion.test.ts",
+      "sha256": "c2ab9081c6e15a458f340d7666a092b71a5c7e2ff7dc7d3ff020e2d11aacde04"
+    },
+    {
+      "path": "src/platform/registry-v7-schema-primitives.test.ts",
+      "sha256": "1b6ca65c5ea64fcbdfb1658ebda8dd88ca19477d4f0bd47bc617d821532cff08"
+    },
+    {
+      "path": "src/platform/registry-v7-schema-primitives.ts",
+      "sha256": "dfa0c4b6318d4ac69f9452a2b4fbacee3cdf403e5e6a8f6d40b54ac48eaacb4f"
+    },
+    {
+      "path": "src/platform/registry.test.ts",
+      "sha256": "3ed70ed6d697e8f27bdf3dd353735bfe69496afb7a93e7014f7da84dda48c4c5"
+    },
+    {
+      "path": "src/platform/registry.ts",
+      "sha256": "f4bf385885fa7a7478e426bdde1432eb7132f297a71f0edb16d76c19ac4eef1d"
+    },
+    {
+      "path": "src/platform/sandbox-profile-v1.test.ts",
+      "sha256": "e136693e1b6910c2b756db98237edb22604f99e0d771392aae7f512b3bd15a86"
+    },
+    {
+      "path": "src/platform/sandbox-profile-v1.ts",
+      "sha256": "7c124cfabcc1ebc46dfb54e824cdb3f52115b4c42cd4efa0acacf89ea728293e"
+    },
+    {
+      "path": "src/platform/service-principal-namespace-v12-schema-cross-driver.test.ts",
+      "sha256": "b220f5b2dde39fb3f9e83d2a13d427d64e1d9ee18f29039d36af85875faac7eb"
+    },
+    {
+      "path": "src/platform/service-principal-namespace-v12-schema.test.ts",
+      "sha256": "061a277fdad8422f7b3488d83bcdbdbfbea443327e13f65eb0b227df850454a5"
+    },
+    {
+      "path": "src/platform/service-principal-namespace-v12-schema.ts",
+      "sha256": "1daa5968d5a0126306564c8b705efa79560c02e333be1dc271747cca30bb8483"
+    },
+    {
+      "path": "src/platform/service-principal-seed-v1.test.ts",
+      "sha256": "53971c56f9295e22f20dc58bf711cdcc5bccf4fd5a7f961e73f7c8caf478041a"
+    },
+    {
+      "path": "src/platform/service-principal-seed-v1.ts",
+      "sha256": "580f2fef7051c2f1fdf3f052548845c2099ca553e285e0f9ded51ab319c78b32"
+    },
+    {
+      "path": "src/platform/session-authority-composition-v12-draft.test.ts",
+      "sha256": "c571155afdb583ed7194a2f32eee7575f1a096bcb07a43e0fcb1d69bf793e2af"
+    },
+    {
+      "path": "src/platform/session-authority-schema-facade-v12.test.ts",
+      "sha256": "9bf726bd29f351912fe6c09de21948848cbae4242bc9d7fbe32bc7c70b19fd17"
+    },
+    {
+      "path": "src/platform/session-authority-v12-cross-guards.ts",
+      "sha256": "6ed2198572dca00244bc03e0740d698b71250988807926732f87d623eee9e1f6"
+    },
+    {
+      "path": "src/platform/session-authority-v12-layout-reopen.test.ts",
+      "sha256": "8b2d26f060dc1e4993df526213d053f4d527f62c35d1894871eef35fcbe04440"
+    },
+    {
+      "path": "src/platform/session-authority-v12-real-session-test-support.ts",
+      "sha256": "c94a267bac6f26d1d687d1cc6849ce11f84c167c17bba2a874eb982339017722"
+    },
+    {
+      "path": "src/platform/session-capture-claim-recovery-v12.test.ts",
+      "sha256": "0e278b07b77d8f02286e64dd3b958b00900cf7798ab27895c604174c9560c722"
+    },
+    {
+      "path": "src/platform/session-capture-expiry-v12-commit.test.ts",
+      "sha256": "817bf961a009dbcdb3fbbf9cdf5b8e2f1b75f3f36c7362253d2d22a5558783ca"
+    },
+    {
+      "path": "src/platform/session-capture-restored-claim-v12.test.ts",
+      "sha256": "46ecda469fdecc76901ccbbd7bcefa24a156b267dac698bf523583cbf186c757"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-blocker-reverse.test.ts",
+      "sha256": "2999f85e0c0a8d3c098404831eb006021c1ca4e84f79387195286ef59583e1ee"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-capture-recovery.test.ts",
+      "sha256": "8bf2a57d9743f0d1775afd1a78dbd5403a897d20b06fbfacb03b90b2167d85d0"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-capture-test-support.ts",
+      "sha256": "3cdced496831b11073204cbd5d9dbbd540a232101275c4b3920caa9992184fc7"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-commit-prefix.test.ts",
+      "sha256": "ed579fda7fe85a2aa90d19e7471caeb6d8258c9c43e46ab9080e13725325e582"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-declaration.test.ts",
+      "sha256": "8a95b0590a455205dfa7c6a9a0f359b4930fceaf2cd64c9520bb98e49d6740b1"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-fleet-test-support.ts",
+      "sha256": "4eb7d7a68f3eb90ab2f8b0558e20e0a785342949c86a3d300895182f9853dcc0"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-restore-birth.test.ts",
+      "sha256": "a2e7b72ce66f2e08a4c9b55dc28b940276af818a31bde6f1641e60c9ce3d0a4b"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-secondary-owner.test.ts",
+      "sha256": "059ecd0a86db3c23f55b59f845fe82a4d748f4cb0d0192f131f8f7e41fb5aebb"
+    },
+    {
+      "path": "src/platform/session-claim-purpose-v12-terminal.test.ts",
+      "sha256": "cf6c24efa7aeeb05907be5df9397a84482a13661f4e1a56deea7dd9bf890eaca"
+    },
+    {
+      "path": "src/platform/session-claim-recovery-v12-test-support.ts",
+      "sha256": "7dfb242f07d85dc7acb420b578d3e105e5e229344d07b7061582597d7a997311"
+    },
+    {
+      "path": "src/platform/session-commit-state-v12-declaration.test.ts",
+      "sha256": "cb77cbf2f8f21e29e64919f97a54c3d874cfcd5e8e0772cd697062401609df16"
+    },
+    {
+      "path": "src/platform/session-context-v1.test.ts",
+      "sha256": "9f48de62bba9c977a8354cb10e8529d8d2661589416d9ab3fcbd05fc7d6dcb65"
+    },
+    {
+      "path": "src/platform/session-context-v1.ts",
+      "sha256": "41b36e6a03088a24a1d23fdd67cb699b542f2a6dfa22f09d2abbf8b5f4d2b906"
+    },
+    {
+      "path": "src/platform/session-effect-outbox-v12-operations.ts",
+      "sha256": "8fed5c462d01a204425ad91cff2d90a806d8e5d1b7b01b15e580f959b209a342"
+    },
+    {
+      "path": "src/platform/session-execution-v12-real-parent-test-support.ts",
+      "sha256": "ebf4ff1020aa5c62825121ef42078c86246a3cdebc21343a7306bd61ddeac8d8"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema-cross-driver.test.ts",
+      "sha256": "9ab1e2801d69707b44e260f7f328e001f270a8505632246dd8fe5d42102e588b"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema.test.ts",
+      "sha256": "59818f9c437e4f3717d3bb942b24332f8d2cfad1eb467c92fd45e810aadf9f54"
+    },
+    {
+      "path": "src/platform/session-execution-v12-schema.ts",
+      "sha256": "95d22f8fa5212d55ab79a2a26645f85a9737a139648da3250287639d1d469505"
+    },
+    {
+      "path": "src/platform/session-fleet-cleanup-v12-multi-member.test.ts",
+      "sha256": "c5dd41778b8295e8906194927354fc386d01bf951fb6cc2012f07dca98fe4bc1"
+    },
+    {
+      "path": "src/platform/session-fleet-cleanup-v12-terminal.test.ts",
+      "sha256": "21f1aec07e5ee461a360def57b243959980563bfe35eb4437757d1a1a567c398"
+    },
+    {
+      "path": "src/platform/session-fleet-down-v12-captured-terminal.test.ts",
+      "sha256": "a282794633892ae009afcb7f8a51dd08ebe96b4b7f5d8dbb84e164a1955ae2f3"
+    },
+    {
+      "path": "src/platform/session-fleet-down-v12-loss-terminal.test.ts",
+      "sha256": "28bbff276305b94f1b3202f7ad78646b499f439c5af55116ec9ea88b760b80f6"
+    },
+    {
+      "path": "src/platform/session-fleet-down-v12-multi-member.test.ts",
+      "sha256": "56f02b038c99279e6487e68d706674e2c2cd98a562e5d30c364a7ffb9bf906f3"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-drain.test.ts",
+      "sha256": "91cdd992ca996291a297531118dc9b942f121c8d429f634245977b69f7332f39"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-recovery.test.ts",
+      "sha256": "7cf0522fe71b6eb28be277cfab424afe68fd3528701857e33c12706c7eb315dc"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-shared-probe-test-support.ts",
+      "sha256": "1dda38b6f9573fe425308fc7c1e19ee90190d46dd9d886a2a3d0c68df18ff57e"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-terminal-test-support.ts",
+      "sha256": "0e432e5031c23744b69cba5eb0ec37b89d3982727de56851dd14bc8fd116abef"
+    },
+    {
+      "path": "src/platform/session-fleet-rotate-v12-test-support.ts",
+      "sha256": "438f92286b5655e22921b6cd67cdfc6bc211faf3d75c83d7b43b1d839e1ea422"
+    },
+    {
+      "path": "src/platform/session-fleet-up-v12-first-graph.test.ts",
+      "sha256": "38f1651d6d0157ebc7d832e8367013248d115a7c469712dd60dd4f40c33bfd35"
+    },
+    {
+      "path": "src/platform/session-fleet-up-v12-multi-member.test.ts",
+      "sha256": "c44bac415b98c1205d8a12d5f7aa966586b8ad592b646a6ddc1c146174ad72ef"
+    },
+    {
+      "path": "src/platform/session-genesis-v12-binding-last.test.ts",
+      "sha256": "6707dcd67bc5038a6e1a9fc53cbd6326c7c535a8101797cf9b1d1d3fc787cdfc"
+    },
+    {
+      "path": "src/platform/session-genesis-v12-real-parent-test-support.ts",
+      "sha256": "2d735e5c171abddfcea850dc29b883148bcb2b10807a45c89eee9d0b95a50a63"
+    },
+    {
+      "path": "src/platform/session-genesis-v12.test.ts",
+      "sha256": "32b29eb3b964a18d78ccabdf559937f719f7de202bb4c850c21eb9b6237cb8a4"
+    },
+    {
+      "path": "src/platform/session-genesis-v12.ts",
+      "sha256": "37c7786bca1bb7a7e8fa4004868d573002db7675a2695380efa3f38871d052ca"
+    },
+    {
+      "path": "src/platform/session-interaction-event-v12-schema.ts",
+      "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8"
+    },
+    {
+      "path": "src/platform/session-interaction-v12-real-parent-test-support.ts",
+      "sha256": "ecb41ec59658637689fcf8fb3a617ef4cca0719f15d2c154dcf51337cd39f1ff"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-birth-authority.test.ts",
+      "sha256": "64cb8f4a0e48e6d47f51444415baaf2524c049e72ebec1dcfdad0665b2ab1f13"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-declaration.test.ts",
+      "sha256": "550bed5bf84ac354465be2b753d9a977492407349ede39e5b83a25db085e8aba"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-failed-recovery-lease.test.ts",
+      "sha256": "ef9c1150b0bd91f209717e893c2108644942e741840a83a4caf82b7700129699"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-failed-recovery.test.ts",
+      "sha256": "0eeebae47614deb737290f70bced5ac24f14f5df8489e5b7e7c84e169a1e512f"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-real-parent-test-support.ts",
+      "sha256": "67d80d08d1c9001ad79d2700ff3308818a0d73cb1b77c67420d65d1253e3a0f9"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-reconciliation-real-parent.test.ts",
+      "sha256": "886cd4821cb7eaff67c75b06b1e11c87bfcecb3be311bea267aeb1347567758f"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-recovery-lease.test.ts",
+      "sha256": "2ee1a27044a77d2d743d1825412ce5668d9a61f6f874a37a8854cc38b7e79ef7"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-schema.ts",
+      "sha256": "923028f18234e40df79519c9e5508ba921847c829c536c7bc44b27dc86aa5969"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-state-authority.test.ts",
+      "sha256": "b7a7fc6b4547713c6558c27295ddf68435037663784471a67d227539a8158a63"
+    },
+    {
+      "path": "src/platform/session-lifecycle-v12-transition-authority.test.ts",
+      "sha256": "600e0ee29ce4f860bdcf9b2e7de422bdab94e3411592c1aad429e54c3a41caa9"
+    },
+    {
+      "path": "src/platform/session-local-retirement-v12-birth.test.ts",
+      "sha256": "c08de554a6b79563b1b4b7fe0c020e614edcb57780ea0826efbffdef4d348ce5"
+    },
+    {
+      "path": "src/platform/session-local-retirement-v12-capture.test.ts",
+      "sha256": "a34cce3f5caaff9e75c74e4dae2713d4322c2940ec9c76ecdc3e01ed7f844e93"
+    },
+    {
+      "path": "src/platform/session-local-retirement-v12-recovery-test-support.ts",
+      "sha256": "d202d28db7c94f1f626865acd85597d0b4f4a25ac17ff7608849931db7587a1d"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-birth-authority.test.ts",
+      "sha256": "9c37af958f613bfdd561edb59cc798c393e697dfb931c7b20669c06a1ef9c807"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-birth-predicates.test.ts",
+      "sha256": "ae50e7d47476d64c27561813f3522ff6b7b6de33793fda6925d7b008a6bcc943"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-parent-contract.test.ts",
+      "sha256": "a3752b6915b0d0de0cd8994feb07dc376f5a471e1e9fbc5633cb4e9895e404f1"
+    },
+    {
+      "path": "src/platform/session-mutation-v12-schema.ts",
+      "sha256": "4fa78d1682db3e3f52534a3abd267dbc51b9e7cf397e0759d16d9b82535bd224"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema-cross-driver.test.ts",
+      "sha256": "3b4d971f763dc12c7a5b0a5d0dbaeee279d92809311ef8d115bcf48fad0cdf1a"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema.test.ts",
+      "sha256": "c108622dd77976976821ced8a58a352a6cb9ca967f1e53f19e6e39e3ba0e871d"
+    },
+    {
+      "path": "src/platform/session-proof-ledger-v12-schema.ts",
+      "sha256": "4ecc2e1f1bbf06b26776fc12d1bf355779acdce1b10c1f44243b1ffbb6b04d23"
+    },
+    {
+      "path": "src/platform/session-restore-v12-concurrency.test.ts",
+      "sha256": "3aaad912038e4b98817763720d5fe565112759a653acbb1b92b7ed2336564c8a"
+    },
+    {
+      "path": "src/platform/session-retirement-v12-declaration.test.ts",
+      "sha256": "2385784cb8802a5697942c2fd79e7fc0769aa4895833ac0eb5bd1d1abba49e6b"
+    },
+    {
+      "path": "src/platform/session-retirement-v12-schema.ts",
+      "sha256": "089bc21ec4f24b1a2459d1bcab405d0ddb260c03709fcaeb0bfc35f01a1ae646"
+    },
+    {
+      "path": "src/platform/session-route-v12-currentness-predicates.test.ts",
+      "sha256": "0e6599d7458efef3239ad19f8d85b1dbedfc4da177b495629524e06f8f5d3e52"
+    },
+    {
+      "path": "src/platform/session-route-v12-member-declaration.test.ts",
+      "sha256": "29bc7980d114c118acdabc0cee1320e6c4330061ae653bbb6eda55c55f71a7c6"
+    },
+    {
+      "path": "src/platform/session-route-v12-pointer-predicates.test.ts",
+      "sha256": "cd22decae7d6a56e8cbc067dda822b560dd205e537118987e987860fe6f8817b"
+    },
+    {
+      "path": "src/platform/session-route-v12-schema.ts",
+      "sha256": "82810debef8bf4fe7d55750a3a2d2326de5fad2ed2cb4bf4c3adfb45e7e4b1fc"
+    },
+    {
+      "path": "src/platform/session-route-v12-scope-declaration.test.ts",
+      "sha256": "b0c4c386e407ecac3eae9c3c4390bf69d1e34124070f3ff7748887b35ba93ec5"
+    },
+    {
+      "path": "src/platform/session-runtime-producer-v12-bridge.ts",
+      "sha256": "0f00806c824e66bec2d4b4cfdce918990c59e297490abbf33ba05b8b9c787142"
+    },
+    {
+      "path": "src/platform/session-scope-claim-v12-birth.test.ts",
+      "sha256": "d7a9956fcdd0f8c0a788f2eae2e9df2188329c6a8926371cc152f452508be29e"
+    },
+    {
+      "path": "src/platform/session-source-parents-v12-cross-driver.test.ts",
+      "sha256": "6ce8493de923da687f7d27f046d3164084cbe1bcba8a954b166f741c90d4fd7a"
+    },
+    {
+      "path": "src/platform/session-startup-v12-declaration.test.ts",
+      "sha256": "f7d805c471849d7364f46951d23afe7e2689eaf7166285d8d1e796cb5992d74f"
+    },
+    {
+      "path": "src/platform/session-startup-v12-schema.ts",
+      "sha256": "47fbd5bb774bd7ca7cb587112d9f3dc5080a3d9fe7c61f4577b97e8bdb9f35af"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-codec.ts",
+      "sha256": "ab9704629a6ae7a4eb26dc9a1ae7340a94a1ea976f915a38a7096b8512f713b2"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-cross-driver.test.ts",
+      "sha256": "73ef5cb9a77531120008917ac1119bea2da6d5063181a00172958ddb70677521"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-operations.ts",
+      "sha256": "3cec219fc8c90d440a4b30f363be3dfb947ce7a343cb0bb4b3dcd5a98b7c2f79"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12-schema.ts",
+      "sha256": "3f86b5af9076735bf609fa23ae49c9d57c2c8112302cbd583a41de716e8bfb94"
+    },
+    {
+      "path": "src/platform/session-transcript-action-v12.test.ts",
+      "sha256": "3e0e519e77623b380c1fc4c33157e874650f59d96d27b8e5ff96bbe643dc46b6"
+    },
+    {
+      "path": "src/platform/session-tree-navigation-v12-schema.ts",
+      "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-allocation-guards.test.ts",
+      "sha256": "2e9c108b075ccd65b5c692a1ba4026f8b0a93e356f550a7f6f9df637af66b892"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-declaration.test.ts",
+      "sha256": "e28d264244074e65982ddd71cc98f566eff19b9e9be4643853ff9d16d5b435f7"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-proof-authority.test.ts",
+      "sha256": "679d5ecec5f582ac995b73776a2bff93a18cbd30f05aa88f1b56faa40778f825"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-proof-settlement.test.ts",
+      "sha256": "b9a19bdb156d6751cb3cc20e6cc3a38123e3bd3cf78dc16461a56c48567e9978"
+    },
+    {
+      "path": "src/platform/session-workspace-v12-schema.ts",
+      "sha256": "10d3572f14a3921b9f82087a405f3ce9c0649b8b929d30ae4e2415b89f77d7bf"
+    },
+    {
+      "path": "src/platform/sqlite-control-plane-roles.test.ts",
+      "sha256": "08fc21afdf5c890888ca2cd7a67921768d50178c4f83c25f20d4275bcc79fe41"
+    },
+    {
+      "path": "src/platform/sqlite-control-plane.ts",
+      "sha256": "3b60f55b232c573c0cea59985f08b7f30b02af78ebb18446a5203b9aa5556e2e"
+    },
+    {
+      "path": "src/platform/sqlite-driver-conformance.test.ts",
+      "sha256": "f6d55fa3ffe70c0b2f2bb74feb1f18189a11d0c88ebe42cbe77c93860e2dd29e"
+    },
+    {
+      "path": "src/platform/sqlite-publication-handoff.test.ts",
+      "sha256": "0d951b4b90b42985b13acae57253e88d40777162f5901849e9547db94dc75430"
+    },
+    {
+      "path": "src/platform/verified-web-identity.test.ts",
+      "sha256": "a2f7d2a54ce2f087afc122fad5e96fca0937b8db0b17919415ddd00bf981deb2"
+    },
+    {
+      "path": "src/platform/verified-web-identity.ts",
+      "sha256": "36d031362181183ffd445c821f9720ec8fa4c805ca7960fecacb0f7f597ba52b"
+    },
+    {
+      "path": "src/platform/verified-web-interaction.test.ts",
+      "sha256": "17dae546c6467ac50522afe685b7d6b4509e38151513871d64fadadc67cb6105"
+    },
+    {
+      "path": "src/platform/verified-web-interaction.ts",
+      "sha256": "6cd8f94f175cea4f2a9f2e338155b91d27a2e81a79b21fe7867b75b16f08db97"
+    },
+    {
+      "path": "src/platform/web-authorization.test.ts",
+      "sha256": "2fa47a20d30efab83b26dfa78e97c7a4976eace07d7aac43197a9a2bc7607940"
+    },
+    {
+      "path": "src/policy-check.ts",
+      "sha256": "cd3111798f574e832241bf1d8fee453f5ead9f5789da4ad5eda0e4d47c8e209f"
+    },
+    {
+      "path": "src/registry-web-app/.gitignore",
+      "sha256": "6357d8cfc2c6e49b5cba69b71938c004cda2c400db1ed8ee28e2242eb506fa7a"
+    },
+    {
+      "path": "src/registry-web-app/.npmrc",
+      "sha256": "7151cf397def0c2cb0ab65643701d27d335a72c90f775675b5f826bc7005818a"
+    },
+    {
+      "path": "src/registry-web-app/BACKEND-INTEGRATION.md",
+      "sha256": "963f1cab1f76d4d41777b8c4931523c27c3b443ae97f8697a79cded57723ddab"
+    },
+    {
+      "path": "src/registry-web-app/index.html",
+      "sha256": "10c73f5ae8d86c76eeb5013527c186c57eeeac61057239ee21bd8c93c722009a"
+    },
+    {
+      "path": "src/registry-web-app/package-lock.json",
+      "sha256": "d6b66421fbc12c620cc26981dced9ea69247b9206efba611c31e74c76127b2a5"
+    },
+    {
+      "path": "src/registry-web-app/package.json",
+      "sha256": "ef4be581fb0da94810e01143e6704951f27c089c4347a590cba624c82dfd5dad"
+    },
+    {
+      "path": "src/registry-web-app/src/abortable-delay.ts",
+      "sha256": "d8da5463c885b9c30b695c8dcf8653e0a90da441e7c0e14872c5f8ac0f874c77"
+    },
+    {
+      "path": "src/registry-web-app/src/api-client.test.ts",
+      "sha256": "65d8177aabe528926c32747063b0d502983193a2acb91fd53f292c405e4f85ae"
+    },
+    {
+      "path": "src/registry-web-app/src/api-client.ts",
+      "sha256": "4080a52af0134a9d89ecccb4be8f2a038d0648b91cff5b51ddce258d0ff1c2ed"
+    },
+    {
+      "path": "src/registry-web-app/src/app.tsx",
+      "sha256": "7a3e957bc483acd48fe7e5450d1ebdadb18daf6462ef9b8250224a6fbba3c2ea"
+    },
+    {
+      "path": "src/registry-web-app/src/assets.d.ts",
+      "sha256": "35d26ea66c86da9701e4f4b467913481ffeae910761cea34c775c5dacb7f8eaa"
+    },
+    {
+      "path": "src/registry-web-app/src/auth.ts",
+      "sha256": "7d8497f17c8734971162479cb87b2a4f177fe5da0c5de98a2bacb5522c0c2ac7"
+    },
+    {
+      "path": "src/registry-web-app/src/composer-submit.test.ts",
+      "sha256": "69afe21d6ad59673824b39fc3094712e4ffd637983735f4a7274c57cdc49a13b"
+    },
+    {
+      "path": "src/registry-web-app/src/composer-submit.ts",
+      "sha256": "c0876ee554e0591fb65389ed18ada61605e35e475c31fa3031fe0d3183536034"
+    },
+    {
+      "path": "src/registry-web-app/src/contracts.test.ts",
+      "sha256": "3f1f6b6a3bec574391ea4ccbf752399080cc98c2b8f6606c22262a2e7b34f0eb"
+    },
+    {
+      "path": "src/registry-web-app/src/contracts.ts",
+      "sha256": "c16943b0dd2a6dbda93ecf2a2e8d9e774d35e61ae4fd902e54991a045c5a9f16"
+    },
+    {
+      "path": "src/registry-web-app/src/main.tsx",
+      "sha256": "9961b4699b9283222791981211177e93d49999f6519ecbc39a66d5b76fc6f3d8"
+    },
+    {
+      "path": "src/registry-web-app/src/runtime-provider.test.ts",
+      "sha256": "6bf4cc235229136b28f7faed60a9d3c5c892b66e8fcd98b111513260f08871bc"
+    },
+    {
+      "path": "src/registry-web-app/src/runtime-provider.tsx",
+      "sha256": "1a57dd60b21aa671730c6f1ef2d672cb0c94db137b946233a4cb8edb4644309b"
+    },
+    {
+      "path": "src/registry-web-app/src/sse.test.ts",
+      "sha256": "bc70804533a76c4df125a49e6a9fcd1742a1a20cd02a5e9459440d43ffab4346"
+    },
+    {
+      "path": "src/registry-web-app/src/sse.ts",
+      "sha256": "dcf674c88d476130cca65714bbbdfd9e8b57f05b2b51acce3134f5fc73551f8a"
+    },
+    {
+      "path": "src/registry-web-app/src/styles.css",
+      "sha256": "483f6c41b52d165e14cdbed8a90436c2ea2e6d5a551286cc1e34106ba5465b83"
+    },
+    {
+      "path": "src/registry-web-app/src/thread-state.test.ts",
+      "sha256": "11fb3b44050a825a83b2475f2a023dd79ea0034e99f5413aff75829c3cc6c437"
+    },
+    {
+      "path": "src/registry-web-app/src/thread-state.ts",
+      "sha256": "986cd1b13c56f12fc940e93ce7ab0f6fe21c19070c7b83a4be60111f04e83924"
+    },
+    {
+      "path": "src/registry-web-app/tsconfig.json",
+      "sha256": "67702d8efe6964d8d8a9bda8f498ab30d50b6cc2fe5e7f4075681a291bd5669d"
+    },
+    {
+      "path": "src/registry-web-app/vite.config.ts",
+      "sha256": "b0af4ba2c5decd1a01865dbf2fc5896c3fef25e9d5d4a781eb7c7d30c19ec22e"
+    },
+    {
+      "path": "src/registry-web-bounded-responses-provider.ts",
+      "sha256": "0e09c5c3d565cd20ceabf12e61449c26a10326ee057f08c24f2f2998ebaf8dab"
+    },
+    {
+      "path": "src/registry-web-message-adapter.test.ts",
+      "sha256": "48d057899ec02c8d4e60c02cb3a9ac14708febba2e09afede5714dda04d10a82"
+    },
+    {
+      "path": "src/registry-web-message-adapter.ts",
+      "sha256": "f80ad22897123caf01287e2efe202e472f7f2a8548d4b59002bdbabed232a385"
+    },
+    {
+      "path": "src/registry-web-message-service.test.ts",
+      "sha256": "608eb2c7a7c629726920bc7d2d441ace1a252c8f2f4d2c7653d92427e617f200"
+    },
+    {
+      "path": "src/registry-web-message-service.ts",
+      "sha256": "ba0a5ef34578dcfd8b2daa26eb117ee1bd15b6e53923107a8c27205c95c5485e"
+    },
+    {
+      "path": "src/registry-web-model-runner.test.ts",
+      "sha256": "7785af1d7b16b6f2aa608713808b261d8fbb9fc08ea0138cafe0c03ab630cca4"
+    },
+    {
+      "path": "src/registry-web-model-runner.ts",
+      "sha256": "fadbd6cea951692b7ece2df69c9ea28cb7384b873e7ed1b8a9c4c13cdb1e3ec2"
+    },
+    {
+      "path": "src/registry-web-server.test.ts",
+      "sha256": "589d679a45cfdecf9ea3876e5b2709a0855c6c5785f596ed1bb6de20534990da"
+    },
+    {
+      "path": "src/registry-web-server.ts",
+      "sha256": "f486207d5e34320e2274c1005c95834b8e781e320ff9b9411a261be1829d7523"
+    },
+    {
+      "path": "src/registry-web-wire-limits.ts",
+      "sha256": "dcf768278e39693a62efaf1c49e8afef754d93278a5ea51064018217357c8917"
+    },
+    {
+      "path": "src/resolved-agent-assets.ts",
+      "sha256": "0d8ac0183a8f713b01079a5614fb836dca8195fdd44a24bd62668a14b2704be9"
+    },
+    {
+      "path": "src/rig-product-bootstrap.ts",
+      "sha256": "0c3b60211ebcfc46c27a8677dc9c9595f588cd982a5cd46b1b244eb7c4bb7663"
+    },
+    {
+      "path": "src/rotate-authority-schema-v12.test.ts",
+      "sha256": "fcea9a11746f69f9c8fe2df31e1b813a7a4b8e8f600428a3993bb5608387aa8b"
+    },
+    {
+      "path": "src/rotate-authority-schema-v12.ts",
+      "sha256": "9cc0aa7eea1b6e9a58390760d51a08db3dcd024fca12560d4584db026f55ea10"
+    },
+    {
+      "path": "src/rotate-authority-v12-real-parent-behavior.test.ts",
+      "sha256": "8a80654a3f41c6f3858e1ee859e668f2050c8c9892a029f97158357d3bffb1b1"
+    },
+    {
+      "path": "src/rotate-authority-v12-real-parent-declaration.test.ts",
+      "sha256": "221190e7eff34600a428fc2d6caecfcd930889207565919c04c48c1f4518206e"
+    },
+    {
+      "path": "src/rotate-authority-v12-session-composition.test.ts",
+      "sha256": "f47eddf31300f6fdc1c06a64e17e11175938fece997bed6568f9bb84195c22b4"
+    },
+    {
+      "path": "src/scope-claim-recovery-authority-schema-v12.ts",
+      "sha256": "44afa7a2fc390b2cd1344efa6d75cbd04e38585bbc6287dabf4e4c734479e15e"
+    },
+    {
+      "path": "src/scope-claim-recovery-v12-real-parent-behavior.test.ts",
+      "sha256": "b30f6b0bbbf11225330116d4e8f1fa197ae0f4482df269da55c2e5ec000f87a4"
+    },
+    {
+      "path": "src/scope-claim-recovery-v12-retention.test.ts",
+      "sha256": "9b13dc7365fa57b2babf32e699ff998e123c61089eecc4976f0c668038471e12"
+    },
+    {
+      "path": "src/scope-command-authority-schema-v12.test.ts",
+      "sha256": "9ed9767f8f54670f30b0f2634ab8b4305afdb1be8f0e8c380bb377b01aa8ed20"
+    },
+    {
+      "path": "src/scope-command-authority-schema-v12.ts",
+      "sha256": "80a3f47515adbd3825026a595afcc01c5c399764acba931841d27f43942011ea"
+    },
+    {
+      "path": "src/scope-command-authority-v12-real-parent-declaration.test.ts",
+      "sha256": "4e27dabc3eeaa62448361f4ff04ae8467ac8274ec2f9adb8200bf1f43da9515e"
+    },
+    {
+      "path": "src/scope-command-rotate-composition-schema-v12.ts",
+      "sha256": "2f4cb07532728b7c7852ac7d85f0213d9fcecadb9ba8db30d33c768ac37af214"
+    },
+    {
+      "path": "src/session-route-env.ts",
+      "sha256": "c2de7c2b98b3f4c9205f3566a280e7877c89ee41f2b0ebd39d2233e2428d101f"
+    },
+    {
+      "path": "src/sqlite-schema-sql.test.ts",
+      "sha256": "0533f17c983e369e08690dea3bd3286b6deb41938779467ade245dfe613b9d48"
+    },
+    {
+      "path": "src/sqlite-schema-sql.ts",
+      "sha256": "e8793c4a7aa0eb2f01794a3b4a7ec09cefe9ff6799fb3d87b7198abbf337c8aa"
+    },
+    {
+      "path": "src/stage-03-intended-red.test.ts",
+      "sha256": "161d1c60a31ef23f0bfaf2b303b4fab99e5f23edcb305c85f73b790731f268c3"
+    },
+    {
+      "path": "src/stage-03-owner-boundary.test.ts",
+      "sha256": "e7f223ed77b491103a44997b4f81412b4bb33f73787b086771544a7a8a112c09"
+    },
+    {
+      "path": "src/stage-04-intended-red.test.ts",
+      "sha256": "4aced1c5c0c49fdb6423b58f27b4e2714022328916f5cc9fb629622ff5fb5ca1"
+    },
+    {
+      "path": "src/stage-04-owner-boundary.test.ts",
+      "sha256": "37b76674695c675228bafee81b18bfdd787831ff1b9743b4f9712e3dd8455169"
+    },
+    {
+      "path": "src/tool-execution-surface-owner.test.ts",
+      "sha256": "0fe59840f0dbc3469d40dbcf7ee0fb877e209a7e4ebe7490ee92fc46dbef53aa"
+    },
+    {
+      "path": "src/tools.ts",
+      "sha256": "7af685eba98494c9504dfe34ff5aeb0384052f831dc3d73414ce547ec4e9cabf"
+    },
+    {
+      "path": "src/turn-authority-harness.test.ts",
+      "sha256": "f17446db24f820007840c2b711a02838d08e6d59605921128f70f610c22c3f47"
+    },
+    {
+      "path": "src/ui.html",
+      "sha256": "28c30ef06a71c0a32335c9a01b6cfeb18d50b2b10bd6fee95427cba7c0e11730"
+    },
+    {
+      "path": "src/vsock-env.ts",
+      "sha256": "4da215595847fb960ac2894d0b472df316a52786c4a86fd9841f4c3af1a5a221"
+    },
+    {
+      "path": "src/web-docker-route-binding.ts",
+      "sha256": "b0215bc1fa267a001e202d703fcbed7ef02031795fc3fde036de1229868fa3c8"
+    },
+    {
+      "path": "src/web.ts",
+      "sha256": "6d40eef10311e7354658a7e4da62f63cb355b074fe661aacec62359a478a8b21"
+    },
+    {
+      "path": "src/workspace-backup.ts",
+      "sha256": "ce92d785391949e71bb4a60a4096dc3f79630c8fbb5b5ed3d26affbe8cbc17f6"
+    },
+    {
+      "path": "src/workspace-bundle-store.ts",
+      "sha256": "78fba5ded3a1dbec863b7ad461b46092ca82868053c7584c9cfca053a2c422cf"
+    },
+    {
+      "path": "src/workspace-bundle.test.ts",
+      "sha256": "08a74d0c840118298bce277ddc2ff5dfe2786a9bfe5bb02190fbfbe2cd63d475"
+    },
+    {
+      "path": "src/workspace-bundle.ts",
+      "sha256": "d6ac3afb7e2fd678d73ed37d98a61041e2206bd135d98af8fa7eb2d0668e6196"
+    },
+    {
+      "path": "src/workspace-durability-authority.test.ts",
+      "sha256": "4f53926c8de7ebd4b77aee984a6af4910522db74859f8b6b44a82b3edc7b77e2"
+    },
+    {
+      "path": "src/workspace-durability-service.test.ts",
+      "sha256": "3ca2fd51c14178140e5a3148adb280f8d00521c9568b4f338d7b1670a54cf5f1"
+    },
+    {
+      "path": "src/workspace-durability-service.ts",
+      "sha256": "573c7bac1a58d9a402ea55427739ccd6f004ec0518f9ff5ef05e791fe10be978"
+    },
+    {
+      "path": "src/workspace-preview-policy.ts",
+      "sha256": "d464a9dec7d8b81f40595418e794c8252990538a06c5590967998adf9fc747a9"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "695c40dfdd5e7f9979cab482d4272f3b77d23fb0cd473d1cd862e5ca875f8994"
+    },
+    {
+      "path": "tsconfig.stages-03-04.json",
+      "sha256": "1b508984e2e8704529f51a5bb19314e5528b11c3c6aae08fb3aae1a2ad983192"
+    }
+  ],
+  "inputsUnchanged": true,
+  "exitCode": 0,
+  "stdout": "TAP version 13\n# Subtest: Better and node SQLite install identical five-object PSE bytes and caller rollback removes them\nok 1 - Better and node SQLite install identical five-object PSE bytes and caller rollback removes them\n  ---\n  duration_ms: 20.663042\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 rejects PSE DML when its parent schema is absent\nok 2 - better-sqlite3 rejects PSE DML when its parent schema is absent\n  ---\n  duration_ms: 4.863583\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 keeps real route/proof parents immediate and owner parents deferred\nok 3 - better-sqlite3 keeps real route/proof parents immediate and owner parents deferred\n  ---\n  duration_ms: 898.414\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 binds exact real nullable Transcript and Workspace proofs and rejects version rollback\nok 4 - better-sqlite3 binds exact real nullable Transcript and Workspace proofs and rejects version rollback\n  ---\n  duration_ms: 1865.407\n  type: 'test'\n  ...\n# Subtest: better-sqlite3 accepts real same-step database time and structural env bytes without becoming the canonical codec\nok 5 - better-sqlite3 accepts real same-step database time and structural env bytes without becoming the canonical codec\n  ---\n  duration_ms: 925.656417\n  type: 'test'\n  ...\n# Subtest: node:sqlite rejects PSE DML when its parent schema is absent\nok 6 - node:sqlite rejects PSE DML when its parent schema is absent\n  ---\n  duration_ms: 1.974375\n  type: 'test'\n  ...\n# Subtest: node:sqlite keeps real route/proof parents immediate and owner parents deferred\nok 7 - node:sqlite keeps real route/proof parents immediate and owner parents deferred\n  ---\n  duration_ms: 687.409125\n  type: 'test'\n  ...\n# Subtest: node:sqlite binds exact real nullable Transcript and Workspace proofs and rejects version rollback\nok 8 - node:sqlite binds exact real nullable Transcript and Workspace proofs and rejects version rollback\n  ---\n  duration_ms: 1581.963417\n  type: 'test'\n  ...\n# Subtest: node:sqlite accepts real same-step database time and structural env bytes without becoming the canonical codec\nok 9 - node:sqlite accepts real same-step database time and structural env bytes without becoming the canonical codec\n  ---\n  duration_ms: 694.758667\n  type: 'test'\n  ...\n# Subtest: fragment installs the exact markerless five-object manifest in its caller transaction\nok 10 - fragment installs the exact markerless five-object manifest in its caller transaction\n  ---\n  duration_ms: 11.968458\n  type: 'test'\n  ...\n# Subtest: table has the exact 23 xinfo columns, no defaults, and the frozen FK timing declarations\nok 11 - table has the exact 23 xinfo columns, no defaults, and the frozen FK timing declarations\n  ---\n  duration_ms: 1.120166\n  type: 'test'\n  ...\n# Subtest: caller rollback removes every partially installed fragment prefix\nok 12 - caller rollback removes every partially installed fragment prefix\n  ---\n  duration_ms: 3.487791\n  type: 'test'\n  ...\n# Subtest: exact assertion rejects missing, altered, extra, case-varied, and TEMP-owned objects\n    # Subtest: missing\n    ok 1 - missing\n      ---\n      duration_ms: 3.999542\n      type: 'test'\n      ...\n    # Subtest: altered SQL\n    ok 2 - altered SQL\n      ---\n      duration_ms: 3.130208\n      type: 'test'\n      ...\n    # Subtest: extra attached trigger\n    ok 3 - extra attached trigger\n      ---\n      duration_ms: 3.7195\n      type: 'test'\n      ...\n    # Subtest: case-varied name\n    ok 4 - case-varied name\n      ---\n      duration_ms: 2.008708\n      type: 'test'\n      ...\n    # Subtest: TEMP table shadow\n    ok 5 - TEMP table shadow\n      ---\n      duration_ms: 3.936083\n      type: 'test'\n      ...\n    # Subtest: TEMP trigger on owned table\n    ok 6 - TEMP trigger on owned table\n      ---\n      duration_ms: 3.027667\n      type: 'test'\n      ...\n    1..6\nok 13 - exact assertion rejects missing, altered, extra, case-varied, and TEMP-owned objects\n  ---\n  duration_ms: 21.057625\n  type: 'test'\n  ...\n# Subtest: schema can be installed before parents but cannot execute a child INSERT\nok 14 - schema can be installed before parents but cannot execute a child INSERT\n  ---\n  duration_ms: 3.297709\n  type: 'test'\n  ...\n# Subtest: immediate Session, route, proof, and Workspace selector dependencies fail in the mutating statement\n    # Subtest: product Session\n    ok 1 - product Session\n      ---\n      duration_ms: 1074.733209\n      type: 'test'\n      ...\n    # Subtest: Transcript version and nullable head proof\n    ok 2 - Transcript version and nullable head proof\n      ---\n      duration_ms: 955.687875\n      type: 'test'\n      ...\n    # Subtest: Workspace version and nullable pointer proof\n    ok 3 - Workspace version and nullable pointer proof\n      ---\n      duration_ms: 858.178916\n      type: 'test'\n      ...\n    # Subtest: prepared route tuple\n    ok 4 - prepared route tuple\n      ---\n      duration_ms: 1299.193708\n      type: 'test'\n      ...\n    # Subtest: current route/generation tuple\n    ok 5 - current route/generation tuple\n      ---\n      duration_ms: 1233.058834\n      type: 'test'\n      ...\n    # Subtest: Transcript version/head tuple\n    ok 6 - Transcript version/head tuple\n      ---\n      duration_ms: 1140.209542\n      type: 'test'\n      ...\n    # Subtest: Workspace version proof\n    ok 7 - Workspace version proof\n      ---\n      duration_ms: 1054.845792\n      type: 'test'\n      ...\n    # Subtest: Workspace nullable pointer proof\n    ok 8 - Workspace nullable pointer proof\n      ---\n      duration_ms: 1018.355875\n      type: 'test'\n      ...\n    1..8\nok 15 - immediate Session, route, proof, and Workspace selector dependencies fail in the mutating statement\n  ---\n  duration_ms: 8635.005167\n  type: 'test'\n  ...\n# Subtest: fresh birth is exact and derives its timestamp in the INSERT sqlite3_step\nok 16 - fresh birth is exact and derives its timestamp in the INSERT sqlite3_step\n  ---\n  duration_ms: 393.623958\n  type: 'test'\n  ...\n# Subtest: every caller-overridable birth field is rejected, including caller time\n    # Subtest: lifecycle\n    ok 1 - lifecycle\n      ---\n      duration_ms: 407.591333\n      type: 'test'\n      ...\n    # Subtest: prepared route\n    ok 2 - prepared route\n      ---\n      duration_ms: 387.2865\n      type: 'test'\n      ...\n    # Subtest: current route\n    ok 3 - current route\n      ---\n      duration_ms: 407.220416\n      type: 'test'\n      ...\n    # Subtest: next generation\n    ok 4 - next generation\n      ---\n      duration_ms: 400.748959\n      type: 'test'\n      ...\n    # Subtest: admission\n    ok 5 - admission\n      ---\n      duration_ms: 352.39875\n      type: 'test'\n      ...\n    # Subtest: reconciliation\n    ok 6 - reconciliation\n      ---\n      duration_ms: 405.772917\n      type: 'test'\n      ...\n    # Subtest: Turn owner\n    ok 7 - Turn owner\n      ---\n      duration_ms: 357.910083\n      type: 'test'\n      ...\n    # Subtest: Admin owner\n    ok 8 - Admin owner\n      ---\n      duration_ms: 338.622917\n      type: 'test'\n      ...\n    # Subtest: Transcript\n    ok 9 - Transcript\n      ---\n      duration_ms: 421.587625\n      type: 'test'\n      ...\n    # Subtest: Workspace\n    ok 10 - Workspace\n      ---\n      duration_ms: 362.10275\n      type: 'test'\n      ...\n    # Subtest: cwd\n    ok 11 - cwd\n      ---\n      duration_ms: 370.896167\n      type: 'test'\n      ...\n    # Subtest: env\n    ok 12 - env\n      ---\n      duration_ms: 377.421167\n      type: 'test'\n      ...\n    # Subtest: row version\n    ok 13 - row version\n      ---\n      duration_ms: 343.710583\n      type: 'test'\n      ...\n    # Subtest: timestamp selected in an earlier statement\n    ok 14 - timestamp selected in an earlier statement\n      ---\n      duration_ms: 370.854875\n      type: 'test'\n      ...\n    1..14\nok 17 - every caller-overridable birth field is rejected, including caller time\n  ---\n  duration_ms: 5305.56725\n  type: 'test'\n  ...\n# Subtest: lifecycle pointer matrix, owner shape, version proofs, and generation bounds are structural\nok 18 - lifecycle pointer matrix, owner shape, version proofs, and generation bounds are structural\n  ---\n  duration_ms: 970.377833\n  type: 'test'\n  ...\n# Subtest: Transcript selector compares its nullable head with the exact same-Session version proof\nok 19 - Transcript selector compares its nullable head with the exact same-Session version proof\n  ---\n  duration_ms: 1064.401875\n  type: 'test'\n  ...\n# Subtest: Workspace selector compares its nullable manifest with the exact same-Session version proof\nok 20 - Workspace selector compares its nullable manifest with the exact same-Session version proof\n  ---\n  duration_ms: 1099.458875\n  type: 'test'\n  ...\n# Subtest: Transcript and Workspace proof selectors reject exact historical version rollback independently\n    # Subtest: Transcript\n    ok 1 - Transcript\n      ---\n      duration_ms: 1002.360042\n      type: 'test'\n      ...\n    # Subtest: Workspace\n    ok 2 - Workspace\n      ---\n      duration_ms: 973.468375\n      type: 'test'\n      ...\n    1..2\nok 21 - Transcript and Workspace proof selectors reject exact historical version rollback independently\n  ---\n  duration_ms: 1976.126834\n  type: 'test'\n  ...\n# Subtest: row_version is the only CAS and database time is audit-only\nok 22 - row_version is the only CAS and database time is audit-only\n  ---\n  duration_ms: 569.934542\n  type: 'test'\n  ...\n# Subtest: every independently writable payload dimension and coupled proof selector participates in the one-row CAS\n    # Subtest: lifecycle_state\n    ok 1 - lifecycle_state\n      ---\n      duration_ms: 683.078125\n      type: 'test'\n      ...\n    # Subtest: prepared_route_id\n    ok 2 - prepared_route_id\n      ---\n      duration_ms: 617.156333\n      type: 'test'\n      ...\n    # Subtest: current_route_id\n    ok 3 - current_route_id\n      ---\n      duration_ms: 575.199458\n      type: 'test'\n      ...\n    # Subtest: current_generation\n    ok 4 - current_generation\n      ---\n      duration_ms: 628.442875\n      type: 'test'\n      ...\n    # Subtest: next_generation\n    ok 5 - next_generation\n      ---\n      duration_ms: 416.279875\n      type: 'test'\n      ...\n    # Subtest: admission_state\n    ok 6 - admission_state\n      ---\n      duration_ms: 907.475583\n      type: 'test'\n      ...\n    # Subtest: last_lifecycle_reconciliation_id\n    ok 7 - last_lifecycle_reconciliation_id\n      ---\n      duration_ms: 762.104708\n      type: 'test'\n      ...\n    # Subtest: current_turn_id\n    ok 8 - current_turn_id\n      ---\n      duration_ms: 591.52275\n      type: 'test'\n      ...\n    # Subtest: current_admin_operation_id\n    ok 9 - current_admin_operation_id\n      ---\n      duration_ms: 835.050625\n      type: 'test'\n      ...\n    # Subtest: committed_transcript_head\n    ok 10 - committed_transcript_head\n      ---\n      duration_ms: 956.118667\n      type: 'test'\n      ...\n    # Subtest: transcript_version\n    ok 11 - transcript_version\n      ---\n      duration_ms: 972.377291\n      type: 'test'\n      ...\n    # Subtest: Workspace selector tuple\n    ok 12 - Workspace selector tuple\n      ---\n      duration_ms: 947.65675\n      type: 'test'\n      ...\n    # Subtest: cwd\n    ok 13 - cwd\n      ---\n      duration_ms: 369.731333\n      type: 'test'\n      ...\n    # Subtest: agent_env_json\n    ok 14 - agent_env_json\n      ---\n      duration_ms: 408.377542\n      type: 'test'\n      ...\n    # Subtest: workspace_last_used_at_ms\n    ok 15 - workspace_last_used_at_ms\n      ---\n      duration_ms: 574.203125\n      type: 'test'\n      ...\n    # Subtest: workspace_last_use_mutation_id\n    ok 16 - workspace_last_use_mutation_id\n      ---\n      duration_ms: 595.652584\n      type: 'test'\n      ...\n    1..16\nok 23 - every independently writable payload dimension and coupled proof selector participates in the one-row CAS\n  ---\n  duration_ms: 10841.805459\n  type: 'test'\n  ...\n# Subtest: FAILED reconciliation selector changes exactly at each boundary and is deferred\nok 24 - FAILED reconciliation selector changes exactly at each boundary and is deferred\n  ---\n  duration_ms: 1590.668125\n  type: 'test'\n  ...\n# Subtest: Turn and Admin owner FKs are exact and deferred until COMMIT\nok 25 - Turn and Admin owner FKs are exact and deferred until COMMIT\n  ---\n  duration_ms: 1366.971375\n  type: 'test'\n  ...\n# Subtest: cwd is rooted, bounded, NUL-free, and segment-canonical\nok 26 - cwd is rooted, bounded, NUL-free, and segment-canonical\n  ---\n  duration_ms: 613.374\n  type: 'test'\n  ...\n# Subtest: Agent env SQL backstop enforces object shape, bounds, flat strings, ASCII keys, decoded NUL, and duplicate keys\nok 27 - Agent env SQL backstop enforces object shape, bounds, flat strings, ASCII keys, decoded NUL, and duplicate keys\n  ---\n  duration_ms: 958.140458\n  type: 'test'\n  ...\n# Subtest: retention blocks delete, logical replace, and UPSERT without exposing hidden rowid\nok 28 - retention blocks delete, logical replace, and UPSERT without exposing hidden rowid\n  ---\n  duration_ms: 346.419125\n  type: 'test'\n  ...\n1..28\n# tests 74\n# suites 0\n# pass 74\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 36308.8515\n",
+  "stderr": ""
+}

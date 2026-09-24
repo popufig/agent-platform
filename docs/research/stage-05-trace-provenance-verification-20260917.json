@@ -1,0 +1,131 @@
+{
+  "status": "PASS bounded trace provenance and preservation; full Stage5 still incomplete",
+  "createdAt": "2026-09-17T02:54:42.300Z",
+  "preservation": {
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "runtimePins": 345,
+    "runtimeStatusCount": 140,
+    "runtimeStatusSha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d"
+  },
+  "inputs": [
+    {
+      "path": "docs/research/stage-05-trace-domain-probe-20260917.json",
+      "sha256": "3d436a6561de911dc3512b32d2b644a0a55661563aa7bd269ebf8d221ae91ba4",
+      "bytes": 10147
+    },
+    {
+      "path": "docs/research/stage-05-trace-domain-probe-20260917-r2.json",
+      "sha256": "506b272d919296e5c27e6c7201de57edcf3c510a664ebea6c25634452ca9aeff",
+      "bytes": 5964
+    },
+    {
+      "path": "docs/research/stage-05-trace-provenance-ledger-20260917.json",
+      "sha256": "0de68c486c1cea12c84b7cfebc474df490e46ef1f8288e00a5032072ee014f49",
+      "bytes": 635604
+    }
+  ],
+  "checks": {
+    "initialDiagnostic": {
+      "tests": 14,
+      "pass": 10,
+      "fail": 4,
+      "skipped": 0,
+      "todo": 0
+    },
+    "correctedDiagnostic": {
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "traceCoordinates": 35,
+    "partition": {
+      "BOUNDED_SERVICE_ATTRIBUTION": 21,
+      "ACTOR_OR_SERVICE_BRANCH_ATTRIBUTION": 2,
+      "REGISTRY_OPERATION_BIRTH_COPY": 7,
+      "ACTOR_ORIGIN_GRAPH_PROJECTION": 4,
+      "REGISTRY_HISTORICAL_PRESTATE_COPY": 1
+    },
+    "exactRelationshipSql": 23,
+    "missingDirectServiceFks": [
+      "fleet_rotate_operation.trace_id",
+      "fleet_rotate_recovery.trace_id",
+      "fleet_scope_claim_recovery.trace_id"
+    ],
+    "scriptSyntax": 5,
+    "gitDiffCheck": "PASS",
+    "newTextWhitespace": "PASS"
+  },
+  "context": [
+    {
+      "path": "docs/research/stage-05-trace-provenance-disposition-20260917.md",
+      "sha256": "031182d39dee670574b1c1b78c3a1da7e5c163a43e8801c3798a4cf9f39c2ee6",
+      "bytes": 7865
+    },
+    {
+      "path": "docs/handoffs/stage-05-trace-provenance-checkpoint-20260917.md",
+      "sha256": "489b23225ae51f5688c8f928da71764a0354419a1127597618b57a70a135fc02",
+      "bytes": 2576
+    },
+    {
+      "path": "docs/falsified.md",
+      "sha256": "711a6ec0186c8405d83f95721df4353579b8d1b193332b5b3b330d5866c25f8f",
+      "bytes": 173975
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "sha256": "315b68967054272b98b0a3a63b2479bdb91645fece6e9906a72affb01886281e",
+      "bytes": 111443
+    },
+    {
+      "path": "docs/remaining-implementation-plan.md",
+      "sha256": "1d1c7e5b39eb5244522c9753d2295a730a1101bf81dfbb77279f0de3b6f928cd",
+      "bytes": 117692
+    },
+    {
+      "path": "docs/remaining-plan-handoff.md",
+      "sha256": "0b3e68b0b3c45d94f549709ef8f0df9dec51b923d378f53572f690b9ef68df83",
+      "bytes": 145726
+    },
+    {
+      "path": "docs/research/stage-05-frozen-entry-and-choice-ledger-20260916.md",
+      "sha256": "7a8f80dbebf52a87203f21bc8b05bd5fa6983f73a3a6f162d50336f7c74403b6",
+      "bytes": 11695
+    }
+  ],
+  "scripts": [
+    {
+      "path": "docs/research/.stage-05-trace-domain-probe-20260917.mjs",
+      "sha256": "788f02cf4461a1ceead581e86a3908bf91c7bb306ae6ba4f7fd3032c7e99aaaa",
+      "bytes": 3049
+    },
+    {
+      "path": "docs/research/.stage-05-trace-domain-probe-20260917-r2.mjs",
+      "sha256": "cbf6c441414bb3e566d9bd33a0a360a6866d26812bee81670b2f472353a1192c",
+      "bytes": 3427
+    },
+    {
+      "path": "docs/research/.stage-05-trace-domain-r2-prepare-20260917.mjs",
+      "sha256": "a27565842e97899c98a81014b92a2b12f094456d9f21fa4c3117e5ed708e56af",
+      "bytes": 3608
+    },
+    {
+      "path": "docs/research/.stage-05-trace-provenance-ledger-20260917.mjs",
+      "sha256": "f3e8155c2ac1ca28a91dc31ed7c127b1d860c4cff900524dc2e626d722b50ed8",
+      "bytes": 8689
+    },
+    {
+      "path": "docs/research/.stage-05-trace-provenance-verify-20260917.mjs",
+      "sha256": "51343408a585d655a1074753c2a87d97de2262cbf2d686a694c28da69380c53b",
+      "bytes": 7626
+    }
+  ],
+  "limitations": [
+    "Static source/metadata checks do not establish complete dynamic owner predicates or proof of every SQL branch.",
+    "The first failed diagnostic was a test assumption error, not intended RED or production regression.",
+    "No external review, complete literals, material selection or Stage5 completion; goal ACTIVE."
+  ]
+}

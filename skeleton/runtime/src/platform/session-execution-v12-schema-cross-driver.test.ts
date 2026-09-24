@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+import { createExecutionGraphForTestV12, executionForRealGraphForTestV12 } from "./session-execution-v12-real-parent-test-support.ts";
+import { createPublishedProofHistoryForTestV12 } from "./session-local-retirement-v12-recovery-test-support.ts";
+import { ordinaryCarrierForRealGraphForTestV12 } from "./ordinary-admin-mutation-purposes-v12-real-parent-test-support.ts";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
@@ -181,85 +185,7 @@ function captureFailure(run: () => void): Error {
   assert.fail("expected SQLite operation to fail");
 }
 
-const PARENT_FIXTURE_SQL = `
-CREATE TABLE platform_sessions (
-  org_id TEXT COLLATE BINARY NOT NULL,
-  agent_id TEXT COLLATE BINARY NOT NULL,
-  session_id TEXT COLLATE BINARY NOT NULL,
-  PRIMARY KEY (org_id, agent_id, session_id)
-) STRICT;
-
-CREATE TABLE route_generations (
-  org_id TEXT COLLATE BINARY NOT NULL,
-  agent_id TEXT COLLATE BINARY NOT NULL,
-  session_id TEXT COLLATE BINARY NOT NULL,
-  route_id TEXT COLLATE BINARY NOT NULL,
-  generation INTEGER NOT NULL,
-  UNIQUE (org_id, agent_id, session_id, route_id),
-  UNIQUE (org_id, agent_id, session_id, route_id, generation)
-) STRICT;
-
-CREATE TABLE mutations (
-  org_id TEXT COLLATE BINARY NOT NULL,
-  agent_id TEXT COLLATE BINARY NOT NULL,
-  session_id TEXT COLLATE BINARY NOT NULL,
-  turn_id TEXT COLLATE BINARY NOT NULL,
-  UNIQUE (org_id, agent_id, session_id, turn_id)
-) STRICT;
-
-CREATE TABLE platform_session_transcript_versions (
-  org_id TEXT COLLATE BINARY NOT NULL,
-  agent_id TEXT COLLATE BINARY NOT NULL,
-  session_id TEXT COLLATE BINARY NOT NULL,
-  transcript_version INTEGER NOT NULL,
-  committed_transcript_head TEXT COLLATE BINARY,
-  UNIQUE (org_id, agent_id, session_id, transcript_version),
-  UNIQUE (
-    org_id, agent_id, session_id, transcript_version, committed_transcript_head
-  )
-) STRICT;
-
-CREATE TABLE platform_session_workspace_versions (
-  org_id TEXT COLLATE BINARY NOT NULL,
-  agent_id TEXT COLLATE BINARY NOT NULL,
-  session_id TEXT COLLATE BINARY NOT NULL,
-  workspace_version INTEGER NOT NULL,
-  workspace_manifest_id TEXT COLLATE BINARY,
-  UNIQUE (org_id, agent_id, session_id, workspace_version),
-  UNIQUE (
-    org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-  )
-) STRICT;
-
-CREATE TABLE platform_session_lifecycle_reconciliations (
-  org_id TEXT COLLATE BINARY NOT NULL,
-  agent_id TEXT COLLATE BINARY NOT NULL,
-  session_id TEXT COLLATE BINARY NOT NULL,
-  reconciliation_id TEXT COLLATE BINARY NOT NULL,
-  UNIQUE (org_id, agent_id, session_id, reconciliation_id)
-) STRICT;
-`;
-
-const SESSION_KEY = ["org", "agent", "session"] as const;
-
-function insertGenesisParents(driver: Driver): void {
-  driver.execute(
-    "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-    SESSION_KEY,
-  );
-  driver.execute(
-    `INSERT INTO platform_session_transcript_versions(
-      org_id, agent_id, session_id, transcript_version, committed_transcript_head
-    ) VALUES (?, ?, ?, 0, NULL)`,
-    SESSION_KEY,
-  );
-  driver.execute(
-    `INSERT INTO platform_session_workspace_versions(
-      org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-    ) VALUES (?, ?, ?, 0, NULL)`,
-    SESSION_KEY,
-  );
-}
+const SESSION_KEY=["org-A","agent-A","session-A"] as const;
 
 function insertFreshExecution(driver: Driver): void {
   driver.execute(
@@ -277,34 +203,6 @@ function insertFreshExecution(driver: Driver): void {
       0, '/workspace', '{}', 0, ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL}
     )`,
     SESSION_KEY,
-  );
-}
-
-function updateChangedExecution(driver: Driver, assignments: string): void {
-  driver.execute(
-    `UPDATE platform_session_execution
-        SET ${assignments},
-            row_version = row_version + 1,
-            updated_at_ms = max(
-              updated_at_ms,
-              ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL}
-            )
-      WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-    SESSION_KEY,
-  );
-}
-
-function updateEnvironment(driver: Driver, agentEnvJson: string): void {
-  driver.execute(
-    `UPDATE platform_session_execution
-        SET agent_env_json = ?,
-            row_version = row_version + 1,
-            updated_at_ms = max(
-              updated_at_ms,
-              ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL}
-            )
-      WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-    [agentEnvJson, ...SESSION_KEY],
   );
 }
 
@@ -360,326 +258,89 @@ for (const [label, configure] of DRIVER_FACTORIES) {
     }
   });
 
-  test(`${label} keeps route/proof parents immediate and owner parents deferred`, () => {
-    const driver = configure();
-    try {
-      driver.begin();
-      driver.executeScript(PARENT_FIXTURE_SQL);
-      SESSION_EXECUTION_V12_SCHEMA_FRAGMENT.install(mutationFacade(driver));
-      insertGenesisParents(driver);
-      insertFreshExecution(driver);
 
-      const immediateFailure = captureFailure(() => driver.execute(
-        `UPDATE platform_session_execution
-            SET lifecycle_state = 'RESTORING',
-                prepared_route_id = 'route-missing',
-                row_version = row_version + 1,
-                updated_at_ms = max(
-                  updated_at_ms,
-                  ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL}
-                )
-          WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-        SESSION_KEY,
-      ));
-      assert.match(immediateFailure.message, /FOREIGN KEY constraint failed/iu);
-      assert.equal(driver.inTransaction, true);
-      assert.deepEqual(
-        {
-          ...driver.queryOne(
-            `SELECT lifecycle_state, prepared_route_id, row_version
-               FROM platform_session_execution
-              WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-            SESSION_KEY,
-          ),
-        },
-        { lifecycle_state: "NEW", prepared_route_id: null, row_version: 0 },
-      );
-
-      driver.execute(
-        `INSERT INTO platform_session_workspace_versions(
-          org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-        ) VALUES (?, ?, ?, 1, 'manifest-present')`,
-        SESSION_KEY,
-      );
-      const nullablePointerFailure = captureFailure(() => driver.execute(
-        `UPDATE platform_session_execution
-            SET workspace_version = 1,
-                workspace_manifest_id = NULL,
-                row_version = row_version + 1,
-                updated_at_ms = max(
-                  updated_at_ms,
-                  ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL}
-                )
-          WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-        SESSION_KEY,
-      ));
-      assert.match(nullablePointerFailure.message, /update shape mismatch/iu);
-      assert.deepEqual(
-        {
-          ...driver.queryOne(
-            `SELECT workspace_version, workspace_manifest_id, row_version
-               FROM platform_session_execution
-              WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-            SESSION_KEY,
-          ),
-        },
-        { workspace_version: 0, workspace_manifest_id: null, row_version: 0 },
-      );
-
-      driver.execute(
-        `UPDATE platform_session_execution
-            SET current_turn_id = 'turn-missing',
-                row_version = row_version + 1,
-                updated_at_ms = max(
-                  updated_at_ms,
-                  ${SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL}
-                )
-          WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-        SESSION_KEY,
-      );
-      assert.equal(driver.inTransaction, true);
-      const deferredFailure = captureFailure(() => driver.executeScript("COMMIT"));
-      assert.match(deferredFailure.message, /FOREIGN KEY constraint failed/iu);
-      assert.equal(driver.inTransaction, true);
-
-      driver.rollback();
-      assert.deepEqual(explicitSchemaBytes(driver), []);
-    } finally {
-      if (driver.inTransaction) driver.rollback();
-      driver.close();
-    }
+  test(label+" keeps real route/proof parents immediate and owner parents deferred",async t=>{
+    const h=await createExecutionGraphForTestV12(t,label);
+    try{
+      const before=h.snapshot();
+      for(const assignments of [
+        "lifecycle_state='RESTORING',prepared_route_id='route-missing'",
+        "workspace_version=1,workspace_manifest_id=NULL",
+      ]){
+        h.db.exec("BEGIN IMMEDIATE");
+        assert.throws(()=>h.update(assignments),/FOREIGN KEY constraint failed|update shape mismatch|prepared pointer requires its allocated PREPARED route|Workspace selector requires its exact next proof and previous owner/iu);
+        h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+      }
+      for(const column of ["current_turn_id","current_admin_operation_id"]){
+        h.db.exec("BEGIN IMMEDIATE");h.update(column+"=?",[randomUUID()]);
+        assert.equal("isTransaction" in h.db?h.db.isTransaction:h.db.inTransaction,true);
+        assert.throws(()=>h.db.exec("COMMIT"),/FOREIGN KEY constraint failed/iu);
+        h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+      }
+      const carrier=ordinaryCarrierForRealGraphForTestV12(h);
+      h.db.exec("BEGIN IMMEDIATE");const owner=carrier.pending();owner.insertParent();owner.insertRoot();h.clean();h.db.exec("COMMIT");
+    }finally{h.rollback();h.db.close();}
   });
 
-  test(`${label} binds exact nullable Transcript and Workspace proofs and rejects version rollback`, () => {
-    const driver = configure();
-    try {
-      driver.begin();
-      driver.executeScript(PARENT_FIXTURE_SQL);
-      SESSION_EXECUTION_V12_SCHEMA_FRAGMENT.install(mutationFacade(driver));
-      driver.execute(
-        "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-        SESSION_KEY,
-      );
-      driver.execute(
-        `INSERT INTO platform_session_transcript_versions(
-          org_id, agent_id, session_id, transcript_version, committed_transcript_head
-        ) VALUES (?, ?, ?, 0, 'entry-decoy')`,
-        SESSION_KEY,
-      );
-      driver.execute(
-        `INSERT INTO platform_session_workspace_versions(
-          org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-        ) VALUES (?, ?, ?, 0, NULL)`,
-        SESSION_KEY,
-      );
-
-      const nullableTranscriptFailure = captureFailure(() => insertFreshExecution(driver));
-      assert.match(nullableTranscriptFailure.message, /birth shape mismatch/iu);
-      assert.equal(
-        driver.queryOne<{ readonly count: number }>(
-          "SELECT COUNT(*) AS count FROM platform_session_execution",
-        )?.count,
-        0,
-      );
-
-      driver.execute(
-        `DELETE FROM platform_session_transcript_versions
-          WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-        SESSION_KEY,
-      );
-      driver.execute(
-        `INSERT INTO platform_session_transcript_versions(
-          org_id, agent_id, session_id, transcript_version, committed_transcript_head
-        ) VALUES
-          (?, ?, ?, 0, NULL),
-          (?, ?, ?, 1, 'entry-one'),
-          (?, ?, ?, 2, 'entry-two')`,
-        [...SESSION_KEY, ...SESSION_KEY, ...SESSION_KEY],
-      );
-      driver.execute(
-        `INSERT INTO platform_session_workspace_versions(
-          org_id, agent_id, session_id, workspace_version, workspace_manifest_id
-        ) VALUES
-          (?, ?, ?, 1, NULL),
-          (?, ?, ?, 2, 'manifest-two')`,
-        [...SESSION_KEY, ...SESSION_KEY],
-      );
-      insertFreshExecution(driver);
-
-      driver.execute(
-        `UPDATE platform_session_transcript_versions
-            SET committed_transcript_head = 'entry-decoy'
-          WHERE org_id = ? AND agent_id = ? AND session_id = ?
-            AND transcript_version = 0`,
-        SESSION_KEY,
-      );
-      const beforeParentDrift = {
-        ...driver.queryOne(
-          `SELECT transcript_version, committed_transcript_head, cwd,
-                  row_version, updated_at_ms
-             FROM platform_session_execution
-            WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-          SESSION_KEY,
-        ),
-      };
-      const parentDriftFailure = captureFailure(() =>
-        updateChangedExecution(driver, "cwd = '/workspace/project'")
-      );
-      assert.match(parentDriftFailure.message, /update shape mismatch/iu);
-      assert.equal(driver.inTransaction, true);
-      assert.deepEqual(
-        {
-          ...driver.queryOne(
-            `SELECT transcript_version, committed_transcript_head, cwd,
-                    row_version, updated_at_ms
-               FROM platform_session_execution
-              WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-            SESSION_KEY,
-          ),
-        },
-        beforeParentDrift,
-      );
-      assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), []);
-      driver.execute(
-        `UPDATE platform_session_transcript_versions
-            SET committed_transcript_head = NULL
-          WHERE org_id = ? AND agent_id = ? AND session_id = ?
-            AND transcript_version = 0`,
-        SESSION_KEY,
-      );
-
-      updateChangedExecution(
-        driver,
-        "transcript_version = 1, committed_transcript_head = 'entry-one', workspace_version = 1, workspace_manifest_id = NULL",
-      );
-      updateChangedExecution(
-        driver,
-        "transcript_version = 2, committed_transcript_head = 'entry-two', workspace_version = 2, workspace_manifest_id = 'manifest-two'",
-      );
-      const retained = {
-        ...driver.queryOne(
-          `SELECT transcript_version, committed_transcript_head,
-                  workspace_version, workspace_manifest_id, row_version, updated_at_ms
-             FROM platform_session_execution
-            WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-          SESSION_KEY,
-        ),
-      };
-
-      for (const rollbackAssignments of [
-        "transcript_version = 1, committed_transcript_head = 'entry-one'",
-        "workspace_version = 1, workspace_manifest_id = NULL",
-      ]) {
-        const rollbackFailure = captureFailure(() =>
-          updateChangedExecution(driver, rollbackAssignments)
-        );
-        assert.match(rollbackFailure.message, /update shape mismatch/iu);
-        assert.equal(driver.inTransaction, true);
-        assert.deepEqual(
-          {
-            ...driver.queryOne(
-              `SELECT transcript_version, committed_transcript_head,
-                      workspace_version, workspace_manifest_id, row_version, updated_at_ms
-                 FROM platform_session_execution
-                WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-              SESSION_KEY,
-            ),
-          },
-          retained,
-        );
+  test(label+" binds exact real nullable Transcript and Workspace proofs and rejects version rollback",async t=>{
+    const source=await createPublishedProofHistoryForTestV12(t,label),h=executionForRealGraphForTestV12(source);
+    try{
+      assert.equal(h.current().transcript_version,1n);assert.equal(h.current().workspace_version,1n);
+      assert.equal(h.current().committed_transcript_head,source.entryId);
+      assert.equal(h.current().workspace_manifest_id,source.retirement.manifestId);h.clean();
+      const before=h.snapshot();
+      // The complete parent ledger now rejects historical proof drift at the write itself.
+      for(const [table,column] of [["platform_session_transcript_versions","committed_transcript_head"],
+        ["platform_session_workspace_versions","workspace_manifest_id"]]){
+        h.db.exec("BEGIN IMMEDIATE");
+        assert.throws(()=>h.db.prepare("UPDATE "+table+" SET "+column+"='decoy' WHERE org_id=? AND agent_id=? AND session_id=?")
+          .run(...Object.values(h.S)),/immutable/iu);
+        h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
       }
-
-      assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), []);
-      driver.rollback();
-      assert.deepEqual(explicitSchemaBytes(driver), []);
-    } finally {
-      if (driver.inTransaction) driver.rollback();
-      driver.close();
-    }
+      for(const assignments of [
+        "transcript_version=1,committed_transcript_head=NULL",
+        "transcript_version=1,committed_transcript_head='entry-wrong'",
+        "transcript_version=2,committed_transcript_head='entry-missing'",
+        "workspace_version=1,workspace_manifest_id=NULL",
+        "workspace_version=1,workspace_manifest_id='manifest-wrong'",
+        "workspace_version=2,workspace_manifest_id=NULL",
+        "transcript_version=0,committed_transcript_head=NULL",
+        "workspace_version=0,workspace_manifest_id=NULL",
+      ]){
+        h.db.exec("BEGIN IMMEDIATE");assert.throws(()=>h.update(assignments),/update shape mismatch|FOREIGN KEY constraint failed|Workspace selector requires its exact next proof and previous owner/iu);
+        h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+      }
+      h.db.exec("BEGIN IMMEDIATE");
+      assert.throws(()=>h.update("cwd='/workspace/project'"),/retired Session context changes require a new current owner/iu);
+      h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
+      const carrier=ordinaryCarrierForRealGraphForTestV12(h);
+      h.db.exec("BEGIN IMMEDIATE");const owner=carrier.pending();owner.insertParent();owner.insertRoot();h.clean();h.db.exec("COMMIT");
+      h.db.exec("BEGIN IMMEDIATE");h.update("cwd='/workspace/project'");h.clean();h.db.exec("COMMIT");
+      assert.equal(h.current().cwd,"/workspace/project");
+      assert.equal(h.current().committed_transcript_head,source.entryId);
+      assert.equal(h.current().workspace_manifest_id,source.retirement.manifestId);
+    }finally{h.rollback();h.db.close();}
   });
 
-  test(`${label} accepts same-step database time and applies the structural env backstop without becoming the canonical codec`, () => {
-    const driver = configure();
-    try {
-      driver.begin();
-      driver.executeScript(PARENT_FIXTURE_SQL);
-      SESSION_EXECUTION_V12_SCHEMA_FRAGMENT.install(mutationFacade(driver));
-      assertSessionExecutionV12Schema(readFacade(driver));
-      insertGenesisParents(driver);
-
-      insertFreshExecution(driver);
-      const birth = driver.queryOne<{
-        readonly agent_env_json: string;
-        readonly row_version: number;
-        readonly updated_at_ms: number;
-      }>(
-        `SELECT agent_env_json, row_version, updated_at_ms
-           FROM platform_session_execution
-          WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-        SESSION_KEY,
-      );
-      assert.ok(birth);
-      assert.equal(birth.agent_env_json, "{}");
-      assert.equal(birth.row_version, 0);
-      assert.equal(Number.isSafeInteger(birth.updated_at_ms), true);
-      assert.equal(birth.updated_at_ms >= 0, true);
-
-      const canonicalEnv =
-        '{"A":"upper","_":"underscore","a":"lower","aa":"double","z":"last"}';
-      updateEnvironment(driver, canonicalEnv);
-      updateEnvironment(driver, '{"A":"\\u000a"}');
-      for (const structurallyValidButNoncanonical of [
-        '{"z":"last","a":"first"}',
-        '{ "A": "space" }',
-        '{"A":"\\n"}',
-      ]) {
-        updateEnvironment(driver, structurallyValidButNoncanonical);
+  test(label+" accepts real same-step database time and structural env bytes without becoming the canonical codec",async t=>{
+    const times:bigint[]=[];
+    const h=await createExecutionGraphForTestV12(t,label,(_row,_attempt,read)=>{
+      times.push(read("SELECT "+SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL+" AS now")[0]!.now as bigint);
+    });
+    try{
+      const birth=h.current();assert.equal(birth.agent_env_json,"{}");assert.equal(birth.row_version,0n);
+      const after=h.all("SELECT "+SESSION_EXECUTION_V12_DATABASE_NOW_MS_SQL+" AS now")[0]!.now as bigint;
+      assert.ok((birth.updated_at_ms as bigint)>=times[0]!&&(birth.updated_at_ms as bigint)<=after);
+      for(const env of [
+        '{"A":"upper","_":"underscore","a":"lower","aa":"double","z":"last"}','{"A":"\\u000a"}',
+        '{"z":"last","a":"first"}','{ "A": "space" }','{"A":"\\n"}',
+      ]){h.db.exec("BEGIN IMMEDIATE");h.update("agent_env_json=?",[env]);h.clean();h.db.exec("COMMIT");}
+      assert.equal(h.current().agent_env_json,'{"A":"\\n"}');assert.equal(h.current().row_version,5n);
+      const before=h.snapshot();
+      for(const env of ['{"a":"first","a":"duplicate"}','{"A\\u0000B":"value"}','[]']){
+        h.db.exec("BEGIN IMMEDIATE");assert.throws(()=>h.update("agent_env_json=?",[env]),/update shape mismatch|constraint failed/iu);
+        h.rollback();assert.deepEqual(h.snapshot(),before);h.clean();
       }
-      const accepted = driver.queryOne<{
-        readonly agent_env_json: string;
-        readonly row_version: number;
-        readonly updated_at_ms: number;
-      }>(
-        `SELECT agent_env_json, row_version, updated_at_ms
-           FROM platform_session_execution
-          WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-        SESSION_KEY,
-      );
-      assert.ok(accepted);
-      assert.equal(accepted.agent_env_json, '{"A":"\\n"}');
-      assert.equal(accepted.row_version, 5);
-      assert.equal(accepted.updated_at_ms >= birth.updated_at_ms, true);
-
-      const acceptedSnapshot = { ...accepted };
-      for (const rejectedEnv of [
-        '{"a":"first","a":"duplicate"}',
-        '{"A\\u0000B":"value"}',
-        '[]',
-      ]) {
-        const failure = captureFailure(() => updateEnvironment(driver, rejectedEnv));
-        assert.match(
-          failure.message,
-          /platform Session execution update shape mismatch|constraint failed/iu,
-        );
-        assert.deepEqual(
-          {
-            ...driver.queryOne(
-              `SELECT agent_env_json, row_version, updated_at_ms
-                 FROM platform_session_execution
-                WHERE org_id = ? AND agent_id = ? AND session_id = ?`,
-              SESSION_KEY,
-            ),
-          },
-          acceptedSnapshot,
-        );
-      }
-
-      assert.deepEqual(driver.queryAll("PRAGMA foreign_key_check"), []);
-      driver.rollback();
-      assert.deepEqual(explicitSchemaBytes(driver), []);
-    } finally {
-      if (driver.inTransaction) driver.rollback();
-      driver.close();
-    }
+    }finally{h.rollback();h.db.close();}
   });
 }

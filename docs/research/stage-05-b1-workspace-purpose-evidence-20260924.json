@@ -1,0 +1,309 @@
+{
+  "status": "PASS private B1 claim Workspace capture/restore purpose domains and retained snapshots; complete B1/C05/Stage5 INCOMPLETE",
+  "recordedAt": "2026-09-24T03:12:56.714Z",
+  "inputs": [
+    {
+      "path": "docs/research/.stage-05-b1-workspace-purpose-evidence-20260924.mjs",
+      "sha256": "c87e612f27269682ab1a4d9aae770d5d4502e0a4aba4bf3852f24a0ffd75d8f5"
+    },
+    {
+      "path": "docs/research/stage-05-b1-workspace-operation-evidence-20260924.json",
+      "sha256": "67109d2085d22387d039ae93edba424809033cf52a6cac4fbca12107f2f3cf0c"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-workspace-operation-evidence-20260924.mjs",
+      "sha256": "510e1c0d600b88be59ce27bb02998d64b4b8465cdbdd9e025778ed0db6bb7248"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-workspace-purpose-render-20260924.mjs",
+      "sha256": "34a5ee9c0ee7840e35a1c999ac55beb5dd4c15fe03981936585317e866470731"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-workspace-purpose-draft-20260924.ts",
+      "sha256": "e9b0a6e3656a40d1f1edfa095f963df4efdcf02d479a625229366533b7c273d8"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-workspace-purpose-body-20260924.ts",
+      "sha256": "811ab430ef410003891c278d97eb74c60cf40773ca8104eb8279d47290de3558"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-workspace-operation-draft-20260923.ts",
+      "sha256": "23a0cee9594c13b0a53b0187b191cb30e4cdd94a49a5215c5db6904dbd90fda4"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-workspace-v12-schema.ts",
+      "sha256": "10d3572f14a3921b9f82087a405f3ce9c0649b8b929d30ae4e2415b89f77d7bf"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-authority-v12-cross-guards.ts",
+      "sha256": "6ed2198572dca00244bc03e0740d698b71250988807926732f87d623eee9e1f6"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-claim-purpose-v12-capture-test-support.ts",
+      "sha256": "3cdced496831b11073204cbd5d9dbbd540a232101275c4b3920caa9992184fc7"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-workspace-purpose-20260924.test.mjs",
+      "sha256": "dca65ba2bf7fc0ce6deb43ae4ab4907e919a9e7dee5fec407394a8f0eff0f77b"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-workspace-operation-20260923.test.mjs",
+      "sha256": "3c1bb06bd031d0279b0e4f88a9a2248a67b64920c9a831cc6ce5e10c37db273f"
+    },
+    {
+      "path": "docs/research/.stage-05-b1-workspace-20260923.test.mjs",
+      "sha256": "a6f166a7d40fc16b30ab9b812ac782b33874d9f2f8e05789e1bd67282b8cde27"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-claim-purpose-v12-restore-birth.test.ts",
+      "sha256": "a2e7b72ce66f2e08a4c9b55dc28b940276af818a31bde6f1641e60c9ce3d0a4b"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-claim-purpose-v12-declaration.test.ts",
+      "sha256": "8a95b0590a455205dfa7c6a9a0f359b4930fceaf2cd64c9520bb98e49d6740b1"
+    }
+  ],
+  "before": {
+    "status": "PASS exact private B1 Workspace operation correlation and predecessor pins; tests NOT rerun",
+    "sha256": "67109d2085d22387d039ae93edba424809033cf52a6cac4fbca12107f2f3cf0c",
+    "frozenRuntimeFiles": 345
+  },
+  "after": {
+    "status": "PASS exact private B1 Workspace operation correlation and predecessor pins; tests NOT rerun",
+    "sha256": "67109d2085d22387d039ae93edba424809033cf52a6cac4fbca12107f2f3cf0c",
+    "frozenRuntimeFiles": 345
+  },
+  "rendered": {
+    "path": "docs/research/.stage-05-b1-workspace-purpose-draft-20260924.ts",
+    "sha256": "e9b0a6e3656a40d1f1edfa095f963df4efdcf02d479a625229366533b7c273d8",
+    "projections": [
+      {
+        "table": "platform_claim_workspace_capture_mutation_purposes",
+        "fields": [
+          {
+            "name": "org_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "agent_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "session_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "admin_operation_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "admission_deployment_epoch",
+            "type": "INTEGER"
+          },
+          {
+            "name": "expected_lifecycle_state",
+            "type": "TEXT"
+          },
+          {
+            "name": "expected_row_version",
+            "type": "INTEGER"
+          },
+          {
+            "name": "expected_previous_reconciliation_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "config_version",
+            "type": "INTEGER"
+          },
+          {
+            "name": "configuration_digest",
+            "type": "TEXT"
+          },
+          {
+            "name": "resolved_bundle_digest",
+            "type": "TEXT"
+          },
+          {
+            "name": "route_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "generation",
+            "type": "INTEGER"
+          },
+          {
+            "name": "sandbox_instance_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "route_deployment_epoch",
+            "type": "INTEGER"
+          },
+          {
+            "name": "base_transcript_version",
+            "type": "INTEGER"
+          },
+          {
+            "name": "base_transcript_head_entry_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "base_workspace_version",
+            "type": "INTEGER"
+          },
+          {
+            "name": "base_workspace_manifest_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "retirement_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "workspace_operation_id",
+            "type": "TEXT"
+          }
+        ]
+      },
+      {
+        "table": "platform_claim_restore_mutation_purposes",
+        "fields": [
+          {
+            "name": "org_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "agent_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "session_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "admin_operation_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "admission_deployment_epoch",
+            "type": "INTEGER"
+          },
+          {
+            "name": "expected_lifecycle_state",
+            "type": "TEXT"
+          },
+          {
+            "name": "expected_row_version",
+            "type": "INTEGER"
+          },
+          {
+            "name": "expected_previous_reconciliation_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "config_version",
+            "type": "INTEGER"
+          },
+          {
+            "name": "configuration_digest",
+            "type": "TEXT"
+          },
+          {
+            "name": "resolved_bundle_digest",
+            "type": "TEXT"
+          },
+          {
+            "name": "route_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "generation",
+            "type": "INTEGER"
+          },
+          {
+            "name": "sandbox_instance_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "route_deployment_epoch",
+            "type": "INTEGER"
+          },
+          {
+            "name": "base_transcript_version",
+            "type": "INTEGER"
+          },
+          {
+            "name": "base_transcript_head_entry_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "base_workspace_version",
+            "type": "INTEGER"
+          },
+          {
+            "name": "base_workspace_manifest_id",
+            "type": "TEXT"
+          },
+          {
+            "name": "workspace_operation_id",
+            "type": "TEXT"
+          }
+        ]
+      }
+    ]
+  },
+  "run": {
+    "node": "v24.15.0",
+    "command": [
+      "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+      "--import",
+      "./skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+      "--test",
+      "--test-reporter=spec",
+      "docs/research/.stage-05-b1-workspace-purpose-20260924.test.mjs",
+      "docs/research/.stage-05-b1-workspace-operation-20260923.test.mjs",
+      "docs/research/.stage-05-b1-workspace-20260923.test.mjs",
+      "skeleton/runtime/src/platform/session-claim-purpose-v12-restore-birth.test.ts",
+      "skeleton/runtime/src/platform/session-claim-purpose-v12-declaration.test.ts"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "stdout": "✔ frozen field inventories, complete fixed SQL and retained coverage source; strict private source/types/render (550.219375ms)\n✔ node:sqlite: actual two-Session genesis allocators at one, no candidates and complete coverage pass (414.164709ms)\n✔ node:sqlite: actual capture parents and each native retained candidate phase pass local assertions (592.668416ms)\n✔ node:sqlite: positive counter drift has clean FK/quick/schema but local retained-history check rejects (576.916083ms)\n✔ better-sqlite3: actual two-Session genesis allocators at one, no candidates and complete coverage pass (328.28475ms)\n✔ better-sqlite3: actual capture parents and each native retained candidate phase pass local assertions (515.532542ms)\n✔ better-sqlite3: positive counter drift has clean FK/quick/schema but local retained-history check rejects (517.497458ms)\n✔ every native column storage coordinate is observed, including nullable/generated values (452.932167ms)\n✔ native projection accessors/proxies/order and lossy integer observations reject without supplied work (424.577167ms)\n✔ raw malformed text, unsupported BLOB backing, bounds and bare digests cannot be normalized into success (422.068042ms)\n✔ complete retained generation count, independent exact Session key and every uniqueness identity are required (425.374417ms)\n✔ object key encodes exact bytes/scope/generation/digest and all route snapshot null combinations are checked (436.772ms)\n✔ phase/secret/timestamp/generated-column coupling accepts retained expiry but rejects each damaged branch (423.493708ms)\n✔ integer domains remain lossless and cardinality limits compose without inventing manifest/proof semantics (417.541459ms)\n✔ five executed mutants expose missing density, object bytes, route tuple, BUILDING phase and generated predicate (450.133208ms)\n✔ exact 50-column plus physical rowid fixed projection, private composition and strict source/types/render (463.176375ms)\n✔ node:sqlite: actual genesis has no operations; native capture graph contains both exact operation kinds (946.393375ms)\n✔ node:sqlite: retained capture may be RUNNING with READY candidate; no current-admission or invented status equivalence (540.556875ms)\n✔ node:sqlite: wrong expected manifest can pass restored schema/FK/quick but fails exact capture/candidate relation (535.816917ms)\n✔ better-sqlite3: actual genesis has no operations; native capture graph contains both exact operation kinds (778.538583ms)\n✔ better-sqlite3: retained capture may be RUNNING with READY candidate; no current-admission or invented status equivalence (472.237958ms)\n✔ better-sqlite3: wrong expected manifest can pass restored schema/FK/quick but fails exact capture/candidate relation (450.4245ms)\n✔ every native storage coordinate, projection getter and physical/logical duplicate rejects (422.906166ms)\n✔ capture and candidate match both directions on S, operation, mutation, generation and base checkpoint (434.719792ms)\n✔ operation terminal shape preserves all five states and optional failure error fields without replaying birth time (424.744417ms)\n✔ CAPTURE rejects every restore-only coordinate and missing candidate generation (426.10375ms)\n✔ all four RESTORE branch shapes and selector exclusivity are checked without claiming their missing peer parents (434.890166ms)\n✔ thirteen-coordinate rotate tuple is exact, kind-bound, all-or-none and forbidden on Session-local restore (415.018917ms)\n✔ bounded raw operation/error/path domains and independent historical base snapshots remain explicit (408.332291ms)\n✔ four executed omission mutants expose base correlation, capture totality, restore selector and terminal error rules (436.04325ms)\n✔ two complete frozen-source projections, no authority surface and strict source/types/render (550.05675ms)\n✔ node:sqlite: real empty genesis and full Fleet graph; completed restore purpose is not current admission (938.126125ms)\n✔ node:sqlite: both purpose base-manifest counterexamples survive exact schema/FK/quick, fail retained correlation and roll back (601.159916ms)\n✔ better-sqlite3: real empty genesis and full Fleet graph; completed restore purpose is not current admission (812.732167ms)\n✔ better-sqlite3: both purpose base-manifest counterexamples survive exact schema/FK/quick, fail retained correlation and roll back (519.636125ms)\n✔ all 41 storage coordinates, exact descriptors, invalid UTF-8 and lossless bigint domains reject (494.559542ms)\n✔ purpose intrinsic UUID, branch, positive counters, digest and nullable text bounds remain exact (434.128417ms)\n✔ each independent Session, operation, mutation and base checkpoint link rejects cross-splice (424.252458ms)\n✔ capture candidate route/config/admission and restore operation route/config are historical exact snapshots (432.7455ms)\n✔ scope remains explicit: no all-operation purpose inference and no peer transcript/reconciliation/currentness verdict (424.438209ms)\n✔ four anchored omission mutants expose lifecycle, base, capture deployment and restore configuration omissions (468.377833ms)\n✔ node:sqlite: exact capture-recovery retained declaration (349.722208ms)\n✔ better-sqlite3: exact capture-recovery retained declaration (368.26225ms)\n✔ node:sqlite: exact complete claim-purpose declaration scope_drain (346.747917ms)\n✔ node:sqlite: exact complete claim-purpose declaration route_retire (299.087875ms)\n✔ node:sqlite: exact complete claim-purpose declaration workspace_capture (283.095583ms)\n✔ node:sqlite: exact complete claim-purpose declaration startup (291.15275ms)\n✔ node:sqlite: exact complete claim-purpose declaration restore (283.197208ms)\n✔ node:sqlite: exact complete claim-purpose declaration cleanup (289.133291ms)\n✔ better-sqlite3: exact complete claim-purpose declaration scope_drain (266.364209ms)\n✔ better-sqlite3: exact complete claim-purpose declaration route_retire (258.036208ms)\n✔ better-sqlite3: exact complete claim-purpose declaration workspace_capture (266.297ms)\n✔ better-sqlite3: exact complete claim-purpose declaration startup (258.990208ms)\n✔ better-sqlite3: exact complete claim-purpose declaration restore (259.505416ms)\n✔ better-sqlite3: exact complete claim-purpose declaration cleanup (250.112083ms)\n✔ node:sqlite: claim RESTORE birth complete (412.465458ms)\n✔ node:sqlite: claim RESTORE birth root-without-parent (360.120041ms)\n✔ node:sqlite: claim RESTORE birth ordinary-arm-substitution (325.310709ms)\n✔ node:sqlite: claim RESTORE birth wrong-parent-snapshot (335.448375ms)\n✔ node:sqlite: claim RESTORE birth binding-without-root (338.164667ms)\n✔ node:sqlite: claim RESTORE birth missing-workspace (338.319666ms)\n✔ node:sqlite: claim RESTORE birth wrong-workspace-id (341.258334ms)\n✔ node:sqlite: claim RESTORE birth wrong-workspace-trace (306.672916ms)\n✔ node:sqlite: claim RESTORE birth binding-replace (356.034625ms)\n✔ node:sqlite: claim RESTORE birth binding-update (308.753333ms)\n✔ node:sqlite: claim RESTORE birth binding-delete (315.754208ms)\n✔ node:sqlite: claim RESTORE birth late-binding (344.924667ms)\n✔ better-sqlite3: claim RESTORE birth complete (278.388417ms)\n✔ better-sqlite3: claim RESTORE birth root-without-parent (254.707792ms)\n✔ better-sqlite3: claim RESTORE birth ordinary-arm-substitution (246.723ms)\n✔ better-sqlite3: claim RESTORE birth wrong-parent-snapshot (256.544916ms)\n✔ better-sqlite3: claim RESTORE birth binding-without-root (246.631333ms)\n✔ better-sqlite3: claim RESTORE birth missing-workspace (258.715125ms)\n✔ better-sqlite3: claim RESTORE birth wrong-workspace-id (263.241417ms)\n✔ better-sqlite3: claim RESTORE birth wrong-workspace-trace (266.375625ms)\n✔ better-sqlite3: claim RESTORE birth binding-replace (288.502375ms)\n✔ better-sqlite3: claim RESTORE birth binding-update (260.590459ms)\n✔ better-sqlite3: claim RESTORE birth binding-delete (260.516208ms)\n✔ better-sqlite3: claim RESTORE birth late-binding (263.90025ms)\nℹ tests 79\nℹ suites 0\nℹ pass 79\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 8031.995708\n",
+    "stderr": "",
+    "tests": 79,
+    "targeted": 11,
+    "adjacent": 68,
+    "adjacentBreakdown": {
+      "workspaceOperation": 15,
+      "workspaceCandidate": 15,
+      "nativeRestoreBirth": 24,
+      "nativePurposeDeclaration": 14
+    },
+    "pass": 79,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "executedNewMutants": 4
+  },
+  "preservedPriorEvidence": {
+    "receipt": "docs/research/stage-05-b1-workspace-operation-evidence-20260924.json",
+    "sha256": "67109d2085d22387d039ae93edba424809033cf52a6cac4fbca12107f2f3cf0c",
+    "allPriorTestsRerun": false,
+    "reason": "This run selects 68 affected adjacent tests. Other prior coverage/recovery/A/file/provider runs are preserved by the exact chain, not added to this count. The full Stage5 aggregate remains an exit gate."
+  },
+  "evidence": [
+    "Exact prior Workspace operation/allocator/candidate/coverage prefix plus two fixed unfiltered native projections for all 21 capture-purpose and 20 restore-purpose columns. Both native drivers independently match table_xinfo. All predicates remain private, with no native DB acquisition, export, callback, provider dispatch or peer reader.",
+    "Purpose fields validate raw UTF-8/lossless native storage, exact v4 admin UUID, positive counters, digest/null domains and immutable birth lifecycle (capture CAPTURING, restore RESTORING). Duplicate selected admin/operation identities reject. No retained row is required to match current PSE lifecycle/row-version, lease freshness or current deployment.",
+    "Each supplied purpose selects its exact same-Session operation kind/mutation and base version/manifest. Capture also selects its retirement and candidate route/config/admission epoch snapshots. Restore checks Fleet branch and exact route/config/startup-deployment snapshot. These are retained identities, not fresh admission replay.",
+    "Both native drivers use complete real genesis and Fleet capture ancestry; retained completed RESTORE remains valid while the same Session is CAPTURING. Mutating either purpose base manifest with its immutable trigger temporarily removed preserves restored exact schema, clean FK and quick_check, but fails the private correlation. Rollback restores the positive control.",
+    "All 41 storage coordinates, descriptor getters, malformed UTF-8, lossy values, domain faults, cross-splices and historical snapshot mismatches are exercised. Four exact anchored omission mutants admit wrong lifecycle, base manifest, capture deployment epoch or restore configuration digest. Strict source/type/render pass."
+  ],
+  "limits": [
+    "Only supplied claim capture/restore purpose rows are checked. There is no claim that every Workspace operation uses these two purpose families; ordinary/Session-local routes and B2 exact-one root-purpose reverse topology stay separate. Empty purpose arrays and locally well-typed but peer-unverified transcript/reconciliation fields deliberately remain locally valid, not complete stored-valid evidence.",
+    "Full immutable parent relations still require authorized mutation/Transcript/Workspace-proof/config/attribution readers and remaining B1 retirement/startup/route/claim families. No new peer read right, provenance guarantee, expected-operation authority or C05 construction/acquisition/use is implied.",
+    "The same authenticated F04 snapshot must include structural/FK, Session coverage and all semantic owners. Final F intake, real Jdb teardown-before-F, complete packet/F15/F16/F18/material selection, single external review, intended RED/GREEN and Stage5 aggregate remain open.",
+    "No runtime implementation, accepted design change, Stage8/9 behavior, compatibility, second opener, fixture parent or partial publisher. Runtime345, branch/HEAD/index and predecessor evidence are unchanged; original goal remains active."
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "status": "ISOLATED SELECTED PHYSICAL GROUP GENERATION; NOT COMPLETE MANIFEST OR ANNEX",
+  "args": [
+    "exec",
+    "--yes",
+    "--package=node@24.15.0",
+    "--package=typescript@5.9.3",
+    "--",
+    "node",
+    "--import",
+    "tsx",
+    "/Users/simon/Documents/code/agent-platform/docs/research/.stage-04-expand-active-physical-manifest.mjs",
+    "--check"
+  ],
+  "scriptSha256": "685d1e793cb53b604ab9de417bb7e98aceb9d57fefea6e4e0e0e144f93119ebc",
+  "exitCode": 0,
+  "manifestBefore": "a4c4cb01644de425e9097754d7bea8782d440402737c630ecf0415c42084c129",
+  "manifestAfter": "a4c4cb01644de425e9097754d7bea8782d440402737c630ecf0415c42084c129",
+  "result": {
+    "positions": 620,
+    "physicalObjects": 393,
+    "schemaContracts": 38,
+    "ownerContracts": 84,
+    "fixedMethods": 50,
+    "groupCounts": [
+      [
+        "P_PROFILE",
+        2
+      ],
+      [
+        "P_MODEL",
+        2
+      ],
+      [
+        "P_SERVICE",
+        2
+      ],
+      [
+        "R_SESSION_WEB_C_ASSET",
+        10
+      ],
+      [
+        "R_ASSERTION_ACTION_OPERATION_AUDIT",
+        24
+      ],
+      [
+        "R_OPERATIONS",
+        6
+      ],
+      [
+        "R_OPERATIONS_CROSS_GUARDS",
+        3
+      ],
+      [
+        "A_LOCAL",
+        5
+      ],
+      [
+        "IMPORTED_PSE",
+        12
+      ],
+      [
+        "IMPORTED_PROOF",
+        14
+      ],
+      [
+        "IMPORTED_ORDINARY",
+        10
+      ],
+      [
+        "B0_SESSION_SOURCE_PARENTS",
+        357
+      ],
+      [
+        "B2_ASSERTION_CONSUMPTION",
+        22
+      ],
+      [
+        "B1",
+        36
+      ],
+      [
+        "B3",
+        114
+      ],
+      [
+        "TEMPORAL_CARRIER",
+        1
+      ]
+    ],
+    "bytes": 2607104,
+    "sha256": "a4c4cb01644de425e9097754d7bea8782d440402737c630ecf0415c42084c129",
+    "checkOnly": true,
+    "status": "SELECTED PHYSICAL GROUPS ISOLATED DRAFT; REMAINING GROUP AUDITS AND FULL ANNEX STILL REQUIRED"
+  },
+  "stderr": "",
+  "unchangedInventorySources": 23,
+  "inventorySha256": "6304756e9a07face51d9859e0fa0f2467eaa48bb8d7f9999245f995468fee980"
+}

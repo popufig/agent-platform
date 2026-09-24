@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
+import { readCompleteSessionSchemaForTestV12 } from "./session-authority-v12-real-session-test-support.ts";
+import { createPublishedProofHistoryForTestV12 } from "./session-local-retirement-v12-recovery-test-support.ts";
 
 import type {
   PublicationBindings,
@@ -68,68 +70,6 @@ function installSchema(
     },
   };
   SESSION_PROOF_LEDGER_V12_SCHEMA_FRAGMENT.install(facade);
-}
-
-/**
- * Test-only parent interfaces. These deliberately expose only the exact
- * BINARY composite keys consumed by the proof-ledger fragment and make no
- * claim to be the final authority-v12 parent schemas.
- */
-function createProofParentFixtures(database: DatabaseSync): void {
-  database.exec(`
-    CREATE TABLE platform_sessions (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      PRIMARY KEY (org_id, agent_id, session_id)
-    ) STRICT, WITHOUT ROWID;
-
-    CREATE TABLE mutations (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      turn_id TEXT COLLATE BINARY NOT NULL,
-      PRIMARY KEY (org_id, agent_id, session_id, turn_id)
-    ) STRICT, WITHOUT ROWID;
-
-    CREATE TABLE platform_transcript_entries (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      entry_id TEXT COLLATE BINARY NOT NULL,
-      PRIMARY KEY (org_id, agent_id, session_id, entry_id)
-    ) STRICT, WITHOUT ROWID;
-
-    CREATE TABLE platform_workspace_manifest_candidates (
-      org_id TEXT COLLATE BINARY NOT NULL,
-      agent_id TEXT COLLATE BINARY NOT NULL,
-      session_id TEXT COLLATE BINARY NOT NULL,
-      manifest_id TEXT COLLATE BINARY NOT NULL,
-      PRIMARY KEY (org_id, agent_id, session_id, manifest_id)
-    ) STRICT, WITHOUT ROWID;
-  `);
-}
-
-function seedSession(database: DatabaseSync, sessionKey: SessionKey = SESSION_KEY): void {
-  database.prepare(
-    "INSERT INTO platform_sessions(org_id, agent_id, session_id) VALUES (?, ?, ?)",
-  ).run(...sessionKey);
-}
-
-function seedPublicationParents(
-  database: DatabaseSync,
-  sessionKey: SessionKey = SESSION_KEY,
-  suffix = "one",
-): void {
-  database.prepare(
-    "INSERT INTO mutations(org_id, agent_id, session_id, turn_id) VALUES (?, ?, ?, ?)",
-  ).run(...sessionKey, `turn-${suffix}`);
-  database.prepare(`INSERT INTO platform_transcript_entries(
-    org_id, agent_id, session_id, entry_id
-  ) VALUES (?, ?, ?, ?)`).run(...sessionKey, `entry-${suffix}`);
-  database.prepare(`INSERT INTO platform_workspace_manifest_candidates(
-    org_id, agent_id, session_id, manifest_id
-  ) VALUES (?, ?, ?, ?)`).run(...sessionKey, `manifest-${suffix}`);
 }
 
 function insertTranscriptProof(
@@ -248,28 +188,16 @@ function proofSnapshot(database: DatabaseSync): readonly Record<string, unknown>
   `).all() as Record<string, unknown>[]).map((row) => ({ ...row }));
 }
 
-function withSeededLedger(
-  body: (database: DatabaseSync) => void,
+async function withSeededLedger(
+  t: TestContext,
+  body: (database: DatabaseSync, key: SessionKey) => void,
   options: { readonly recursiveTriggers?: boolean } = {},
-): void {
-  const database = configuredDatabase({ recursiveTriggers: options.recursiveTriggers });
+): Promise<void> {
+  const h = await createPublishedProofHistoryForTestV12(t, "node:sqlite"), database = h.db;
+  assert.ok(database instanceof DatabaseSync);
   try {
-    createProofParentFixtures(database);
-    database.exec("BEGIN IMMEDIATE");
-    installSchema(database);
-    seedSession(database);
-    seedPublicationParents(database);
-    insertTranscriptProof(database, [...SESSION_KEY, 0, null, null]);
-    insertTranscriptProof(database, [...SESSION_KEY, 1, "entry-one", "turn-one"]);
-    insertWorkspaceProof(database, [...SESSION_KEY, 0, null, "ABSENT", null]);
-    insertWorkspaceProof(database, [
-      ...SESSION_KEY,
-      1,
-      "manifest-one",
-      "PRESENT",
-      "turn-one",
-    ]);
-    body(database);
+    database.exec(`PRAGMA recursive_triggers=${options.recursiveTriggers === false ? "OFF" : "ON"}; BEGIN IMMEDIATE`);
+    body(database, Object.values(h.S) as [string, string, string]);
   } finally {
     if (database.isTransaction) database.exec("ROLLBACK");
     database.close();
@@ -360,7 +288,7 @@ test("fragment exposes the exact frozen eight-object manifest and installs exact
   }
 });
 
-test("tables freeze exact columns, BINARY keys, constraints, and immediate default-action FKs", () => {
+test("tables freeze exact columns, BINARY keys, immediate ancestry and deferred publisher settlement", () => {
   const database = configuredDatabase();
   try {
     database.exec("BEGIN IMMEDIATE");
@@ -388,6 +316,7 @@ test("tables freeze exact columns, BINARY keys, constraints, and immediate defau
           ["workspace_manifest_id", "TEXT", 0, null, 0, 0],
           ["workspace_state", "TEXT", 1, null, 0, 0],
           ["publication_mutation_id", "TEXT", 0, null, 0, 0],
+          ["required_publication_status", "TEXT", 0, null, 0, 2],
         ],
       ],
     ]);
@@ -435,6 +364,7 @@ test("tables freeze exact columns, BINARY keys, constraints, and immediate defau
       [
         "platform_session_workspace_versions",
         [
+          "mutations|publication_mutation_id,required_publication_status|turn_id,status",
           "mutations|org_id,agent_id,session_id,publication_mutation_id|org_id,agent_id,session_id,turn_id",
           "platform_sessions|org_id,agent_id,session_id|org_id,agent_id,session_id",
           "platform_workspace_manifest_candidates|org_id,agent_id,session_id,workspace_manifest_id|org_id,agent_id,session_id,manifest_id",
@@ -520,26 +450,30 @@ test("tables freeze exact columns, BINARY keys, constraints, and immediate defau
         [
           { unique: 1, origin: "pk", partial: 0 },
           { unique: 1, origin: "u", partial: 0 },
+          ...(table === "platform_session_workspace_versions" ? [{ unique: 1, origin: "u", partial: 0 }] : []),
         ],
       );
-      const uniqueIndex = indexes.find(({ origin }) => origin === "u");
       const primaryKeyStorage = indexes.find(({ origin }) => origin === "pk");
-      assert.ok(uniqueIndex);
       assert.ok(primaryKeyStorage);
-      const uniqueColumns = database.prepare(`PRAGMA index_xinfo(${uniqueIndex.name})`).all() as Array<{
+      const uniqueKeys = indexes.filter(({ origin }) => origin === "u").map(index => {
+        const uniqueColumns = database.prepare(`PRAGMA index_xinfo(${index.name})`).all() as Array<{
         readonly seqno: number;
         readonly name: string;
         readonly coll: string;
         readonly key: number;
       }>;
-      assert.deepEqual(
-        uniqueColumns
+        assert.equal(uniqueColumns.some(({ key }) => key === 0), false);
+        return uniqueColumns
           .filter(({ key }) => key === 1)
           .sort((left, right) => left.seqno - right.seqno)
-          .map(({ name, coll, key }) => ({ name, coll, key })),
-        columnsForPointerUnique(table).map((name) => ({ name, coll: "BINARY", key: 1 })),
-      );
-      assert.equal(uniqueColumns.some(({ key }) => key === 0), false);
+          .map(({ name, coll, key }) => ({ name, coll, key }));
+      });
+      const expectedUniqueKeys = [columnsForPointerUnique(table)];
+      if (table === "platform_session_workspace_versions") expectedUniqueKeys.push([
+        "org_id", "agent_id", "session_id", "workspace_version", "publication_mutation_id", "workspace_state",
+      ]);
+      const sortKeys = (keys: readonly object[][]) => [...keys].sort((a, b) => binaryCompare(JSON.stringify(a), JSON.stringify(b)));
+      assert.deepEqual(sortKeys(uniqueKeys), sortKeys(expectedUniqueKeys.map(columns => columns.map(name => ({ name, coll: "BINARY", key: 1 })))));
       const primaryColumns = database.prepare(
         `PRAGMA index_xinfo(${primaryKeyStorage.name})`,
       ).all() as Array<{
@@ -557,14 +491,19 @@ test("tables freeze exact columns, BINARY keys, constraints, and immediate defau
       );
       // In a WITHOUT ROWID table the origin='pk' entry describes the table's
       // primary-key B-tree and includes non-key columns as payload. Only the
-      // origin='u' entry is the pointer-inclusive UNIQUE schema autoindex.
+      // origin='u' entries are the exact pointer and committed-expiry proof keys.
       assert.equal(primaryColumns.some(({ key }) => key === 0), true);
     }
 
     const manifest = SESSION_PROOF_LEDGER_V12_SCHEMA_OBJECTS.map(({ sql }) => sql).join("\n");
-    assert.equal((manifest.match(/FOREIGN KEY/gu) ?? []).length, 6);
+    assert.equal((manifest.match(/FOREIGN KEY/gu) ?? []).length, 7);
+    const workspaceSql = tableObjects.get("platform_session_workspace_versions")!.sql;
+    assert.match(workspaceSql, /required_publication_status TEXT COLLATE BINARY GENERATED ALWAYS AS \(\s*CASE WHEN workspace_version > 0 THEN 'COMMITTED' END\s*\) VIRTUAL/u);
+    const settlement = "FOREIGN KEY (publication_mutation_id, required_publication_status)\n    REFERENCES mutations(turn_id, status) DEFERRABLE INITIALLY DEFERRED";
+    assert.ok(workspaceSql.includes(settlement));
+    assert.equal((manifest.match(/DEFERRABLE INITIALLY DEFERRED/gu) ?? []).length, 1);
     assert.doesNotMatch(
-      manifest,
+      manifest.replace(settlement, ""),
       /DEFERRABLE|INITIALLY|ON DELETE|ON UPDATE|\bMATCH\b|COLLATE NOCASE/iu,
     );
     database.exec("ROLLBACK");
@@ -715,7 +654,8 @@ test("exact assertion rejects missing, altered, extra, case-varied, and TEMP own
   });
 });
 
-test("with foreign_keys ON, each singly missing ledger parent has exact INSERT attribution", () => {
+test("with foreign_keys ON, each singly missing ledger parent has exact INSERT attribution", async t => {
+  const schema = await readCompleteSessionSchemaForTestV12(t, "node:sqlite");
   for (const [missingParent, ledgerTable] of [
     ["platform_sessions", "platform_session_transcript_versions"],
     ["mutations", "platform_session_transcript_versions"],
@@ -725,27 +665,11 @@ test("with foreign_keys ON, each singly missing ledger parent has exact INSERT a
     const database = configuredDatabase();
     try {
       database.exec("BEGIN IMMEDIATE");
-      createProofParentFixtures(database);
-      installSchema(database);
-      assertSessionProofLedgerV12Schema(readFacade(database));
-
-      if (missingParent !== "platform_sessions") {
-        seedSession(database);
-      }
-      if (missingParent === "mutations") {
-        database.prepare(`INSERT INTO platform_transcript_entries(
-          org_id, agent_id, session_id, entry_id
-        ) VALUES (?, ?, ?, 'entry-one')`).run(...SESSION_KEY);
-      } else if (
-        missingParent === "platform_transcript_entries" ||
-        missingParent === "platform_workspace_manifest_candidates"
-      ) {
-        database.prepare(`INSERT INTO mutations(
-          org_id, agent_id, session_id, turn_id
-        ) VALUES (?, ?, ?, 'turn-one')`).run(...SESSION_KEY);
-      }
+      for (const object of schema) database.exec(object.sql);
+      // Full composition retains cross-guards; the eight-object fragment assertion alone
+      // cannot certify this larger ownership domain. Check exact installed bytes.
+      for (const object of schema) assert.equal(database.prepare("SELECT sql FROM sqlite_schema WHERE name=?").get(object.name)?.sql, object.sql);
       database.exec(`DROP TABLE ${missingParent}`);
-      assertSessionProofLedgerV12Schema(readFacade(database));
 
       const attempt = missingParent === "platform_sessions"
         ? () => insertTranscriptProof(database, [...SESSION_KEY, 0, null, null])
@@ -863,80 +787,45 @@ test("static proof shapes accept only exact genesis and declared non-genesis for
   }
 });
 
-test("valid parent-backed shapes satisfy exact FKs and database integrity", () => {
-  const database = configuredDatabase();
+test("valid parent-backed shapes satisfy exact FKs and database integrity", async t => {
+  const h = await createPublishedProofHistoryForTestV12(t, "node:sqlite");
+  const database = h.db; assert.ok(database instanceof DatabaseSync);
   try {
-    createProofParentFixtures(database);
+    const key = Object.values(h.S) as [string, string, string];
+    const before = proofSnapshot(database);
+    assert.equal(database.prepare("SELECT count(*) AS n FROM platform_session_transcript_versions WHERE session_id=?").get(h.S.session_id)?.n, 2);
+    assert.equal(database.prepare("SELECT count(*) AS n FROM platform_session_workspace_versions WHERE session_id=?").get(h.S.session_id)?.n, 2);
     database.exec("BEGIN IMMEDIATE");
-    installSchema(database);
-    seedSession(database);
-    seedPublicationParents(database);
-
-    insertTranscriptProof(database, [...SESSION_KEY, 0, null, null]);
-    insertTranscriptProof(database, [...SESSION_KEY, 1, "entry-one", "turn-one"]);
-    insertWorkspaceProof(database, [...SESSION_KEY, 0, null, "ABSENT", null]);
-    insertWorkspaceProof(database, [...SESSION_KEY, 1, "manifest-one", "PRESENT", "turn-one"]);
-    insertWorkspaceProof(database, [...SESSION_KEY, 2, null, "ABSENT", "turn-one"]);
-    insertWorkspaceProof(database, [...SESSION_KEY, 3, null, "EXPIRED", "turn-one"]);
-
+    // Retain the old ABSENT/EXPIRED vectors but correct their authority claim: a historical
+    // publisher FK is not a fresh operation, even when every static parent exists.
+    for (const [version, state] of [[2, "ABSENT"], [3, "EXPIRED"]] as const)
+      assert.throws(() => insertWorkspaceProof(database, [...key, version, null, state, h.retirement.adminId]),
+        /Workspace proof birth requires its exact current publisher/u);
+    assert.deepEqual(proofSnapshot(database), before);
     assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
-    assert.deepEqual(
-      database.prepare("PRAGMA quick_check").all().map((row) => ({ ...row })),
-      [{ quick_check: "ok" }],
-    );
+    assert.deepEqual(database.prepare("PRAGMA quick_check").all().map(row => ({ ...row })), [{ quick_check: "ok" }]);
     database.exec("ROLLBACK");
-  } finally {
-    database.close();
-  }
+    assert.deepEqual(proofSnapshot(database), before);
+  } finally { if (database.isTransaction) database.exec("ROLLBACK"); database.close(); }
 });
 
-test("BINARY parent keys reject case variation and cross-Session publisher/pointer substitution", () => {
-  const database = configuredDatabase();
+test("BINARY parent keys reject case variation and cross-Session publisher/pointer substitution", async t => {
+  const h = await createPublishedProofHistoryForTestV12(t, "node:sqlite");
+  const database = h.db; assert.ok(database instanceof DatabaseSync);
   try {
-    createProofParentFixtures(database);
+    const other = Object.values(h.sessions[1]!.S) as [string, string, string];
+    assert.notEqual(other[2], h.S.session_id);
+    const before = proofSnapshot(database);
     database.exec("BEGIN IMMEDIATE");
-    installSchema(database);
-
-    const otherKey = [ORG_ID, AGENT_ID, "session-B"] as const;
-    seedSession(database, SESSION_KEY);
-    seedSession(database, otherKey);
-    seedPublicationParents(database, otherKey, "other");
-
-    const caseFailure = captureFailure(() =>
-      insertTranscriptProof(database, ["ORG-A", AGENT_ID, SESSION_ID, 0, null, null])
-    );
-    assert.match(caseFailure.message, /FOREIGN KEY constraint failed/iu);
-    assert.equal(database.isTransaction, true);
-
-    const crossTranscript = captureFailure(() =>
-      insertTranscriptProof(database, [...SESSION_KEY, 1, "entry-other", "turn-other"])
-    );
-    assert.match(crossTranscript.message, /FOREIGN KEY constraint failed/iu);
-
-    const crossWorkspace = captureFailure(() =>
-      insertWorkspaceProof(database, [
-        ...SESSION_KEY,
-        1,
-        "manifest-other",
-        "PRESENT",
-        "turn-other",
-      ])
-    );
-    assert.match(crossWorkspace.message, /FOREIGN KEY constraint failed/iu);
-
-    assert.equal(
-      database.prepare("SELECT COUNT(*) AS count FROM platform_session_transcript_versions").get()?.count,
-      0,
-    );
-    assert.equal(
-      database.prepare("SELECT COUNT(*) AS count FROM platform_session_workspace_versions").get()?.count,
-      0,
-    );
+    assert.throws(() => insertTranscriptProof(database, [h.S.org_id.toUpperCase(), h.S.agent_id, h.S.session_id, 0, null, null]), /FOREIGN KEY constraint failed/u);
+    assert.throws(() => insertTranscriptProof(database, [...other, 1, h.entryId, h.turnId]), /FOREIGN KEY constraint failed/u);
+    assert.throws(() => insertWorkspaceProof(database, [...other, 1, String(h.retirement.manifestId), "PRESENT", h.retirement.adminId]),
+      /Workspace proof birth requires its exact current publisher/u);
+    assert.deepEqual(proofSnapshot(database), before);
     assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
     database.exec("ROLLBACK");
-  } finally {
-    database.close();
-  }
+    assert.deepEqual(proofSnapshot(database), before);
+  } finally { if (database.isTransaction) database.exec("ROLLBACK"); database.close(); }
 });
 
 test("trusted raw DDL can drop a ledger table and the local assertion detects the lost boundary", () => {
@@ -967,8 +856,8 @@ test("trusted raw DDL can drop a ledger table and the local assertion detects th
 
 test("all update/delete/replace/upsert forms reject both genesis and history with byte-identical state", async (t) => {
   for (const recursiveTriggers of [true, false]) {
-    await t.test(`recursive_triggers ${recursiveTriggers ? "ON" : "OFF"}`, () => {
-      withSeededLedger((database) => {
+    await t.test(`recursive_triggers ${recursiveTriggers ? "ON" : "OFF"}`, async child => {
+      await withSeededLedger(child, (database, key) => {
         assert.equal(
           database.prepare("PRAGMA recursive_triggers").get()?.recursive_triggers,
           recursiveTriggers ? 1 : 0,
@@ -981,7 +870,7 @@ test("all update/delete/replace/upsert forms reject both genesis and history wit
             () => database.prepare(`UPDATE platform_session_transcript_versions
               SET publication_mutation_id = publication_mutation_id
               WHERE org_id = ? AND agent_id = ? AND session_id = ? AND transcript_version = ?`).run(
-                ...SESSION_KEY,
+                ...key,
                 version,
               ),
             /Transcript versions are immutable/iu,
@@ -990,7 +879,7 @@ test("all update/delete/replace/upsert forms reject both genesis and history wit
             `Transcript DELETE v${version}`,
             () => database.prepare(`DELETE FROM platform_session_transcript_versions
               WHERE org_id = ? AND agent_id = ? AND session_id = ? AND transcript_version = ?`).run(
-                ...SESSION_KEY,
+                ...key,
                 version,
               ),
             /Transcript versions are retained/iu,
@@ -1000,7 +889,7 @@ test("all update/delete/replace/upsert forms reject both genesis and history wit
             () => database.prepare(`REPLACE INTO platform_session_transcript_versions
               SELECT * FROM platform_session_transcript_versions
               WHERE org_id = ? AND agent_id = ? AND session_id = ? AND transcript_version = ?`).run(
-                ...SESSION_KEY,
+                ...key,
                 version,
               ),
             /Transcript versions cannot be replaced/iu,
@@ -1010,7 +899,7 @@ test("all update/delete/replace/upsert forms reject both genesis and history wit
             () => database.prepare(`INSERT OR REPLACE INTO platform_session_transcript_versions
               SELECT * FROM platform_session_transcript_versions
               WHERE org_id = ? AND agent_id = ? AND session_id = ? AND transcript_version = ?`).run(
-                ...SESSION_KEY,
+                ...key,
                 version,
               ),
             /Transcript versions cannot be replaced/iu,
@@ -1020,7 +909,7 @@ test("all update/delete/replace/upsert forms reject both genesis and history wit
             () => database.prepare(`UPDATE OR REPLACE platform_session_transcript_versions
               SET publication_mutation_id = publication_mutation_id
               WHERE org_id = ? AND agent_id = ? AND session_id = ? AND transcript_version = ?`).run(
-                ...SESSION_KEY,
+                ...key,
                 version,
               ),
             /Transcript versions are immutable/iu,
@@ -1036,7 +925,7 @@ test("all update/delete/replace/upsert forms reject both genesis and history wit
                  WHERE org_id = ? AND agent_id = ? AND session_id = ? AND transcript_version = ?
               ON CONFLICT(org_id, agent_id, session_id, transcript_version)
               DO UPDATE SET publication_mutation_id = excluded.publication_mutation_id`).run(
-                ...SESSION_KEY,
+                ...key,
                 version,
               ),
             /Transcript versions cannot be replaced/iu,
@@ -1046,7 +935,7 @@ test("all update/delete/replace/upsert forms reject both genesis and history wit
             () => database.prepare(`UPDATE platform_session_workspace_versions
               SET publication_mutation_id = publication_mutation_id
               WHERE org_id = ? AND agent_id = ? AND session_id = ? AND workspace_version = ?`).run(
-                ...SESSION_KEY,
+                ...key,
                 version,
               ),
             /Workspace versions are immutable/iu,
@@ -1055,7 +944,7 @@ test("all update/delete/replace/upsert forms reject both genesis and history wit
             `Workspace DELETE v${version}`,
             () => database.prepare(`DELETE FROM platform_session_workspace_versions
               WHERE org_id = ? AND agent_id = ? AND session_id = ? AND workspace_version = ?`).run(
-                ...SESSION_KEY,
+                ...key,
                 version,
               ),
             /Workspace versions are retained/iu,
@@ -1063,29 +952,29 @@ test("all update/delete/replace/upsert forms reject both genesis and history wit
           [
             `Workspace REPLACE v${version}`,
             () => database.prepare(`REPLACE INTO platform_session_workspace_versions
-              SELECT * FROM platform_session_workspace_versions
+              SELECT org_id,agent_id,session_id,workspace_version,workspace_manifest_id,workspace_state,publication_mutation_id FROM platform_session_workspace_versions
               WHERE org_id = ? AND agent_id = ? AND session_id = ? AND workspace_version = ?`).run(
-                ...SESSION_KEY,
+                ...key,
                 version,
               ),
-            /Workspace versions cannot be replaced/iu,
+            /Workspace versions cannot be replaced|Workspace proof birth requires its exact current publisher/iu,
           ],
           [
             `Workspace INSERT OR REPLACE v${version}`,
             () => database.prepare(`INSERT OR REPLACE INTO platform_session_workspace_versions
-              SELECT * FROM platform_session_workspace_versions
+              SELECT org_id,agent_id,session_id,workspace_version,workspace_manifest_id,workspace_state,publication_mutation_id FROM platform_session_workspace_versions
               WHERE org_id = ? AND agent_id = ? AND session_id = ? AND workspace_version = ?`).run(
-                ...SESSION_KEY,
+                ...key,
                 version,
               ),
-            /Workspace versions cannot be replaced/iu,
+            /Workspace versions cannot be replaced|Workspace proof birth requires its exact current publisher/iu,
           ],
           [
             `Workspace UPDATE OR REPLACE v${version}`,
             () => database.prepare(`UPDATE OR REPLACE platform_session_workspace_versions
               SET publication_mutation_id = publication_mutation_id
               WHERE org_id = ? AND agent_id = ? AND session_id = ? AND workspace_version = ?`).run(
-                ...SESSION_KEY,
+                ...key,
                 version,
               ),
             /Workspace versions are immutable/iu,
@@ -1101,10 +990,10 @@ test("all update/delete/replace/upsert forms reject both genesis and history wit
                  WHERE org_id = ? AND agent_id = ? AND session_id = ? AND workspace_version = ?
               ON CONFLICT(org_id, agent_id, session_id, workspace_version)
               DO UPDATE SET publication_mutation_id = excluded.publication_mutation_id`).run(
-                ...SESSION_KEY,
+                ...key,
                 version,
               ),
-            /Workspace versions cannot be replaced/iu,
+            /Workspace versions cannot be replaced|Workspace proof birth requires its exact current publisher/iu,
           ],
         ];
 

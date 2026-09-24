@@ -1,0 +1,145 @@
+{
+  "kind": "isolated preparation only; no formal implementation credit",
+  "reviewedPacket": "85774a8f16dd90d4d92f1acb6a30f75066be567a21c0eb3802ad19f07784e382",
+  "reviewSession": "ea2b9e03-35f8-4a9f-bc2d-ce8160f81502",
+  "reviewTerminalResult": false,
+  "logs": [
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/reviewed-input-material.log",
+      "sha256": "fae5e5ab837e5c290a732a736dafa51a27f69bfa12caa6bcd9d3a68e1ef2f865",
+      "bytes": 8538,
+      "exitCode": 0,
+      "summary": [
+        "ℹ tests 80",
+        "ℹ pass 80",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/draft-typecheck-v4.log",
+      "sha256": "8dcf5f8db4c184ebde778588c827f399a2cbbdaf623bd06c3aec6cdd0d84c50c",
+      "bytes": 75,
+      "exitCode": 0,
+      "summary": []
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/draft-stage1.log",
+      "sha256": "c0e3c0c091e497734a42ce67d565a1d9d3850bf3cf7677333c0993dfaf3f7564",
+      "bytes": 3014,
+      "exitCode": 0,
+      "summary": [
+        "ℹ tests 29",
+        "ℹ pass 29",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/draft-stage2.log",
+      "sha256": "5428df245db061e33b4b88f04000a5fadb41d3976d4bde2446a1652c386e12ea",
+      "bytes": 2512,
+      "exitCode": 0,
+      "summary": [
+        "ℹ tests 24",
+        "ℹ pass 24",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/draft-publication.log",
+      "sha256": "1a67601691b69294b74931be78b7df8047e1874267bffb01fa4dd8cebcbdf5a9",
+      "bytes": 1486,
+      "exitCode": 0,
+      "summary": [
+        "ℹ tests 16",
+        "ℹ pass 16",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/draft-platform.log",
+      "sha256": "cd0f378c75a9515166d90bc9e52ca89c6a55cac0059c25520c109eab70b330ff",
+      "bytes": 9119,
+      "exitCode": 0,
+      "summary": [
+        "ℹ tests 94",
+        "ℹ pass 94",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/draft-foundation.log",
+      "sha256": "0de6b62670e8ef211785ccedabe85840bbfb3ba5b8c7c7de58caf5236bcf65e4",
+      "bytes": 5975,
+      "exitCode": 0,
+      "summary": [
+        "ℹ tests 68",
+        "ℹ pass 68",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/draft-cross.log",
+      "sha256": "dd551908e5a37b88b5f629b5252406bf5325142f6d45c42efaf8f5086244451c",
+      "bytes": 5317,
+      "exitCode": 0,
+      "summary": [
+        "ℹ tests 64",
+        "ℹ pass 64",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/draft-adjacent-corrected.log",
+      "sha256": "98f36cf2d224d4e4f79290d1eb0de4419cdcd074f0254087e7256a999493e4ba",
+      "bytes": 7760,
+      "exitCode": 0,
+      "summary": [
+        "ℹ tests 80",
+        "ℹ pass 80",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/draft-diagnostic-layout-corrected.log",
+      "sha256": "f1f2007d1543e9a9e2396e3a36eefd86d1bf435efdea5dcc46e9df2d845cea02",
+      "bytes": 92031,
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 13",
+        "ℹ pass 11",
+        "ℹ fail 2",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-retention-20260910.t0lSGm/draft-uuid-only-red.log",
+      "sha256": "278e07d5610fea1c693c844036136a77c5eb41454f7cb0eb6657f76ebc3713cb",
+      "bytes": 62506,
+      "exitCode": 1,
+      "summary": [
+        "ℹ tests 36",
+        "ℹ pass 4",
+        "ℹ fail 32",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    }
+  ]
+}

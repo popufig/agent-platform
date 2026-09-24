@@ -1,0 +1,140 @@
+{
+  "status": "SCOPE PREPARATION AND ONE REVIEW COMPLETE; MATERIAL SELECTION PENDING",
+  "artifacts": [
+    {
+      "path": "docs/research/stage-04-claim-purpose-parent-scope-successor-20260910.md",
+      "sha256": "1461b209dec61d01f6b12751af86bf21f4b126db6c01f414d82b0cb0e6c30544",
+      "bytes": 46996,
+      "lf": 581
+    },
+    {
+      "path": "docs/reviews/internal-alpha/stage-04-claim-purpose-parent-scope-review-20260910.md",
+      "sha256": "9e80e67402b7de3d2deed10ce9374dfa44fc11481172b1e27dd3e8a606f731c5",
+      "bytes": 10177,
+      "lf": 111
+    },
+    {
+      "path": "docs/reviews/internal-alpha/stage-04-claim-purpose-parent-scope-raw-review-20260910.md",
+      "sha256": "45943702d90b705d8d6c98393d62306de769128e25f3df4fe89cf7e7ac98aebc",
+      "bytes": 34539,
+      "lf": 261
+    },
+    {
+      "path": "docs/reviews/internal-alpha/stage-04-claim-purpose-parent-scope-review-result-20260910.json",
+      "sha256": "949dd0c6215c9fcc22db0f35d4e8473c2d11ca9dbe790954fb12706f0fb73c42",
+      "bytes": 40531,
+      "lf": 176
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "sha256": "cd0228f0767fee2c2e5264151c95ad5245a9981f6b11e137392bd823cd9151b1",
+      "bytes": 72563,
+      "lf": 994
+    },
+    {
+      "path": "docs/remaining-implementation-plan.md",
+      "sha256": "88978d501f086459397ca5f36892efcd899a7d2794e13c9ef4dcc946f1b3632b",
+      "bytes": 81889,
+      "lf": 929
+    },
+    {
+      "path": "docs/remaining-plan-handoff.md",
+      "sha256": "4d6a81531f502f2066f8db3cf0feb4289edaba62c6059b1cb3aab90d13e4ffd3",
+      "bytes": 109839,
+      "lf": 1313
+    },
+    {
+      "path": "docs/handoffs/stage-04-checkpoint-20260904.md",
+      "sha256": "9fa49bc3282f041a0e45d90fe0e059757c9b5c8d7df53aad6e847db3c942c23f",
+      "bytes": 74442,
+      "lf": 874
+    },
+    {
+      "path": "docs/research/stage-04-successor-drafting-checkpoint-20260910.md",
+      "sha256": "cb9d167aa081f52ba23f04f3411f4547194531d78a2648faa8707743f23d9747",
+      "bytes": 36836,
+      "lf": 433
+    }
+  ],
+  "rawInventory": {
+    "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/inventory-mutation-birth-authority.json",
+    "sha256": "237f51c9f062919d32459dd364a3f381ab1085f48a150c9629eb93a599c5bbea",
+    "bytes": 2850741,
+    "lf": 96426
+  },
+  "additionalExistingKeys": [
+    {
+      "driver": "node:sqlite",
+      "keys": [
+        {
+          "table": "platform_workspace_manifest_candidates",
+          "columns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "manifest_generation"
+          ],
+          "index": "sqlite_autoindex_platform_workspace_manifest_candidates_1"
+        },
+        {
+          "table": "platform_service_principals",
+          "columns": [
+            "service_principal_id"
+          ],
+          "index": "sqlite_autoindex_platform_service_principals_1"
+        },
+        {
+          "table": "workspace_operations",
+          "columns": [
+            "operation_id"
+          ],
+          "index": "sqlite_autoindex_workspace_operations_1"
+        }
+      ]
+    },
+    {
+      "driver": "better-sqlite3",
+      "keys": [
+        {
+          "table": "platform_workspace_manifest_candidates",
+          "columns": [
+            "org_id",
+            "agent_id",
+            "session_id",
+            "manifest_generation"
+          ],
+          "index": "sqlite_autoindex_platform_workspace_manifest_candidates_1"
+        },
+        {
+          "table": "platform_service_principals",
+          "columns": [
+            "service_principal_id"
+          ],
+          "index": "sqlite_autoindex_platform_service_principals_1"
+        },
+        {
+          "table": "workspace_operations",
+          "columns": [
+            "operation_id"
+          ],
+          "index": "sqlite_autoindex_workspace_operations_1"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    "Frozen scope-input verifier PASS: 23 isolated sources, 11 existing parent keys/driver, branch/HEAD/index/runtime 261 files unchanged",
+    "Stage-3 profile-parent --postimages PASS: 49 inputs/3 outputs; 27 historical inputs/4 A outputs unchanged",
+    "Both new helper node --check PASS",
+    "git diff --check PASS",
+    "New Markdown trailing whitespace/conflict check PASS",
+    "Readable raw review equals original result text; exit 0/tools empty/MCP empty"
+  ],
+  "limits": [
+    "Additional keys above are read-only checks against the pinned previously executed inventory, not a fresh DB execution.",
+    "No proposed DDL, recovery or terminal SQL executed; no RED/GREEN/full-annex review credit.",
+    "One substantive Opus review; CLI usage reports auxiliary Haiku. No second substantive review.",
+    "Material Option A1-A4 was developed after the review; no external PASS.",
+    "Original goal remains blocked; no replacement, false completion or programmatic resume."
+  ]
+}

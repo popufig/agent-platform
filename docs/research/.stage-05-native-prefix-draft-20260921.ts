@@ -1,0 +1,307 @@
+// Research-only native prefix composition. Frozen private bodies below are
+// copied unchanged except duplicate type imports; no public provider is exported.
+
+// Provider-private cleanup bodies only; not complete provider construction or
+// native admission. The provider owns every operand; no public API is exported.
+import type { DatabaseSync } from 'node:sqlite';
+import type BetterSqlite from '../../skeleton/runtime/node_modules/@types/better-sqlite3/index.d.ts';
+import type { RegistryJointDatabaseSessionLifetimeInvalidatorV12 } from './.stage-05-f04-literal-draft-20260920.ts';
+
+interface NodeCleanupStateCandidate {
+  raw: DatabaseSync | null;
+  invalidator: RegistryJointDatabaseSessionLifetimeInvalidatorV12 | null;
+  startDispatched: boolean;
+  cleanupStarted: boolean;
+  invalidationAttempted: boolean;
+  endAttempted: boolean;
+  closeAttempted: boolean;
+}
+interface BetterCleanupStateCandidate {
+  raw: BetterSqlite.Database | null;
+  invalidator: RegistryJointDatabaseSessionLifetimeInvalidatorV12 | null;
+  startDispatched: boolean;
+  cleanupStarted: boolean;
+  invalidationAttempted: boolean;
+  endAttempted: boolean;
+  closeAttempted: boolean;
+}
+
+function cleanupNodeJointSessionCandidate(s: NodeCleanupStateCandidate): readonly unknown[] {
+  if (s.cleanupStarted) throw new TypeError('Joint cleanup was already started');
+  s.cleanupStarted = true;
+  const failures: unknown[] = [];
+  // No ownership transfer occurred. The provider must not act on an opener's
+  // unreturned connection. Pair allocation belongs after successful adoption.
+  if (s.raw === null) return Object.freeze(failures);
+  if (s.invalidator !== null) {
+    s.invalidationAttempted = true;
+    try { s.invalidator.invalidateJointSession(); } catch (error) { failures.push(error); }
+  }
+  if (s.startDispatched) {
+    let endRequired = true;
+    try {
+      const active = s.raw.isTransaction;
+      if (typeof active !== 'boolean') throw new TypeError('Node transaction state unavailable');
+      endRequired = active;
+    } catch (error) { failures.push(error); }
+    if (endRequired) {
+      s.endAttempted = true;
+      try {
+        s.raw.exec('ROLLBACK');
+        const active = s.raw.isTransaction;
+        if (typeof active !== 'boolean') throw new TypeError('Node post-end state unavailable');
+        if (active) throw new Error('Node transaction remained active after ROLLBACK');
+      } catch (error) { failures.push(error); }
+    }
+  }
+  s.closeAttempted = true;
+  try { s.raw.close(); } catch (error) { failures.push(error); }
+  return Object.freeze(failures);
+}
+
+function cleanupBetterJointSessionCandidate(s: BetterCleanupStateCandidate): readonly unknown[] {
+  if (s.cleanupStarted) throw new TypeError('Joint cleanup was already started');
+  s.cleanupStarted = true;
+  const failures: unknown[] = [];
+  if (s.raw === null) return Object.freeze(failures);
+  if (s.invalidator !== null) {
+    s.invalidationAttempted = true;
+    try { s.invalidator.invalidateJointSession(); } catch (error) { failures.push(error); }
+  }
+  if (s.startDispatched) {
+    let endRequired = true;
+    try {
+      const active = s.raw.inTransaction;
+      if (typeof active !== 'boolean') throw new TypeError('Better transaction state unavailable');
+      endRequired = active;
+    } catch (error) { failures.push(error); }
+    if (endRequired) {
+      s.endAttempted = true;
+      try {
+        s.raw.exec('ROLLBACK');
+        const active = s.raw.inTransaction;
+        if (typeof active !== 'boolean') throw new TypeError('Better post-end state unavailable');
+        if (active) throw new Error('Better transaction remained active after ROLLBACK');
+      } catch (error) { failures.push(error); }
+    }
+  }
+  s.closeAttempted = true;
+  try { s.raw.close(); } catch (error) { failures.push(error); }
+  return Object.freeze(failures);
+}
+
+// Provider-private start bodies. These are views of the existing cleanup state,
+// not new public raw inputs, admission tokens or a second operation state machine.
+
+interface NodeStartStateCandidate {
+  raw: DatabaseSync | null;
+  startDispatched: boolean;
+  cleanupStarted: boolean;
+}
+interface BetterStartStateCandidate {
+  raw: BetterSqlite.Database | null;
+  startDispatched: boolean;
+  cleanupStarted: boolean;
+}
+
+function startNodeJointSessionCandidate(s: NodeStartStateCandidate): void {
+  if (s.raw === null || s.cleanupStarted || s.startDispatched) {
+    throw new TypeError('Node joint start is not available');
+  }
+  // Incoming true or unavailable is not provider-owned transaction state.
+  // On rejection cleanup closes the adopted raw without issuing end SQL.
+  const incoming = s.raw.isTransaction;
+  if (incoming !== false) throw new TypeError('Node incoming transaction state must be false');
+  s.startDispatched = true;
+  s.raw.exec('BEGIN');
+  if (s.raw.isTransaction !== true) throw new TypeError('Node transaction did not start');
+}
+
+function startBetterJointSessionCandidate(s: BetterStartStateCandidate): void {
+  if (s.raw === null || s.cleanupStarted || s.startDispatched) {
+    throw new TypeError('Better joint start is not available');
+  }
+  const incoming = s.raw.inTransaction;
+  if (incoming !== false) throw new TypeError('Better incoming transaction state must be false');
+  s.startDispatched = true;
+  s.raw.exec('BEGIN');
+  if (s.raw.inTransaction !== true) throw new TypeError('Better transaction did not start');
+}
+
+// Provider-private metadata predicate candidate. Not native receiver, opener,
+// target-file identity or F04 authentication; no production export is selected.
+import { types as nativeTypes } from 'node:util';
+
+const JOINT_NATIVE_METADATA_SQL = Object.freeze([
+  'PRAGMA database_list',
+  'PRAGMA query_only',
+  'PRAGMA busy_timeout',
+  'PRAGMA foreign_keys',
+  'PRAGMA recursive_triggers',
+  'PRAGMA ignore_check_constraints',
+  'PRAGMA defer_foreign_keys',
+  'PRAGMA trusted_schema',
+  'PRAGMA journal_mode',
+  'PRAGMA synchronous',
+] as const);
+
+function metadataRecord(value: unknown, keys: readonly string[]): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || nativeTypes.isProxy(value) ||
+      ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
+    throw new TypeError('Joint metadata native record contract');
+  }
+  const actual = Reflect.ownKeys(value);
+  if (actual.length !== keys.length || actual.some((key, i) => key !== keys[i])) {
+    throw new TypeError('Joint metadata exact projection contract');
+  }
+  for (const key of keys) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key)!;
+    if (!('value' in descriptor) || !descriptor.enumerable) {
+      throw new TypeError('Joint metadata data projection contract');
+    }
+  }
+  return value as Record<string, unknown>;
+}
+
+function oneMetadataRow(value: unknown, keys: readonly string[]): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || nativeTypes.isProxy(value) ||
+      !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) {
+    throw new TypeError('Joint metadata native rows contract');
+  }
+  // Exact all()-result shape also rejects missing/extra attachments, sparse
+  // arrays and injected accessors without invoking caller-controlled code.
+  const names = Reflect.ownKeys(value);
+  const length = Object.getOwnPropertyDescriptor(value, 'length');
+  const first = Object.getOwnPropertyDescriptor(value, '0');
+  if (names.length !== 2 || names[0] !== '0' || names[1] !== 'length' ||
+      length?.value !== 1 || !first || !('value' in first) || !first.enumerable) {
+    throw new TypeError('Joint metadata expected exactly one row');
+  }
+  return metadataRecord(first.value, keys);
+}
+
+// Fixed observations captured from the ten literal statements above. This is
+// an internal body operand, never a provider/owner public input or admission
+// token. A fabricated matching object does not prove any real native policy.
+function assertJointNativeMetadataCandidate(observations: unknown): void {
+  const o = metadataRecord(observations, [
+    'databases', 'queryOnly', 'busyTimeout', 'foreignKeys', 'recursiveTriggers',
+    'ignoreChecks', 'deferForeignKeys', 'trustedSchema', 'journalMode', 'synchronous',
+  ]);
+  const database = oneMetadataRow(o.databases, ['seq', 'name', 'file']);
+  if (database.seq !== 0n || database.name !== 'main' ||
+      typeof database.file !== 'string' || database.file.length === 0 || database.file.includes('\0')) {
+    throw new TypeError('Joint metadata requires one file-backed main database');
+  }
+  if (oneMetadataRow(o.queryOnly, ['query_only']).query_only !== 1n) throw new TypeError('Joint query_only must be enabled');
+  if (oneMetadataRow(o.busyTimeout, ['timeout']).timeout !== 0n) throw new TypeError('Joint busy_timeout must be zero');
+  if (oneMetadataRow(o.foreignKeys, ['foreign_keys']).foreign_keys !== 1n) throw new TypeError('Joint foreign_keys must be enabled');
+  if (oneMetadataRow(o.recursiveTriggers, ['recursive_triggers']).recursive_triggers !== 1n) throw new TypeError('Joint recursive_triggers must be enabled');
+  if (oneMetadataRow(o.ignoreChecks, ['ignore_check_constraints']).ignore_check_constraints !== 0n) throw new TypeError('Joint CHECK enforcement must be enabled');
+  if (oneMetadataRow(o.deferForeignKeys, ['defer_foreign_keys']).defer_foreign_keys !== 0n) throw new TypeError('Joint global FK deferral must be disabled');
+  if (oneMetadataRow(o.trustedSchema, ['trusted_schema']).trusted_schema !== 0n) throw new TypeError('Joint trusted_schema must be disabled');
+  if (oneMetadataRow(o.journalMode, ['journal_mode']).journal_mode !== 'wal') throw new TypeError('Joint journal_mode must be WAL');
+  if (oneMetadataRow(o.synchronous, ['synchronous']).synchronous !== 2n) throw new TypeError('Joint synchronous must be FULL');
+}
+
+// Own connection policy, BEGIN and metadata gate only. Owner acquisition follows
+// in the future full provider. No table/marker read or semantic callback here.
+function prepareNodeJointNativePrefixCandidate(s: NodeCleanupStateCandidate): void {
+  if (s.raw === null || s.cleanupStarted || s.startDispatched) throw new TypeError('Node native prefix is not available');
+  const raw = s.raw;
+  const incoming = raw.isTransaction;
+  if (incoming !== false) throw new TypeError('Node incoming transaction state must be false');
+  raw.exec('PRAGMA query_only=ON');
+  raw.exec('PRAGMA busy_timeout=0');
+  raw.exec('PRAGMA foreign_keys=ON');
+  raw.exec('PRAGMA recursive_triggers=ON');
+  raw.exec('PRAGMA ignore_check_constraints=OFF');
+  raw.exec('PRAGMA defer_foreign_keys=OFF');
+  raw.exec('PRAGMA trusted_schema=OFF');
+  raw.exec('PRAGMA synchronous=FULL');
+  startNodeJointSessionCandidate(s);
+  const databasesStatement = raw.prepare('PRAGMA database_list');
+  databasesStatement.setReadBigInts(true);
+  const databases = databasesStatement.all();
+  const queryOnlyStatement = raw.prepare('PRAGMA query_only');
+  queryOnlyStatement.setReadBigInts(true);
+  const queryOnly = queryOnlyStatement.all();
+  const busyTimeoutStatement = raw.prepare('PRAGMA busy_timeout');
+  busyTimeoutStatement.setReadBigInts(true);
+  const busyTimeout = busyTimeoutStatement.all();
+  const foreignKeysStatement = raw.prepare('PRAGMA foreign_keys');
+  foreignKeysStatement.setReadBigInts(true);
+  const foreignKeys = foreignKeysStatement.all();
+  const recursiveTriggersStatement = raw.prepare('PRAGMA recursive_triggers');
+  recursiveTriggersStatement.setReadBigInts(true);
+  const recursiveTriggers = recursiveTriggersStatement.all();
+  const ignoreChecksStatement = raw.prepare('PRAGMA ignore_check_constraints');
+  ignoreChecksStatement.setReadBigInts(true);
+  const ignoreChecks = ignoreChecksStatement.all();
+  const deferForeignKeysStatement = raw.prepare('PRAGMA defer_foreign_keys');
+  deferForeignKeysStatement.setReadBigInts(true);
+  const deferForeignKeys = deferForeignKeysStatement.all();
+  const trustedSchemaStatement = raw.prepare('PRAGMA trusted_schema');
+  trustedSchemaStatement.setReadBigInts(true);
+  const trustedSchema = trustedSchemaStatement.all();
+  const journalModeStatement = raw.prepare('PRAGMA journal_mode');
+  journalModeStatement.setReadBigInts(true);
+  const journalMode = journalModeStatement.all();
+  const synchronousStatement = raw.prepare('PRAGMA synchronous');
+  synchronousStatement.setReadBigInts(true);
+  const synchronous = synchronousStatement.all();
+  assertJointNativeMetadataCandidate({
+    databases, queryOnly, busyTimeout, foreignKeys, recursiveTriggers, ignoreChecks, deferForeignKeys, trustedSchema, journalMode, synchronous
+  });
+}
+
+// Own connection policy, BEGIN and metadata gate only. Owner acquisition follows
+// in the future full provider. No table/marker read or semantic callback here.
+function prepareBetterJointNativePrefixCandidate(s: BetterCleanupStateCandidate): void {
+  if (s.raw === null || s.cleanupStarted || s.startDispatched) throw new TypeError('Better native prefix is not available');
+  const raw = s.raw;
+  const incoming = raw.inTransaction;
+  if (incoming !== false) throw new TypeError('Better incoming transaction state must be false');
+  raw.exec('PRAGMA query_only=ON');
+  raw.exec('PRAGMA busy_timeout=0');
+  raw.exec('PRAGMA foreign_keys=ON');
+  raw.exec('PRAGMA recursive_triggers=ON');
+  raw.exec('PRAGMA ignore_check_constraints=OFF');
+  raw.exec('PRAGMA defer_foreign_keys=OFF');
+  raw.exec('PRAGMA trusted_schema=OFF');
+  raw.exec('PRAGMA synchronous=FULL');
+  startBetterJointSessionCandidate(s);
+  const databasesStatement = raw.prepare('PRAGMA database_list');
+  databasesStatement.safeIntegers(true);
+  const databases = databasesStatement.all();
+  const queryOnlyStatement = raw.prepare('PRAGMA query_only');
+  queryOnlyStatement.safeIntegers(true);
+  const queryOnly = queryOnlyStatement.all();
+  const busyTimeoutStatement = raw.prepare('PRAGMA busy_timeout');
+  busyTimeoutStatement.safeIntegers(true);
+  const busyTimeout = busyTimeoutStatement.all();
+  const foreignKeysStatement = raw.prepare('PRAGMA foreign_keys');
+  foreignKeysStatement.safeIntegers(true);
+  const foreignKeys = foreignKeysStatement.all();
+  const recursiveTriggersStatement = raw.prepare('PRAGMA recursive_triggers');
+  recursiveTriggersStatement.safeIntegers(true);
+  const recursiveTriggers = recursiveTriggersStatement.all();
+  const ignoreChecksStatement = raw.prepare('PRAGMA ignore_check_constraints');
+  ignoreChecksStatement.safeIntegers(true);
+  const ignoreChecks = ignoreChecksStatement.all();
+  const deferForeignKeysStatement = raw.prepare('PRAGMA defer_foreign_keys');
+  deferForeignKeysStatement.safeIntegers(true);
+  const deferForeignKeys = deferForeignKeysStatement.all();
+  const trustedSchemaStatement = raw.prepare('PRAGMA trusted_schema');
+  trustedSchemaStatement.safeIntegers(true);
+  const trustedSchema = trustedSchemaStatement.all();
+  const journalModeStatement = raw.prepare('PRAGMA journal_mode');
+  journalModeStatement.safeIntegers(true);
+  const journalMode = journalModeStatement.all();
+  const synchronousStatement = raw.prepare('PRAGMA synchronous');
+  synchronousStatement.safeIntegers(true);
+  const synchronous = synchronousStatement.all();
+  assertJointNativeMetadataCandidate({
+    databases, queryOnly, busyTimeout, foreignKeys, recursiveTriggers, ignoreChecks, deferForeignKeys, trustedSchema, journalMode, synchronous
+  });
+}

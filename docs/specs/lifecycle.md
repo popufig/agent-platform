@@ -1,5 +1,24 @@
 # Spec: sandbox lifecycle — hibernate and hydrate
 
+## Decision #67 physical integration complete — 2026-09-16
+
+`[V]` Boss accepted dedicated Session-local lifecycle and recovery parents, full
+ordinary functionality, Fleet isolation and no Stage-8/9 behavior pull-forward. The
+previous no-new-table scope gate is closed. Decision #67 is the scope authority;
+`../research/stage-04-session-local-parent-contract-20260915.md` tracks the exact
+integration work and evidence. Earlier closed-owner matrices in this document are
+predecessor contracts to be explicitly extended by that cut, not a reason to impersonate
+a Fleet claim or omit ordinary restore/retirement.
+
+`[V]` Stage4's complete physical parent/lease/recovery/transaction generation is
+frozen and implemented at annex SHA-256
+`eb105305f987f7a5ea2f52e73ec8ea343ec110e9ea3cb036412306787681f643`.
+Exact receipt: `../reviews/internal-alpha/execution-stage-04-completion-20260916.md`.
+It records formal RED/GREEN, full dual-driver/aggregate/audit evidence and limits.
+Stage8/9 external operations remain unimplemented by this cut; SQL observations
+are synthetic. The earlier reviewed version is preserved in the exact context
+snapshot `../research/stage-04-reviewed-context-before-completion-20260916.json`.
+
 Evidence markers as in [AGENTS.md](../../AGENTS.md). Line references checked against pi HEAD
 `c8c3cd499f4d`, `@earendil-works/pi-agent-core` 0.80.10.
 
@@ -106,6 +125,7 @@ row exists.
 | HOT→CAPTURING | `T_hot` idle, forced eviction, or explicit hibernate; suppressed mid-Turn | close new work as required and persist the exact capture owner/input before reading Workspace bytes | — |
 | CAPTURING→WARM | durable bundle publication succeeds and the compatible local-snapshot optimization is retained | publish the fenced Workspace/context checkpoint; write the Firecracker snapshot to local NVMe best-effort; destroy VM; release the harness | walk+hash ~0.21 s **+ upload**, plus snapshot work |
 | CAPTURING→COLD | durable publication succeeds without retaining a compatible local snapshot | publish the fenced Workspace/context checkpoint; destroy VM; release the harness | walk+hash ~0.21 s **+ upload** |
+| HOT/CAPTURING→COLD (compute loss, #65) | exact attributed COMPUTE_LOST retirement and honest last durable source | retain unchanged Workspace/Transcript/context; prove terminal cleanup; detach route under exact claim authority; do not claim capture or unpublished-state durability | no latency credit |
 | WARM→COLD | `T_warm` = 45 min, **or** host drain, **or** Firecracker / host-kernel / base-image-digest change, **or** disk pressure | delete the local snapshot. **Zero data movement.** | 0 ms |
 | COLD→EXPIRED | 30 d since last use | Alpha: fenced Admin transaction clears the current manifest pointer, marks Workspace `EXPIRED`, and moves the former current candidate to `ORPHANED`; production GC shape remains `[U]` | — |
 
@@ -119,7 +139,8 @@ caller-selected transitions.
 
 The legal edge set is closed: `NEW | WARM | COLD | EXPIRED -> RESTORING`, trusted
 `FAILED -> RESTORING`, `RESTORING -> HOT`, `HOT -> CAPTURING`, `CAPTURING -> WARM | COLD`, `WARM -> COLD`,
-and `COLD -> EXPIRED`, plus the exact failure returns and the one declared lazy
+and `COLD -> EXPIRED`, plus Decision #65's exact unchanged-checkpoint `HOT | CAPTURING -> COLD`
+compute-loss settlement, the exact failure returns and the one declared lazy
 `RESTORING -> FAILED` edge above. Any other edge is invalid. Entering or leaving `FAILED` additionally changes
 the Session's `last_lifecycle_reconciliation_id` to the exact sealed aggregate whose bidirectional typed-ref
 check proves that boundary. Its domain-separated canonical digest covers the immutable boundary header and
@@ -148,12 +169,36 @@ the child to `RECOVERY_REQUIRED` in the same transaction, while retaining RESTOR
 exact child is a durable blocker during the permitted ownerless interval; a later independent trusted claim
 creates an EXCLUSIVE `SESSION_LAZY_RECOVERY` Admin and changes it to `RECOVERING`. The Admin returns to the
 retained source or publishes exact FAILED reconciliation. Thus every committed RESTORING shape is accounted
-for by exactly one of four disjoint owners/blockers: the current Turn plus its `RUNNING` lazy child; the
+for by exactly one of the four original disjoint owners/blockers or the Decision-#65 Fleet family below:
+the current Turn plus its `RUNNING` lazy child; the
 ownerless retained `RECOVERY_REQUIRED` lazy child; the current `SESSION_LAZY_RECOVERY` Admin plus the lazy
 child in `RECOVERING` and its selected recovery row in `RUNNING`; or, after a selected
 `FAILED -> RESTORING` boundary, the current trusted `RESTORE`
 Admin plus a `RUNNING` `platform_session_lifecycle_recovery_operations` row and no lazy child. No committed
 state has a Turn and Admin together, two of these arms together, or a waiting drain.
+
+`[V]` Decision #65 accepts the complete derived Fleet transition blocker from
+`../research/stage-04-claim-purpose-parent-scope-successor-20260910.md` §10 A1–A4. An exact retained
+Fleet member/G/startup-or-retirement/common-child/RUNNING-claim graph accounts for
+RESTORING/prepared and CAPTURING/current-DRAINING intervals. No mutation plus OPEN is legal only
+with that complete blocker (or the original lazy exception); it grants no generic write authority.
+Ordinary/Turn admission and lazy/FAILED overlap reject. Expired/stale claim evidence can retain the
+blocker, but only the existing claim recovery restores executable authority.
+
+`[V]` Per-member RESTORE succeeds with W SUCCEEDED/startup INTENDED; STARTUP succeeds at HEALTHY.
+Each clears its owner into the exact blocker. Whole-batch activation is separately authorized by
+the current scope claim and complete successful member provenance, in one all-or-none transaction,
+not a new mutation or partial activation. Capture success and completed per-route cleanup likewise
+retain their exact blockers until retirement or complete honest source restoration. Complete drain
+retirement/claim release requires every member, never just one successful Admin.
+
+`[V]` Compute loss permits only the new attributed unchanged-durable-checkpoint COLD edge, with no
+Workspace advance or fabricated capture. Existing retirement loss evidence and exact source/context
+are mandatory; if absent, retain the blocker. Dedicated `platform_workspace_capture_recoveries`
+closes failed capture under current claim authority, terminalizing the old M/W, orphaning its
+unpublished candidate, restoring honest HOT or exact loss-COLD and retaining the sealed result.
+No third M takeover, automatic deletion, new FAILED reason or durability-barrier waiver is selected.
+Stage 4 freezes the physical constraints and tests; Stage 9 owns external execution and reconciliation.
 
 **Plus a mandatory turn-boundary capture.** Any turn writing more than a threshold captures at the turn
 boundary — the harness's natural quiescent point. Without it a host loss swallows the whole turn.

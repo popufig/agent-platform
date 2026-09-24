@@ -1,0 +1,61 @@
+{
+  "predecessorDiagnostic": {
+    "path": "docs/research/stage-05-trace-domain-probe-20260917.json",
+    "sha256": "3d436a6561de911dc3512b32d2b644a0a55661563aa7bd269ebf8d221ae91ba4"
+  },
+  "repair": "Use a legal coupled lease renewal as positive control; a trace-only UPDATE was rejected first by the state/lease guard, not the intended identity guard. No production change or formal RED/GREEN.",
+  "preparation": {
+    "path": "docs/research/.stage-05-trace-domain-r2-prepare-20260917.mjs",
+    "sha256": "a27565842e97899c98a81014b92a2b12f094456d9f21fa4c3117e5ed708e56af"
+  },
+  "status": "PASS bounded trace provenance diagnostic",
+  "startedAt": "2026-09-17T02:48:52.235Z",
+  "endedAt": "2026-09-17T02:48:53.232Z",
+  "test": {
+    "path": "docs/research/.stage-05-trace-domain-diagnostic-20260917-r2.test.ts",
+    "sha256": "cfc18ed971953a59c24a093dfb25fdc4b520032d820b8ef6ce6c703c4f3021ea"
+  },
+  "generator": {
+    "path": "docs/research/.stage-05-trace-domain-probe-20260917-r2.mjs",
+    "sha256": "cbf6c441414bb3e566d9bd33a0a360a6866d26812bee81670b2f472353a1192c"
+  },
+  "parents": [
+    {
+      "path": "skeleton/runtime/src/platform/session-lifecycle-v12-real-parent-test-support.ts",
+      "sha256": "67d80d08d1c9001ad79d2700ff3308818a0d73cb1b77c67420d65d1253e3a0f9"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-authority-v12-real-session-test-support.ts",
+      "sha256": "c94a267bac6f26d1d687d1cc6849ce11f84c167c17bba2a874eb982339017722"
+    }
+  ],
+  "command": {
+    "binary": "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+    "args": [
+      "--import",
+      "/Users/simon/Documents/code/agent-platform/skeleton/runtime/node_modules/tsx/dist/loader.mjs",
+      "--test",
+      "--test-reporter=tap",
+      "/Users/simon/Documents/code/agent-platform/docs/research/.stage-05-trace-domain-diagnostic-20260917-r2.test.ts"
+    ]
+  },
+  "exitCode": 0,
+  "signal": null,
+  "error": null,
+  "counts": {
+    "tests": 14,
+    "pass": 14,
+    "fail": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "stdout": "TAP version 13\n# Subtest: node:sqlite: trace grammar and retained provenance are distinct\n    # Subtest: profile attribution preserves bounded non-Registry spelling\n    ok 1 - profile attribution preserves bounded non-Registry spelling\n      ---\n      duration_ms: 0.333541\n      type: 'test'\n      ...\n    # Subtest: service recovery and its mutation retain bounded trace, not a fresh Registry trace\n    ok 2 - service recovery and its mutation retain bounded trace, not a fresh Registry trace\n      ---\n      duration_ms: 0.074583\n      type: 'test'\n      ...\n    # Subtest: actor ingress projection retains its assertion trace\n    ok 3 - actor ingress projection retains its assertion trace\n      ---\n      duration_ms: 0.100542\n      type: 'test'\n      ...\n    # Subtest: configuration prestate preserves Agent birth trace, distinct from publication trace\n    ok 4 - configuration prestate preserves Agent birth trace, distinct from publication trace\n      ---\n      duration_ms: 0.076292\n      type: 'test'\n      ...\n    # Subtest: Registry audit correlation is exact for nonempty retained operations\n    ok 5 - Registry audit correlation is exact for nonempty retained operations\n      ---\n      duration_ms: 0.077458\n      type: 'test'\n      ...\n    # Subtest: legal renewal positive control and immutable trace substitution\n    ok 6 - legal renewal positive control and immutable trace substitution\n      ---\n      duration_ms: 15.769375\n      type: 'test'\n      ...\n    1..6\nok 1 - node:sqlite: trace grammar and retained provenance are distinct\n  ---\n  duration_ms: 411.592375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: trace grammar and retained provenance are distinct\n    # Subtest: profile attribution preserves bounded non-Registry spelling\n    ok 1 - profile attribution preserves bounded non-Registry spelling\n      ---\n      duration_ms: 0.137417\n      type: 'test'\n      ...\n    # Subtest: service recovery and its mutation retain bounded trace, not a fresh Registry trace\n    ok 2 - service recovery and its mutation retain bounded trace, not a fresh Registry trace\n      ---\n      duration_ms: 0.0955\n      type: 'test'\n      ...\n    # Subtest: actor ingress projection retains its assertion trace\n    ok 3 - actor ingress projection retains its assertion trace\n      ---\n      duration_ms: 0.0655\n      type: 'test'\n      ...\n    # Subtest: configuration prestate preserves Agent birth trace, distinct from publication trace\n    ok 4 - configuration prestate preserves Agent birth trace, distinct from publication trace\n      ---\n      duration_ms: 0.055584\n      type: 'test'\n      ...\n    # Subtest: Registry audit correlation is exact for nonempty retained operations\n    ok 5 - Registry audit correlation is exact for nonempty retained operations\n      ---\n      duration_ms: 0.07\n      type: 'test'\n      ...\n    # Subtest: legal renewal positive control and immutable trace substitution\n    ok 6 - legal renewal positive control and immutable trace substitution\n      ---\n      duration_ms: 16.793292\n      type: 'test'\n      ...\n    1..6\nok 2 - better-sqlite3: trace grammar and retained provenance are distinct\n  ---\n  duration_ms: 378.802667\n  type: 'test'\n  ...\n1..2\n# tests 14\n# suites 0\n# pass 14\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 935.743\n",
+  "stderr": "",
+  "runtimePinsUnchanged": 345,
+  "limitations": [
+    "Real frozen parent setup and synthetic SQL lifecycle receipts, not external sandbox/recovery behavior.",
+    "Passing grammar/correlation controls do not establish full Stage5 collision/classifier semantics.",
+    "The regex is a diagnostic shape observation, not the pure canonical ID decoder or a new required grammar for service traces.",
+    "No formal intended RED/GREEN, new material selection or independent review credit."
+  ]
+}

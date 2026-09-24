@@ -1,0 +1,568 @@
+{
+  "status": "PASS bounded publication relation source audit",
+  "typescript": "5.9.3",
+  "generator": {
+    "path": "docs/research/.stage-05-publication-relation-audit-20260917.mjs",
+    "sha256": "45c2562787272b59888fdbb999f84433577e97dd5edc54dad5cb4e79dcd5f58c"
+  },
+  "sources": [
+    {
+      "path": "skeleton/runtime/src/platform/registry-admin-policy-v12.ts",
+      "sha256": "590d8e5a7e38b7032d0dfe2a2d5c774e719044b28e82158e65206c67c75a5ae8"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-admin-policy-v12-stored-fact-integrity-sqlite.ts",
+      "sha256": "ac5ac6da734f75d44b49a6288341c3cff65aa6b32067c931ba3e0dbdf093d0f3"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-agent-assets-v12-operations.ts",
+      "sha256": "7d2984252c758ce8c90b4344eca2fabdb3f6da6e3b267a9f696f1f18a8df2e57"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-agent-configuration-v12-operations.ts",
+      "sha256": "c0808f02a15652958dd420e7a509e30115bd1130895a3d81e992b612dc8c66d6"
+    }
+  ],
+  "asset": {
+    "type": "RegistryStoredAssetPublicationFactV12",
+    "declaredAt": 186,
+    "fields": [
+      {
+        "field": "orgId",
+        "expression": "parent.orgId",
+        "line": 1741
+      },
+      {
+        "field": "agentId",
+        "expression": "parent.agentId",
+        "line": 1742
+      },
+      {
+        "field": "assetVersionId",
+        "expression": "parent.assetVersionId",
+        "line": 1743
+      },
+      {
+        "field": "assetKind",
+        "expression": "parent.assetKind",
+        "line": 1744
+      },
+      {
+        "field": "assetDigest",
+        "expression": "parent.assetDigest",
+        "line": 1745
+      },
+      {
+        "field": "createdByActorId",
+        "expression": "parent.createdByActorId",
+        "line": 1746
+      },
+      {
+        "field": "createdByActorAssertionId",
+        "expression": "parent.createdByActorAssertionId",
+        "line": 1747
+      },
+      {
+        "field": "createdByServicePrincipalId",
+        "expression": "parent.createdByServicePrincipalId",
+        "line": 1748
+      },
+      {
+        "field": "createdTraceId",
+        "expression": "parent.createdTraceId",
+        "line": 1749
+      },
+      {
+        "field": "createdAtMs",
+        "expression": "parent.createdAtMs",
+        "line": 1750
+      },
+      {
+        "field": "requestCanonicalBytes",
+        "expression": "copyBytes(requestCanonicalBytes)",
+        "line": 1751
+      }
+    ],
+    "consumers": [
+      {
+        "function": "assertAssetOperation",
+        "line": 1015,
+        "uses": [
+          {
+            "field": "requestCanonicalBytes",
+            "line": 1019
+          },
+          {
+            "field": "createdAtMs",
+            "line": 1019
+          },
+          {
+            "field": "orgId",
+            "line": 1021
+          },
+          {
+            "field": "createdByActorId",
+            "line": 1022
+          },
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1025
+          },
+          {
+            "field": "createdTraceId",
+            "line": 1026
+          },
+          {
+            "field": "createdByServicePrincipalId",
+            "line": 1027
+          },
+          {
+            "field": "createdAtMs",
+            "line": 1028
+          },
+          {
+            "field": "agentId",
+            "line": 1029
+          },
+          {
+            "field": "assetVersionId",
+            "line": 1030
+          },
+          {
+            "field": "assetKind",
+            "line": 1031
+          },
+          {
+            "field": "assetDigest",
+            "line": 1032
+          },
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1033
+          }
+        ]
+      },
+      {
+        "function": "assertAssetFactRow",
+        "line": 1075,
+        "uses": [
+          {
+            "field": "orgId",
+            "line": 1077
+          },
+          {
+            "field": "agentId",
+            "line": 1078
+          },
+          {
+            "field": "assetVersionId",
+            "line": 1079
+          },
+          {
+            "field": "assetKind",
+            "line": 1080
+          },
+          {
+            "field": "assetDigest",
+            "line": 1081
+          },
+          {
+            "field": "createdByActorId",
+            "line": 1082
+          },
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1083
+          },
+          {
+            "field": "createdByServicePrincipalId",
+            "line": 1084
+          },
+          {
+            "field": "createdTraceId",
+            "line": 1085
+          },
+          {
+            "field": "createdAtMs",
+            "line": 1086
+          },
+          {
+            "field": "assetKind",
+            "line": 1092
+          },
+          {
+            "field": "assetKind",
+            "line": 1094
+          }
+        ]
+      },
+      {
+        "function": "assertAssetPublication",
+        "line": 1745,
+        "uses": [
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1753
+          },
+          {
+            "field": "orgId",
+            "line": 1753
+          },
+          {
+            "field": "agentId",
+            "line": 1753
+          },
+          {
+            "field": "assetVersionId",
+            "line": 1753
+          },
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1762
+          },
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1763
+          },
+          {
+            "field": "orgId",
+            "line": 1764
+          },
+          {
+            "field": "agentId",
+            "line": 1765
+          },
+          {
+            "field": "assetVersionId",
+            "line": 1766
+          },
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1772
+          },
+          {
+            "field": "agentId",
+            "line": 1779
+          }
+        ]
+      }
+    ]
+  },
+  "configuration": {
+    "type": "RegistryStoredConfigurationPublicationFactV12",
+    "declaredAt": 200,
+    "fields": [
+      {
+        "field": "orgId",
+        "expression": "orgId",
+        "line": 1953
+      },
+      {
+        "field": "agentId",
+        "expression": "agentId",
+        "line": 1954
+      },
+      {
+        "field": "configVersion",
+        "expression": "configVersion",
+        "line": 1955
+      },
+      {
+        "field": "configurationDigest",
+        "expression": "configurationDigest",
+        "line": 1956
+      },
+      {
+        "field": "resolvedBundleDigest",
+        "expression": "resolvedBundleDigest",
+        "line": 1957
+      },
+      {
+        "field": "createdByActorId",
+        "expression": "createdByActorId",
+        "line": 1958
+      },
+      {
+        "field": "createdByActorAssertionId",
+        "expression": "createdByActorAssertionId",
+        "line": 1959
+      },
+      {
+        "field": "createdTraceId",
+        "expression": "createdTraceId",
+        "line": 1960
+      },
+      {
+        "field": "createdAtMs",
+        "expression": "createdAtMs",
+        "line": 1961
+      },
+      {
+        "field": "expectedAgentRowVersion",
+        "expression": "expectedAgentRowVersion",
+        "line": 1962
+      },
+      {
+        "field": "agentRowVersion",
+        "expression": "expectedAgentRowVersion + 1n",
+        "line": 1963
+      },
+      {
+        "field": "requestCanonicalBytes",
+        "expression": "copyBytes(requestCanonicalBytes)",
+        "line": 1964
+      }
+    ],
+    "consumers": [
+      {
+        "function": "assertConfigurationOperation",
+        "line": 1047,
+        "uses": [
+          {
+            "field": "requestCanonicalBytes",
+            "line": 1051
+          },
+          {
+            "field": "createdAtMs",
+            "line": 1051
+          },
+          {
+            "field": "orgId",
+            "line": 1053
+          },
+          {
+            "field": "createdByActorId",
+            "line": 1054
+          },
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1057
+          },
+          {
+            "field": "createdTraceId",
+            "line": 1058
+          },
+          {
+            "field": "createdAtMs",
+            "line": 1059
+          },
+          {
+            "field": "agentId",
+            "line": 1060
+          },
+          {
+            "field": "expectedAgentRowVersion",
+            "line": 1061
+          },
+          {
+            "field": "configVersion",
+            "line": 1062
+          },
+          {
+            "field": "configurationDigest",
+            "line": 1063
+          },
+          {
+            "field": "resolvedBundleDigest",
+            "line": 1064
+          },
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1065
+          }
+        ]
+      },
+      {
+        "function": "assertConfigurationFactRow",
+        "line": 1101,
+        "uses": [
+          {
+            "field": "orgId",
+            "line": 1106
+          },
+          {
+            "field": "agentId",
+            "line": 1107
+          },
+          {
+            "field": "configVersion",
+            "line": 1108
+          },
+          {
+            "field": "configurationDigest",
+            "line": 1110
+          },
+          {
+            "field": "resolvedBundleDigest",
+            "line": 1111
+          },
+          {
+            "field": "createdByActorId",
+            "line": 1112
+          },
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1113
+          },
+          {
+            "field": "createdTraceId",
+            "line": 1114
+          },
+          {
+            "field": "createdAtMs",
+            "line": 1115
+          }
+        ]
+      },
+      {
+        "function": "assertConfigurationPrestate",
+        "line": 1665,
+        "uses": [
+          {
+            "field": "expectedAgentRowVersion",
+            "line": 1673
+          },
+          {
+            "field": "configVersion",
+            "line": 1673
+          },
+          {
+            "field": "agentRowVersion",
+            "line": 1674
+          },
+          {
+            "field": "configVersion",
+            "line": 1674
+          },
+          {
+            "field": "configVersion",
+            "line": 1678
+          },
+          {
+            "field": "configVersion",
+            "line": 1678
+          },
+          {
+            "field": "configVersion",
+            "line": 1692
+          },
+          {
+            "field": "configVersion",
+            "line": 1695
+          },
+          {
+            "field": "orgId",
+            "line": 1699
+          },
+          {
+            "field": "agentId",
+            "line": 1699
+          },
+          {
+            "field": "configVersion",
+            "line": 1699
+          },
+          {
+            "field": "orgId",
+            "line": 1704
+          },
+          {
+            "field": "agentId",
+            "line": 1705
+          },
+          {
+            "field": "configVersion",
+            "line": 1706
+          },
+          {
+            "field": "configVersion",
+            "line": 1721
+          },
+          {
+            "field": "expectedAgentRowVersion",
+            "line": 1722
+          },
+          {
+            "field": "configVersion",
+            "line": 1734
+          },
+          {
+            "field": "agentRowVersion",
+            "line": 1736
+          },
+          {
+            "field": "createdAtMs",
+            "line": 1740
+          }
+        ]
+      },
+      {
+        "function": "assertConfigurationPublication",
+        "line": 1786,
+        "uses": [
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1794
+          },
+          {
+            "field": "orgId",
+            "line": 1794
+          },
+          {
+            "field": "agentId",
+            "line": 1794
+          },
+          {
+            "field": "configVersion",
+            "line": 1794
+          },
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1803
+          },
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1804
+          },
+          {
+            "field": "orgId",
+            "line": 1805
+          },
+          {
+            "field": "agentId",
+            "line": 1806
+          },
+          {
+            "field": "configVersion",
+            "line": 1807
+          },
+          {
+            "field": "createdByActorAssertionId",
+            "line": 1813
+          },
+          {
+            "field": "agentId",
+            "line": 1820
+          },
+          {
+            "field": "expectedAgentRowVersion",
+            "line": 1822
+          }
+        ]
+      }
+    ]
+  },
+  "freshSnapshot": {
+    "functionLine": 1851,
+    "callLines": [
+      1942,
+      1960
+    ]
+  },
+  "limits": [
+    "Syntactic field-use audit, not dataflow or semantic sufficiency proof.",
+    "No database, production classifier, recipient authorization or native driver test executed.",
+    "Existing interfaces are preimages, not selected Stage5 minimum projection signatures.",
+    "No intended RED/GREEN or independent review credit."
+  ]
+}

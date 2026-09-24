@@ -1,0 +1,393 @@
+{
+  "status": "PASS documentation/integrity checks; material acceptance PENDING; NOT Stage5 implementation or external r2 PASS",
+  "createdAt": "2026-09-16T15:51:42.558Z",
+  "packet": {
+    "path": "docs/research/stage-05-d0-replacement-topology-packet-20260916-r2.md",
+    "sha256": "3575ff5ede03c5e271c90acc1a6fab5f94ea05f7878b514565ff164e773a3a10",
+    "bytes": 41881,
+    "lf": 511
+  },
+  "reviewedPacket": {
+    "path": "docs/research/stage-05-d0-replacement-topology-packet-20260916-r1.md",
+    "sha256": "f8795c2c5713d9119c2889051a08a197a01ae2be8e90e1ccf942858cea6672c7",
+    "bytes": 24886,
+    "lf": 314
+  },
+  "reviewIndex": {
+    "path": "docs/research/stage-05-d0-replacement-review-index-20260916-r1.json",
+    "sha256": "5d62d87dcd4a5dead583683109106660375b7cbccdf1664f5125e9839f34e48d",
+    "bytes": 170420,
+    "lf": 2255
+  },
+  "reviewResult": {
+    "path": "docs/reviews/internal-alpha/stage-05-d0-replacement-review-result-20260916.json",
+    "sha256": "5c15d93d78d361d54f27794e077586b94582bdc53946944875f4728cdb74b8ff",
+    "bytes": 20697,
+    "lf": 233
+  },
+  "rawReview": {
+    "path": "docs/reviews/internal-alpha/stage-05-d0-replacement-review-raw-20260916.ndjson",
+    "sha256": "96ae50c223b20536e64c91a2c0909766904e04d77bdbc32ff8f39b9455c704e4",
+    "bytes": 1192596,
+    "lf": 436
+  },
+  "review": {
+    "model": "claude-opus-5",
+    "sessionId": "e592af48-fced-4656-bca3-7315b9e5ba6a",
+    "verdict": "REQUEST CHANGES",
+    "findings": {
+      "P0": 0,
+      "P1": 3,
+      "P2": 5,
+      "P3": 6
+    },
+    "singleSubstantiveReview": true,
+    "auxiliaryCliModelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 1787,
+        "outputTokens": 18,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.001877,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5": {
+        "inputTokens": 74,
+        "outputTokens": 47376,
+        "cacheReadInputTokens": 4668125,
+        "cacheCreationInputTokens": 205456,
+        "webSearchRequests": 0,
+        "costUSD": 5.5733925,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 33527,
+        "canonicalModel": "claude-opus-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    }
+  },
+  "branch": "feat/assistant-ui-agent-messaging",
+  "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+  "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+  "runtimePinCount": 345,
+  "runtimeStatus": {
+    "entries": 140,
+    "sha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d",
+    "unchanged": true
+  },
+  "checks": {
+    "unchangedRuntimePins": 345,
+    "unchangedReviewedContext": 22,
+    "allowedPostReviewStatusUpdates": 5,
+    "rdTuple": 12,
+    "rdDerivationRows": 12,
+    "drRows": 12,
+    "documentationTextPresenceGuards": 12,
+    "documentationNegativeControls": 12,
+    "javascriptSyntax": true,
+    "diffCheck": true,
+    "noRuntimeTestsClaimed": true
+  },
+  "context": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "221464c9a68f41822f349799cddcd8f5b044525ba1633d9f54eaae277f5e738d",
+      "bytes": 4381,
+      "lf": 67,
+      "use": "governing instructions/decisions/specification; r2 not accepted",
+      "reviewedSha256": "221464c9a68f41822f349799cddcd8f5b044525ba1633d9f54eaae277f5e738d",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/core-principles.md",
+      "sha256": "bae5def9dd80e73792765070136057bcb931070f6cb5059e2d3699cf18e89f10",
+      "bytes": 15577,
+      "lf": 215,
+      "use": "governing instructions/decisions/specification; r2 not accepted",
+      "reviewedSha256": "bae5def9dd80e73792765070136057bcb931070f6cb5059e2d3699cf18e89f10",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/decisions.md",
+      "sha256": "df91a5c6e0033f03c088815740633a3fbf04ec979acf719e75012e50272307b9",
+      "bytes": 539373,
+      "lf": 6909,
+      "use": "governing instructions/decisions/specification; r2 not accepted",
+      "reviewedSha256": "df91a5c6e0033f03c088815740633a3fbf04ec979acf719e75012e50272307b9",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/falsified.md",
+      "sha256": "8901487ea819506629584fd09b3144a46ab66bfca64eecdcbe7aa8c2547e5013",
+      "bytes": 168525,
+      "lf": 2074,
+      "use": "governing instructions/decisions/specification; r2 not accepted",
+      "reviewedSha256": "8901487ea819506629584fd09b3144a46ab66bfca64eecdcbe7aa8c2547e5013",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sha256": "de4cae1e0d51d0a6adcfb2b902b6fbda001ac0f23bde2fb8d950dcbde910fcbd",
+      "bytes": 708816,
+      "lf": 9994,
+      "use": "governing instructions/decisions/specification; r2 not accepted",
+      "reviewedSha256": "de4cae1e0d51d0a6adcfb2b902b6fbda001ac0f23bde2fb8d950dcbde910fcbd",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/specs/durable-store.md",
+      "sha256": "ae6746fb092c4930c929d6fc6578b12fc6f66ff615f33006147fa639f651ad5d",
+      "bytes": 30612,
+      "lf": 423,
+      "use": "governing instructions/decisions/specification; r2 not accepted",
+      "reviewedSha256": "ae6746fb092c4930c929d6fc6578b12fc6f66ff615f33006147fa639f651ad5d",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/specs/lifecycle.md",
+      "sha256": "386bf726702a8f8c98d93f1c0c74373051d4c499bcd71aaee71a2b4c5fc7b8d8",
+      "bytes": 35008,
+      "lf": 454,
+      "use": "governing instructions/decisions/specification; r2 not accepted",
+      "reviewedSha256": "386bf726702a8f8c98d93f1c0c74373051d4c499bcd71aaee71a2b4c5fc7b8d8",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "sha256": "aae7be0333fef4e065a1478a27a04b25bad1949a70de6680a2122d2705c508fb",
+      "bytes": 107231,
+      "lf": 1459,
+      "use": "live status/planning ledger; historical status is not missing literal authority",
+      "reviewedSha256": "d70def8d84724d34b7c76b21256eb4db2433d4f9c34d4f875f947d94f1076b5c",
+      "changedAfterReview": true
+    },
+    {
+      "path": "docs/remaining-implementation-plan.md",
+      "sha256": "030448066e8a6ff0d63642173246ddcc06cfef16e39bf933d93d2deee21b3fd4",
+      "bytes": 114720,
+      "lf": 1370,
+      "use": "live status/planning ledger; historical status is not missing literal authority",
+      "reviewedSha256": "03a46c6b7bcc1f57bf3aca3b985655521acb1e84c95ff0a3d609d1fa99de56b5",
+      "changedAfterReview": true
+    },
+    {
+      "path": "docs/remaining-plan-handoff.md",
+      "sha256": "d57a8f825b72d6671a1fc3c89b5fe7305052ce9ac29eb95beaf9e98c4741b51d",
+      "bytes": 142743,
+      "lf": 1755,
+      "use": "live status/planning ledger; historical status is not missing literal authority",
+      "reviewedSha256": "99ec890e201c6bb1a730c80ee907f49785da0b02fb5cd5438fea9e7ce6e5d566",
+      "changedAfterReview": true
+    },
+    {
+      "path": "docs/handoffs/stage-04-to-stage-05-20260916.md",
+      "sha256": "716e913961030fa2d47101385360ca4b5acac0065568991600d8ede7df9201a0",
+      "bytes": 3455,
+      "lf": 51,
+      "use": "Stage4 completion/entry evidence with all recorded limitations",
+      "reviewedSha256": "716e913961030fa2d47101385360ca4b5acac0065568991600d8ede7df9201a0",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/handoffs/stage-05-authority-recovery-checkpoint-20260916.md",
+      "sha256": "09da09b2ab8e93021c1c5971d2420197345859599d3aeba5ab33e7e64f1c8a3e",
+      "bytes": 6915,
+      "lf": 113,
+      "use": "live status/planning ledger; historical status is not missing literal authority",
+      "reviewedSha256": "bc7d3707828341c1c3a95496cad854e8dbad0a3a9dff253f4600191fecb8bec1",
+      "changedAfterReview": true
+    },
+    {
+      "path": "docs/reviews/internal-alpha/execution-stage-04-completion-20260916.md",
+      "sha256": "c26d25cb1277739cc145c3d36a2c11d20d9bd3b0aa37953defc0606cf3a412fa",
+      "bytes": 7098,
+      "lf": 107,
+      "use": "Stage4 completion/entry evidence with all recorded limitations",
+      "reviewedSha256": "c26d25cb1277739cc145c3d36a2c11d20d9bd3b0aa37953defc0606cf3a412fa",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/stage-04-complete-source-and-test-annex-20260916-r2.json",
+      "sha256": "e74c581e22be1519b4bc6d4161ad4b79a32c759a3fb85cc8a03b99787f357eac",
+      "bytes": 206055,
+      "lf": 5520,
+      "use": "frozen Stage4 generation identities; includes legacy sources, not Stage5 credit",
+      "reviewedSha256": "e74c581e22be1519b4bc6d4161ad4b79a32c759a3fb85cc8a03b99787f357eac",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/successor-registry-admin-literal-completion-choice-packet.md",
+      "sha256": "fe3216075bb286f51ad3cdbc259ccea84fc0de771463a9fd7e8badd6c86ec6e6",
+      "bytes": 82844,
+      "lf": 1351,
+      "use": "surviving accepted input under recorded decisions; only explicit r2 material deltas proposed",
+      "reviewedSha256": "fe3216075bb286f51ad3cdbc259ccea84fc0de771463a9fd7e8badd6c86ec6e6",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/final-v12-cross-owner-native-snapshot-topology-confirmation-packet.md",
+      "sha256": "dfd2a2d6e4a03f783492d0cf385dadd5645d8a6951a2219a7b8a7b62c8f682b1",
+      "bytes": 57561,
+      "lf": 679,
+      "use": "surviving accepted input under recorded decisions; only explicit r2 material deltas proposed",
+      "reviewedSha256": "dfd2a2d6e4a03f783492d0cf385dadd5645d8a6951a2219a7b8a7b62c8f682b1",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/final-v12-cross-owner-carrier-order-and-terminal-semantics-confirmation-packet.md",
+      "sha256": "99ae57ca91013bca789a96c40a319d6288449fb96185e2209aa381a2cf2bd92e",
+      "bytes": 62421,
+      "lf": 874,
+      "use": "surviving accepted input under recorded decisions; only explicit r2 material deltas proposed",
+      "reviewedSha256": "99ae57ca91013bca789a96c40a319d6288449fb96185e2209aa381a2cf2bd92e",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/final-v12-physical-source-b3-root-prerequisite-confirmation-packet.md",
+      "sha256": "80f261cd98c0da1bbd92284ddf739bbdb07b8b485a4527bfc1847c34db2665c6",
+      "bytes": 35039,
+      "lf": 569,
+      "use": "surviving accepted input under recorded decisions; only explicit r2 material deltas proposed",
+      "reviewedSha256": "80f261cd98c0da1bbd92284ddf739bbdb07b8b485a4527bfc1847c34db2665c6",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/final-v12-t1-r-configured-frame-seam-confirmation-packet.md",
+      "sha256": "948e467c554540a09e62da81a563cb002f5dda171db3a7da742d0d45286bf08d",
+      "bytes": 44654,
+      "lf": 628,
+      "use": "surviving accepted input under recorded decisions; only explicit r2 material deltas proposed",
+      "reviewedSha256": "948e467c554540a09e62da81a563cb002f5dda171db3a7da742d0d45286bf08d",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/final-v12-r-invocation-joint-session-fence-topology-confirmation-packet.md",
+      "sha256": "45cf8d83fdf70ab9b8b925d219d39ef8da8807bec972ad989eae7aa8b29665f8",
+      "bytes": 31850,
+      "lf": 453,
+      "use": "surviving accepted input under recorded decisions; only explicit r2 material deltas proposed",
+      "reviewedSha256": "45cf8d83fdf70ab9b8b925d219d39ef8da8807bec972ad989eae7aa8b29665f8",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/final-v12-r-pi-a-r-outer-factory-provenance-confirmation-packet.md",
+      "sha256": "e7268ec6f40ba28911f1549178bafea18d20bb49f067cabfd918d529d2dbf50e",
+      "bytes": 32985,
+      "lf": 452,
+      "use": "surviving accepted input under recorded decisions; only explicit r2 material deltas proposed",
+      "reviewedSha256": "e7268ec6f40ba28911f1549178bafea18d20bb49f067cabfd918d529d2dbf50e",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/stage-order-dependency-cycle-correction-confirmation-packet-20260902.md",
+      "sha256": "5db50e3388f6f85141260346dc4c6b20afbc4c1aba9e39bfae88ab4f53631d12",
+      "bytes": 50361,
+      "lf": 509,
+      "use": "surviving accepted input under recorded decisions; only explicit r2 material deltas proposed",
+      "reviewedSha256": "5db50e3388f6f85141260346dc4c6b20afbc4c1aba9e39bfae88ab4f53631d12",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/final-v12-joint-provider-owner-contract-physical-postimage-choice-preparation.md",
+      "sha256": "f3b7b975c69ac8fe51a5aeedb9b898fe1ebfbb5e23df806ec85a169d77073437",
+      "bytes": 78001,
+      "lf": 969,
+      "use": "UNSELECTED design inventory only",
+      "reviewedSha256": "f3b7b975c69ac8fe51a5aeedb9b898fe1ebfbb5e23df806ec85a169d77073437",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/stage-05-remote-recovery-audit-20260916.json",
+      "sha256": "38c67b01d40e5d8627dc511e8968b05a8041d7ba0dbc4b1f3964e0bcdbdf8ee4",
+      "bytes": 2487,
+      "lf": 48,
+      "use": "bounded recovery observations; no authority reconstruction",
+      "reviewedSha256": "38c67b01d40e5d8627dc511e8968b05a8041d7ba0dbc4b1f3964e0bcdbdf8ee4",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/stage-05-frozen-entry-and-choice-ledger-20260916.md",
+      "sha256": "ad0f40449b6558a67286ecd23530a050ae25b3b467a41d9c6eb1ec5982275299",
+      "bytes": 9614,
+      "lf": 152,
+      "use": "live status/planning ledger; historical status is not missing literal authority",
+      "reviewedSha256": "e3c0cb2e5cead65b3b63810d4bf75b24aca0aca104f389f1d1ebed51f298b2b4",
+      "changedAfterReview": true
+    },
+    {
+      "path": "docs/research/stage-05-prepare-snapshot-diagnostic-20260916-r1.json",
+      "sha256": "132bacfde6e7a40fce1d9f5e8c51657d80f28523299babdbe2a012d936e26579",
+      "bytes": 146444,
+      "lf": 4394,
+      "use": "58 synthetic diagnostic checks; no production/RED/F07 credit",
+      "reviewedSha256": "132bacfde6e7a40fce1d9f5e8c51657d80f28523299babdbe2a012d936e26579",
+      "changedAfterReview": false
+    },
+    {
+      "path": "docs/research/final-v12-r-configured-classifier-static-dispatch-topology-confirmation-packet.md",
+      "sha256": "604d4cf27b4bced2a79dcebb7d03cbf44fcea6bfff7a91e0407ed6a1ca888d37",
+      "bytes": 33302,
+      "lf": 427,
+      "use": "EXCLUDED stale diagnostic ancestry; NEVER accepted authority",
+      "reviewedSha256": "604d4cf27b4bced2a79dcebb7d03cbf44fcea6bfff7a91e0407ed6a1ca888d37",
+      "changedAfterReview": false
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/reviews/internal-alpha/stage-05-d0-replacement-disposition-20260916.md",
+      "sha256": "8748b09b21c7c0ce0b8cf9122619adcdc87b35b925f48bb03ab4257d50690d80",
+      "bytes": 9397,
+      "lf": 117
+    },
+    {
+      "path": "docs/handoffs/stage-05-d0-replacement-checkpoint-20260916.md",
+      "sha256": "3b24ec19e53475b8ddd2f1b09d90f8d2a847870a22f1899de8fb2bea2ff24ebe",
+      "bytes": 3570,
+      "lf": 57
+    },
+    {
+      "path": "docs/research/.stage-05-d0-replacement-review-20260916.mjs",
+      "sha256": "e2d726f397bc0f6da9404638c9f669ecf16c9274f037bcb79a74eb6f8c10e8f3",
+      "bytes": 11293,
+      "lf": 94
+    },
+    {
+      "path": "docs/research/.stage-05-d0-replacement-disposition-20260916.mjs",
+      "sha256": "6fd7ec7b57af5b1f1cbd367fee486f9b8aeb1179229373ea6da7f9f478c415c4",
+      "bytes": 29902,
+      "lf": 228
+    },
+    {
+      "path": "docs/research/.stage-05-d0-replacement-final-verify-20260916.mjs",
+      "sha256": "5165bca2da82a9085a5d40b27ac66591be77b7af2485716707c718f3e4caafb7",
+      "bytes": 8416,
+      "lf": 95
+    }
+  ],
+  "missingKnownPaths": [
+    "docs/research/final-v12-r-configured-classifier-static-dispatch-topology-confirmation-packet-20260901.md",
+    "docs/research/final-v12-r-configured-classifier-static-dispatch-topology-acceptance-receipt-20260902.md",
+    "docs/reviews/internal-alpha/execution-stage-00-completion-20260902.md",
+    "docs/reviews/internal-alpha/stage-0-step-7-node-package-gate2-20260901.md"
+  ],
+  "missingUnknownPath": {
+    "kind": "historical D0 review",
+    "sha256": "cfeecfc8d710ef7781fed6c99a47ccf37f7da153bbc17890855a426be5a148eb"
+  },
+  "goal": {
+    "id": "01a062c5-41af-7450-9d72-399d28075ad8",
+    "lastObservedStatus": "blocked",
+    "resumeOperationPerformed": false
+  },
+  "noHistoricalRecovery": true,
+  "noMaterialAcceptance": true,
+  "noSourceImplementation": true
+}

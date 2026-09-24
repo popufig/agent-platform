@@ -1,0 +1,89 @@
+{
+  "status": "isolated preparation and repository diagnostic only; no runtime postimages applied",
+  "logs": [
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/profile-key-pre-review-red.log",
+      "sha256": "35d76535674a75bb0a4534d78612ea489471f077e920d63f6c489bc1b6fc29ef",
+      "bytes": 16259,
+      "summary": [
+        "ℹ tests 19",
+        "ℹ pass 9",
+        "ℹ fail 10",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/profile-key-pre-review-green.log",
+      "sha256": "094fe2f5973dce0c64cf908358a8ca0649c16e95dc4c9000e24ecf653b0183b4",
+      "bytes": 1984,
+      "summary": [
+        "ℹ tests 19",
+        "ℹ pass 19",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/profile-key-pre-review-material.log",
+      "sha256": "e907ef5887fc336b62b7883a340d987c0f12c240d30d2912053f63db57f174c8",
+      "bytes": 10997,
+      "summary": [
+        "ℹ tests 103",
+        "ℹ pass 103",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/profile-key-pre-review-typecheck.log",
+      "sha256": "8dcf5f8db4c184ebde778588c827f399a2cbbdaf623bd06c3aec6cdd0d84c50c",
+      "bytes": 75,
+      "summary": []
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/profile-key-pre-review-fresh-root.log",
+      "sha256": "85c4ebd58f8322475ad8ebdff2d61e4d34e1d70905dde652297d6e6b6e2b0083",
+      "bytes": 2990,
+      "summary": [
+        "ℹ tests 32",
+        "ℹ pass 31",
+        "ℹ fail 1",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/profile-key-repository-canonical-baseline-red.log",
+      "sha256": "c56e3344d7330f885b8be1828a5a8ab3ecc14ce76f3d229029d17426dda9472d",
+      "bytes": 2974,
+      "summary": [
+        "ℹ tests 32",
+        "ℹ pass 31",
+        "ℹ fail 1",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/profile-key-canonical-repair-green.log",
+      "sha256": "c55bfdcf386f7f65e145023e84253f2d9688dd22a516befa0ee72134b47993ce",
+      "bytes": 3314,
+      "summary": [
+        "ℹ tests 43",
+        "ℹ pass 43",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "path": "/tmp/agent-platform-stage3-profile-key-20260910.MT7cdi/profile-key-canonical-typecheck-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "summary": []
+    }
+  ]
+}

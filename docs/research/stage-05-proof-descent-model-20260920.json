@@ -1,0 +1,115 @@
+{
+  "status": "PASS abstract pair-descent research, not database or full graph validation",
+  "createdAt": "2026-09-20T11:58:26.115Z",
+  "node": "v24.15.0",
+  "command": [
+    "/Users/simon/.npm/_npx/6df8ce73668884d8/node_modules/node/bin/node",
+    "--test",
+    "--test-reporter=spec",
+    "docs/research/.stage-05-proof-descent-model-20260920.test.mjs"
+  ],
+  "exitCode": 0,
+  "counts": {
+    "tests": 6,
+    "pass": 6,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "abstractHistories": 21845,
+    "contextualEdges": 563124,
+    "maximumEventLength": 7
+  },
+  "inputs": [
+    {
+      "path": "docs/research/.stage-05-proof-descent-model-20260920.test.mjs",
+      "sha256": "8d74fe39981e34a3552fbef2f22ab4801418c125c88213bfef6cd04742d954bc"
+    },
+    {
+      "path": "docs/research/.stage-05-b3-parent-obligation-audit-20260920.mjs",
+      "sha256": "32a97a45a0417d494638770b3649e022285309097ddec06d7c5a689455eb76e4"
+    },
+    {
+      "path": "docs/research/stage-05-b3-parent-obligation-audit-20260920.json",
+      "sha256": "fcd1fc3ddd2a94cd6db2e4cd1fa2a9a18d7d93c8d7d823582b39f410aedb35e0"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-proof-ledger-v12-schema.ts",
+      "sha256": "4ecc2e1f1bbf06b26776fc12d1bf355779acdce1b10c1f44243b1ffbb6b04d23"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-authority-v12-cross-guards.ts",
+      "sha256": "6ed2198572dca00244bc03e0740d698b71250988807926732f87d623eee9e1f6"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-execution-v12-schema.ts",
+      "sha256": "95d22f8fa5212d55ab79a2a26645f85a9737a139648da3250287639d1d469505"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-mutation-v12-schema.ts",
+      "sha256": "4fa78d1682db3e3f52534a3abd267dbc51b9e7cf397e0759d16d9b82535bd224"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-schema.ts",
+      "sha256": "3f86b5af9076735bf609fa23ae49c9d57c2c8112302cbd583a41de716e8bfb94"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-operations.ts",
+      "sha256": "3cec219fc8c90d440a4b30f363be3dfb947ce7a343cb0bb4b3dcd5a98b7c2f79"
+    }
+  ],
+  "clauses": [
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 883,
+      "sha256": "1795ab75eb81fc5b8dfd5dcd7f4ce154d4433fea92a5323c71e8e20199920911",
+      "text": "The selected `transcript_version` and `workspace_version` are likewise nondecreasing in the local Session row.\nThis local rule prevents selection of an exact historical proof; the proof-birth guards below still require\neach newly published proof to be exactly the preceding version plus one."
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 1524,
+      "sha256": "e5c29e727a1af7c20d956935163e69fb5454b8aa9e55bcf18314f94231fab0d0",
+      "text": "In the completed v12 composition, proof birth must be closed, not merely foreign-key-valid. Transcript\ngenesis is exactly version `0` with a null head and null publisher. Every later Transcript proof has a\nnon-null publisher and is born only by either the exact current Turn while it is `COMMITTING` or the exact\ncurrent EXCLUSIVE `TREE_NAVIGATION` Admin through §5.5A's immediate terminal publication path. It has version\nexactly `OLD.transcript_version + 1` and names the last physical retained entry committed by that publisher in\nthe same transaction. It cannot point to a pending entry, skip a version, or publish a head that is not the\nlast physical entry of the publisher's validated complete Action-attempt set. Workspace genesis is exactly\nversion `0`, null manifest, state `ABSENT`, and null\npublisher. Every later Workspace proof has a non-null publisher and is born only when the selected Workspace\npointer or state really changes, at exactly `OLD.workspace_version + 1`, by that exact current Turn or the\ncurrent EXCLUSIVE purpose-specific Admin owner. A `PRESENT` proof must name the exact `READY` candidate\naccepted by that publisher; `ABSENT` and `EXPIRED` must have a null manifest. In the PSE selector statement,\nthe Session selector reverse guard requires a non-genesis proof's publisher to equal\n`OLD.current_turn_id` or `OLD.current_admin_operation_id`; the same UPDATE may clear that owner, while an\nunselected proof cannot be pre-created and adopted by later work. A candidate selected by the current Session proof cannot leave `READY`; the\ncandidate-transition reverse guard requires it first to be detached by a newer exact Session proof in the\nsame transaction. A future, stale, orphaned, merely latest, or otherwise unselected proof never changes the\ncurrent Session view."
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 6713,
+      "sha256": "efba46ce463b8e68227424ac15ac6bdf440a26960ef2292bb109773ef5802341",
+      "text": "The Request retains a stable Session-scoped identity; exact canonical request bytes/digest; typed requested\ntarget where null means root, options, and optional caller summary that reconstruct exactly from those bytes;\noriginal actor/assertion/trace; authority acceptance time; and the accepted Transcript version, physical proof\nhead, and replay-derived semantic leaf. Every field is immutable and retained. Conflict equality requires\ncomplete canonical request bytes plus the stable origin actor, not only a digest; retained first\nassertion/trace are audit history, not retry-equality inputs. Retry compares all three base values and never\nrebases."
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "line": 6925,
+      "sha256": "e091477ee0760bdf06dcaee9b2ee617286267f5201cf5b42c6038d2253cef5a3",
+      "text": "- Action reuse compares every caller-defined immutable Action field and returns the original database time.\n  It reloads one complete prior sealed attempt and byte-compares every attempt-invariant entry field; either\n  seal or digest equality alone is insufficient and mismatch is `ACTION_CONFLICT`.\n- The stable Session-scoped source tuple alone is UNIQUE; exact bytes/digest are conflict checks. An ingress\n  source with no Action may be claimed atomically only by its first accepting owner. A navigation Request may\n  use its separately closed eligible later-attempt protocol. Once an Action exists, a different proposed id\n  resolves to that Action or conflicts.\n- `(Session, action_id, owner_mutation_id, action_entry_ordinal)` identifies an entry in one attempt. Exact\n  same-attempt replay requires and returns the already complete attempt seal/range plus those rows; mismatch,\n  a missing seal, or a partial set is `ENTRY_CONFLICT`/fatal corruption rather than permission to repair.\n  A new eligible owner mints new physical entry ids and authority times but copies the retained invariant plan\n  byte-for-byte and receives its own seal/range.\n- `(Session, owner_mutation_id, mutation_sequence)` is mutation staging/order identity, never external Action\n  idempotency.\n- Cross-owner reuse is limited to navigation, only after every prior attempt is fully ABORTED,\n  every prior owner is in an explicitly retry-eligible nonpublishing terminal state, current authority is fresh, and the retained\n  source base is unchanged by exact version, physical proof head, and semantic leaf. Runtime output is nondeterministic\n  and gets a new ownerless Action plus a fresh physical attempt bound to the new owner mutation. Steering\n  returns its retained aborted/UNDELIVERED outcome and requires a new source event for a new Turn.\n- If any attempt COMMITTED, replay returns that retained result. No different owner may publish the same\n  Action."
+    }
+  ],
+  "preservation": {
+    "before": {
+      "status": "PASS source-only B3 parent obligation replay",
+      "functions": 6,
+      "fixtureMethods": 2,
+      "fixedQueriesInspected": 11,
+      "specParagraphs": 4,
+      "frozenRuntimeFiles": 345,
+      "sha256": "fcd1fc3ddd2a94cd6db2e4cd1fa2a9a18d7d93c8d7d823582b39f410aedb35e0"
+    },
+    "after": {
+      "status": "PASS source-only B3 parent obligation replay",
+      "functions": 6,
+      "fixtureMethods": 2,
+      "fixedQueriesInspected": 11,
+      "specParagraphs": 4,
+      "frozenRuntimeFiles": 345,
+      "sha256": "fcd1fc3ddd2a94cd6db2e4cd1fa2a9a18d7d93c8d7d823582b39f410aedb35e0"
+    }
+  },
+  "stdout": "✔ abstract terminal histories preserve contextual pair descent at every retained cut (97.180791ms)\nℹ {\"abstractHistories\":21845,\"contextualEdges\":563124,\"maximumEventLength\":7}\n✔ same-publisher T/W publication points to pre-publication bases, not sibling proofs (0.665208ms)\n✔ own-axis predecessor checks alone admit an impossible alternating cycle (0.115667ms)\n✔ the other version may remain equal; max-version rank and Number arithmetic are insufficient (2.00375ms)\n✔ navigation Request retry does not have a decreasing bound at its first owner (0.076833ms)\n✔ same-mutation preceding Action order is a separate rank, not a global mutation sequence (0.062458ms)\nℹ tests 6\nℹ suites 0\nℹ pass 6\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 133.61325\n",
+  "limitations": [
+    "The six test records are abstract arithmetic/model checks, not native Node/Better database tests or Stage5 formal gates.",
+    "Finite enumeration complements but does not replace the conditional mathematical argument.",
+    "Source conditions are not a claim that all target proof-birth/finalizer semantics are implemented.",
+    "No all-owner termination proof, accepted new traversal/recipient interface, runtime implementation or external review.",
+    "The initial interactive 6/6 run and this recorded 6/6 rerun are not added together."
+  ]
+}

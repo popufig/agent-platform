@@ -1,0 +1,76 @@
+[
+  {
+    "driver": "node:sqlite",
+    "physicalTables": [
+      {
+        "name": "fleet_deployment_bindings",
+        "wr": 0
+      },
+      {
+        "name": "local_workspace_restore_operations",
+        "wr": 0
+      },
+      {
+        "name": "platform_authority_state",
+        "wr": 0
+      }
+    ],
+    "canonicalUuidBytes": 36,
+    "exactGlobWidth": 149,
+    "canonicalRestoreRejected": true,
+    "restoreFailure": "CHECK constraint failed: length(CAST(restore_operation_id AS BLOB)) = 36 AND instr(restore_operation_id, char(0)) = 0 AND restore_operation_id GLOB '[0-9a-f][0-",
+    "schedules": [
+      {
+        "recursion": 0,
+        "singletonDeleteAdmitted": true,
+        "singletonReplaceTo99Admitted": true,
+        "standaloneEpochJumpTo17AdmittedWithoutRestore": true,
+        "eachProbeRolledBack": true
+      },
+      {
+        "recursion": 1,
+        "singletonDeleteAdmitted": true,
+        "singletonReplaceTo99Admitted": true,
+        "standaloneEpochJumpTo17AdmittedWithoutRestore": true,
+        "eachProbeRolledBack": true
+      }
+    ]
+  },
+  {
+    "driver": "better-sqlite3",
+    "physicalTables": [
+      {
+        "name": "fleet_deployment_bindings",
+        "wr": 0
+      },
+      {
+        "name": "local_workspace_restore_operations",
+        "wr": 0
+      },
+      {
+        "name": "platform_authority_state",
+        "wr": 0
+      }
+    ],
+    "canonicalUuidBytes": 36,
+    "exactGlobWidth": 149,
+    "canonicalRestoreRejected": true,
+    "restoreFailure": "CHECK constraint failed: length(CAST(restore_operation_id AS BLOB)) = 36 AND instr(restore_operation_id, char(0)) = 0 AND restore_operation_id GLOB '[0-9a-f][0-",
+    "schedules": [
+      {
+        "recursion": 0,
+        "singletonDeleteAdmitted": true,
+        "singletonReplaceTo99Admitted": true,
+        "standaloneEpochJumpTo17AdmittedWithoutRestore": true,
+        "eachProbeRolledBack": true
+      },
+      {
+        "recursion": 1,
+        "singletonDeleteAdmitted": true,
+        "singletonReplaceTo99Admitted": true,
+        "standaloneEpochJumpTo17AdmittedWithoutRestore": true,
+        "eachProbeRolledBack": true
+      }
+    ]
+  }
+]

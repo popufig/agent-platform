@@ -1,0 +1,48 @@
+{
+  "status": "REMOTE READ SUCCEEDED; REQUIRED ACCEPTED D0 ORIGINALS STILL UNAVAILABLE",
+  "checkedAt": "2026-09-16T15:10:39.080Z",
+  "goalId": "01a062c5-41af-7450-9d72-399d28075ad8",
+  "goalStateObserved": "active",
+  "resumedBlockerAuditTurn": 1,
+  "initialSandboxQuery": {
+    "command": "git ls-remote origin refs/heads/feat/assistant-ui-agent-messaging",
+    "exitCode": 128,
+    "error": "Could not resolve host: github.com"
+  },
+  "approvedReadOnlyQueries": [
+    {
+      "command": "git ls-remote origin refs/heads/feat/assistant-ui-agent-messaging",
+      "exitCode": 0,
+      "stdout": "0d6c56d9bf17a468300880ee98086d32f1b72a3d\trefs/heads/feat/assistant-ui-agent-messaging\n"
+    },
+    {
+      "command": "git ls-remote --heads --tags origin",
+      "exitCode": 0,
+      "stdout": "56e3685cd93cc494faa68c5fe3600d5c76c3272a\trefs/heads/docs/remaining-plan-handoff\n0d6c56d9bf17a468300880ee98086d32f1b72a3d\trefs/heads/feat/assistant-ui-agent-messaging\n9d6d69cb0d6b9e8264666e418011ebfea52f345d\trefs/heads/main\n"
+    }
+  ],
+  "allAdvertisedBranchTipsAlreadyPresentInLocalRefs": true,
+  "advertisedTagCount": 0,
+  "localReachableStaticDispatchObjects": [
+    {
+      "gitBlob": "2718ba2e4c63916d50179d559b8894400785b9c2",
+      "path": "docs/research/final-v12-r-configured-classifier-static-dispatch-topology-confirmation-packet.md",
+      "qualification": "Stale candidate explicitly excluded by Decision #56 S0-10, not the accepted successor"
+    }
+  ],
+  "missingRequiredFiles": [
+    {
+      "path": "docs/research/final-v12-r-configured-classifier-static-dispatch-topology-confirmation-packet-20260901.md",
+      "sha256": "a16ebb21fc1dc968602e60f964a9e39d99ea7fc9adebe3808bb537308f61fd91"
+    },
+    {
+      "path": "docs/research/final-v12-r-configured-classifier-static-dispatch-topology-acceptance-receipt-20260902.md",
+      "sha256": "962eebf471d2210cc4e4c300dbf470ce16bcbe2c977b547d1667ed15d614fd0d"
+    }
+  ],
+  "runtimeFileCount": 345,
+  "runtimePathSetAndHashesUnchanged": true,
+  "gitIndexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+  "gitIndexUnchanged": true,
+  "qualification": "Read-only advertised branch/tag and reachable local object inspection, not proof that no private backup, deleted remote ref or originating untracked file exists. No fetch, checkout, credential mutation, source implementation or external review. Prior remote credential failure is historical; network access is no longer the current blocker."
+}

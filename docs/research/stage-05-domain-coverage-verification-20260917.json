@@ -1,0 +1,103 @@
+{
+  "status": "PASS research integrity/preservation; semantic coverage and full Stage5 still incomplete",
+  "createdAt": "2026-09-17T02:19:42.895Z",
+  "preservation": {
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "runtimePins": 345,
+    "runtimeStatusCount": 140,
+    "runtimeStatusSha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d"
+  },
+  "inputs": [
+    {
+      "path": "docs/research/stage-05-domain-position-map-20260917.json",
+      "sha256": "a9a6452603247f7d093c750abb8c3671aed2136954ee767545e0103acbd0d12e",
+      "bytes": 2233886
+    },
+    {
+      "path": "docs/research/stage-05-effect-audit-domain-probe-20260917.json",
+      "sha256": "59ac04cbc22400e6a156c4d0b0f878ae54515ee3dd74d828d2e5e5869aa44eeb",
+      "bytes": 24607
+    }
+  ],
+  "checks": {
+    "physicalColumns": 1908,
+    "fkComponents": 2178,
+    "independentlyReplayedDomainPaths": 164,
+    "routeSchedules": 11,
+    "sourceTestRegeneration": "EXACT",
+    "addedObservationPasses": 2,
+    "diagnosticChecks": {
+      "tests": 92,
+      "pass": 92,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "diagnosticTsSyntaxOnly": "PASS not typecheck",
+    "pseColumnLedger": 23,
+    "scriptSyntax": 3,
+    "gitDiffCheck": "PASS"
+  },
+  "context": [
+    {
+      "path": "docs/research/stage-05-domain-and-pse-coverage-preparation-20260917.md",
+      "sha256": "f5cbc23892af085b694ddda6e97c41ab6a9a4a9580d23b91c94d392e27145ba5",
+      "bytes": 9998
+    },
+    {
+      "path": "docs/handoffs/stage-05-domain-coverage-checkpoint-20260917.md",
+      "sha256": "4dca56d15be491d77034bee68dee5bbc24b445d2f1b42765461b85ed8b114a7f",
+      "bytes": 3532
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "sha256": "56944bd3831a3c51bbeb62bc2dc33bdceafd78c8dbca4495d590c3db14ad3da3",
+      "bytes": 110315
+    },
+    {
+      "path": "docs/remaining-implementation-plan.md",
+      "sha256": "6194147855b5130b406fe61325198f11c1db92ee740eb07de62d339d86efc87c",
+      "bytes": 116751
+    },
+    {
+      "path": "docs/remaining-plan-handoff.md",
+      "sha256": "bf64f29ea02781d41e365904d66cfe5d5010e4317d7c7eeabf18b46e0cb84856",
+      "bytes": 144757
+    },
+    {
+      "path": "docs/decisions.md",
+      "sha256": "5145039a9b35fae9684fa469dbbc45060c74264d72b69773f14a7a1d59059761",
+      "bytes": 545306
+    },
+    {
+      "path": "docs/research/stage-05-frozen-entry-and-choice-ledger-20260916.md",
+      "sha256": "949c131739a85134558d751fdc43512b8aff2c4344ea61ab429f7484d21f8d7e",
+      "bytes": 10733
+    }
+  ],
+  "scripts": [
+    {
+      "path": "docs/research/.stage-05-domain-position-map-20260917.mjs",
+      "sha256": "424d1056c14987dfb855172f2f206e41e8a2eeb0029f6b396323ac103c4dd6f7",
+      "bytes": 8939
+    },
+    {
+      "path": "docs/research/.stage-05-effect-audit-domain-probe-20260917.mjs",
+      "sha256": "86e7866c218c332d8205c8a7b324fb58ae6369d07e5dd0e6675984eab800a9b9",
+      "bytes": 5499
+    },
+    {
+      "path": "docs/research/.stage-05-domain-coverage-verify-20260917.mjs",
+      "sha256": "28fb0c10a9f916f41d4fbbfe1f379355d273a8b3dbc21a02bbf8f931a1224382",
+      "bytes": 7045
+    }
+  ],
+  "limitations": [
+    "FK equality graph and name hints are not final classifier predicates or F15 arity.",
+    "Two-driver audit-ID overlap proves current byte acceptance, not semantic domain merger.",
+    "No Stage5 implementation, intended RED/GREEN, full literal review or completion receipt.",
+    "Original product goal independently observed ACTIVE; no blocker asserted."
+  ]
+}

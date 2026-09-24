@@ -3,8 +3,8 @@ import * as crypto from "node:crypto";
 import test from "node:test";
 import {
   SandboxProfileV1ValidationError,
-  canonicalSandboxProfileV1,
-  parseCanonicalSandboxProfileV1,
+  createCanonicalFinalV12SandboxProfile,
+  parseCanonicalFinalV12SandboxProfile,
 } from "./sandbox-profile-v1.ts";
 
 const IMAGE_DIGEST = "a".repeat(64);
@@ -63,8 +63,8 @@ function sha256WithDomain(domain: string, objectBytes: string): string {
     .digest("hex");
 }
 
-test("canonicalSandboxProfileV1 freezes the exact v1 bytes and identities", () => {
-  const profile = canonicalSandboxProfileV1(seed());
+test("createCanonicalFinalV12SandboxProfile freezes the exact v1 bytes and identities", () => {
+  const profile = createCanonicalFinalV12SandboxProfile(seed());
 
   assert.equal(profile.schemaVersion, 1);
   assert.equal(profile.adapterKind, "DOCKER_PREVIEW");
@@ -107,7 +107,7 @@ test("canonicalSandboxProfileV1 freezes the exact v1 bytes and identities", () =
 });
 
 test("all four digests use domain, NUL separator, and exact declared object bytes", () => {
-  const profile = canonicalSandboxProfileV1(seed());
+  const profile = createCanonicalFinalV12SandboxProfile(seed());
   const cases = [
     ["agent-platform/sandbox-resource-limits/v1", RESOURCE_LIMITS_BYTES, profile.resourceLimitsDigest],
     ["agent-platform/sandbox-network-policy/v1", NETWORK_POLICY_BYTES, profile.networkPolicyDigest],
@@ -130,7 +130,7 @@ test("all four digests use domain, NUL separator, and exact declared object byte
 
 test("returned bytes are defensive copies and semantic input is snapshotted", () => {
   const mutableLimits: Record<string, number> = { ...RESOURCE_LIMITS };
-  const profile = canonicalSandboxProfileV1({
+  const profile = createCanonicalFinalV12SandboxProfile({
     configuredImageReference: CONFIGURED_IMAGE_REFERENCE,
     resourceLimits: mutableLimits,
   });
@@ -153,11 +153,11 @@ test("returned bytes are defensive copies and semantic input is snapshotted", ()
 test("the semantic seed accepts exactly image plus finite resource limits", () => {
   const missingImage = seed();
   delete missingImage.configuredImageReference;
-  rejection(() => canonicalSandboxProfileV1(missingImage), "sandboxProfileSeed");
+  rejection(() => createCanonicalFinalV12SandboxProfile(missingImage), "sandboxProfileSeed");
 
   const missingLimits = seed();
   delete missingLimits.resourceLimits;
-  rejection(() => canonicalSandboxProfileV1(missingLimits), "sandboxProfileSeed");
+  rejection(() => createCanonicalFinalV12SandboxProfile(missingLimits), "sandboxProfileSeed");
 
   for (const forbidden of [
     "adapterKind",
@@ -167,17 +167,17 @@ test("the semantic seed accepts exactly image plus finite resource limits", () =
     "sandboxProfileDigest",
     "attribution",
   ]) {
-    rejection(() => canonicalSandboxProfileV1({ ...seed(), [forbidden]: "caller authority" }), "sandboxProfileSeed");
+    rejection(() => createCanonicalFinalV12SandboxProfile({ ...seed(), [forbidden]: "caller authority" }), "sandboxProfileSeed");
   }
 
   const missingLimit = { ...RESOURCE_LIMITS } as Record<string, unknown>;
   delete missingLimit.pidsMax;
   rejection(
-    () => canonicalSandboxProfileV1(seed({ resourceLimits: missingLimit })),
+    () => createCanonicalFinalV12SandboxProfile(seed({ resourceLimits: missingLimit })),
     "sandboxProfileSeed.resourceLimits",
   );
   rejection(
-    () => canonicalSandboxProfileV1(seed({ resourceLimits: { ...RESOURCE_LIMITS, unlimited: true } })),
+    () => createCanonicalFinalV12SandboxProfile(seed({ resourceLimits: { ...RESOURCE_LIMITS, unlimited: true } })),
     "sandboxProfileSeed.resourceLimits",
   );
 });
@@ -189,19 +189,19 @@ test("seed validation rejects accessors, symbols, prototypes, and proxies", () =
     get: () => CONFIGURED_IMAGE_REFERENCE,
   });
   rejection(
-    () => canonicalSandboxProfileV1(accessor),
+    () => createCanonicalFinalV12SandboxProfile(accessor),
     "sandboxProfileSeed.configuredImageReference",
   );
 
   const symbol = seed();
   Object.defineProperty(symbol, Symbol("hidden"), { value: true });
-  rejection(() => canonicalSandboxProfileV1(symbol), "sandboxProfileSeed");
-  rejection(() => canonicalSandboxProfileV1(new (class { })()), "sandboxProfileSeed");
-  rejection(() => canonicalSandboxProfileV1(new Proxy(seed(), {})), "sandboxProfileSeed");
+  rejection(() => createCanonicalFinalV12SandboxProfile(symbol), "sandboxProfileSeed");
+  rejection(() => createCanonicalFinalV12SandboxProfile(new (class { })()), "sandboxProfileSeed");
+  rejection(() => createCanonicalFinalV12SandboxProfile(new Proxy(seed(), {})), "sandboxProfileSeed");
 
   const proxiedLimits = new Proxy({ ...RESOURCE_LIMITS }, {});
   rejection(
-    () => canonicalSandboxProfileV1(seed({ resourceLimits: proxiedLimits })),
+    () => createCanonicalFinalV12SandboxProfile(seed({ resourceLimits: proxiedLimits })),
     "sandboxProfileSeed.resourceLimits",
   );
 });
@@ -223,7 +223,7 @@ test("all resource limits must be positive JSON safe integers", () => {
   for (const key of Object.keys(RESOURCE_LIMITS)) {
     for (const value of invalidValues) {
       rejection(
-        () => canonicalSandboxProfileV1(seed({
+        () => createCanonicalFinalV12SandboxProfile(seed({
           resourceLimits: { ...RESOURCE_LIMITS, [key]: value },
         })),
         `sandboxProfileSeed.resourceLimits.${key}`,
@@ -231,7 +231,7 @@ test("all resource limits must be positive JSON safe integers", () => {
     }
   }
 
-  const maximum = canonicalSandboxProfileV1(seed({
+  const maximum = createCanonicalFinalV12SandboxProfile(seed({
     resourceLimits: { ...RESOURCE_LIMITS, workspaceBytesMax: Number.MAX_SAFE_INTEGER },
   }));
   assert.equal(maximum.resourceLimits.workspaceBytesMax, Number.MAX_SAFE_INTEGER);
@@ -256,11 +256,11 @@ test("configured image references accept exact DNS registries, ports, paths, and
     `${maximumName}${suffix}`,
   ];
   for (const configuredImageReference of validReferences) {
-    const profile = canonicalSandboxProfileV1(seed({ configuredImageReference }));
+    const profile = createCanonicalFinalV12SandboxProfile(seed({ configuredImageReference }));
     assert.equal(profile.configuredImageReference, configuredImageReference);
     assert.equal(profile.baseImageDigest, IMAGE_DIGEST);
     assert.equal(
-      parseCanonicalSandboxProfileV1(profile.canonicalProfileBytes).sandboxProfileDigest,
+      parseCanonicalFinalV12SandboxProfile(profile.canonicalProfileBytes).sandboxProfileDigest,
       profile.sandboxProfileDigest,
     );
   }
@@ -317,15 +317,15 @@ test("configured image references reject mutable, non-DNS, non-Distribution, and
   ];
   for (const value of invalidReferences) {
     rejection(
-      () => canonicalSandboxProfileV1(seed({ configuredImageReference: value })),
+      () => createCanonicalFinalV12SandboxProfile(seed({ configuredImageReference: value })),
       "sandboxProfileSeed.configuredImageReference",
     );
   }
 });
 
-test("parseCanonicalSandboxProfileV1 round-trips exact Buffer and Uint8Array bytes", () => {
-  const fromBuffer = parseCanonicalSandboxProfileV1(Buffer.from(PROFILE_BYTES));
-  const fromArray = parseCanonicalSandboxProfileV1(new Uint8Array(Buffer.from(PROFILE_BYTES)));
+test("parseCanonicalFinalV12SandboxProfile round-trips exact Buffer and Uint8Array bytes", () => {
+  const fromBuffer = parseCanonicalFinalV12SandboxProfile(Buffer.from(PROFILE_BYTES));
+  const fromArray = parseCanonicalFinalV12SandboxProfile(new Uint8Array(Buffer.from(PROFILE_BYTES)));
   assert.equal(fromBuffer.sandboxProfileId, `sbp_${EXPECTED_DIGESTS.profile}`);
   assert.equal(fromArray.sandboxProfileDigest, EXPECTED_DIGESTS.profile);
   assert.equal(fromBuffer.canonicalProfileBytes.toString("utf8"), PROFILE_BYTES);
@@ -361,8 +361,8 @@ test("parser rejects reordered, padded, duplicate, and nonminimal JSON", () => {
     duplicateKey,
   ]) {
     rejection(
-      () => parseCanonicalSandboxProfileV1(Buffer.from(bytes)),
-      "canonicalSandboxProfileV1Bytes",
+      () => parseCanonicalFinalV12SandboxProfile(Buffer.from(bytes)),
+      "canonicalFinalV12SandboxProfileBytes",
     );
   }
 });
@@ -375,35 +375,35 @@ test("parser rejects missing, additional, and wrong derived profile values", () 
   };
 
   rejection(
-    () => parseCanonicalSandboxProfileV1(mutate((profile) => { delete profile.adapter_kind; })),
+    () => parseCanonicalFinalV12SandboxProfile(mutate((profile) => { delete profile.adapter_kind; })),
     "sandboxProfile",
   );
   rejection(
-    () => parseCanonicalSandboxProfileV1(mutate((profile) => { profile.extra = true; })),
+    () => parseCanonicalFinalV12SandboxProfile(mutate((profile) => { profile.extra = true; })),
     "sandboxProfile",
   );
   rejection(
-    () => parseCanonicalSandboxProfileV1(mutate((profile) => { profile.adapter_kind = "FIRECRACKER_ALPHA"; })),
+    () => parseCanonicalFinalV12SandboxProfile(mutate((profile) => { profile.adapter_kind = "FIRECRACKER_ALPHA"; })),
     "sandboxProfile.adapter_kind",
   );
   rejection(
-    () => parseCanonicalSandboxProfileV1(mutate((profile) => { profile.base_image_digest = "b".repeat(64); })),
+    () => parseCanonicalFinalV12SandboxProfile(mutate((profile) => { profile.base_image_digest = "b".repeat(64); })),
     "sandboxProfile.base_image_digest",
   );
   rejection(
-    () => parseCanonicalSandboxProfileV1(mutate((profile) => {
+    () => parseCanonicalFinalV12SandboxProfile(mutate((profile) => {
       (profile.network_policy as Record<string, unknown>).tenant_egress = "ALLOW_ALL";
     })),
     "sandboxProfile.network_policy.tenant_egress",
   );
   rejection(
-    () => parseCanonicalSandboxProfileV1(mutate((profile) => {
+    () => parseCanonicalFinalV12SandboxProfile(mutate((profile) => {
       (profile.guest_contract as Record<string, unknown>).guest_port = 8080;
     })),
     "sandboxProfile.guest_contract.guest_port",
   );
   rejection(
-    () => parseCanonicalSandboxProfileV1(mutate((profile) => {
+    () => parseCanonicalFinalV12SandboxProfile(mutate((profile) => {
       (profile.resource_limits as Record<string, unknown>).pids_max = 0;
     })),
     "sandboxProfile.resource_limits.pids_max",
@@ -415,22 +415,22 @@ test("parser rejects malformed byte containers, UTF-8, BOM, and lone surrogates"
   const bom = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(PROFILE_BYTES)]);
   const loneSurrogate = Buffer.from(PROFILE_BYTES.replace("registry", "\\ud800registry"));
   for (const value of [invalidUtf8, bom]) {
-    rejection(() => parseCanonicalSandboxProfileV1(value), "canonicalSandboxProfileV1Bytes");
+    rejection(() => parseCanonicalFinalV12SandboxProfile(value), "canonicalFinalV12SandboxProfileBytes");
   }
   rejection(
-    () => parseCanonicalSandboxProfileV1(loneSurrogate),
+    () => parseCanonicalFinalV12SandboxProfile(loneSurrogate),
     "sandboxProfile.configured_image_reference",
   );
 
-  rejection(() => parseCanonicalSandboxProfileV1("not bytes"), "canonicalSandboxProfileV1Bytes");
-  rejection(() => parseCanonicalSandboxProfileV1(Buffer.alloc(0)), "canonicalSandboxProfileV1Bytes");
-  rejection(() => parseCanonicalSandboxProfileV1(new Uint16Array(4)), "canonicalSandboxProfileV1Bytes");
+  rejection(() => parseCanonicalFinalV12SandboxProfile("not bytes"), "canonicalFinalV12SandboxProfileBytes");
+  rejection(() => parseCanonicalFinalV12SandboxProfile(Buffer.alloc(0)), "canonicalFinalV12SandboxProfileBytes");
+  rejection(() => parseCanonicalFinalV12SandboxProfile(new Uint16Array(4)), "canonicalFinalV12SandboxProfileBytes");
   rejection(
-    () => parseCanonicalSandboxProfileV1(new Proxy(Buffer.from(PROFILE_BYTES), {})),
-    "canonicalSandboxProfileV1Bytes",
+    () => parseCanonicalFinalV12SandboxProfile(new Proxy(Buffer.from(PROFILE_BYTES), {})),
+    "canonicalFinalV12SandboxProfileBytes",
   );
   rejection(
-    () => parseCanonicalSandboxProfileV1(Buffer.alloc(8 * 1_024 + 1)),
-    "canonicalSandboxProfileV1Bytes",
+    () => parseCanonicalFinalV12SandboxProfile(Buffer.alloc(8 * 1_024 + 1)),
+    "canonicalFinalV12SandboxProfileBytes",
   );
 });

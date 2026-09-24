@@ -1,0 +1,75 @@
+{
+  "status": "PASS bounded frozen-codec diagnostic; not Stage5 RED/GREEN or semantic graph closure",
+  "createdAt": "2026-09-17T03:10:54.497Z",
+  "checks": 9,
+  "observations": [
+    {
+      "label": "CFG codec preserves typed Tool and Skill references",
+      "passed": true
+    },
+    {
+      "label": "prompt ID-shaped text is content, not a manifest reference",
+      "passed": true
+    },
+    {
+      "label": "R route04 outer frame exposes Agent and exact detached CFG bytes",
+      "passed": true
+    },
+    {
+      "label": "R framing accepts opaque inner object that CFG semantic codec rejects",
+      "passed": true
+    },
+    {
+      "label": "R frame rejects trailing bytes",
+      "passed": true
+    },
+    {
+      "label": "CFG rejects Skill identifier in Tool reference position",
+      "passed": true
+    },
+    {
+      "label": "B3 user body accepts ID-shaped content as canonical message text",
+      "passed": true
+    },
+    {
+      "label": "B3 user body rejects extra top-level authority-shaped member",
+      "passed": true
+    },
+    {
+      "label": "B3 body rejects noncanonical member order",
+      "passed": true
+    }
+  ],
+  "preservation": {
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "runtimePins": 345,
+    "runtimeStatusSha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d"
+  },
+  "generator": {
+    "path": "docs/research/.stage-05-serialized-domain-probe-20260917.mjs",
+    "sha256": "33d4b40487b8385ff5ab2bfb6bfdf5f08b0fb72dbf8df03f72b3f7eaa1264df9"
+  },
+  "sources": [
+    {
+      "path": "skeleton/runtime/src/platform/registry-admin-policy-v12.ts",
+      "sha256": "590d8e5a7e38b7032d0dfe2a2d5c774e719044b28e82158e65206c67c75a5ae8"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/registry-configuration-v2.ts",
+      "sha256": "d091a658ede0822d2685912572f3d042c424f9390cdca3c0f763942de187b017"
+    },
+    {
+      "path": "skeleton/runtime/src/platform/session-transcript-action-v12-codec.ts",
+      "sha256": "ab9704629a6ae7a4eb26dc9a1ae7340a94a1ea976f915a38a7096b8512f713b2"
+    }
+  ],
+  "limits": [
+    "No SQLite driver or retained database graph was exercised.",
+    "Synthetic codec values are not fixture parents or production authority.",
+    "R parser accepting opaque inner bytes is its existing ownership boundary, not a security exploit.",
+    "The B3 codec test proves body shape and canonical encoding only, not row attribution or parent closure.",
+    "No new classifier implementation, material selection or review PASS."
+  ]
+}

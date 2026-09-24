@@ -1,0 +1,857 @@
+{
+  "status": "ISOLATED_DECLARATION_AND_EXPRESSION_ONLY",
+  "scope": "Decision 60 Stage 4 startup five-table draft; no repository runtime source applied",
+  "sources": [
+    {
+      "path": "src/platform/session-startup-v12-schema.ts",
+      "sha256": "9191377c40b3f22394887a6f4fb9477733ac5906758910fec8fe5c4f4debc521",
+      "bytes": 79186,
+      "lf": 864
+    },
+    {
+      "path": "src/platform/session-startup-v12-declaration.test.ts",
+      "sha256": "46b974820d7da76a199a3d28c94cfb27d8f6b6cad01fdfec63e9a50ed83470fa",
+      "bytes": 12957,
+      "lf": 188
+    }
+  ],
+  "missingOwnerRed": {
+    "chunk_id": "7848ff",
+    "wall_time_seconds": 0.920877958,
+    "exit_code": 1,
+    "original_token_count": 6482,
+    "output": "TAP version 13\n# Subtest: node:sqlite: prepared_route_startups complete strict shape, keys and retention\nnot ok 1 - node:sqlite: prepared_route_startups complete strict shape, keys and retention\n  ---\n  duration_ms: 1.2125\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:2164'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startups'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:43:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.start (node:internal/test_runner/test:1096:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17)\n  ...\n# Subtest: node:sqlite: prepared_restore_crash_recoveries complete strict shape, keys and retention\nnot ok 2 - node:sqlite: prepared_restore_crash_recoveries complete strict shape, keys and retention\n  ---\n  duration_ms: 0.084208\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:2164'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_restore_crash_recoveries'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:43:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3)\n  ...\n# Subtest: node:sqlite: prepared_route_startup_cleanup_operations complete strict shape, keys and retention\nnot ok 3 - node:sqlite: prepared_route_startup_cleanup_operations complete strict shape, keys and retention\n  ---\n  duration_ms: 0.050833\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:2164'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startup_cleanup_operations'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:43:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: node:sqlite: prepared_route_startup_cleanup_routes complete strict shape, keys and retention\nnot ok 4 - node:sqlite: prepared_route_startup_cleanup_routes complete strict shape, keys and retention\n  ---\n  duration_ms: 0.051292\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:2164'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startup_cleanup_routes'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:43:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: node:sqlite: startup_orphan_recovery complete strict shape, keys and retention\nnot ok 5 - node:sqlite: startup_orphan_recovery complete strict shape, keys and retention\n  ---\n  duration_ms: 0.053417\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:2164'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: startup_orphan_recovery'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:43:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: node:sqlite: startup typed 17-column cycles use real route/lifecycle keys and exact timing\nnot ok 6 - node:sqlite: startup typed 17-column cycles use real route/lifecycle keys and exact timing\n  ---\n  duration_ms: 0.081291\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:3507'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startups'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:64:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: node:sqlite: four X fragments have exact deferred owner edge; cleanup child has none\nnot ok 7 - node:sqlite: four X fragments have exact deferred owner edge; cleanup child has none\n  ---\n  duration_ms: 2.213958\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:4647'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startups'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:87:24)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: node:sqlite: cleanup parent is deferred and all optional restore references are Session-scoped\nnot ok 8 - node:sqlite: cleanup parent is deferred and all optional restore references are Session-scoped\n  ---\n  duration_ms: 0.073666\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:5249'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startup_cleanup_routes'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:96:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: node:sqlite: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors\nnot ok 9 - node:sqlite: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors\n  ---\n  duration_ms: 0.079542\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:5925'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startup_cleanup_routes'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:108:25)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: node:sqlite: independent origin UUID/digest checks reject embedded NUL, case, width and suffix\nnot ok 10 - node:sqlite: independent origin UUID/digest checks reject embedded NUL, case, width and suffix\n  ---\n  duration_ms: 0.114125\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:2:465'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_restore_crash_recoveries'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:121:18)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: prepared_route_startups complete strict shape, keys and retention\nnot ok 11 - better-sqlite3: prepared_route_startups complete strict shape, keys and retention\n  ---\n  duration_ms: 0.052083\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:2164'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startups'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:43:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: prepared_restore_crash_recoveries complete strict shape, keys and retention\nnot ok 12 - better-sqlite3: prepared_restore_crash_recoveries complete strict shape, keys and retention\n  ---\n  duration_ms: 0.045417\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:2164'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_restore_crash_recoveries'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:43:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: prepared_route_startup_cleanup_operations complete strict shape, keys and retention\nnot ok 13 - better-sqlite3: prepared_route_startup_cleanup_operations complete strict shape, keys and retention\n  ---\n  duration_ms: 0.036041\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:2164'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startup_cleanup_operations'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:43:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: prepared_route_startup_cleanup_routes complete strict shape, keys and retention\nnot ok 14 - better-sqlite3: prepared_route_startup_cleanup_routes complete strict shape, keys and retention\n  ---\n  duration_ms: 0.033083\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:2164'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startup_cleanup_routes'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:43:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: startup_orphan_recovery complete strict shape, keys and retention\nnot ok 15 - better-sqlite3: startup_orphan_recovery complete strict shape, keys and retention\n  ---\n  duration_ms: 0.041625\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:2164'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: startup_orphan_recovery'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:43:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: startup typed 17-column cycles use real route/lifecycle keys and exact timing\nnot ok 16 - better-sqlite3: startup typed 17-column cycles use real route/lifecycle keys and exact timing\n  ---\n  duration_ms: 0.056333\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:3507'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startups'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:64:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: four X fragments have exact deferred owner edge; cleanup child has none\nnot ok 17 - better-sqlite3: four X fragments have exact deferred owner edge; cleanup child has none\n  ---\n  duration_ms: 3.011667\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:4647'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startups'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:87:24)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: cleanup parent is deferred and all optional restore references are Session-scoped\nnot ok 18 - better-sqlite3: cleanup parent is deferred and all optional restore references are Session-scoped\n  ---\n  duration_ms: 0.044958\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:5249'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startup_cleanup_routes'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:96:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors\nnot ok 19 - better-sqlite3: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors\n  ---\n  duration_ms: 0.040084\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:1:5925'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_route_startup_cleanup_routes'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:108:25)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: independent origin UUID/digest checks reject embedded NUL, case, width and suffix\nnot ok 20 - better-sqlite3: independent origin UUID/digest checks reject embedded NUL, case, width and suffix\n  ---\n  duration_ms: 0.039084\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:2:465'\n  failureType: 'testCodeFailure'\n  error: 'missing complete startup owner: prepared_restore_crash_recoveries'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    declared (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:20:10)\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:121:18)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n1..20\n# tests 20\n# suites 0\n# pass 0\n# fail 20\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 80.094709\n"
+  },
+  "observationPhaseRed": {
+    "initial": {
+      "chunk_id": "206fcd",
+      "wall_time_seconds": 1.002975333,
+      "session_id": 75626,
+      "original_token_count": 4,
+      "output": "TAP version 13\n"
+    },
+    "terminal": {
+      "chunk_id": "001fdb",
+      "wall_time_seconds": 0.000001042,
+      "exit_code": 1,
+      "original_token_count": 2103,
+      "output": "# Subtest: node:sqlite: prepared_route_startups complete strict shape, keys and retention\nok 1 - node:sqlite: prepared_route_startups complete strict shape, keys and retention\n  ---\n  duration_ms: 4.874667\n  type: 'test'\n  ...\n# Subtest: node:sqlite: prepared_restore_crash_recoveries complete strict shape, keys and retention\nok 2 - node:sqlite: prepared_restore_crash_recoveries complete strict shape, keys and retention\n  ---\n  duration_ms: 3.52575\n  type: 'test'\n  ...\n# Subtest: node:sqlite: prepared_route_startup_cleanup_operations complete strict shape, keys and retention\nok 3 - node:sqlite: prepared_route_startup_cleanup_operations complete strict shape, keys and retention\n  ---\n  duration_ms: 3.390708\n  type: 'test'\n  ...\n# Subtest: node:sqlite: prepared_route_startup_cleanup_routes complete strict shape, keys and retention\nok 4 - node:sqlite: prepared_route_startup_cleanup_routes complete strict shape, keys and retention\n  ---\n  duration_ms: 3.388292\n  type: 'test'\n  ...\n# Subtest: node:sqlite: startup_orphan_recovery complete strict shape, keys and retention\nok 5 - node:sqlite: startup_orphan_recovery complete strict shape, keys and retention\n  ---\n  duration_ms: 3.3225\n  type: 'test'\n  ...\n# Subtest: node:sqlite: startup typed 17-column cycles use real route/lifecycle keys and exact timing\nok 6 - node:sqlite: startup typed 17-column cycles use real route/lifecycle keys and exact timing\n  ---\n  duration_ms: 3.524958\n  type: 'test'\n  ...\n# Subtest: node:sqlite: four X fragments have exact deferred owner edge; cleanup child has none\nok 7 - node:sqlite: four X fragments have exact deferred owner edge; cleanup child has none\n  ---\n  duration_ms: 3.388083\n  type: 'test'\n  ...\n# Subtest: node:sqlite: cleanup parent is deferred and all optional restore references are Session-scoped\nok 8 - node:sqlite: cleanup parent is deferred and all optional restore references are Session-scoped\n  ---\n  duration_ms: 3.308833\n  type: 'test'\n  ...\n# Subtest: node:sqlite: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors\nok 9 - node:sqlite: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors\n  ---\n  duration_ms: 3.362083\n  type: 'test'\n  ...\n# Subtest: node:sqlite: receipt observations cannot appear during cleanup or change after their phase\nnot ok 10 - node:sqlite: receipt observations cannot appear during cleanup or change after their phase\n  ---\n  duration_ms: 4.162958\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:2:465'\n  failureType: 'testCodeFailure'\n  error: |-\n    The expression evaluated to a falsy value:\n    \n      assert.ok(o)\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:122:91)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: node:sqlite: X CHECKs reject all 8190 partial ownership masks per shared table\nok 11 - node:sqlite: X CHECKs reject all 8190 partial ownership masks per shared table\n  ---\n  duration_ms: 46.314416\n  type: 'test'\n  ...\n# Subtest: node:sqlite: no-replace predicates cover every unique candidate and explicit rowid\nok 12 - node:sqlite: no-replace predicates cover every unique candidate and explicit rowid\n  ---\n  duration_ms: 4.341084\n  type: 'test'\n  ...\n# Subtest: node:sqlite: independent origin UUID/digest checks reject embedded NUL, case, width and suffix\nok 13 - node:sqlite: independent origin UUID/digest checks reject embedded NUL, case, width and suffix\n  ---\n  duration_ms: 3.476667\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: prepared_route_startups complete strict shape, keys and retention\nok 14 - better-sqlite3: prepared_route_startups complete strict shape, keys and retention\n  ---\n  duration_ms: 6.178833\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: prepared_restore_crash_recoveries complete strict shape, keys and retention\nok 15 - better-sqlite3: prepared_restore_crash_recoveries complete strict shape, keys and retention\n  ---\n  duration_ms: 3.84375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: prepared_route_startup_cleanup_operations complete strict shape, keys and retention\nok 16 - better-sqlite3: prepared_route_startup_cleanup_operations complete strict shape, keys and retention\n  ---\n  duration_ms: 3.576916\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: prepared_route_startup_cleanup_routes complete strict shape, keys and retention\nok 17 - better-sqlite3: prepared_route_startup_cleanup_routes complete strict shape, keys and retention\n  ---\n  duration_ms: 3.5145\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: startup_orphan_recovery complete strict shape, keys and retention\nok 18 - better-sqlite3: startup_orphan_recovery complete strict shape, keys and retention\n  ---\n  duration_ms: 3.455333\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: startup typed 17-column cycles use real route/lifecycle keys and exact timing\nok 19 - better-sqlite3: startup typed 17-column cycles use real route/lifecycle keys and exact timing\n  ---\n  duration_ms: 3.560667\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: four X fragments have exact deferred owner edge; cleanup child has none\nok 20 - better-sqlite3: four X fragments have exact deferred owner edge; cleanup child has none\n  ---\n  duration_ms: 3.414042\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: cleanup parent is deferred and all optional restore references are Session-scoped\nok 21 - better-sqlite3: cleanup parent is deferred and all optional restore references are Session-scoped\n  ---\n  duration_ms: 3.386208\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors\nok 22 - better-sqlite3: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors\n  ---\n  duration_ms: 3.3325\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: receipt observations cannot appear during cleanup or change after their phase\nnot ok 23 - better-sqlite3: receipt observations cannot appear during cleanup or change after their phase\n  ---\n  duration_ms: 0.261792\n  type: 'test'\n  location: '/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:2:465'\n  failureType: 'testCodeFailure'\n  error: |-\n    The expression evaluated to a falsy value:\n    \n      assert.ok(o)\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  operator: '=='\n  stack: |-\n    TestContext.<anonymous> (/private/tmp/agent-platform-stage4-successor-20260910.RO2F50/skeleton/runtime/src/platform/session-startup-v12-declaration.test.ts:122:91)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1201:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:831:18)\n    Test.postRun (node:internal/test_runner/test:1330:19)\n    Test.run (node:internal/test_runner/test:1258:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)\n  ...\n# Subtest: better-sqlite3: X CHECKs reject all 8190 partial ownership masks per shared table\nok 24 - better-sqlite3: X CHECKs reject all 8190 partial ownership masks per shared table\n  ---\n  duration_ms: 59.386\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: no-replace predicates cover every unique candidate and explicit rowid\nok 25 - better-sqlite3: no-replace predicates cover every unique candidate and explicit rowid\n  ---\n  duration_ms: 4.12375\n  type: 'test'\n  ...\n# Subtest: better-sqlite3: independent origin UUID/digest checks reject embedded NUL, case, width and suffix\nok 26 - better-sqlite3: independent origin UUID/digest checks reject embedded NUL, case, width and suffix\n  ---\n  duration_ms: 3.435917\n  type: 'test'\n  ...\n1..26\n# tests 26\n# suites 0\n# pass 24\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 293.846708\n"
+    }
+  },
+  "combinedGreen": {
+    "chunk_id": "386d17",
+    "wall_time_seconds": 9.17e-7,
+    "exit_code": 0,
+    "original_token_count": 2022,
+    "output": "✔ node:sqlite: platform_session_lazy_startups complete strict shape and Session-scoped parent (3.034416ms)\n✔ node:sqlite: platform_session_lazy_startup_recoveries complete strict shape and Session-scoped parent (1.930834ms)\n✔ node:sqlite: platform_session_lifecycle_reconciliations complete strict shape and Session-scoped parent (1.7955ms)\n✔ node:sqlite: platform_session_lifecycle_reconciliation_refs complete strict shape and Session-scoped parent (1.7135ms)\n✔ node:sqlite: platform_session_lifecycle_recovery_operations complete strict shape and Session-scoped parent (1.764875ms)\n✔ node:sqlite: both complete typed batch/member cycles match actual route parent keys (2.397708ms)\n✔ node:sqlite: reconciliation refs expose every one of nine concrete arms, never a generic id parent (1.802292ms)\n✔ node:sqlite: reconciliation exact nine-arm CHECK rejects every partial or extra selector (17.665875ms)\n✔ node:sqlite: recovery terminal CHECK cannot pass through SQL NULL and version arithmetic cannot overflow (2.262292ms)\n✔ better-sqlite3: platform_session_lazy_startups complete strict shape and Session-scoped parent (3.581542ms)\n✔ better-sqlite3: platform_session_lazy_startup_recoveries complete strict shape and Session-scoped parent (2.018042ms)\n✔ better-sqlite3: platform_session_lifecycle_reconciliations complete strict shape and Session-scoped parent (1.827625ms)\n✔ better-sqlite3: platform_session_lifecycle_reconciliation_refs complete strict shape and Session-scoped parent (1.768541ms)\n✔ better-sqlite3: platform_session_lifecycle_recovery_operations complete strict shape and Session-scoped parent (1.758667ms)\n✔ better-sqlite3: both complete typed batch/member cycles match actual route parent keys (2.228667ms)\n✔ better-sqlite3: reconciliation refs expose every one of nine concrete arms, never a generic id parent (1.725709ms)\n✔ better-sqlite3: reconciliation exact nine-arm CHECK rejects every partial or extra selector (18.650792ms)\n✔ better-sqlite3: recovery terminal CHECK cannot pass through SQL NULL and version arithmetic cannot overflow (2.096584ms)\n✔ node:sqlite: route_batches exact non-partial BINARY parents and STRICT rowid storage (2.099167ms)\n✔ node:sqlite: route_batches typed lazy and FAILED recovery FKs have different timing (1.093125ms)\n✔ node:sqlite: route_generations exact non-partial BINARY parents and STRICT rowid storage (1.028959ms)\n✔ node:sqlite: route_generations typed lazy and FAILED recovery FKs have different timing (1.027584ms)\n✔ node:sqlite: batch X CHECK rejects every partial null mask and preserves exact discriminator bytes (13.008167ms)\n✔ node:sqlite: route Fleet Session identity must not reference a Fleet scope's NULL Session tuple (1.093334ms)\n✔ node:sqlite: route_batches three branch CHECKs reject every selector presence mismatch (2.302708ms)\n✔ node:sqlite: route_batches scope admission preserves lazy child-first versus recovery CAS-first order (0.965458ms)\n✔ node:sqlite: route_generations three branch CHECKs reject every selector presence mismatch (1.936208ms)\n✔ node:sqlite: route_generations scope admission preserves lazy child-first versus recovery CAS-first order (0.889292ms)\n✔ better-sqlite3: route_batches exact non-partial BINARY parents and STRICT rowid storage (2.551667ms)\n✔ better-sqlite3: route_batches typed lazy and FAILED recovery FKs have different timing (1.063167ms)\n✔ better-sqlite3: route_generations exact non-partial BINARY parents and STRICT rowid storage (1.077833ms)\n✔ better-sqlite3: route_generations typed lazy and FAILED recovery FKs have different timing (0.934167ms)\n✔ better-sqlite3: batch X CHECK rejects every partial null mask and preserves exact discriminator bytes (14.578125ms)\n✔ better-sqlite3: route Fleet Session identity must not reference a Fleet scope's NULL Session tuple (1.133333ms)\n✔ better-sqlite3: route_batches three branch CHECKs reject every selector presence mismatch (2.215334ms)\n✔ better-sqlite3: route_batches scope admission preserves lazy child-first versus recovery CAS-first order (0.910667ms)\n✔ better-sqlite3: route_generations three branch CHECKs reject every selector presence mismatch (2.42175ms)\n✔ better-sqlite3: route_generations scope admission preserves lazy child-first versus recovery CAS-first order (1.139959ms)\n✔ node:sqlite: scope is STRICT rowid, explicit identities and exact owner keys (2.675458ms)\n✔ node:sqlite: scope Session parent and future exact batch have ordered FK signatures (1.2285ms)\n✔ node:sqlite: exact CHECK expressions close all Session-null arms and byte-framed scope ids (2.082916ms)\n✔ node:sqlite: exact state/epoch guard expression rejects skips, reused epochs and pointer rewrites (1.328541ms)\n✔ better-sqlite3: scope is STRICT rowid, explicit identities and exact owner keys (2.491625ms)\n✔ better-sqlite3: scope Session parent and future exact batch have ordered FK signatures (1.004334ms)\n✔ better-sqlite3: exact CHECK expressions close all Session-null arms and byte-framed scope ids (2.069041ms)\n✔ better-sqlite3: exact state/epoch guard expression rejects skips, reused epochs and pointer rewrites (1.336292ms)\n✔ node:sqlite: prepared_route_startups complete strict shape, keys and retention (5.069666ms)\n✔ node:sqlite: prepared_restore_crash_recoveries complete strict shape, keys and retention (3.642084ms)\n✔ node:sqlite: prepared_route_startup_cleanup_operations complete strict shape, keys and retention (3.480833ms)\n✔ node:sqlite: prepared_route_startup_cleanup_routes complete strict shape, keys and retention (3.53375ms)\n✔ node:sqlite: startup_orphan_recovery complete strict shape, keys and retention (3.46775ms)\n✔ node:sqlite: startup typed 17-column cycles use real route/lifecycle keys and exact timing (4.555833ms)\n✔ node:sqlite: four X fragments have exact deferred owner edge; cleanup child has none (5.290958ms)\n✔ node:sqlite: cleanup parent is deferred and all optional restore references are Session-scoped (3.630167ms)\n✔ node:sqlite: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors (3.629042ms)\n✔ node:sqlite: receipt observations cannot appear during cleanup or change after their phase (3.615292ms)\n✔ node:sqlite: X CHECKs reject all 8190 partial ownership masks per shared table (46.664167ms)\n✔ node:sqlite: no-replace predicates cover every unique candidate and explicit rowid (5.599167ms)\n✔ node:sqlite: independent origin UUID/digest checks reject embedded NUL, case, width and suffix (3.732166ms)\n✔ better-sqlite3: prepared_route_startups complete strict shape, keys and retention (5.630875ms)\n✔ better-sqlite3: prepared_restore_crash_recoveries complete strict shape, keys and retention (3.849042ms)\n✔ better-sqlite3: prepared_route_startup_cleanup_operations complete strict shape, keys and retention (3.606542ms)\n✔ better-sqlite3: prepared_route_startup_cleanup_routes complete strict shape, keys and retention (3.565667ms)\n✔ better-sqlite3: startup_orphan_recovery complete strict shape, keys and retention (3.494375ms)\n✔ better-sqlite3: startup typed 17-column cycles use real route/lifecycle keys and exact timing (3.601583ms)\n✔ better-sqlite3: four X fragments have exact deferred owner edge; cleanup child has none (3.459833ms)\n✔ better-sqlite3: cleanup parent is deferred and all optional restore references are Session-scoped (3.414ms)\n✔ better-sqlite3: cleanup terminal restore matrix rejects NULL bypass and unrelated recovery selectors (3.390625ms)\n✔ better-sqlite3: receipt observations cannot appear during cleanup or change after their phase (4.046417ms)\n✔ better-sqlite3: X CHECKs reject all 8190 partial ownership masks per shared table (59.114042ms)\n✔ better-sqlite3: no-replace predicates cover every unique candidate and explicit rowid (4.3455ms)\n✔ better-sqlite3: independent origin UUID/digest checks reject embedded NUL, case, width and suffix (3.551958ms)\nℹ tests 72\nℹ suites 0\nℹ pass 72\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 325.845792\n"
+  },
+  "typecheck": {
+    "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution bundler --allowImportingTsExtensions --skipLibCheck --types node src/platform/session-startup-v12-schema.ts src/platform/session-startup-v12-declaration.test.ts",
+    "exitCode": 0,
+    "output": ""
+  },
+  "inventory": {
+    "status": "INCOMPLETE_DRAFT_DISCOVERY_ONLY",
+    "raw": {
+      "path": "/tmp/agent-platform-stage4-successor-20260910.RO2F50/inventory-startup-final.json",
+      "bytes": 2167096,
+      "sha256": "0d605daa9f6a1d00f1c0ee48f1d2f870d92e936416aac8561ebcc20c35f37904"
+    },
+    "helper": {
+      "path": "docs/research/.stage-04-successor-inventory.mjs",
+      "sha256": "d1cc8bbad22338fc2271a8fe252063fc8d49307f8d3dc29ce5032b6ec84dec50"
+    },
+    "sources": [
+      {
+        "path": "src/platform/registry-admin-policy-v12-publication-contribution.ts",
+        "sha256": "70256936c48bfc167ad8b5fd585368928376075da2e3ca5c80ed70b5b5d9564c"
+      },
+      {
+        "path": "src/platform/sandbox-profile-v1.ts",
+        "sha256": "7c124cfabcc1ebc46dfb54e824cdb3f52115b4c42cd4efa0acacf89ea728293e"
+      },
+      {
+        "path": "src/platform/canonical-final-v12-model-profile.ts",
+        "sha256": "7b7cbaaf7d5918be7e5e7de39212fef3fbd25b06dc46eab3161f9ff31119fad7"
+      },
+      {
+        "path": "src/deployment-binding-authority-v4-schema.ts",
+        "sha256": "606aaa4409b41f4f59cd1449bb91c722ac95050bf56d09e8933bffc74ebcf6c3"
+      },
+      {
+        "path": "src/platform/session-proof-ledger-v12-schema.ts",
+        "sha256": "52ad5c07e1dc5e86b8797064ee99d1e68a9e6b41ddd108117f6a3b43bdc94efc"
+      },
+      {
+        "path": "src/platform/session-execution-v12-schema.ts",
+        "sha256": "953c2c53188afaedf4ebf64a49dcc817324c8f6fb0ed3a81e1f38a41ca91d470"
+      },
+      {
+        "path": "src/platform/session-genesis-v12.ts",
+        "sha256": "1371195d87c769c626af29579b842352bf087a42dd31883488066d4c02f20153"
+      },
+      {
+        "path": "src/platform/session-mutation-v12-schema.ts",
+        "sha256": "e6a72fda97786e08061c5a94d43c82d03fed2556780242594079fc860f7a3c9a"
+      },
+      {
+        "path": "src/platform/session-interaction-event-v12-schema.ts",
+        "sha256": "ddebb4d15de2680d6636728ecd82472d95499aa06cf552cce80f6009001e8df8"
+      },
+      {
+        "path": "src/platform/session-tree-navigation-v12-schema.ts",
+        "sha256": "80450b7093bd749b40176132af19aaa609b5b89d58bb28fd7de7650810859b64"
+      },
+      {
+        "path": "src/platform/session-transcript-action-v12-schema.ts",
+        "sha256": "3426d2375ec698b83d57671ed14933e063163d0b0ef0cb55e037d0a3f28b8d14"
+      },
+      {
+        "path": "src/platform/assertion-consumption-v12.ts",
+        "sha256": "dd4e0a6b1923b3f3b1ecf7bb283ccc5c441929593288ee76a3367a88e0208ceb"
+      },
+      {
+        "path": "src/platform/ordinary-admin-mutation-purposes-v12-schema.ts",
+        "sha256": "f33b6a46f4feb4da26519597b281fc1dea1c026ad7d6b87582f48d25e390ddab"
+      },
+      {
+        "path": "src/platform/session-route-v12-schema.ts",
+        "sha256": "edcc36a9dc2de4eb1a85ed20e303fa575784985554890aaf2b5fff7985c97877"
+      },
+      {
+        "path": "src/platform/session-lifecycle-v12-schema.ts",
+        "sha256": "672e26272e829ec08b1f44914c2a64d749b198965decdfe99df8137eb27fdf75"
+      },
+      {
+        "path": "src/platform/session-startup-v12-schema.ts",
+        "sha256": "9191377c40b3f22394887a6f4fb9477733ac5906758910fec8fe5c4f4debc521"
+      }
+    ],
+    "outcomes": [
+      {
+        "driver": "node:sqlite",
+        "sqlite": "3.51.3",
+        "objects": 372,
+        "tables": 65,
+        "rowChanges": 0,
+        "presentParentKeyGaps": [],
+        "missingEdges": [
+          {
+            "child": "mutations",
+            "parent": "fleet_scope_lifecycle_child_ref",
+            "id": 8,
+            "sourceColumns": [
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_claim_scope_id",
+              "scope_claim_child_ordinal"
+            ],
+            "targetColumns": [
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "child_ordinal"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "platform_session_lazy_startups",
+            "parent": "workspace_operations",
+            "id": 0,
+            "sourceColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "workspace_restore_operation_id"
+            ],
+            "targetColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "operation_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "platform_session_lifecycle_reconciliation_refs",
+            "parent": "workspace_operations",
+            "id": 5,
+            "sourceColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "workspace_operation_id"
+            ],
+            "targetColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "operation_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "platform_session_lifecycle_recovery_operations",
+            "parent": "workspace_operations",
+            "id": 0,
+            "sourceColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "workspace_restore_operation_id"
+            ],
+            "targetColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "operation_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "platform_session_workspace_versions",
+            "parent": "platform_workspace_manifest_candidates",
+            "id": 0,
+            "sourceColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "workspace_manifest_id"
+            ],
+            "targetColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "manifest_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "prepared_restore_crash_recoveries",
+            "parent": "fleet_rotate_child_ref",
+            "id": 0,
+            "sourceColumns": [
+              "rotate_operation_id",
+              "rotate_scope_claim_id",
+              "rotate_scope_claim_epoch",
+              "rotate_scope_id",
+              "rotate_scope_claim_kind",
+              "rotate_scope_claim_shape",
+              "rotate_step_ordinal",
+              "rotate_child_kind",
+              "rotate_child_authority_id",
+              "rotate_immutable_request_digest",
+              "rotate_creator_executor_epoch",
+              "rotate_creator_deployment_epoch",
+              "rotate_immutable_child_digest"
+            ],
+            "targetColumns": [
+              "operation_id",
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "step_ordinal",
+              "child_kind",
+              "child_authority_id",
+              "immutable_request_digest",
+              "creator_executor_epoch",
+              "creator_deployment_epoch",
+              "immutable_child_digest"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "prepared_restore_crash_recoveries",
+            "parent": "workspace_operations",
+            "id": 1,
+            "sourceColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "restore_operation_id"
+            ],
+            "targetColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "operation_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "prepared_route_startup_cleanup_operations",
+            "parent": "fleet_rotate_child_ref",
+            "id": 0,
+            "sourceColumns": [
+              "rotate_operation_id",
+              "rotate_scope_claim_id",
+              "rotate_scope_claim_epoch",
+              "rotate_scope_id",
+              "rotate_scope_claim_kind",
+              "rotate_scope_claim_shape",
+              "rotate_step_ordinal",
+              "rotate_child_kind",
+              "rotate_child_authority_id",
+              "rotate_immutable_request_digest",
+              "rotate_creator_executor_epoch",
+              "rotate_creator_deployment_epoch",
+              "rotate_immutable_child_digest"
+            ],
+            "targetColumns": [
+              "operation_id",
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "step_ordinal",
+              "child_kind",
+              "child_authority_id",
+              "immutable_request_digest",
+              "creator_executor_epoch",
+              "creator_deployment_epoch",
+              "immutable_child_digest"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "prepared_route_startup_cleanup_routes",
+            "parent": "workspace_operations",
+            "id": 1,
+            "sourceColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "restore_operation_id"
+            ],
+            "targetColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "operation_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "prepared_route_startups",
+            "parent": "fleet_rotate_child_ref",
+            "id": 0,
+            "sourceColumns": [
+              "rotate_operation_id",
+              "rotate_scope_claim_id",
+              "rotate_scope_claim_epoch",
+              "rotate_scope_id",
+              "rotate_scope_claim_kind",
+              "rotate_scope_claim_shape",
+              "rotate_step_ordinal",
+              "rotate_child_kind",
+              "rotate_child_authority_id",
+              "rotate_immutable_request_digest",
+              "rotate_creator_executor_epoch",
+              "rotate_creator_deployment_epoch",
+              "rotate_immutable_child_digest"
+            ],
+            "targetColumns": [
+              "operation_id",
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "step_ordinal",
+              "child_kind",
+              "child_authority_id",
+              "immutable_request_digest",
+              "creator_executor_epoch",
+              "creator_deployment_epoch",
+              "immutable_child_digest"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "route_batches",
+            "parent": "fleet_rotate_child_ref",
+            "id": 0,
+            "sourceColumns": [
+              "rotate_operation_id",
+              "rotate_scope_claim_id",
+              "rotate_scope_claim_epoch",
+              "rotate_scope_id",
+              "rotate_scope_claim_kind",
+              "rotate_scope_claim_shape",
+              "rotate_step_ordinal",
+              "rotate_child_kind",
+              "rotate_child_authority_id",
+              "rotate_immutable_request_digest",
+              "rotate_creator_executor_epoch",
+              "rotate_creator_deployment_epoch",
+              "rotate_immutable_child_digest"
+            ],
+            "targetColumns": [
+              "operation_id",
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "step_ordinal",
+              "child_kind",
+              "child_authority_id",
+              "immutable_request_digest",
+              "creator_executor_epoch",
+              "creator_deployment_epoch",
+              "immutable_child_digest"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "route_batches",
+            "parent": "fleet_scope_lifecycle_child_ref",
+            "id": 1,
+            "sourceColumns": [
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "scope_claim_child_ordinal",
+              "scope_claim_child_kind",
+              "batch_id"
+            ],
+            "targetColumns": [
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "child_ordinal",
+              "child_kind",
+              "child_authority_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "startup_orphan_recovery",
+            "parent": "fleet_rotate_child_ref",
+            "id": 0,
+            "sourceColumns": [
+              "rotate_operation_id",
+              "rotate_scope_claim_id",
+              "rotate_scope_claim_epoch",
+              "rotate_scope_id",
+              "rotate_scope_claim_kind",
+              "rotate_scope_claim_shape",
+              "rotate_step_ordinal",
+              "rotate_child_kind",
+              "rotate_child_authority_id",
+              "rotate_immutable_request_digest",
+              "rotate_creator_executor_epoch",
+              "rotate_creator_deployment_epoch",
+              "rotate_immutable_child_digest"
+            ],
+            "targetColumns": [
+              "operation_id",
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "step_ordinal",
+              "child_kind",
+              "child_authority_id",
+              "immutable_request_digest",
+              "creator_executor_epoch",
+              "creator_deployment_epoch",
+              "immutable_child_digest"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          }
+        ],
+        "profileParentPrepare": {
+          "status": "COMPILED",
+          "bytecodeRows": 94
+        }
+      },
+      {
+        "driver": "better-sqlite3",
+        "sqlite": "3.53.4",
+        "objects": 372,
+        "tables": 65,
+        "rowChanges": 0,
+        "presentParentKeyGaps": [],
+        "missingEdges": [
+          {
+            "child": "mutations",
+            "parent": "fleet_scope_lifecycle_child_ref",
+            "id": 8,
+            "sourceColumns": [
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_claim_scope_id",
+              "scope_claim_child_ordinal"
+            ],
+            "targetColumns": [
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "child_ordinal"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "platform_session_lazy_startups",
+            "parent": "workspace_operations",
+            "id": 0,
+            "sourceColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "workspace_restore_operation_id"
+            ],
+            "targetColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "operation_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "platform_session_lifecycle_reconciliation_refs",
+            "parent": "workspace_operations",
+            "id": 5,
+            "sourceColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "workspace_operation_id"
+            ],
+            "targetColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "operation_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "platform_session_lifecycle_recovery_operations",
+            "parent": "workspace_operations",
+            "id": 0,
+            "sourceColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "workspace_restore_operation_id"
+            ],
+            "targetColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "operation_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "platform_session_workspace_versions",
+            "parent": "platform_workspace_manifest_candidates",
+            "id": 0,
+            "sourceColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "workspace_manifest_id"
+            ],
+            "targetColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "manifest_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "prepared_restore_crash_recoveries",
+            "parent": "fleet_rotate_child_ref",
+            "id": 0,
+            "sourceColumns": [
+              "rotate_operation_id",
+              "rotate_scope_claim_id",
+              "rotate_scope_claim_epoch",
+              "rotate_scope_id",
+              "rotate_scope_claim_kind",
+              "rotate_scope_claim_shape",
+              "rotate_step_ordinal",
+              "rotate_child_kind",
+              "rotate_child_authority_id",
+              "rotate_immutable_request_digest",
+              "rotate_creator_executor_epoch",
+              "rotate_creator_deployment_epoch",
+              "rotate_immutable_child_digest"
+            ],
+            "targetColumns": [
+              "operation_id",
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "step_ordinal",
+              "child_kind",
+              "child_authority_id",
+              "immutable_request_digest",
+              "creator_executor_epoch",
+              "creator_deployment_epoch",
+              "immutable_child_digest"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "prepared_restore_crash_recoveries",
+            "parent": "workspace_operations",
+            "id": 1,
+            "sourceColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "restore_operation_id"
+            ],
+            "targetColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "operation_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "prepared_route_startup_cleanup_operations",
+            "parent": "fleet_rotate_child_ref",
+            "id": 0,
+            "sourceColumns": [
+              "rotate_operation_id",
+              "rotate_scope_claim_id",
+              "rotate_scope_claim_epoch",
+              "rotate_scope_id",
+              "rotate_scope_claim_kind",
+              "rotate_scope_claim_shape",
+              "rotate_step_ordinal",
+              "rotate_child_kind",
+              "rotate_child_authority_id",
+              "rotate_immutable_request_digest",
+              "rotate_creator_executor_epoch",
+              "rotate_creator_deployment_epoch",
+              "rotate_immutable_child_digest"
+            ],
+            "targetColumns": [
+              "operation_id",
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "step_ordinal",
+              "child_kind",
+              "child_authority_id",
+              "immutable_request_digest",
+              "creator_executor_epoch",
+              "creator_deployment_epoch",
+              "immutable_child_digest"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "prepared_route_startup_cleanup_routes",
+            "parent": "workspace_operations",
+            "id": 1,
+            "sourceColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "restore_operation_id"
+            ],
+            "targetColumns": [
+              "org_id",
+              "agent_id",
+              "session_id",
+              "operation_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "prepared_route_startups",
+            "parent": "fleet_rotate_child_ref",
+            "id": 0,
+            "sourceColumns": [
+              "rotate_operation_id",
+              "rotate_scope_claim_id",
+              "rotate_scope_claim_epoch",
+              "rotate_scope_id",
+              "rotate_scope_claim_kind",
+              "rotate_scope_claim_shape",
+              "rotate_step_ordinal",
+              "rotate_child_kind",
+              "rotate_child_authority_id",
+              "rotate_immutable_request_digest",
+              "rotate_creator_executor_epoch",
+              "rotate_creator_deployment_epoch",
+              "rotate_immutable_child_digest"
+            ],
+            "targetColumns": [
+              "operation_id",
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "step_ordinal",
+              "child_kind",
+              "child_authority_id",
+              "immutable_request_digest",
+              "creator_executor_epoch",
+              "creator_deployment_epoch",
+              "immutable_child_digest"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "route_batches",
+            "parent": "fleet_rotate_child_ref",
+            "id": 0,
+            "sourceColumns": [
+              "rotate_operation_id",
+              "rotate_scope_claim_id",
+              "rotate_scope_claim_epoch",
+              "rotate_scope_id",
+              "rotate_scope_claim_kind",
+              "rotate_scope_claim_shape",
+              "rotate_step_ordinal",
+              "rotate_child_kind",
+              "rotate_child_authority_id",
+              "rotate_immutable_request_digest",
+              "rotate_creator_executor_epoch",
+              "rotate_creator_deployment_epoch",
+              "rotate_immutable_child_digest"
+            ],
+            "targetColumns": [
+              "operation_id",
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "step_ordinal",
+              "child_kind",
+              "child_authority_id",
+              "immutable_request_digest",
+              "creator_executor_epoch",
+              "creator_deployment_epoch",
+              "immutable_child_digest"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "route_batches",
+            "parent": "fleet_scope_lifecycle_child_ref",
+            "id": 1,
+            "sourceColumns": [
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "scope_claim_child_ordinal",
+              "scope_claim_child_kind",
+              "batch_id"
+            ],
+            "targetColumns": [
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "child_ordinal",
+              "child_kind",
+              "child_authority_id"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          },
+          {
+            "child": "startup_orphan_recovery",
+            "parent": "fleet_rotate_child_ref",
+            "id": 0,
+            "sourceColumns": [
+              "rotate_operation_id",
+              "rotate_scope_claim_id",
+              "rotate_scope_claim_epoch",
+              "rotate_scope_id",
+              "rotate_scope_claim_kind",
+              "rotate_scope_claim_shape",
+              "rotate_step_ordinal",
+              "rotate_child_kind",
+              "rotate_child_authority_id",
+              "rotate_immutable_request_digest",
+              "rotate_creator_executor_epoch",
+              "rotate_creator_deployment_epoch",
+              "rotate_immutable_child_digest"
+            ],
+            "targetColumns": [
+              "operation_id",
+              "scope_claim_id",
+              "scope_claim_epoch",
+              "scope_id",
+              "scope_claim_kind",
+              "scope_claim_shape",
+              "step_ordinal",
+              "child_kind",
+              "child_authority_id",
+              "immutable_request_digest",
+              "creator_executor_epoch",
+              "creator_deployment_epoch",
+              "immutable_child_digest"
+            ],
+            "onUpdate": "NO ACTION",
+            "onDelete": "NO ACTION"
+          }
+        ],
+        "profileParentPrepare": {
+          "status": "COMPILED",
+          "bytecodeRows": 94
+        }
+      }
+    ]
+  },
+  "limits": [
+    "No real-parent row transaction or formal repository RED/GREEN",
+    "Cross-owner birth/currentness/seals/reverse guards incomplete",
+    "No external review requested",
+    "No Stage 4 completion or later behavior credit"
+  ]
+}

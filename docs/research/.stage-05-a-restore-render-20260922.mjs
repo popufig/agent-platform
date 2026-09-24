@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const root='docs/research/',hash=b=>createHash('sha256').update(b).digest('hex');
+const prefix=readFileSync(root+'.stage-05-a-binding-draft-20260922.ts','utf8');assert.equal(hash(prefix),'2dded1016f66c39e0583fde345836e269d5b78014ad62064341772a3951a6428');
+const columns=['rowid','restore_operation_id','service_principal_id','trace_id','reason','canonical_backup_root','canonical_target_root','canonical_fleet_spec_path','limits_digest','immutable_input_digest','expected_deployment_epoch','claimed_deployment_epoch','created_at_ms'];
+const integers=new Set(['rowid','expected_deployment_epoch','claimed_deployment_epoch','created_at_ms']);
+const sql='SELECT\n'+columns.flatMap(c=>['  typeof('+c+') AS '+c+'_storage','  '+(integers.has(c)?c:'CAST('+c+' AS BLOB)')+' AS '+c+'_value']).join(',\n')+'\nFROM main.local_workspace_restore_operations\nORDER BY expected_deployment_epoch';
+const text=prefix+'\nconst A_RESTORE_SQL_CANDIDATE='+JSON.stringify(sql)+';\nconst A_RESTORE_KEYS_CANDIDATE=Object.freeze('+JSON.stringify(columns.flatMap(c=>[c+'_storage',c+'_value']),null,2)+');\n\n'+readFileSync(root+'.stage-05-a-restore-body-20260922.ts','utf8');
+const path=root+'.stage-05-a-restore-draft-20260922.ts';
+if(process.argv.includes('--check')||existsSync(path))assert.equal(readFileSync(path,'utf8'),text);
+else execFileSync('apply_patch',[],{input:'*** Begin Patch\n*** Add File: '+path+'\n'+text.trimEnd().split('\n').map(s=>'+'+s).join('\n')+'\n*** End Patch'});
+console.log(JSON.stringify({path,sha256:hash(text)}));

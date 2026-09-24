@@ -1,0 +1,92 @@
+{
+  "status": "PRESERVED; MATERIAL COMMIT-STATE GATE OPEN; NOT STAGE COMPLETE",
+  "branch": "feat/assistant-ui-agent-messaging",
+  "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+  "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+  "repositoryRuntimeSha256": "4b4dd72cd9084d17d414d6d88c6ca78bac79bbb5f7ce037fffcd43ee559ee939",
+  "oldFilesVerified": 288,
+  "draftFilesVerified": 296,
+  "adjacentTests": {
+    "pass": 477,
+    "fail": 0,
+    "requiredCommitPrefixSuiteExcluded": true
+  },
+  "requiredCommitPrefixTests": {
+    "pass": 0,
+    "fail": 4,
+    "intendedReason": "Missing expected COMMIT rejection"
+  },
+  "typecheckExitCode": 0,
+  "files": [
+    {
+      "path": "docs/decisions.md",
+      "sha256": "3cae5c4af5a3810c941125c1e8b11104cd43b7d8a88986707f4c9e8e629601ac",
+      "bytes": 526321
+    },
+    {
+      "path": "docs/falsified.md",
+      "sha256": "1eb19b5cf521ae41fe7b93315cd06c5c0f54643d8dbf1c82abdba83501de0299",
+      "bytes": 111013
+    },
+    {
+      "path": "docs/specs/route-turn-authority.md",
+      "sha256": "47094a8411fef78bb03ef1ea396b8beaf9fc3cceb9dce96d8bd8b2a089a392e5",
+      "bytes": 703283
+    },
+    {
+      "path": "docs/specs/lifecycle.md",
+      "sha256": "6d475e2a60fe58c048b7a1b609706620bd0d5257b415b6dfbd756fe5c53f71f1",
+      "bytes": 33796
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "sha256": "4c3d80be9afcc7a2f06037804f68edb146933edd145030ea02e73673d2c9e2df",
+      "bytes": 76786
+    },
+    {
+      "path": "docs/remaining-implementation-plan.md",
+      "sha256": "1078583bc89c837c6e37d067b0755f752528c8fe137efd86b6fdc965efba8f2f",
+      "bytes": 86112
+    },
+    {
+      "path": "docs/remaining-plan-handoff.md",
+      "sha256": "233991603cebaf550ba30340b65c85fffed6d0eb52af2089af055b85769766e5",
+      "bytes": 114062
+    },
+    {
+      "path": "docs/handoffs/stage-04-checkpoint-20260904.md",
+      "sha256": "8e084bf2e4efc6ab63f42091854bb4341b214fb750e3ca67d7c33152bdfde206",
+      "bytes": 78665
+    },
+    {
+      "path": "docs/research/stage-04-successor-drafting-checkpoint-20260910.md",
+      "sha256": "c839cf7ef63923ad1c053a5658ec1156add13f8a6ad6bea36112381f4e5060ba",
+      "bytes": 41059
+    },
+    {
+      "path": "docs/research/stage-04-commit-boundary-material-gate-20260911.md",
+      "sha256": "5c741c1538e539856a55cf23bf5c012bb7a2540c05bf873ef83016e7be84c7cc",
+      "bytes": 9351
+    },
+    {
+      "path": "docs/research/stage-04-claim-purpose-adjacent-drafting-result-20260911-r2.json",
+      "sha256": "4761a64747d9912357ddc5845d9634699ce21697437002605767cd26284ba640",
+      "bytes": 103844
+    },
+    {
+      "path": "docs/research/stage-04-two-commit-prefixes-drafting-red-20260911.json",
+      "sha256": "2d1a1813b12d4f51b0e7c09f96df633deac62176c7cd006288366e8162ea1a47",
+      "bytes": 4554
+    },
+    {
+      "path": "docs/research/stage-04-claim-purpose-inventory-20260911-r2.json",
+      "sha256": "fd5197ba1104b9bf4e862f79721c15d456ec73f51c6257d4a1867dfeec8a2d77",
+      "bytes": 3200061
+    },
+    {
+      "path": "docs/research/stage-04-claim-purpose-draft-archive-20260911-r2.json",
+      "sha256": "2c4c7cff462074cf1bfe658cf6b3e0977355c1ba4cac6878013e88a56e463715",
+      "bytes": 495032
+    }
+  ]
+}

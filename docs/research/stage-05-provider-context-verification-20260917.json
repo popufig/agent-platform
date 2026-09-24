@@ -1,0 +1,107 @@
+{
+  "status": "PASS bounded context/research verification; not complete Stage5 semantic closure",
+  "createdAt": "2026-09-17T02:42:41.005Z",
+  "preservation": {
+    "branch": "feat/assistant-ui-agent-messaging",
+    "head": "0d6c56d9bf17a468300880ee98086d32f1b72a3d",
+    "indexSha256": "405d0726be9022292b92b80d2011275f31d1c9e963b72e771c790010a209428b",
+    "runtimePins": 345,
+    "runtimeStatusCount": 140,
+    "runtimeStatusSha256": "2cb6c025e4b5cc0e5837e72bdb57a3c613ccba8f44be13537c84617c8a1ff78d"
+  },
+  "inputs": [
+    {
+      "path": "docs/research/stage-05-provider-source-domain-probe-20260917.json",
+      "sha256": "fd964ae2ed9aca24da4f18f4e4338282a8d31f8ff0524e5f13918dd4ad40a952",
+      "bytes": 26971
+    },
+    {
+      "path": "docs/research/stage-05-context-position-ledger-20260917.json",
+      "sha256": "f09cbaf07334ee89aabcd32cd64c248bf3afd6a9de5ea0d174e26d6acddf6bc1",
+      "bytes": 61817
+    }
+  ],
+  "checks": {
+    "diagnosticCounts": {
+      "tests": 94,
+      "pass": 94,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "exactDiagnosticRegeneration": true,
+    "importRebases": 8,
+    "addedPassingObservations": 4,
+    "contextCandidates": 47,
+    "partition": {
+      "TRACE_OWNER_CONTEXT_STILL_REQUIRED": 35,
+      "HELD_FLEET_NULL_TARGET_VERSUS_NULLABLE_PREIMAGE": 1,
+      "VERIFIED_PROVIDER_COMPONENT_NOT_DIRECT_REGISTRY_CONVERSATION": 4,
+      "SOURCE_BACKED_REGISTRY_CONTEXT_NOT_COMPLETE_CLASSIFIER": 6,
+      "HELD_EFFECT_AUDIT_NAMESPACE": 1
+    },
+    "semanticSourceAnchorCount": 12,
+    "scriptSyntax": 3,
+    "gitDiffCheck": "PASS",
+    "newTextWhitespace": "PASS"
+  },
+  "context": [
+    {
+      "path": "docs/research/stage-05-provider-and-retained-context-disposition-20260917.md",
+      "sha256": "9a057b703101b3ad8d6d3003bdd5480fcea3d906cd4f137db76559ed850bafe0",
+      "bytes": 8878
+    },
+    {
+      "path": "docs/handoffs/stage-05-provider-context-checkpoint-20260917.md",
+      "sha256": "a544d496d1b4c6d6cd83a686489edcb0a92323720213ceb5b8468f41d71375c7",
+      "bytes": 2759
+    },
+    {
+      "path": "docs/falsified.md",
+      "sha256": "bf5d5730a07c960105755548016622c7a5885763e064b7094571d4395127e05b",
+      "bytes": 172408
+    },
+    {
+      "path": "docs/implementation-stage-execution-plan.md",
+      "sha256": "f5411c9edeb6571814824403ca90c7d762b92bdb47832b44fc0fe1a4735bda1f",
+      "bytes": 111050
+    },
+    {
+      "path": "docs/remaining-implementation-plan.md",
+      "sha256": "d9f983142b0a3c96ceb673826b53a4e512730a16666d4d185bd1d428de45a4f2",
+      "bytes": 117365
+    },
+    {
+      "path": "docs/remaining-plan-handoff.md",
+      "sha256": "6cd98fb3e7e1e485b5c9fba3045d384ec5601e1b42ee446dc29a5795a71a6bc6",
+      "bytes": 145403
+    },
+    {
+      "path": "docs/research/stage-05-frozen-entry-and-choice-ledger-20260916.md",
+      "sha256": "16e933bea3321280f0bc67dde3fda2cab321792e2c902a86954274666263fbda",
+      "bytes": 11381
+    }
+  ],
+  "scripts": [
+    {
+      "path": "docs/research/.stage-05-provider-source-domain-probe-20260917.mjs",
+      "sha256": "0866ffa7da451f468178d79a16673fedce725b8949bee5e22f862f2f374a196c",
+      "bytes": 6742
+    },
+    {
+      "path": "docs/research/.stage-05-context-position-ledger-20260917.mjs",
+      "sha256": "155cd1edf64e5fb0102de6baa21b335b0b8ac05d626c7e86c2b24e10cf3fe2b2",
+      "bytes": 7859
+    },
+    {
+      "path": "docs/research/.stage-05-provider-context-verify-20260917.mjs",
+      "sha256": "2e02b4ddbf0c99da981dfeec8577bf6e859a1793b6529f7db118cf07566ebe94",
+      "bytes": 7478
+    }
+  ],
+  "limitations": [
+    "Source anchors and exact copied-test regeneration do not establish complete classifier behavior.",
+    "No independent external review, material selection, formal RED/GREEN or implementation credit.",
+    "The original goal remains ACTIVE; no new blocking condition selected."
+  ]
+}
