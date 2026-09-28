@@ -14,6 +14,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -21,6 +22,7 @@ import { ApiError, RegistryMessageClient } from "./api-client.ts";
 import { clearBootToken, consumeBootToken } from "./auth.ts";
 import {
   type AgentOption,
+  type ConversationalScenarioScope,
   type MessageSelector,
   type SessionOption,
   isUnicodeScalarText,
@@ -36,6 +38,7 @@ import {
   isWhitespaceComposerValue,
 } from "./composer-submit.ts";
 import type { ThreadProjection } from "./thread-state.ts";
+import { rememberScope, ScopeSelector, selectionUrl } from "./scope-selector.tsx";
 
 function initialQueryId(name: string, prefix: "agt" | "cnv" | "ses"): string {
   const value = new URLSearchParams(window.location.search).get(name) ?? "";
@@ -290,6 +293,8 @@ export function App(): React.JSX.Element {
   const [sessions, setSessions] = useState<readonly SessionOption[]>([]);
   const [sessionCursor, setSessionCursor] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState(() => initialQueryId("sessionId", "ses"));
+  const [knownScopes, setKnownScopes] = useState<readonly ConversationalScenarioScope[]>([]);
+  const sessionRequest = useRef(0);
   const [agentsLoading, setAgentsLoading] = useState(false);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [scenarioLoading, setScenarioLoading] = useState(false);
@@ -302,9 +307,20 @@ export function App(): React.JSX.Element {
   );
 
   const authenticationLost = useCallback(() => {
+    sessionRequest.current += 1;
+    setSessionsLoading(false);
     clearBootToken();
     setToken(null);
   }, []);
+
+  const clearSessionSelection = (): void => {
+    sessionRequest.current += 1;
+    setSessions([]);
+    setSessionCursor(null);
+    setSessionId("");
+    setSessionsLoading(false);
+    setSelectionError(null);
+  };
 
   const loadAgents = useCallback(async (append: boolean): Promise<void> => {
     if (client === null) return;
@@ -337,6 +353,7 @@ export function App(): React.JSX.Element {
       setSelectionError("请先选择规范的 Agent ID，并输入规范的 Conversation ID。");
       return;
     }
+    const request = ++sessionRequest.current;
     setSessionsLoading(true);
     setSelectionError(null);
     try {
@@ -345,18 +362,21 @@ export function App(): React.JSX.Element {
         agentId,
         append ? sessionCursor : null,
       );
+      if (request !== sessionRequest.current) return;
       setSessions((current) => append ? [...current, ...page.items] : page.items);
       setSessionCursor(page.nextCursor);
-      if (!append && sessionId === "" && page.items[0] !== undefined) {
-        setSessionId(page.items[0].sessionId);
+      const firstSessionId = page.items[0]?.sessionId;
+      if (!append && firstSessionId !== undefined) {
+        setSessionId((current) => current === "" ? firstSessionId : current);
       }
     } catch (error) {
+      if (request !== sessionRequest.current) return;
       setSelectionError(errorText(error));
       if (error instanceof ApiError && error.status === 401) authenticationLost();
     } finally {
-      setSessionsLoading(false);
+      if (request === sessionRequest.current) setSessionsLoading(false);
     }
-  }, [agentId, authenticationLost, client, conversationId, sessionCursor, sessionId]);
+  }, [agentId, authenticationLost, client, conversationId, sessionCursor]);
 
   const selectSessions = (event: FormEvent): void => {
     event.preventDefault();
@@ -379,6 +399,7 @@ export function App(): React.JSX.Element {
     setSelectionError(null);
     try {
       const scope = await client.createConversationalScenario(scenarioName, scenarioTitle);
+      clearSessionSelection();
       setAgents((current) => current.some((agent) => agent.agentId === scope.agentId)
         ? current
         : [...current, Object.freeze({
@@ -389,8 +410,7 @@ export function App(): React.JSX.Element {
       setAgentId(scope.agentId);
       setConversationId(scope.conversationId);
       setSessionId(scope.sessionId);
-      setSessions([]);
-      setSessionCursor(null);
+      setKnownScopes((current) => rememberScope(current, scope));
     } catch (error) {
       setSelectionError(errorText(error));
       if (error instanceof ApiError && error.status === 401) authenticationLost();
@@ -407,6 +427,12 @@ export function App(): React.JSX.Element {
     ) return null;
     return Object.freeze({ agentId, conversationId, sessionId });
   }, [agentId, conversationId, sessionId]);
+
+  useEffect(() => {
+    if (selector !== null && client !== null) {
+      window.history.replaceState(window.history.state, "", selectionUrl(window.location.href, selector));
+    }
+  }, [client, selector]);
 
   if (client === null) return <MissingToken />;
 
@@ -476,9 +502,9 @@ export function App(): React.JSX.Element {
             <select
               value={agentId}
               onChange={(event) => {
+                clearSessionSelection();
                 setAgentId(event.target.value);
-                setSessions([]);
-                setSessionId("");
+                setConversationId("");
               }}
             >
               <option value="">请选择 Agent</option>
@@ -493,39 +519,18 @@ export function App(): React.JSX.Element {
             </select>
           </label>
 
-          <label>
-            <span>Conversation ID</span>
-            <input
-              value={conversationId}
-              onChange={(event) => {
-                setConversationId(event.target.value);
-                setSessions([]);
-                setSessionId("");
-              }}
-              placeholder="cnv_…"
-              spellCheck={false}
-              autoComplete="off"
-            />
-          </label>
-
-          <label>
-            <span>Session ID</span>
-            <input
-              value={sessionId}
-              onChange={(event) => setSessionId(event.target.value)}
-              placeholder="ses_…"
-              list="session-options"
-              spellCheck={false}
-              autoComplete="off"
-            />
-            <datalist id="session-options">
-              {sessions.map((session) => (
-                <option key={session.sessionId} value={session.sessionId}>
-                  {session.title ?? "无标题 Session"}
-                </option>
-              ))}
-            </datalist>
-          </label>
+          <ScopeSelector
+            agentId={agentId}
+            conversationId={conversationId}
+            sessionId={sessionId}
+            knownScopes={knownScopes}
+            sessions={sessions}
+            onConversationChange={(value) => {
+              clearSessionSelection();
+              setConversationId(value);
+            }}
+            onSessionChange={setSessionId}
+          />
 
           <button className="button button-secondary selector-submit" type="submit">
             {sessionsLoading ? "读取 Session…" : "读取 Session"}

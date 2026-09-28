@@ -1,5 +1,12 @@
 # Remaining implementation execution plan
 
+[V] UI-only checkpoint, 2026-09-28: see
+[Omarchy selector merge](reviews/internal-alpha/omarchy-preview-selector-merge-20260928.md).
+It intentionally supersedes only the Stage4-pinned Web `app.tsx` and integration
+contract; the other 343 candidate paths still match. New selector source/tests
+and rebuilt JS are not Stage5 implementation. Historical 345-file equality
+claims below describe earlier snapshots. Stage5 and the original goal remain BLOCKED.
+
 [V] Review navigation, 2026-09-24: see
 [Stage5 progress/blocker and Stages5–16 review brief](handoffs/stage-05-roadmap-review-brief-20260924.md)
 for the committed `7fe5d02` baseline, current BLOCKED status, remaining gates,

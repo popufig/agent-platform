@@ -31,6 +31,16 @@ rather than `EventSource` so it can send the header. Agent, Conversation, and
 Session ids are selectors only. The backend must independently authorize the
 exact tuple on every operation.
 
+Conversation and Session fields remain editable inputs with datalist suggestions.
+The latest 64 scopes returned by this page's scenario creation are transient
+suggestions only; they do not discover every existing Conversation or survive a
+reload. The current complete selection is written to the existing URL query
+selectors, so a newly created scope can be reopened on reload. Operators can
+also paste exact IDs. Changing Agent clears Conversation and Session; changing
+Conversation clears Session. Both changes clear pagination and fence late
+Session-list responses. No browser cache or URL grants authority or replaces
+the backend's per-operation checks.
+
 ## Required same-origin API
 
 All JSON responses use `{ "ok": true, "data": ... }` or
