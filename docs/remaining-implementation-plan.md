@@ -1,5 +1,11 @@
 # Remaining implementation execution plan
 
+[V] Review navigation, 2026-09-24: see
+[Stage5 progress/blocker and Stages5–16 review brief](handoffs/stage-05-roadmap-review-brief-20260924.md)
+for the committed `7fe5d02` baseline, current BLOCKED status, remaining gates,
+and the distinction between historical pre-commit Git pins and current source hashes.
+This is a review handoff, not a stage-order or implementation-authority change.
+
 ## Current authority — Decision #72 accepted, 2026-09-21
 
 [V] Boss accepted the fixed R-owned read-only F04 pair/ACTIVE authenticator and
