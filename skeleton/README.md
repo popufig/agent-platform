@@ -9,14 +9,39 @@ implemented over gRPC against a Go daemon holding a real Linux kernel.
 cells over a 3-sandbox fleet (plus its aliased negative control), gate 3 at 244–294 KB/session
 against a 5 MB gate.
 
-```bash
-make console        # hands on the sandbox: you are the agent (no credentials needed)
-make agent          # the whole stack: a live model driving pi's harness into the guest
-                    #   needs CRS_API_KEY in your environment; nothing is stored here
-make fleet-up       # N sandboxes, one container each, from demo/fleet.json
-make web            # all of them behind a browser, at http://127.0.0.1:8787
-                    #   tools and skills are files, per agent; each pane is its own ORIGIN
+## MVP: sandboxed agents in a browser
 
+```bash
+export CRS_API_KEY=...                   # read from the environment only, never stored
+make up                                  # builds the daemon image, starts the platform
+WEB_BIND_IP=$(tailscale ip -4) make up   # the same, reachable from your other Tailnet devices
+```
+
+Open the **sign in** URL the server prints once per browser; it sets an HttpOnly cookie. Then pick an
+Agent template and press **New session**. Each Session gets its own sandbox container, its own Docker
+volume for `/workspace`, its own transcript file on the host and its own browser origin. Stop the server
+with Ctrl-C and start it again: every Session comes back with its files and its conversation, and the
+model still sees the earlier turns. The × on a tab deletes the Session, its workspace and its transcript.
+
+| Where | What |
+|---|---|
+| `demo/templates.json` | Agent templates: tool dir, skill dir, prompt, optional model/effort |
+| `$AGENT_PLATFORM_STATE_DIR` (default `~/.agent-platform-mvp`) | `sessions.json`, `transcripts/*.jsonl`, `access-token`, `token-seed` — all owner-only, never mounted into a sandbox |
+| Docker volume `agentenv-ws-<session>` | that Session's `/workspace` |
+| `CRS_BASE_URL`, `AGENT_MODEL`, `AGENT_EFFORT`, `WEB_PORT` | model relay and defaults; shell on 8787, Sessions on 8788+ |
+
+Known limits of this MVP: sandboxes are isolated by mount / PID / user namespace but **not** from each
+other's network; Docker, not Firecracker; one shared access token (single user) over plain HTTP, so bind
+only to loopback or Tailscale (anything else is refused); no file upload/download yet.
+
+```bash
+make e2e            # real Docker sandboxes + faux model: access, isolation, restart, delete
+make fleet-isolation        # N x N nonce matrix against the RUNNING platform (>= 2 Sessions)
+make fleet-isolation-alias  # its negative control: must FAIL
+cd runtime && npm test      # state + transcript storage unit tests
+
+make console        # hands on the sandbox: you are the agent (no credentials needed)
+make agent          # a live model driving pi's harness into one guest, in a terminal
 make gateb          # E1: Gate B in a real Linux kernel. Needs NO privilege.
 make vsock          # is the guest's own vsock listener reachable from inside? (O10)
 make isolation      # the mount namespace actually contains Shell.exec
@@ -27,38 +52,20 @@ make conformance    # 71 assertions over the real wire
 make policy         # the tool-layer path policy, incl. a real blocked tool call
 make manifest       # file-based tools + skills, incl. quoting checked against the guest's sh
 make mux            # gate 3: marginal memory per multiplexed session
-make fleet-gate     # N sessions coexist and none can see another's bytes -- measured
-make all            # all of the above
+make all            # all of the automated gates above
 ```
 
-### The fleet, in one paragraph
+### Sessions, in one paragraph
 
 A daemon is **one session for the life of the process** — `-session-dir` never reaches the gRPC server,
-and the daemon `pivot_root`s its own process into that session root. So N agents is N daemon containers
-(≈5.8 MiB each, one shared image) driven by ONE runtime process, and none of it needed a line of Go.
-`demo/fleet.json` is the single source of truth for both the containers and the runtime's slots. Each
-agent gets its own tool directory, its own read-only `/skills` mount, its own model and system prompt,
-and its own **browser origin** — panes are separated by the same-origin policy, not by an escaper.
-
-The shell is a tab strip over N iframes. Every pane is created at load and **none is ever destroyed**;
-switching toggles a class, so a hidden agent keeps its document, its `EventSource` and its scroll position
-and goes on streaming into a pane that is already rendered when you come back. Because the shell cannot
-read a pane (different origin, no CORS header — the isolation doing its job), the "working" indicator on
-an inactive tab comes from the shell's **own** server, which holds every slot: `/agents` carries `busy`,
-an in-memory boolean with no RPC behind it. Liveness deliberately stays out of the shell — each pane
-measures its own daemon per request.
-
-`make fleet-isolation` measures containment rather than asserting it: every slot plants a random nonce,
-then every slot is asked what it can see as the tenant, as root over the RPC path, and through
-`/proc/<pid>/root`. The diagonal is the positive control. `make fleet-isolation-alias` points every slot
-at one daemon and **must fail** — a matrix that has never gone red is not a gate.
-
-The one thing the fleet does **not** isolate is the network: the containers are mutually reachable, both
-directions, measured on every run and printed as a report rather than a pass. Per-agent tokens make a
-misrouted client fail loudly; authentication is depth, not a boundary. See decision #26.
-
-Note that `make all` ends with `fleet-gate`, which starts and then **removes** the fleet — run
-`make fleet-up` again before going back to the browser.
+and the daemon `pivot_root`s its own process into that session root. So N Sessions is N daemon
+containers driven by ONE runtime process. The container is disposable; the Session's volume, record and
+transcript are not, which is what makes restart and resume work. Each Session's pane is its own **browser
+origin** — panes are separated by the same-origin policy, not by an escaper — and every POST must carry
+the pane's own Origin, so one pane cannot drive another even though the login cookie is host-wide.
+Daemon ports are always loopback-only, and each daemon's token is an HMAC of the Session id under a
+per-install secret, so a sandbox cannot compute a neighbour's token. That is depth, not the boundary:
+the network between sandboxes is still open (decision #26).
 
 ## Layout
 
@@ -82,15 +89,20 @@ runtime/                 TypeScript: the host side
   src/policy-check.ts      119 assertions, incl. a real AgentHarness turn that gets blocked
   src/console.ts           the sandbox with a human where the model would be
   src/agent.ts             the sandbox with a real model where the model should be
-  src/web.ts + ui.html     N slots in a browser: node:http + SSE, zero new dependencies
-  src/fleet.html           the shell page: tabs over N iframes, one ORIGIN per agent
-  src/fleet.ts             the spec + the docker orchestration; per-agent tokens, derived
+  src/web.ts               entry point: environment + real model provider -> startPlatform
+  src/server.ts + ui.html  the platform: Session lifecycle, auth, one listener/ORIGIN per Session
+  src/fleet.html           the shell page: tabs over N iframes, New session / delete
+  src/templates.ts         Agent templates (kits); no per-Session state
+  src/sandbox.ts           one container + one workspace volume per Session; HMAC tokens
+  src/state.ts             Session registry, secrets, transcript paths (host, owner-only)
+  src/transcript-fs.ts     the ONLY filesystem a transcript is written through (never the sandbox)
+  src/platform.e2e.test.ts create / isolate / restart / delete over real Docker, faux model
   src/fleet-isolation.ts   the N x N nonce matrix, its positive and its negative control
   src/manifest-tools.ts    tools declared as JSON. DATA, never code -- decision #25.1
   src/control-plane-env.ts read-only host env that speaks GUEST paths; exec() always refuses
   src/manifest-check.ts    81 assertions, incl. 20 metacharacters through the guest's real sh
 demo/                    what the control plane would render, as files you can edit
-  fleet.json               the agents: ports, tool dir, skill dir, model, prompt, actorId
+  templates.json           Agent templates: tool dir, skill dir, model, prompt
   kits/<kit>/tools/*.json  one manifest per tool; add one, press Reload, the model has it
   kits/<kit>/skills/       mounted read-only at /skills in that agent's session
                            three DISJOINT kits -- data / search / text. No tool and no

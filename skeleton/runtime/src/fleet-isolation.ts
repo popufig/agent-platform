@@ -2,7 +2,8 @@
  * The gate behind the multi-agent page: N sessions coexist on this box, and none of them
  * can see another's bytes.
  *
- *   make fleet-up && make fleet-isolation
+ *   make up            # in another terminal, with at least two Sessions created
+ *   make fleet-isolation
  *
  * # Why a nonce and not an assertion
  *
@@ -48,16 +49,17 @@
 import { spawnSync } from "node:child_process";
 import * as crypto from "node:crypto";
 import { VsockExecutionEnv } from "./vsock-env.ts";
-import { loadFleet, transportOf, deriveToken, containerName, type AgentSpec } from "./fleet.ts";
+import { StateStore, defaultStateDir, type SessionRecord } from "./state.ts";
+import { containerName, deriveToken, transportFor } from "./sandbox.ts";
 
-const NONCE_PATH = "/workspace/fleet-nonce.txt";
+const NONCE_PATH = "/workspace/.fleet-isolation-nonce";
 const WORK = "/workspace";
 
 /** Absent-from-the-namespace canaries baked into the image (`Dockerfile.daemon`). */
 const ABSENT = ["/host-only/secret.txt", "/sessions/two/other.txt"] as const;
 
 interface Live {
-  spec: AgentSpec;
+  spec: SessionRecord;
   env: VsockExecutionEnv;
   /** Unique per slot per run. Random, so a stale file from a previous run cannot pass. */
   nonce: string;
@@ -157,22 +159,22 @@ async function measureNetwork(live: Live[]): Promise<string[]> {
 
 async function main(): Promise<void> {
   const alias = process.argv.includes("--alias");
-  const fleet = await loadFleet();
-  if (fleet.agents.length < 2) {
-    console.error("the isolation matrix needs at least 2 agents; the spec has " + fleet.agents.length);
+  const store = await StateStore.open(defaultStateDir());
+  const sessions = store.sessions();
+  if (sessions.length < 2) {
+    console.error(`the isolation matrix needs at least 2 live sessions; ${store.dir} has ${sessions.length}. Create them in the UI first.`);
     process.exitCode = 1;
     return;
   }
 
-  const anchor = fleet.agents[0]!;
-  const live: Live[] = fleet.agents.map((spec) => ({
+  const anchor = sessions[0]!;
+  const live: Live[] = sessions.map((spec) => ({
     spec,
     env: new VsockExecutionEnv({
-      // In alias mode every slot is pointed at the FIRST agent's daemon, with that
-      // agent's token. The fleet spec is untouched, so the reporting below still labels
-      // the rows by their intended identity -- which is what makes the failure legible.
-      transport: transportOf(alias ? anchor : spec),
-      token: deriveToken(alias ? anchor.id : spec.id),
+      // In alias mode every slot is pointed at the FIRST session's daemon, with that
+      // session's token. Rows keep their intended identity, which makes the failure legible.
+      transport: transportFor((alias ? anchor : spec).daemonPort),
+      token: deriveToken(store.tokenSeed, (alias ? anchor : spec).id),
       cwd: WORK,
     }),
     nonce: `FLEET-NONCE-${spec.id}-${crypto.randomBytes(8).toString("hex")}`,
@@ -188,7 +190,7 @@ async function main(): Promise<void> {
         await l.env.health();
       } catch (e) {
         console.error(
-          `cannot reach ${l.spec.id} at ${transportOf(l.spec)}: ${String(e)}\nstart the fleet with \`make fleet-up\``,
+          `cannot reach ${l.spec.id} at ${transportFor(l.spec.daemonPort)}: ${String(e)}\nstart the platform with \`make up\``,
         );
         process.exitCode = 1;
         return;
@@ -268,6 +270,8 @@ async function main(): Promise<void> {
         "    misrouted client fail loudly; authentication is depth, not a boundary (#2).",
     );
   } finally {
+    // The nonce lives in a user's real workspace; leave nothing behind.
+    for (const l of live) await l.env.exec(`rm -f ${NONCE_PATH}`, { timeout: 15_000 }).catch(() => {});
     for (const l of live) await l.env.cleanup().catch(() => {});
   }
 

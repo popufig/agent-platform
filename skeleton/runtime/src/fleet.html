@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>agent-platform — fleet</title>
+<title>agent-platform</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -57,6 +57,23 @@
   .detail b { color: var(--fg); font-weight: 600; }
   .detail .warn { color: var(--warn); margin-left: auto; }
 
+  .spacer { flex: 1; }
+  .new { display: flex; align-items: center; gap: 6px; padding: 4px 0 4px 10px; white-space: nowrap; }
+  .new select, .new button {
+    font: inherit; font-size: 12px; padding: 4px 8px; border: 1px solid var(--line);
+    border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer;
+  }
+  .new button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .new button:disabled { opacity: .5; cursor: default; }
+  .tab .x {
+    border: none; background: none; color: var(--dim); cursor: pointer; font: inherit;
+    font-size: 14px; line-height: 1; padding: 0 2px; margin-left: 2px;
+  }
+  .tab .x:hover { color: var(--bad); }
+  .tab.failed .label::after { content: " · unavailable"; color: var(--bad); }
+  .empty { padding: 48px; color: var(--dim); text-align: center; }
+  .err { color: var(--bad); font-size: 12px; padding: 0 10px; white-space: nowrap; }
+
   /* ---- panes ---- */
   #panes { flex: 1; min-height: 0; position: relative; }
   .pane { position: absolute; inset: 0; display: none; }
@@ -65,27 +82,30 @@
 </style>
 </head>
 <body>
-<nav class="tabs" id="tabs"><span class="brand">agent fleet</span></nav>
+<nav class="tabs" id="tabs">
+  <span class="brand">agent platform</span>
+  <span id="tablist" style="display:flex;gap:2px"></span>
+  <span class="spacer"></span>
+  <span class="err" id="err"></span>
+  <span class="new">
+    <select id="template" title="Agent template"></select>
+    <button class="primary" id="create">New session</button>
+  </span>
+</nav>
 <div class="detail" id="detail"></div>
 <div id="panes"></div>
 
 <script>
-// Every node here is built with createElement + textContent. NOT a style preference:
-// this page names N agents beside N panes that each hold an authenticated handle on a
-// different sandbox, and a change that renders more of them must REDUCE the number of
-// innerHTML sinks, never add one. There are zero in this file.
+// Every node here is built with createElement + textContent; there are zero innerHTML
+// sinks in this file and a change must not add one. Session titles and errors are
+// server-provided strings rendered next to N panes that each drive a different sandbox.
 //
 // The containment between panes is the per-port ORIGIN, not anything on this page: each
-// iframe is http://127.0.0.1:<its own port>, so a script that got into one pane cannot
-// read another's document, cannot fetch a readable response from it, and cannot POST to
-// it (the pane's own Origin check answers 403). No `sandbox` attribute, deliberately --
-// sandbox="allow-scripts" without allow-same-origin gives the frame an opaque origin, so
-// its own fetches fail and its POSTs arrive as `Origin: null`; adding allow-same-origin
-// back makes the attribute a no-op by spec.
-const tabsEl = document.getElementById("tabs");
-const panesEl = document.getElementById("panes");
-const detailEl = document.getElementById("detail");
-
+// iframe is http://<host>:<its own port>, so a script inside one pane cannot read another's
+// document, cannot fetch a readable response from it, and cannot POST to it (the pane's
+// own Origin check answers 403). No `sandbox` attribute, deliberately: without
+// allow-same-origin the frame's own fetches fail, and with it the attribute is a no-op.
+const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -93,81 +113,138 @@ const el = (tag, cls, text) => {
   return n;
 };
 
-(async () => {
-  const agents = await (await fetch("/agents")).json();
-  const tabs = [];
-  const panes = [];
+// id -> { tab, pane, info }. Panes are created once and never re-created while the
+// Session exists: a hidden iframe keeps its EventSource and scroll position.
+const views = new Map();
+let active = null;
 
-  // EVERY pane is created now and none is ever destroyed -- switching only toggles a
-  // class. That is the whole reason tabs are safe here: a hidden iframe keeps its
-  // document, its EventSource, its toolEls map and its scroll position, so a background
-  // agent goes on streaming into a pane that is already rendered when you come back to
-  // it. Re-creating the iframe on switch would reconnect, replay from the server's
-  // buffer, and silently drop anything older than the 2 MiB cap.
-  agents.forEach((a, i) => {
-    const tab = el("button", "tab");
-    tab.append(
-      el("span", "dot"),
-      el("span", "id", a.id),
-      el("span", "label", a.label === a.id ? "" : a.label),
-    );
-    tab.onclick = () => show(i);
-    tabsEl.append(tab);
-    tabs.push(tab);
+function paneUrl(port) {
+  // Same host the shell was loaded from, the Session's own port: its own origin.
+  return `${location.protocol}//${location.hostname}:${port}/`;
+}
 
-    const pane = el("div", "pane");
-    const f = document.createElement("iframe");
-    // Built from the agent's own port, so each pane is a distinct origin. Collapsing
-    // these onto one port with a path prefix would make every pane mutually scriptable.
-    f.setAttribute("src", `http://127.0.0.1:${a.port}/`);
-    f.setAttribute("title", `agent ${a.id}`);
-    pane.append(f);
-    panesEl.append(pane);
-    panes.push(pane);
-  });
-
-  function show(i) {
-    tabs.forEach((t, j) => t.classList.toggle("on", j === i));
-    panes.forEach((p, j) => p.classList.toggle("on", j === i));
-    const a = agents[i];
-    detailEl.replaceChildren(
-      el("span", null, `:${a.port}`),
-      el("span", null, a.transport),
-      el("span", null, a.model),
-      el("span", null, `effort ${a.effort}`),
-      el("span", null, `tools ${a.tools}`),
-      el("span", null, `skills ${a.skills}`),
-      el("span", null, a.actorId),
-      el("span", "warn", "isolated by mount / PID / user namespace — NOT by the network"),
-    );
+function show(id) {
+  active = id;
+  for (const [vid, v] of views) {
+    v.tab.classList.toggle("on", vid === id);
+    v.pane.classList.toggle("on", vid === id);
   }
+  const v = views.get(id);
+  if (!v) {
+    $("detail").replaceChildren();
+    return;
+  }
+  const a = v.info;
+  $("detail").replaceChildren(
+    el("span", null, a.id),
+    el("span", null, `template ${a.templateLabel}`),
+    el("span", null, `:${a.port}`),
+    el("span", null, a.model ?? ""),
+    el("span", null, `created ${new Date(a.createdAt).toLocaleString()}`),
+    a.error ? el("span", "warn", a.error) : el("span", "warn", "isolated by mount / PID / user namespace — NOT by the network"),
+  );
+}
 
-  // No keyboard shortcuts, and that is a decision rather than an omission. While the user
-  // is typing -- which is nearly always -- focus is INSIDE a pane, and a cross-origin
-  // iframe does not forward keydown to its embedder; the shell would hear nothing. On top
-  // of that, Chrome reserves Cmd+1..9 for its own tabs and ignores preventDefault for
-  // them. A shortcut advertised in the strip that works only when focus happens to sit on
-  // a 30px sliver would be a control whose stated behaviour is false most of the time.
-  show(0);
+function addView(a) {
+  const tab = el("button", "tab");
+  const close = el("button", "x", "×");
+  close.title = "Delete this session, its workspace and its transcript";
+  close.onclick = (e) => { e.stopPropagation(); remove(a.id); };
+  tab.append(el("span", "dot"), el("span", "id", a.title), el("span", "label", a.id), close);
+  tab.onclick = () => show(a.id);
+  $("tablist").append(tab);
 
-  // One pane is visible at a time, so the tab strip is the only place a hidden agent can
-  // report that it is working -- and the shell cannot ask the pane, because the pane is a
-  // different origin and sends no CORS header. That refusal is the isolation working, so
-  // the flag comes from this page's OWN server, which holds every slot.
-  //
-  // This is a poll, and the single-pane design is what earns it: `busy` is an in-memory
-  // boolean with no RPC behind it. Liveness deliberately stays out -- each pane measures
-  // its own daemon per request, and a second indicator here is how the stale-header bug
-  // would come back multiplied by N.
-  setInterval(async () => {
-    try {
-      const now = await (await fetch("/agents")).json();
-      now.forEach((a, i) => tabs[i] && tabs[i].classList.toggle("busy", !!a.busy));
-    } catch {
-      // The shell going quiet must never be louder than the panes, which report their
-      // own daemons themselves.
-    }
-  }, 1500);
+  const pane = el("div", "pane");
+  if (a.error) {
+    pane.append(el("div", "empty", `Session ${a.id} is unavailable: ${a.error}`));
+  } else {
+    const f = document.createElement("iframe");
+    f.setAttribute("src", paneUrl(a.port));
+    f.setAttribute("title", `session ${a.id}`);
+    pane.append(f);
+  }
+  $("panes").append(pane);
+  views.set(a.id, { tab, pane, info: a });
+}
+
+function dropView(id) {
+  const v = views.get(id);
+  if (!v) return;
+  v.tab.remove();
+  v.pane.remove();
+  views.delete(id);
+  if (active === id) show(views.keys().next().value ?? null);
+}
+
+function renderEmpty() {
+  if (views.size > 0) return;
+  $("panes").replaceChildren(el("div", "empty", "No sessions yet. Pick a template and press New session."));
+}
+
+async function sync() {
+  const r = await fetch("/sessions");
+  if (!r.ok) throw new Error(`/sessions answered ${r.status}`);
+  const list = await r.json();
+  const ids = new Set(list.map((a) => a.id));
+  for (const id of [...views.keys()]) if (!ids.has(id)) dropView(id);
+  if (views.size === 0) $("panes").replaceChildren();
+  for (const a of list) {
+    const v = views.get(a.id);
+    // A Session that changed availability gets a fresh pane; otherwise keep the iframe.
+    if (v && !!v.info.error !== !!a.error) dropView(a.id);
+    if (!views.has(a.id)) addView(a);
+    const cur = views.get(a.id);
+    cur.info = a;
+    cur.tab.classList.toggle("busy", !!a.busy);
+    cur.tab.classList.toggle("failed", !!a.error);
+  }
+  if (active === null || !views.has(active)) show(views.keys().next().value ?? null);
+  renderEmpty();
+}
+
+async function create() {
+  const templateId = $("template").value;
+  $("create").disabled = true;
+  $("err").textContent = "";
+  try {
+    const r = await fetch("/sessions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ templateId }),
+    });
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.error ?? `HTTP ${r.status}`);
+    await sync();
+    show(body.id);
+  } catch (e) {
+    $("err").textContent = `could not create session: ${e.message}`;
+  } finally {
+    $("create").disabled = false;
+  }
+}
+
+async function remove(id) {
+  const v = views.get(id);
+  const name = v ? `${v.info.title} (${id})` : id;
+  if (!confirm(`Delete ${name}? Its workspace and transcript are removed permanently.`)) return;
+  $("err").textContent = "";
+  const r = await fetch(`/sessions/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!r.ok) $("err").textContent = `could not delete ${id}: ${(await r.json()).error}`;
+  await sync();
+}
+
+(async () => {
+  const templates = await (await fetch("/templates")).json();
+  for (const t of templates) {
+    const o = el("option", null, `${t.label} · ${t.model}`);
+    o.value = t.id;
+    $("template").append(o);
+  }
+  $("create").onclick = create;
+  await sync();
+  // `busy` is an in-memory flag with no RPC behind it, so polling is cheap; it also picks
+  // up Sessions created or deleted from another browser.
+  setInterval(() => sync().catch(() => {}), 2000);
 })();
 </script>
 </body>

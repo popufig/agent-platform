@@ -1,4 +1,4 @@
-.PHONY: proto gateb vsock mux latency console agent web manifest auth-required isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck fleet-up fleet-down fleet-status fleet-isolation fleet-isolation-alias fleet-gate all
+.PHONY: proto gateb vsock mux latency console agent manifest auth-required isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck up e2e fleet-isolation fleet-isolation-alias all
 
 # The rig's RPC token. Matches Dockerfile.daemon, and is a constant for the same reason:
 # `make` has to be deterministic and the rig has no threat model. Production mints one per
@@ -81,48 +81,37 @@ daemon-down:
 	-docker rm -f agentenvd >/dev/null 2>&1
 
 # ---------------------------------------------------------------------------
-# The fleet: N agents, N sandboxes, one runtime process.
+# The platform: N Sessions, N sandboxes, one runtime process.
 #
-# One daemon is one session PERMANENTLY -- `-session-dir` never reaches the gRPC server,
-# and the daemon pivot_roots its own process into the session root. So N agents is N
-# containers, and none of this needs a line of Go.
+# One daemon is one Session PERMANENTLY -- `-session-dir` never reaches the gRPC server,
+# and the daemon pivot_roots its own process into the session root. So N Sessions is N
+# containers. Sessions are created and deleted in the web UI; their records, transcripts
+# and secrets live in $$AGENT_PLATFORM_STATE_DIR (default ~/.agent-platform-mvp), their
+# workspaces in one Docker volume each. Needs CRS_API_KEY in the environment.
 #
-# demo/fleet.json is the single source of truth: these targets read it to start the
-# containers, and `make web` reads the same file to build its slots. Ports start at 9101
-# so a fleet survives `make all` (which owns `agentenvd` on 9090 and removes it by name).
+#   make up                                  # loopback only
+#   WEB_BIND_IP=$$(tailscale ip -4) make up   # reachable from your other Tailnet devices
 # ---------------------------------------------------------------------------
 
-fleet-up: daemon-image
-	cd runtime && npx tsx src/fleet.ts up
+up: daemon-image
+	cd runtime && npx tsx src/web.ts
 
-fleet-down:
-	@cd runtime && npx tsx src/fleet.ts down
+# End-to-end, with real Docker sandboxes and a faux model (no key needed): create, work,
+# restart, check that workspace and transcript survived, isolate, delete.
+e2e: daemon-image
+	cd runtime && npm run --silent e2e
 
-fleet-status:
-	@cd runtime && npx tsx src/fleet.ts status
-
-# Containment, measured rather than asserted: every slot plants a nonce, then every slot
-# is asked what it can see -- as the tenant, as ROOT over the RPC path, and through
-# /proc/<pid>/root. The diagonal is the positive control; a slot blind to its OWN nonce
-# fails the run, because a probe that sees nothing would otherwise pass vacuously.
+# Containment against the RUNNING platform (`make up` in another terminal, at least two
+# Sessions): every Session plants a nonce, then every Session is asked what it can see --
+# as the tenant, as ROOT over the RPC path, and through /proc/<pid>/root. The diagonal is
+# the positive control. Its nonce file is removed from each workspace afterwards.
 fleet-isolation:
 	@cd runtime && npx tsx src/fleet-isolation.ts
 
-# The negative control, and the reason to believe the target above. Every slot is pointed
-# at ONE daemon, so they share a workspace and must be caught. A clean run here is a
-# FAILURE: it would mean the matrix cannot detect what it exists to detect.
+# The negative control: every row is pointed at ONE daemon and must be caught. A clean
+# run here is a FAILURE.
 fleet-isolation-alias:
 	@cd runtime && npx tsx src/fleet-isolation.ts --alias
-
-# What `all` runs. Teardown happens even when the check fails, so a red run cannot leave
-# three containers holding ports 9101-9103.
-fleet-gate: daemon-image
-	@$(MAKE) --no-print-directory fleet-up
-	@st=0; \
-	 $(MAKE) --no-print-directory fleet-isolation || st=$$?; \
-	 $(MAKE) --no-print-directory fleet-isolation-alias || st=$$?; \
-	 $(MAKE) --no-print-directory fleet-down; \
-	 exit $$st
 
 typecheck:
 	cd runtime && npm run --silent typecheck
@@ -154,16 +143,6 @@ console:
 agent:
 	cd runtime && AGENTENV_TOKEN=$(RIG_TOKEN) npx tsx src/agent.ts
 
-# The same stack with a browser in front of it, plus the three things a transcript
-# cannot show: the tool set is a directory of files, /skills is a real read-only mount
-# the model can run scripts from, and N agents run side by side in N sandboxes off ONE
-# runtime process. Needs CRS_API_KEY. `make fleet-up` first.
-#
-# No AGENTENV_TOKEN here: each slot's token is derived from its id (see fleet.ts), so a
-# single shared credential would defeat the point of the fleet having N of them.
-web:
-	cd runtime && npx tsx src/web.ts
-
 # The file-based tool and skill loaders. Part 2 is why this needs a live daemon: the
 # interpolation is checked by sending metacharacters through the guest's real
 # /bin/sh -c and requiring them back byte-identical.
@@ -187,4 +166,4 @@ auth-required: daemon-image
 	  echo "FAIL  expected a refusal, got: $$out"; exit 1; \
 	fi
 
-all: gateb vsock isolation auth-required daemon-up typecheck conformance policy manifest mux daemon-down fleet-gate
+all: gateb vsock isolation auth-required daemon-up typecheck conformance policy manifest mux daemon-down e2e

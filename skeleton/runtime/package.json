@@ -9,7 +9,10 @@
     "console": "tsx src/console.ts",
     "agent": "tsx src/agent.ts",
     "mux": "tsx src/mux.ts",
-    "latency": "tsx src/latency.ts"
+    "latency": "tsx src/latency.ts",
+    "start": "tsx src/web.ts",
+    "test": "node --import tsx --test src/state.test.ts src/transcript-fs.test.ts",
+    "e2e": "node --import tsx --test --test-reporter=spec src/platform.e2e.test.ts"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "^0.80.10",

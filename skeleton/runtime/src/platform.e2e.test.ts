@@ -1,0 +1,196 @@
+/**
+ * End-to-end over real Docker sandboxes with a faux model (no credentials needed).
+ *
+ *   make e2e
+ *
+ * What it proves, in order:
+ *   1. access: every route needs the token; a foreign Origin cannot create or prompt;
+ *   2. two Sessions of different templates each run a real tool call in their own sandbox,
+ *      and neither can see the other's file (positive AND negative control);
+ *   3. restart: after `close()` and a fresh `startPlatform` on the same state directory,
+ *      the workspace file, the replayed conversation and the MODEL CONTEXT all survive;
+ *   4. delete: the container, the volume, the transcript and the record are gone.
+ *
+ * It listens on ports disjoint from `make up`'s defaults so it can run beside a live one.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as nodePath from "node:path";
+import { createModels, fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type Context } from "@earendil-works/pi-ai";
+import { loadTemplates } from "./templates.ts";
+import { StateStore } from "./state.ts";
+import { startPlatform, type Platform } from "./server.ts";
+import { containerName, volumeName } from "./sandbox.ts";
+
+const SHELL = 18787;
+const PORTS = { daemon: [19101, 19120], web: [18788, 18800] } as const;
+const HOST = "127.0.0.1";
+
+const faux = fauxProvider({ provider: "faux", models: [{ id: "faux-1" }] });
+const models = createModels();
+models.setProvider(faux.provider);
+
+async function boot(stateDir: string): Promise<{ platform: Platform; store: StateStore }> {
+  const store = await StateStore.open(stateDir, PORTS);
+  const platform = await startPlatform({
+    store,
+    templates: await loadTemplates(),
+    bindHost: HOST,
+    shellPort: SHELL,
+    models,
+    resolveModel: () => faux.getModel(),
+    defaultEffort: "low",
+    log: () => {},
+  });
+  return { platform, store };
+}
+
+function client(token: string) {
+  return async (port: number, path: string, init: RequestInit & { origin?: string } = {}) => {
+    const headers = new Headers(init.headers);
+    headers.set("authorization", `Bearer ${token}`);
+    if (init.origin) headers.set("origin", init.origin);
+    return fetch(`http://${HOST}:${port}${path}`, { ...init, headers });
+  };
+}
+
+async function waitIdle(call: ReturnType<typeof client>, port: number): Promise<void> {
+  const deadline = Date.now() + 30_000;
+  for (;;) {
+    const s = (await (await call(port, "/state")).json()) as { busy: boolean };
+    if (!s.busy) return;
+    if (Date.now() > deadline) throw new Error(`session on :${port} stayed busy`);
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
+async function listing(call: ReturnType<typeof client>, port: number): Promise<string[]> {
+  const r = (await (await call(port, "/fs?path=/workspace")).json()) as { entries: Array<{ name: string }> };
+  return r.entries.map((e) => e.name);
+}
+
+/** One turn: the model calls `bash`, then answers. */
+function scriptTurn(command: string, answer: string): void {
+  faux.appendResponses([
+    fauxAssistantMessage([fauxToolCall("bash", { command })], { stopReason: "toolUse" }),
+    fauxAssistantMessage([fauxText(answer)]),
+  ]);
+}
+
+const docker = (...args: string[]) => spawnSync("docker", args, { encoding: "utf8" });
+
+test("create, isolate, restart, delete", { timeout: 180_000 }, async () => {
+  const stateDir = await fs.mkdtemp(nodePath.join(os.tmpdir(), "agent-platform-e2e-"));
+  let { platform, store } = await boot(stateDir);
+  const call = client(store.accessToken);
+  const created: string[] = [];
+  try {
+    // -- 1. access ------------------------------------------------------------------
+    assert.equal((await fetch(`http://${HOST}:${SHELL}/sessions`)).status, 401, "no token must be refused");
+    assert.equal(
+      (await fetch(`http://${HOST}:${SHELL}/sessions`, { headers: { authorization: "Bearer nope" } })).status,
+      401,
+      "a wrong token must be refused",
+    );
+    const login = await fetch(`http://${HOST}:${SHELL}/login?token=${store.accessToken}`, { redirect: "manual" });
+    assert.equal(login.status, 303);
+    assert.match(login.headers.get("set-cookie") ?? "", /HttpOnly; SameSite=Strict/);
+    const foreign = await call(SHELL, "/sessions", {
+      method: "POST",
+      origin: "http://evil.example",
+      body: JSON.stringify({ templateId: "data" }),
+    });
+    assert.equal(foreign.status, 403, "a foreign Origin must not create Sessions");
+
+    // -- 2. two Sessions, each works in its own sandbox -------------------------------
+    const mk = await call(SHELL, "/sessions", {
+      method: "POST",
+      origin: `http://${HOST}:${SHELL}`,
+      body: JSON.stringify({ templateId: "data" }),
+    });
+    assert.equal(mk.status, 201);
+    const a = (await mk.json()) as { id: string; port: number };
+    created.push(a.id);
+    const b = await platform.createSession("search");
+    created.push(b.id);
+    assert.notEqual(a.port, b.webPort);
+
+    const crossPane = await call(b.webPort, "/prompt", {
+      method: "POST",
+      origin: `http://${HOST}:${a.port}`,
+      body: JSON.stringify({ text: "hijack" }),
+    });
+    assert.equal(crossPane.status, 403, "pane A's origin must not drive pane B");
+
+    scriptTurn("echo hello-from-A > /workspace/a.txt", "wrote a.txt");
+    assert.equal((await call(a.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "write a.txt" }) })).status, 202);
+    await waitIdle(call, a.port);
+    scriptTurn("echo hello-from-B > /workspace/b.txt", "wrote b.txt");
+    assert.equal((await call(b.webPort, "/prompt", { method: "POST", body: JSON.stringify({ text: "write b.txt" }) })).status, 202);
+    await waitIdle(call, b.webPort);
+
+    const inA = await listing(call, a.port);
+    const inB = await listing(call, b.webPort);
+    assert.ok(inA.includes("a.txt"), `A must see its own file (positive control): ${inA}`);
+    assert.ok(inB.includes("b.txt"), `B must see its own file (positive control): ${inB}`);
+    assert.ok(!inA.includes("b.txt") && !inB.includes("a.txt"), "neither Session may see the other's file");
+
+    // -- 3. restart -------------------------------------------------------------------
+    await platform.close();
+    assert.notEqual(docker("inspect", containerName(a.id)).status, 0, "close() stops containers");
+    assert.equal(docker("volume", "inspect", volumeName(a.id)).status, 0, "close() keeps workspaces");
+
+    ({ platform, store } = await boot(stateDir));
+    const after = await listing(call, a.port);
+    assert.ok(after.includes("a.txt"), `the workspace must survive a restart: ${after}`);
+    const text = (await (await call(a.port, "/file?path=/workspace/a.txt")).json()) as { text: string };
+    assert.equal(text.text.trim(), "hello-from-A");
+
+    // The pane replays the durable transcript.
+    const ctl = new AbortController();
+    const events = await call(a.port, "/events", { signal: ctl.signal });
+    const reader = events.body!.getReader();
+    let replay = "";
+    const until = Date.now() + 5_000;
+    while (!replay.includes("restored from the durable transcript") && Date.now() < until) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      replay += new TextDecoder().decode(value);
+    }
+    ctl.abort();
+    assert.match(replay, /"text":"write a.txt"/, "the user's earlier prompt is replayed");
+    assert.match(replay, /wrote a.txt/, "the earlier answer is replayed");
+
+    // And the MODEL sees the old conversation, not only the UI.
+    let seen: Context | undefined;
+    faux.appendResponses([
+      (context) => {
+        seen = context;
+        return fauxAssistantMessage([fauxText("I remember")]);
+      },
+    ]);
+    await call(a.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "what did you write?" }) });
+    await waitIdle(call, a.port);
+    const userTexts = (seen?.messages ?? [])
+      .filter((m) => m.role === "user")
+      .map((m) => (typeof m.content === "string" ? m.content : m.content.map((c) => ("text" in c ? c.text : "")).join("")));
+    assert.ok(userTexts.includes("write a.txt"), `model context after restart: ${JSON.stringify(userTexts)}`);
+
+    // -- 4. delete --------------------------------------------------------------------
+    const del = await call(SHELL, `/sessions/${a.id}`, { method: "DELETE", origin: `http://${HOST}:${SHELL}` });
+    assert.equal(del.status, 200);
+    created.splice(created.indexOf(a.id), 1);
+    assert.notEqual(docker("inspect", containerName(a.id)).status, 0, "container removed");
+    assert.notEqual(docker("volume", "inspect", volumeName(a.id)).status, 0, "workspace volume removed");
+    await assert.rejects(fs.stat(store.transcriptPath(a.id)), "transcript removed");
+    const left = (await (await call(SHELL, "/sessions")).json()) as Array<{ id: string }>;
+    assert.deepEqual(left.map((s) => s.id), [b.id]);
+  } finally {
+    for (const id of created) await platform.deleteSession(id).catch(() => {});
+    await platform.close().catch(() => {});
+    await fs.rm(stateDir, { recursive: true, force: true });
+  }
+});

@@ -1207,6 +1207,52 @@ they should land before anyone raises N materially.
 
 ---
 
+## 74. Pause the 16-Stage roadmap; ship a sandboxed-agent MVP from the 2026-08-01 skeleton — ACCEPTED
+
+**Numbering.** Decisions #27–#73 exist on branch `feat/assistant-ui-agent-messaging` (last checkpoint
+`edf6e7b`). This branch (`mvp/sandbox-agents`) forks from `1c8f675`, before them. They are **paused, not
+reversed**: none is carried here, none is deleted there, and #74 is numbered after them so the histories
+can be read side by side.
+
+**Authority.** On 2026-09-30 Boss chose to stop the corrected Stage 1–16 roadmap and, within two days,
+ship a minimum usable version to iterate on: sandboxed agents, with three must-haves — create Sessions in
+the UI, remote access, and Sessions surviving a restart. Boss approved `1c8f675` as the base and the
+design below.
+
+**Why.** The 2026-09-25 independent review found, with evidence:
+- the Stage 1–4 v12 physical-parent code (Sept 2026) had **zero non-test importers**; the running product
+  did not use it, and that branch's Web preview no longer starts;
+- Stage 5 had zero runtime lines after nine days and ~620 research files, with no termination condition,
+  and its current blocker was a validator misreading rather than a design gap;
+- no Postgres foundation existed before Stage 13, and ~56 external inputs remained for Stages 6–16;
+- `1c8f675` actually starts (measured): three isolated sandboxes, a browser UI, a real model harness.
+
+A delivery method whose per-Stage cost grows with every frozen predecessor byte was not converging on a
+usable product. The core principles are unchanged; what changes is the method: one user-visible capability
+per change, verified by targeted tests and a diff review.
+
+**What was built** (`[V]` measured on this machine, Docker/OrbStack, 2026-09-30):
+- Sessions are created and deleted in the UI from Agent templates (`demo/templates.json`). Each Session has
+  its own container, its own Docker volume for `/workspace`, its own host transcript
+  (`JsonlSessionStorage` through `HostTranscriptFs`, never the sandbox env — enforced by a nominal type and
+  an `@ts-expect-error` test) and its own browser origin.
+- Restart: containers are recreated on existing volumes; the harness reopens its transcript, the pane
+  replays it, and the model's context contains the earlier turns (`platform.e2e.test.ts`).
+- Access: one per-install token (HttpOnly, SameSite=Strict cookie via `/login`, or Bearer); every POST
+  also requires the pane's own Origin; bind is refused unless loopback or 100.64.0.0/10. Daemon ports stay
+  on loopback. Daemon tokens are HMAC(per-install seed, Session id), replacing the published rig seed,
+  because sandboxes are not network-isolated from each other.
+- Evidence: `tsc` clean; unit 7/7; e2e 1/1 (access, two-Session positive/negative isolation, restart,
+  delete); manual smoke through `web.ts` on loopback and on the Tailscale address; a headless-Chrome check
+  that caught and fixed a load-time `frame-src` CSP that blocked every Session created after page load.
+
+**Retained limits** (`[U]`, next iterations): no network isolation between sandboxes (#26); Docker, not
+Firecracker; single user, one shared token, plain HTTP inside the tailnet; no file upload/download; no
+garbage collection of an orphaned volume whose record was deleted outside the platform; no live-model run
+has been recorded yet by this change (the key is Boss's).
+
+---
+
 ## Open
 
 | # | Decision | Blocks |

@@ -1,0 +1,827 @@
+/**
+ * The platform server: N Sessions, N sandboxes, ONE runtime process.
+ *
+ * `web.ts` is the thin entry point that reads the environment and wires a real model
+ * provider; everything that decides behaviour lives here so the end-to-end test can drive
+ * the identical code with a faux provider.
+ *
+ * # One Session per PORT, and why that is the security design
+ *
+ * Each Session's console is served on its OWN port, so each pane is its own browser
+ * ORIGIN; the shell port serves only a page of iframes plus the Session-management API.
+ * `falsified.md` records an EXECUTED stored-XSS through a sandbox-chosen filename. Merged
+ * into one document, one sandbox would own every peer's transcript and prompt box. The
+ * same-origin policy is a control of the shape core-principles §7 accepts ("those bytes
+ * are not in this origin"); the escaper and the CSP nonce are depth behind it.
+ *
+ * # Access
+ *
+ * Every route, on every port, requires the install's access token: either the HttpOnly
+ * cookie set by `/login` or `Authorization: Bearer`. Cookies are scoped by host and not
+ * by port, so one login covers every pane; it does NOT let one pane drive another,
+ * because every POST also has to carry the pane's own Origin (checked below) and no
+ * response ever carries a CORS header.
+ *
+ * # The three rules the event listener obeys, each from a measured failure mode
+ *
+ *  1. **Never throw.** A listener throw becomes `AgentHarnessError("hook")` and kills the
+ *     turn, and `res.write()` on a socket the browser just closed throws.
+ *  2. **Never await the socket.** The agent loop awaits the emit for every text delta.
+ *  3. **Serialize synchronously.** `message_update` carries a shallow copy whose `.content`
+ *     keeps being mutated; anything stringified later renders the FINAL text.
+ */
+import * as http from "node:http";
+import * as crypto from "node:crypto";
+import * as fs from "node:fs/promises";
+import * as nodePath from "node:path";
+import { fileURLToPath } from "node:url";
+import type { Model, createModels } from "@earendil-works/pi-ai";
+import {
+  AgentHarness,
+  Session,
+  type JsonlSessionMetadata,
+  type Skill,
+  formatSkillsForSystemPrompt,
+  loadSkills,
+} from "@earendil-works/pi-agent-core";
+import { VsockExecutionEnv } from "./vsock-env.ts";
+import { ControlPlaneEnv } from "./control-plane-env.ts";
+import { loadManifestTools, type LoadedTool } from "./manifest-tools.ts";
+import { createSkeletonTools } from "./tools.ts";
+import { installPathPolicy } from "./path-policy.ts";
+import { SKELETON, type AgentTemplate, type Effort, type Templates } from "./templates.ts";
+import { StateStore, SESSION_ID_RE, type SessionRecord } from "./state.ts";
+import { assertImageBuilt, deriveToken, removeSandbox, startSandbox, transportFor } from "./sandbox.ts";
+import { HostTranscriptFs, openTranscript } from "./transcript-fs.ts";
+
+const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
+const WORK = "/workspace";
+
+/**
+ * Must match the daemon's `-skills-dir` MOUNT POINT: it is the path the model is told to
+ * read. The source directory comes from the template, which is also what `sandbox.ts`
+ * bind-mounts -- one field, so the skill list and the guest's mount cannot drift apart.
+ */
+const SKILLS_GUEST_ROOT = "/skills";
+
+/** The single-user MVP has one principal; attribution still names it explicitly. */
+const OWNER_ACTOR = "web:owner";
+
+const BASE_PROMPT = `You are an agent working inside a sandboxed Linux session.
+
+Your workspace is ${WORK}. It is the only writable directory that persists across
+restarts; /tmp is scratch and is discarded. ${SKILLS_GUEST_ROOT} is mounted read-only and
+holds your skills -- you can read and run what is there, and you cannot change it.
+
+The sandbox is a per-session mount namespace and you run as an unprivileged user.
+Paths that exist on an ordinary Linux box are deliberately absent here. When a command
+fails that way, say so plainly and say what you think stopped it. Do not work around it
+silently and do not claim success you did not get.`;
+
+/** Replay buffer cap, by bytes: a UI convenience, NOT the transcript. */
+const HISTORY_BYTES = 2 << 20;
+/** Per-frame cap on tool output, so one `cat bigfile` cannot park 128 MiB per Session. */
+const FRAME_TEXT_MAX = 64 << 10;
+
+const COOKIE = "ap_token";
+
+// ---------------------------------------------------------------------------
+
+type Models = ReturnType<typeof createModels>;
+// biome-ignore lint: pi's Model is generic over the API id; the server does not care which.
+type AnyModel = Model<any>;
+
+export interface PlatformOptions {
+  readonly store: StateStore;
+  readonly templates: Templates;
+  /** Exact IPv4 address to listen on: loopback, or a Tailscale address for remote use. */
+  readonly bindHost: string;
+  readonly shellPort: number;
+  readonly models: Models;
+  readonly resolveModel: (template: AgentTemplate) => AnyModel;
+  readonly defaultEffort: Effort;
+  readonly log?: (line: string) => void;
+}
+
+export interface Platform {
+  readonly shellUrl: string;
+  readonly loginUrl: string;
+  createSession(templateId: string, title?: string): Promise<SessionRecord>;
+  deleteSession(id: string): Promise<void>;
+  /** Stops containers and listeners; workspaces and transcripts survive. */
+  close(): Promise<void>;
+}
+
+interface Loaded {
+  tools: LoadedTool[];
+  skills: Skill[];
+  diagnostics: Array<{ kind: "tool" | "skill"; path: string; message: string }>;
+}
+
+interface Slot {
+  readonly record: SessionRecord;
+  readonly template: AgentTemplate;
+  readonly env: VsockExecutionEnv;
+  readonly session: Session<JsonlSessionMetadata>;
+  readonly harness: AgentHarness;
+  /** Per slot, never shared: every tool object closes over ONE sandbox's env. */
+  readonly builtinTools: ReturnType<typeof createSkeletonTools>;
+  readonly builtinNames: string[];
+  readonly model: AnyModel;
+  readonly clients: Set<http.ServerResponse>;
+  readonly history: string[];
+  readonly bootHealth: Awaited<ReturnType<VsockExecutionEnv["health"]>>;
+  server: http.Server | null;
+  loaded: Loaded;
+  historySize: number;
+  /** Admission control: a server-side flag, NOT `harness.phase` (which goes idle early). */
+  busy: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Frames
+// ---------------------------------------------------------------------------
+
+function pushFrame(slot: Slot, type: string, data: unknown): string | null {
+  let frame: string;
+  try {
+    frame = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
+  } catch {
+    return null;
+  }
+  slot.history.push(frame);
+  slot.historySize += frame.length;
+  while (slot.historySize > HISTORY_BYTES && slot.history.length > 1) {
+    slot.historySize -= slot.history.shift()!.length;
+  }
+  return frame;
+}
+
+/** Rules 1 and 2: never throw out of here, never await a socket. */
+function broadcast(slot: Slot, type: string, data: unknown): void {
+  const frame = pushFrame(slot, type, data);
+  if (frame === null) return;
+  for (const res of slot.clients) {
+    try {
+      if (res.destroyed || res.writableEnded) {
+        slot.clients.delete(res);
+        continue;
+      }
+      res.write(frame);
+    } catch {
+      slot.clients.delete(res);
+    }
+  }
+}
+
+const capText = (s: string): string => (s.length > FRAME_TEXT_MAX ? `${s.slice(0, FRAME_TEXT_MAX)}\n… truncated` : s);
+
+function contentText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .map((c: { type?: string; text?: string }) => (c.type === "text" ? (c.text ?? "") : `[${c.type ?? "?"}]`))
+    .join("\n");
+}
+
+/**
+ * Rebuild the pane's replay buffer from the durable transcript, so a restarted server
+ * shows the conversation so far. Emits the same frames the live listener would have.
+ */
+async function replayTranscript(slot: Slot): Promise<void> {
+  const { messages } = await slot.session.buildContext();
+  for (const m of messages as unknown as Array<Record<string, unknown>>) {
+    if (m.role === "user") {
+      pushFrame(slot, "user", { text: contentText(m.content) });
+    } else if (m.role === "assistant") {
+      pushFrame(slot, "message_start", { role: "assistant" });
+      for (const c of (m.content as Array<Record<string, unknown>>) ?? []) {
+        if (c.type === "thinking" && typeof c.thinking === "string" && c.thinking) {
+          pushFrame(slot, "thinking", { text: c.thinking });
+        } else if (c.type === "text" && typeof c.text === "string" && c.text) {
+          pushFrame(slot, "delta", { text: c.text });
+        } else if (c.type === "toolCall") {
+          pushFrame(slot, "tool_start", { id: c.id, name: c.name, args: c.arguments });
+        }
+      }
+      pushFrame(slot, "message_end", {
+        role: "assistant",
+        stopReason: m.stopReason,
+        errorMessage: m.errorMessage,
+        usage: m.usage,
+      });
+    } else if (m.role === "toolResult") {
+      pushFrame(slot, "tool_end", {
+        id: m.toolCallId,
+        name: m.toolName,
+        isError: m.isError,
+        output: capText(contentText(m.content)),
+      });
+    }
+  }
+  if (messages.length > 0) pushFrame(slot, "note", { text: "restored from the durable transcript" });
+}
+
+// ---------------------------------------------------------------------------
+// HTTP helpers
+// ---------------------------------------------------------------------------
+
+const send = (res: http.ServerResponse, code: number, body: unknown): void => {
+  res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" });
+  res.end(JSON.stringify(body));
+};
+
+const readBody = (req: http.IncomingMessage): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on("data", (c: Buffer) => {
+      size += c.length;
+      if (size > 1 << 20) {
+        reject(new Error("request body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+
+/**
+ * Serve a page with a per-response script nonce. `'unsafe-inline'` is allowed for STYLES
+ * only; a nonce authorizes the page's own single inline script and leaves inline event
+ * handler attributes blocked.
+ */
+async function servePage(res: http.ServerResponse, file: string, extra: string): Promise<void> {
+  const nonce = crypto.randomBytes(16).toString("base64");
+  const raw = await fs.readFile(nodePath.join(HERE, file), "utf8");
+  const html = raw.replace("<script>", `<script nonce="${nonce}">`);
+  if (html === raw) throw new Error(`${file}: no bare <script> tag to attach the CSP nonce to`);
+  res.writeHead(200, {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store",
+    "content-security-policy":
+      `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; ` +
+      `connect-src 'self'; img-src 'none'; base-uri 'none'; form-action 'none'; ${extra}`,
+  });
+  res.end(html);
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+function presentedToken(req: http.IncomingMessage): string | null {
+  const auth = req.headers.authorization;
+  if (auth?.startsWith("Bearer ")) return auth.slice("Bearer ".length).trim();
+  for (const part of (req.headers.cookie ?? "").split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === COOKIE) return v.join("=");
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+
+export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
+  const { store, bindHost, shellPort } = opts;
+  const log = opts.log ?? ((line: string) => console.log(line));
+  if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(bindHost)) {
+    throw new Error(`bind host must be an exact IPv4 literal, got ${JSON.stringify(bindHost)}`);
+  }
+  assertImageBuilt();
+
+  const hostFs = new HostTranscriptFs(store.transcriptDir());
+  const templateById = new Map(opts.templates.templates.map((t) => [t.id, t]));
+  const slots = new Map<string, Slot>();
+  const failures = new Map<string, string>();
+
+  // Loopback may be reached as 127.0.0.1 or localhost; any other bind has one name.
+  const hostNames = bindHost === "127.0.0.1" ? ["127.0.0.1", "localhost"] : [bindHost];
+  const originsFor = (port: number): string[] => hostNames.map((h) => `http://${h}:${port}`);
+  const originAllowed = (req: http.IncomingMessage, port: number): boolean => {
+    const origin = req.headers.origin;
+    // curl sends no Origin; it still had to present the token to get here.
+    return origin === undefined || originsFor(port).includes(origin);
+  };
+  const authorized = (req: http.IncomingMessage): boolean => {
+    const t = presentedToken(req);
+    return t !== null && safeEqual(t, store.accessToken);
+  };
+
+  // Create/delete/boot are serialized: port allocation and the registry file assume it.
+  let chain: Promise<unknown> = Promise.resolve();
+  const serialize = <T>(fn: () => Promise<T>): Promise<T> => {
+    const next = chain.then(fn, fn);
+    chain = next.catch(() => {});
+    return next;
+  };
+
+  // -------------------------------------------------------------------------
+  // Slots
+  // -------------------------------------------------------------------------
+
+  async function loadControlPlane(template: AgentTemplate, sandbox: VsockExecutionEnv, builtinNames: string[]): Promise<Loaded> {
+    const diagnostics: Loaded["diagnostics"] = [];
+    // Manifests are read from the HOST by the runtime; each tool's execute() is bound to
+    // the SANDBOX env. Definition and execution live on opposite sides of the wire.
+    const t = await loadManifestTools(template.toolsDir, sandbox, builtinNames);
+    for (const d of t.diagnostics) diagnostics.push({ kind: "tool", ...d });
+    // Skills load through a read-only host env that SPEAKS GUEST PATHS. Passing `sandbox`
+    // here would compile, work, and read authority-adjacent data from inside the sandbox.
+    const cpEnv = new ControlPlaneEnv({ hostDir: template.skillsDir, guestRoot: SKILLS_GUEST_ROOT });
+    const s = await loadSkills(cpEnv, [SKILLS_GUEST_ROOT]);
+    for (const d of s.diagnostics) diagnostics.push({ kind: "skill", path: d.path, message: `${d.code}: ${d.message}` });
+    return { tools: t.tools, skills: s.skills, diagnostics };
+  }
+
+  async function buildSlot(record: SessionRecord): Promise<Slot> {
+    const template = templateById.get(record.templateId);
+    if (!template) throw new Error(`template ${JSON.stringify(record.templateId)} no longer exists`);
+
+    const token = deriveToken(store.tokenSeed, record.id);
+    await startSandbox({ sessionId: record.id, daemonPort: record.daemonPort, skillsDir: template.skillsDir, token });
+    const env = new VsockExecutionEnv({ transport: transportFor(record.daemonPort), cwd: WORK, token });
+    try {
+      return await buildSlotOn(record, template, env);
+    } catch (e) {
+      await env.cleanup().catch(() => {});
+      throw e;
+    }
+  }
+
+  /**
+   * The daemon consumes its token file BEFORE its gRPC listener is up, so "token gone" is
+   * proof of authentication, not of readiness. Measured: the second of two back-to-back
+   * Sessions was refused on its first health call. Retry briefly instead of sleeping.
+   */
+  async function waitHealthy(env: VsockExecutionEnv, timeoutMs = 15_000): Promise<Awaited<ReturnType<VsockExecutionEnv["health"]>>> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      try {
+        return await env.health();
+      } catch (e) {
+        if (Date.now() > deadline) throw e;
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    }
+  }
+
+  async function buildSlotOn(record: SessionRecord, template: AgentTemplate, env: VsockExecutionEnv): Promise<Slot> {
+    const bootHealth = await waitHealthy(env);
+
+    const builtinTools = createSkeletonTools(env);
+    const builtinNames = builtinTools.map((t) => t.name);
+    const loaded = await loadControlPlane(template, env, builtinNames);
+    const probe = await env.fileInfo(SKILLS_GUEST_ROOT);
+    if (!probe.ok || probe.value.kind !== "directory") {
+      loaded.diagnostics.push({
+        kind: "skill",
+        path: SKILLS_GUEST_ROOT,
+        message: `not a directory in the guest, but ${loaded.skills.length} skill(s) were loaded`,
+      });
+    }
+
+    const session = await openTranscript(hostFs, store.transcriptPath(record.id), {
+      sessionId: record.id,
+      templateId: record.templateId,
+      actorId: record.actorId,
+      cwd: WORK,
+    });
+    const model = opts.resolveModel(template);
+    const harness = new AgentHarness({
+      models: opts.models,
+      env,
+      session,
+      model,
+      thinkingLevel: template.effort ?? opts.defaultEffort,
+      tools: [...builtinTools, ...loaded.tools.map((t) => t.tool)],
+      resources: { skills: loaded.skills },
+      // The CALLBACK form, re-invoked every turn, so the skill list stays current after reload.
+      systemPrompt: ({ resources }) =>
+        [BASE_PROMPT, template.prompt, formatSkillsForSystemPrompt(resources.skills ?? [])].filter(Boolean).join("\n\n"),
+    });
+    // Exactly one construction path, and it always installs the policy. The separation
+    // between Sessions is N namespaces, never this path rule.
+    installPathPolicy(harness, { roots: [WORK, SKILLS_GUEST_ROOT], cwd: WORK });
+
+    const slot: Slot = {
+      record,
+      template,
+      env,
+      session,
+      harness,
+      builtinTools,
+      builtinNames,
+      model,
+      clients: new Set(),
+      history: [],
+      bootHealth,
+      server: null,
+      loaded,
+      historySize: 0,
+      busy: false,
+    };
+    await replayTranscript(slot);
+
+    harness.subscribe((event) => {
+      try {
+        switch (event.type) {
+          case "agent_start":
+            broadcast(slot, "run", { state: "start" });
+            break;
+          case "agent_end":
+            broadcast(slot, "run", { state: "end" });
+            break;
+          case "message_start":
+            broadcast(slot, "message_start", { role: (event.message as { role?: string }).role ?? "assistant" });
+            break;
+          case "message_update": {
+            const e = event.assistantMessageEvent as { type: string; delta?: string };
+            if (e.type === "text_delta" && e.delta) broadcast(slot, "delta", { text: e.delta });
+            else if (e.type === "thinking_delta" && e.delta) broadcast(slot, "thinking", { text: e.delta });
+            break;
+          }
+          case "message_end": {
+            const m = event.message as { role?: string; stopReason?: string; errorMessage?: string; usage?: unknown };
+            broadcast(slot, "message_end", {
+              role: m.role ?? "assistant",
+              stopReason: m.stopReason,
+              errorMessage: m.errorMessage,
+              usage: m.usage,
+            });
+            break;
+          }
+          case "tool_execution_start":
+            broadcast(slot, "tool_start", { id: event.toolCallId, name: event.toolName, args: event.args });
+            break;
+          case "tool_execution_end": {
+            const r = event.result as { content?: unknown } | undefined;
+            broadcast(slot, "tool_end", {
+              id: event.toolCallId,
+              name: event.toolName,
+              isError: event.isError,
+              output: capText(contentText(r?.content)),
+            });
+            break;
+          }
+          default:
+            break;
+        }
+      } catch {
+        // A UI bug must never be able to kill a turn.
+      }
+    });
+    return slot;
+  }
+
+  async function slotState(slot: Slot): Promise<unknown> {
+    return {
+      agent: slot.record.templateId,
+      label: slot.record.title,
+      session: slot.record.id,
+      actorId: slot.record.actorId,
+      busy: slot.busy,
+      live: await slot.env.health().then(() => true, () => false),
+      model: slot.model.id,
+      effort: slot.template.effort ?? opts.defaultEffort,
+      transport: transportFor(slot.record.daemonPort),
+      health: slot.bootHealth,
+      workspace: WORK,
+      skillsRoot: SKILLS_GUEST_ROOT,
+      toolsDir: nodePath.relative(SKELETON, slot.template.toolsDir),
+      skillsDir: nodePath.relative(SKELETON, slot.template.skillsDir),
+      tools: [
+        ...slot.builtinTools.map((t) => ({ name: t.name, description: t.description, source: "built-in (tools.ts)", binding: "TypeScript" })),
+        ...slot.loaded.tools.map((t) => ({
+          name: t.manifest.name,
+          description: t.manifest.description,
+          source: nodePath.relative(SKELETON, t.sourcePath),
+          binding: t.binding,
+        })),
+      ],
+      skills: slot.loaded.skills.map((s) => ({ name: s.name, description: s.description, filePath: s.filePath, bytes: s.content.length })),
+      diagnostics: slot.loaded.diagnostics,
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // A pane. Every route reaches its sandbox through `slot` and nothing else.
+  // -------------------------------------------------------------------------
+
+  const slotRoutes = async (slot: Slot, req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> => {
+    if (req.method === "GET" && url.pathname === "/") {
+      // Only our own shell may frame a pane; `frame-ancestors` does not fall back to default-src.
+      await servePage(res, "ui.html", `frame-ancestors ${originsFor(shellPort).join(" ")}`);
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/state") {
+      send(res, 200, await slotState(slot));
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/events") {
+      res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
+      res.write(": connected\n\n");
+      // Replay before registering, so a live frame cannot overtake the history it follows.
+      for (const frame of slot.history) res.write(frame);
+      if (slot.busy) res.write(`event: run\ndata: {"state":"start"}\n\n`);
+      slot.clients.add(res);
+      req.on("close", () => slot.clients.delete(res));
+      return;
+    }
+    // The workspace as the GUEST sees it, over the wire -- not a host directory.
+    if (req.method === "GET" && url.pathname === "/fs") {
+      const p = url.searchParams.get("path") ?? WORK;
+      const r = await slot.env.listDir(p);
+      if (!r.ok) {
+        send(res, 200, { path: p, error: `${r.error.code}: ${r.error.message}`, entries: [] });
+        return;
+      }
+      send(res, 200, {
+        path: p,
+        entries: r.value
+          .map((e) => ({ name: e.name, path: e.path, kind: e.kind, size: e.size }))
+          .sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === "directory" ? -1 : 1)),
+      });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/file") {
+      const p = url.searchParams.get("path") ?? "";
+      const r = await slot.env.readTextLines(p, { maxLines: 400 });
+      send(res, 200, r.ok ? { path: p, text: r.value.join("\n") } : { path: p, error: `${r.error.code}: ${r.error.message}` });
+      return;
+    }
+
+    if (req.method !== "GET" && !originAllowed(req, slot.record.webPort)) {
+      send(res, 403, { error: `cross-origin request from ${req.headers.origin} refused` });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/reload") {
+      if (slot.busy) {
+        send(res, 409, { error: "a turn is already running; reload lands at a round boundary" });
+        return;
+      }
+      const next = await loadControlPlane(slot.template, slot.env, slot.builtinNames);
+      const nextTools = [...slot.builtinTools, ...next.tools.map((t) => t.tool)];
+      // The second argument is the whole feature: without it the stale active list is kept.
+      await slot.harness.setTools(nextTools, nextTools.map((t) => t.name));
+      await slot.harness.setResources({ ...slot.harness.getResources(), skills: next.skills });
+      slot.loaded = next;
+      broadcast(slot, "reloaded", { tools: next.tools.length, skills: next.skills.length });
+      send(res, 200, await slotState(slot));
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/abort") {
+      await slot.harness.abort();
+      send(res, 200, { ok: true });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/prompt") {
+      let text: string;
+      try {
+        text = (JSON.parse(await readBody(req)) as { text?: string }).text ?? "";
+      } catch {
+        send(res, 400, { error: 'body must be JSON of the form {"text": "..."}' });
+        return;
+      }
+      if (!text.trim()) {
+        send(res, 400, { error: "empty prompt" });
+        return;
+      }
+      if (slot.busy) {
+        send(res, 409, { error: "a turn is already running" });
+        return;
+      }
+      slot.busy = true;
+      broadcast(slot, "user", { text });
+      // 202 at once: the turn must not be tied to a browser socket, and events stream anyway.
+      send(res, 202, { accepted: true });
+      void slot.harness
+        .prompt(text)
+        .catch((e: unknown) => broadcast(slot, "failed", { error: e instanceof Error ? e.message : String(e) }))
+        .finally(() => {
+          slot.busy = false;
+          broadcast(slot, "idle", {});
+        });
+      return;
+    }
+    send(res, 404, { error: "not found" });
+  };
+
+  // -------------------------------------------------------------------------
+  // The shell: Session list and management. It owns no agent.
+  // -------------------------------------------------------------------------
+
+  const listSessions = () =>
+    store.sessions().map((r) => {
+      const slot = slots.get(r.id);
+      const template = templateById.get(r.templateId);
+      return {
+        id: r.id,
+        title: r.title,
+        templateId: r.templateId,
+        templateLabel: template?.label ?? r.templateId,
+        port: r.webPort,
+        createdAt: r.createdAt,
+        busy: slot?.busy ?? false,
+        model: slot?.model.id ?? null,
+        error: slot ? null : (failures.get(r.id) ?? "starting"),
+      };
+    });
+
+  const shellRoutes = async (req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> => {
+    if (req.method === "GET" && url.pathname === "/") {
+      // The whole Session port RANGE, not the Sessions that exist now: the page creates
+      // Sessions without reloading, and a CSP computed at load time blocked every pane
+      // created after it (caught in a real browser, not by curl).
+      const [lo, hi] = store.ports.web;
+      const frames: string[] = [];
+      for (let p = lo; p <= hi; p++) frames.push(...originsFor(p));
+      await servePage(res, "fleet.html", `frame-src ${frames.join(" ")}`);
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/sessions") {
+      send(res, 200, listSessions());
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/templates") {
+      send(res, 200, opts.templates.templates.map((t) => ({ id: t.id, label: t.label, model: opts.resolveModel(t).id })));
+      return;
+    }
+    if (req.method !== "GET" && !originAllowed(req, shellPort)) {
+      send(res, 403, { error: `cross-origin request from ${req.headers.origin} refused` });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/sessions") {
+      let body: { templateId?: unknown; title?: unknown };
+      try {
+        body = JSON.parse(await readBody(req)) as typeof body;
+      } catch {
+        send(res, 400, { error: 'body must be JSON of the form {"templateId": "..."}' });
+        return;
+      }
+      if (typeof body.templateId !== "string" || !templateById.has(body.templateId)) {
+        send(res, 400, { error: "unknown templateId" });
+        return;
+      }
+      const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 80) : undefined;
+      const record = await platform.createSession(body.templateId, title);
+      send(res, 201, listSessions().find((s) => s.id === record.id));
+      return;
+    }
+    const del = /^\/sessions\/([^/]+)$/.exec(url.pathname);
+    if (req.method === "DELETE" && del) {
+      const id = decodeURIComponent(del[1]!);
+      if (!SESSION_ID_RE.test(id) || !store.get(id)) {
+        send(res, 404, { error: "no such session" });
+        return;
+      }
+      await platform.deleteSession(id);
+      send(res, 200, { deleted: id });
+      return;
+    }
+    send(res, 404, { error: "not found" });
+  };
+
+  // -------------------------------------------------------------------------
+  // Listeners
+  // -------------------------------------------------------------------------
+
+  const listen = (port: number, route: (req: http.IncomingMessage, res: http.ServerResponse, url: URL) => Promise<void>) =>
+    new Promise<http.Server>((resolve, reject) => {
+      const srv = http.createServer((req, res) => {
+        void (async () => {
+          const url = new URL(req.url ?? "/", `http://${bindHost}:${port}`);
+          try {
+            if (port === shellPort && req.method === "GET" && url.pathname === "/login") {
+              const t = url.searchParams.get("token") ?? "";
+              if (!safeEqual(t, store.accessToken)) {
+                send(res, 401, { error: "invalid token" });
+                return;
+              }
+              // Host-scoped, not port-scoped: one login covers every pane on this host.
+              res.writeHead(303, {
+                "set-cookie": `${COOKIE}=${store.accessToken}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`,
+                location: "/",
+                "cache-control": "no-store",
+              });
+              res.end();
+              return;
+            }
+            if (!authorized(req)) {
+              res.writeHead(401, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+              res.end("Not signed in. Open the login URL printed by the server.\n");
+              return;
+            }
+            await route(req, res, url);
+          } catch (e) {
+            if (!res.headersSent) send(res, 500, { error: e instanceof Error ? e.message : String(e) });
+            else res.end();
+          }
+        })();
+      });
+      srv.once("error", reject);
+      srv.listen(port, bindHost, () => {
+        srv.off("error", reject);
+        srv.on("error", (e) => log(`listener on ${port}: ${e.message}`));
+        resolve(srv);
+      });
+    });
+
+  async function bringUp(record: SessionRecord): Promise<Slot> {
+    const slot = await buildSlot(record);
+    try {
+      slot.server = await listen(record.webPort, (req, res, url) => slotRoutes(slot, req, res, url));
+    } catch (e) {
+      await slot.env.cleanup().catch(() => {});
+      throw e;
+    }
+    return slot;
+  }
+
+  async function tearDown(slot: Slot): Promise<void> {
+    await slot.harness.abort().catch(() => {});
+    for (const c of slot.clients) c.end();
+    if (slot.server) {
+      slot.server.closeAllConnections();
+      await new Promise<void>((r) => slot.server!.close(() => r()));
+    }
+    await slot.env.cleanup().catch(() => {});
+  }
+
+  const platform: Platform = {
+    shellUrl: `http://${bindHost}:${shellPort}/`,
+    loginUrl: `http://${bindHost}:${shellPort}/login?token=${store.accessToken}`,
+
+    createSession: (templateId, title) =>
+      serialize(async () => {
+        const template = templateById.get(templateId);
+        if (!template) throw new Error(`unknown template ${JSON.stringify(templateId)}`);
+        const record: SessionRecord = {
+          id: store.newSessionId(),
+          templateId,
+          title: title ?? template.label,
+          actorId: OWNER_ACTOR,
+          ...store.allocatePorts(),
+          createdAt: new Date().toISOString(),
+        };
+        // Recorded first, so attribution exists before any transcript byte or container.
+        await store.add(record);
+        try {
+          slots.set(record.id, await bringUp(record));
+        } catch (e) {
+          removeSandbox(record.id, { dropWorkspace: true });
+          await store.remove(record.id);
+          throw e;
+        }
+        log(`  session ${record.id} (${templateId}) up on :${record.webPort}`);
+        return record;
+      }),
+
+    deleteSession: (id) =>
+      serialize(async () => {
+        const slot = slots.get(id);
+        if (slot) await tearDown(slot);
+        slots.delete(id);
+        failures.delete(id);
+        removeSandbox(id, { dropWorkspace: true });
+        await store.remove(id);
+        log(`  session ${id} deleted`);
+      }),
+
+    close: () =>
+      serialize(async () => {
+        await Promise.race([
+          Promise.all([...slots.values()].map(tearDown)),
+          new Promise((r) => setTimeout(r, 5000)),
+        ]);
+        for (const id of slots.keys()) removeSandbox(id, { dropWorkspace: false });
+        slots.clear();
+        shell.closeAllConnections();
+        await new Promise<void>((r) => shell.close(() => r()));
+      }),
+  };
+
+  const shell = await listen(shellPort, shellRoutes);
+
+  // Restore every recorded Session: a fresh container on its existing volume, and the
+  // harness on its existing transcript. One broken Session must not keep the rest down.
+  await serialize(async () => {
+    for (const record of store.sessions()) {
+      try {
+        slots.set(record.id, await bringUp(record));
+        log(`  session ${record.id} (${record.templateId}) restored on :${record.webPort}`);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        failures.set(record.id, msg);
+        removeSandbox(record.id, { dropWorkspace: false });
+        log(`  session ${record.id} FAILED to restore: ${msg}`);
+      }
+    }
+  });
+
+  return platform;
+}

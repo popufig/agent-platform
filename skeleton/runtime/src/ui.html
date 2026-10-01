@@ -234,6 +234,7 @@ on("tool_end", (d) => {
   refreshFs();
 });
 on("failed", (d) => note("turn failed: " + d.error, true));
+on("note", (d) => note(d.text));
 on("idle", () => { setBusy(false); refreshFs(); });
 on("reloaded", (d) => { note(`reloaded: ${d.tools} manifest tools, ${d.skills} skills`); refreshState(); });
 es.onerror = () => {
@@ -274,7 +275,7 @@ function render(s) {
   const who = s.label && s.label !== s.agent ? `${s.agent} · ${s.label}` : s.agent;
   $("hdr").textContent = s.live
     ? `${who} · ${s.model} · effort ${s.effort} · kernel ${s.health.kernel} · isolated ${s.health.isolated}`
-    : `${who} · ${s.model} · DAEMON UNREACHABLE at ${s.transport} — run \`make fleet-up\``;
+    : `${who} · ${s.model} · DAEMON UNREACHABLE at ${s.transport} — restart the platform`;
   $("hdr").classList.toggle("stale", !s.live);
   $("session").innerHTML = [
     ["transport", s.transport], ["workspace", s.workspace], ["skills mount", s.skillsRoot],
