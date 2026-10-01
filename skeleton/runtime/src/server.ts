@@ -632,6 +632,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         createdAt: r.createdAt,
         busy: slot?.busy ?? false,
         model: slot?.model.id ?? null,
+        engine: engine.name,
         error: slot ? null : (failures.get(r.id) ?? "starting"),
       };
     });

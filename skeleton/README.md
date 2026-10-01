@@ -13,9 +13,16 @@ against a 5 MB gate.
 
 ```bash
 export CRS_API_KEY=...                   # read from the environment only, never stored
-make up                                  # builds the daemon image, starts the platform
+make up                                  # builds the sandbox image, starts the platform
 WEB_BIND_IP=$(tailscale ip -4) make up   # the same, reachable from your other Tailnet devices
 ```
+
+The sandbox engine follows the host: **Firecracker microVMs on Linux** (the target engine; needs
+read/write `/dev/kvm`, no root, no Docker — `make up` installs the pinned VMM and kernel into
+`~/.local/opt/firecracker` and rebuilds the rootfs), **Docker containers on macOS** (development only).
+`SANDBOX_ENGINE=docker|firecracker` overrides. On Firecracker each Session is one 1-vCPU microVM
+(`FC_MEM_MIB`, default 256) with its workspace as an ext4 image under `$AGENT_PLATFORM_STATE_DIR/sandboxes/`
+and **no network device**.
 
 Open the **sign in** URL the server prints once per browser; it sets an HttpOnly cookie. Then pick an
 Agent template and press **New session**. Each Session gets its own sandbox container, its own Docker
@@ -27,15 +34,16 @@ model still sees the earlier turns. The × on a tab deletes the Session, its wor
 |---|---|
 | `demo/templates.json` | Agent templates: tool dir, skill dir, prompt, optional model/effort |
 | `$AGENT_PLATFORM_STATE_DIR` (default `~/.agent-platform-mvp`) | `sessions.json`, `transcripts/*.jsonl`, `access-token`, `token-seed` — all owner-only, never mounted into a sandbox |
-| Docker volume `agentenv-ws-<session>` | that Session's `/workspace` |
+| `sandboxes/<session>/workspace.ext4` (Firecracker) or Docker volume `agentenv-ws-<session>` | that Session's `/workspace` |
 | `CRS_BASE_URL`, `AGENT_MODEL`, `AGENT_EFFORT`, `WEB_PORT` | model relay and defaults; shell on 8787, Sessions on 8788+ |
 
-Known limits of this MVP: sandboxes are isolated by mount / PID / user namespace but **not** from each
-other's network; Docker, not Firecracker; one shared access token (single user) over plain HTTP, so bind
-only to loopback or Tailscale (anything else is refused); no file upload/download yet.
+Known limits of this MVP: no jailer yet (VMMs run as the platform user, not in a per-VM chroot/uid);
+Firecracker VMs have no network at all (so agents cannot fetch packages); on Docker the sandboxes are
+**not** isolated from each other's network; one shared access token (single user) over plain HTTP, so
+bind only to loopback or Tailscale (anything else is refused); no file upload/download yet.
 
 ```bash
-make e2e            # real Docker sandboxes + faux model: access, isolation, restart, delete
+make e2e            # real sandboxes (either engine) + faux model: access, isolation, restart, delete
 make fleet-isolation        # N x N nonce matrix against the RUNNING platform (>= 2 Sessions)
 make fleet-isolation-alias  # its negative control: must FAIL
 cd runtime && npm test      # state + transcript storage unit tests
@@ -93,7 +101,8 @@ runtime/                 TypeScript: the host side
   src/server.ts + ui.html  the platform: Session lifecycle, auth, one listener/ORIGIN per Session
   src/fleet.html           the shell page: tabs over N iframes, New session / delete
   src/templates.ts         Agent templates (kits); no per-Session state
-  src/sandbox.ts           one container + one workspace volume per Session; HMAC tokens
+  src/sandbox.ts           SandboxEngine: Firecracker microVM (Linux) / Docker (macOS); HMAC tokens
+firecracker/             install.sh (pinned VMM + kernel), build-rootfs.sh (rootless), agent-init (PID 1)
   src/state.ts             Session registry, secrets, transcript paths (host, owner-only)
   src/transcript-fs.ts     the ONLY filesystem a transcript is written through (never the sandbox)
   src/platform.e2e.test.ts create / isolate / restart / delete over real Docker, faux model

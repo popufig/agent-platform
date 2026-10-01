@@ -1253,6 +1253,49 @@ has been recorded yet by this change (the key is Boss's).
 
 ---
 
+## 75. On Linux the MVP's sandbox is a Firecracker microVM; Docker is the macOS stand-in only — ACCEPTED
+
+**Authority.** On 2026-10-01 Boss clarified that Docker existed only because development happened on a
+Mac, and that the target is Linux sandboxes able to carry hundreds of concurrent Sessions. Offered
+host-native namespaces or Firecracker, Boss chose Firecracker: the accepted engine (core-principles §5,
+sandbox-engine.md), and the one that does not rely on a shared kernel as the boundary
+(sandbox-engine.md:48 rejects runc/userns as the boundary for hostile code).
+
+**Mechanism.** `SandboxEngine` with two implementations; the default follows the host (Linux →
+Firecracker, macOS → Docker, `SANDBOX_ENGINE` overrides). A Session is one Firecracker v1.17.0 microVM
+(guest kernel 6.1.155 from Firecracker CI, both pinned by SHA-256 in `firecracker/install.sh`), run as
+the platform user without root or Docker. The existing daemon is the in-guest inner layer, unchanged in
+policy: `-isolate`, tenant uid 65534, its own minimal `/dev`. Everything enters the guest as a block
+device — shared read-only rootfs, the Session's ext4 workspace image, a skills image, a raw read-only
+token drive — never virtio-fs or a host path (§7). The host reaches the daemon over Firecracker's
+AF_UNIX→AF_VSOCK bridge (`CONNECT`/`OK` proxy in `dialer.ts`; `-listen vsock://` in the daemon). PID 1
+(`agent-init`) supervises the daemon so that `SendCtrlAltDel` ends in daemon exit → `sync` → reboot, and
+the workspace mounts with `commit=1`. VMs run in their own process group; a VM left by a crashed
+platform is identified by its pid file AND `/proc/<pid>/cmdline` before it is stopped, because two VMMs
+on one ext4 image would corrupt it.
+
+**Evidence** (`[V]`, omarchy: Arch, kernel 7.2.3, 8 cores, 15 GiB, 2026-10-01):
+- Over vsock to a guest daemon: conformance 71/71, policy 119/119, manifest 81/81 — the same suites
+  and counts as the Docker rig. Two defects were caught by them on the way: init's `umask 077` leaked
+  into the daemon and made the session `/dev` untraversable; the projection fixture was missing.
+- `make e2e` on Firecracker: access, two-Session positive/negative isolation, restart with workspace,
+  replay and model context intact, delete.
+- Through `make up` on the Tailscale address: fleet isolation 27/27 cells clean and the aliased negative
+  control caught (12 findings); `/proc/net/dev` in each guest lists only `lo` (DOWN); a remote
+  headless-Chrome session created a Session through the page; graceful stop and restart restored all four
+  Sessions' workspace files; `kill -9` of the platform left four VMs running, and the restart stopped
+  exactly those four, started four new ones on the same images, with no EXT4 errors.
+- Density: 30 concurrent VMs all healthy and executing; ~70 MiB host RSS per 256 MiB guest. Single-VM
+  boot to daemon ≈1.8 s by guest console timestamps (not yet measured end-to-end).
+
+**Retained limits** (`[U]`): no jailer (per-VM chroot/uid/cgroup) yet; no guest network at all, so
+agents cannot install packages; PID 1 does not reap re-parented orphans; the rootfs is built rootless,
+so its files are owned by the building uid (read/exec for the tenant is sufficient); the workspace is
+a fixed 1 GiB image; "hundreds" is not yet shown on this 15 GiB host (≈150–170 at the measured RSS) —
+lower guest memory, balloon and a measured `max_sandboxes_per_host` (E3) are next.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |

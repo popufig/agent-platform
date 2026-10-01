@@ -138,10 +138,14 @@ function containerIp(id: string): string | undefined {
 async function measureNetwork(live: Live[]): Promise<string[]> {
   const lines: string[] = [];
   if (engine.name === "firecracker") {
-    // Measured, not assumed: a VM with no NIC has no interface but loopback.
+    // Measured, not assumed. /proc/net/dev, not /sys/class/net: the session root has no
+    // /sys, and an empty `ls` there read as "no interfaces" when it meant "no /sys".
     for (const l of live) {
-      const r = await l.env.exec("ls /sys/class/net", { timeout: 15_000 });
-      lines.push(`  ${l.spec.id}: network interfaces = ${r.ok ? r.value.stdout.trim().split(/\s+/).join(",") : r.error.code}`);
+      const r = await l.env.exec("cat /proc/net/dev", { timeout: 15_000 });
+      const ifaces = r.ok && r.value.exitCode === 0
+        ? r.value.stdout.split("\n").slice(2).map((x) => x.split(":")[0]!.trim()).filter(Boolean)
+        : null;
+      lines.push(`  ${l.spec.id}: network interfaces = ${ifaces ? ifaces.join(",") || "(none)" : "unmeasured"}`);
     }
     return lines;
   }
@@ -278,7 +282,7 @@ async function main(): Promise<void> {
     for (const line of await measureNetwork(live)) console.log(line);
     console.log(
       engine.name === "firecracker"
-        ? "    Each Session is its own microVM with no network device; only loopback exists inside."
+        ? "    Each Session is its own microVM; no NIC is configured, so only loopback can appear above."
         : "    These sandboxes are isolated from each other by mount, PID and user namespace.\n" +
           "    They are NOT isolated from each other by the network. Per-agent tokens make a\n" +
           "    misrouted client fail loudly; authentication is depth, not a boundary (#2).",

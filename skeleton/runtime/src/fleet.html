@@ -141,7 +141,11 @@ function show(id) {
     el("span", null, `:${a.port}`),
     el("span", null, a.model ?? ""),
     el("span", null, `created ${new Date(a.createdAt).toLocaleString()}`),
-    a.error ? el("span", "warn", a.error) : el("span", "warn", "isolated by mount / PID / user namespace — NOT by the network"),
+    a.error
+      ? el("span", "warn", a.error)
+      : el("span", "warn", a.engine === "firecracker"
+          ? "own Firecracker microVM · no network device"
+          : "Docker container · isolated by mount / PID / user namespace — NOT by the network"),
   );
 }
 
