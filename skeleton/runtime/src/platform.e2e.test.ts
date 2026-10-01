@@ -1,5 +1,6 @@
 /**
- * End-to-end over real Docker sandboxes with a faux model (no credentials needed).
+ * End-to-end over real sandboxes -- Firecracker on Linux, Docker on macOS (SANDBOX_ENGINE
+ * overrides) -- with a faux model (no credentials needed).
  *
  *   make e2e
  *
@@ -15,7 +16,6 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as nodePath from "node:path";
@@ -23,7 +23,7 @@ import { createModels, fauxAssistantMessage, fauxProvider, fauxText, fauxToolCal
 import { loadTemplates } from "./templates.ts";
 import { StateStore } from "./state.ts";
 import { startPlatform, type Platform } from "./server.ts";
-import { containerName, volumeName } from "./sandbox.ts";
+import { createEngine, defaultEngineName, type SandboxEngine } from "./sandbox.ts";
 
 const SHELL = 18787;
 const PORTS = { daemon: [19101, 19120], web: [18788, 18800] } as const;
@@ -33,11 +33,12 @@ const faux = fauxProvider({ provider: "faux", models: [{ id: "faux-1" }] });
 const models = createModels();
 models.setProvider(faux.provider);
 
-async function boot(stateDir: string): Promise<{ platform: Platform; store: StateStore }> {
+async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform: Platform; store: StateStore }> {
   const store = await StateStore.open(stateDir, PORTS);
   const platform = await startPlatform({
     store,
     templates: await loadTemplates(),
+    engine,
     bindHost: HOST,
     shellPort: SHELL,
     models,
@@ -80,11 +81,10 @@ function scriptTurn(command: string, answer: string): void {
   ]);
 }
 
-const docker = (...args: string[]) => spawnSync("docker", args, { encoding: "utf8" });
-
-test("create, isolate, restart, delete", { timeout: 180_000 }, async () => {
+test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180_000 }, async () => {
   const stateDir = await fs.mkdtemp(nodePath.join(os.tmpdir(), "agent-platform-e2e-"));
-  let { platform, store } = await boot(stateDir);
+  const engine = createEngine(defaultEngineName(), stateDir);
+  let { platform, store } = await boot(stateDir, engine);
   const call = client(store.accessToken);
   const created: string[] = [];
   try {
@@ -140,10 +140,10 @@ test("create, isolate, restart, delete", { timeout: 180_000 }, async () => {
 
     // -- 3. restart -------------------------------------------------------------------
     await platform.close();
-    assert.notEqual(docker("inspect", containerName(a.id)).status, 0, "close() stops containers");
-    assert.equal(docker("volume", "inspect", volumeName(a.id)).status, 0, "close() keeps workspaces");
+    assert.equal(engine.isRunning(a.id), false, "close() stops the sandbox");
+    assert.equal(engine.workspaceExists(a.id), true, "close() keeps the workspace");
 
-    ({ platform, store } = await boot(stateDir));
+    ({ platform, store } = await boot(stateDir, engine));
     const after = await listing(call, a.port);
     assert.ok(after.includes("a.txt"), `the workspace must survive a restart: ${after}`);
     const text = (await (await call(a.port, "/file?path=/workspace/a.txt")).json()) as { text: string };
@@ -183,8 +183,8 @@ test("create, isolate, restart, delete", { timeout: 180_000 }, async () => {
     const del = await call(SHELL, `/sessions/${a.id}`, { method: "DELETE", origin: `http://${HOST}:${SHELL}` });
     assert.equal(del.status, 200);
     created.splice(created.indexOf(a.id), 1);
-    assert.notEqual(docker("inspect", containerName(a.id)).status, 0, "container removed");
-    assert.notEqual(docker("volume", "inspect", volumeName(a.id)).status, 0, "workspace volume removed");
+    assert.equal(engine.isRunning(a.id), false, "sandbox stopped");
+    assert.equal(engine.workspaceExists(a.id), false, "workspace removed");
     await assert.rejects(fs.stat(store.transcriptPath(a.id)), "transcript removed");
     const left = (await (await call(SHELL, "/sessions")).json()) as Array<{ id: string }>;
     assert.deepEqual(left.map((s) => s.id), [b.id]);

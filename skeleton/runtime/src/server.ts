@@ -51,7 +51,7 @@ import { createSkeletonTools } from "./tools.ts";
 import { installPathPolicy } from "./path-policy.ts";
 import { SKELETON, type AgentTemplate, type Effort, type Templates } from "./templates.ts";
 import { StateStore, SESSION_ID_RE, type SessionRecord } from "./state.ts";
-import { assertImageBuilt, deriveToken, removeSandbox, startSandbox, transportFor } from "./sandbox.ts";
+import { deriveToken, type SandboxEngine } from "./sandbox.ts";
 import { HostTranscriptFs, openTranscript } from "./transcript-fs.ts";
 
 const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
@@ -94,6 +94,8 @@ type AnyModel = Model<any>;
 export interface PlatformOptions {
   readonly store: StateStore;
   readonly templates: Templates;
+  /** Firecracker on Linux, Docker on macOS (see sandbox.ts). */
+  readonly engine: SandboxEngine;
   /** Exact IPv4 address to listen on: loopback, or a Tailscale address for remote use. */
   readonly bindHost: string;
   readonly shellPort: number;
@@ -292,7 +294,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
   if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(bindHost)) {
     throw new Error(`bind host must be an exact IPv4 literal, got ${JSON.stringify(bindHost)}`);
   }
-  assertImageBuilt();
+  const { engine } = opts;
+  engine.assertReady();
 
   const hostFs = new HostTranscriptFs(store.transcriptDir());
   const templateById = new Map(opts.templates.templates.map((t) => [t.id, t]));
@@ -343,8 +346,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     if (!template) throw new Error(`template ${JSON.stringify(record.templateId)} no longer exists`);
 
     const token = deriveToken(store.tokenSeed, record.id);
-    await startSandbox({ sessionId: record.id, daemonPort: record.daemonPort, skillsDir: template.skillsDir, token });
-    const env = new VsockExecutionEnv({ transport: transportFor(record.daemonPort), cwd: WORK, token });
+    await engine.start({ sessionId: record.id, daemonPort: record.daemonPort, skillsDir: template.skillsDir, token });
+    const env = new VsockExecutionEnv({ transport: engine.transportFor(record.id, record.daemonPort), cwd: WORK, token });
     try {
       return await buildSlotOn(record, template, env);
     } catch (e) {
@@ -488,7 +491,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       live: await slot.env.health().then(() => true, () => false),
       model: slot.model.id,
       effort: slot.template.effort ?? opts.defaultEffort,
-      transport: transportFor(slot.record.daemonPort),
+      transport: engine.transportFor(slot.record.id, slot.record.daemonPort),
+      engine: engine.name,
       health: slot.bootHealth,
       workspace: WORK,
       skillsRoot: SKILLS_GUEST_ROOT,
@@ -773,7 +777,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         try {
           slots.set(record.id, await bringUp(record));
         } catch (e) {
-          removeSandbox(record.id, { dropWorkspace: true });
+          await engine.destroy(record.id).catch(() => {});
           await store.remove(record.id);
           throw e;
         }
@@ -787,7 +791,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         if (slot) await tearDown(slot);
         slots.delete(id);
         failures.delete(id);
-        removeSandbox(id, { dropWorkspace: true });
+        await engine.destroy(id);
         await store.remove(id);
         log(`  session ${id} deleted`);
       }),
@@ -798,7 +802,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
           Promise.all([...slots.values()].map(tearDown)),
           new Promise((r) => setTimeout(r, 5000)),
         ]);
-        for (const id of slots.keys()) removeSandbox(id, { dropWorkspace: false });
+        await Promise.all([...slots.keys()].map((id) => engine.stop(id).catch(() => {})));
         slots.clear();
         shell.closeAllConnections();
         await new Promise<void>((r) => shell.close(() => r()));
@@ -817,7 +821,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         failures.set(record.id, msg);
-        removeSandbox(record.id, { dropWorkspace: false });
+        await engine.stop(record.id).catch(() => {});
         log(`  session ${record.id} FAILED to restore: ${msg}`);
       }
     }

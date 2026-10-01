@@ -1,4 +1,4 @@
-.PHONY: proto gateb vsock mux latency console agent manifest auth-required isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck up e2e fleet-isolation fleet-isolation-alias all
+.PHONY: fc-install fc-rootfs sandbox-image proto gateb vsock mux latency console agent manifest auth-required isolation daemon-image daemon-up daemon-up-flat daemon-down conformance conformance-flat policy typecheck up e2e fleet-isolation fleet-isolation-alias all
 
 # The rig's RPC token. Matches Dockerfile.daemon, and is a constant for the same reason:
 # `make` has to be deterministic and the rig has no threat model. Production mints one per
@@ -93,12 +93,25 @@ daemon-down:
 #   WEB_BIND_IP=$$(tailscale ip -4) make up   # reachable from your other Tailnet devices
 # ---------------------------------------------------------------------------
 
-up: daemon-image
+# Sandbox engine: Firecracker microVMs on Linux, Docker containers on macOS.
+SANDBOX_ENGINE ?= $(if $(filter Linux,$(shell uname -s)),firecracker,docker)
+export SANDBOX_ENGINE
+
+# Firecracker: pinned VMM + kernel (checksummed), then the shared read-only rootfs with
+# the current daemon. Rootless; rebuilt every time so the guest daemon matches the source.
+fc-install:
+	firecracker/install.sh
+fc-rootfs: fc-install
+	firecracker/build-rootfs.sh
+
+sandbox-image: $(if $(filter firecracker,$(SANDBOX_ENGINE)),fc-rootfs,daemon-image)
+
+up: sandbox-image
 	cd runtime && npx tsx src/web.ts
 
-# End-to-end, with real Docker sandboxes and a faux model (no key needed): create, work,
-# restart, check that workspace and transcript survived, isolate, delete.
-e2e: daemon-image
+# End-to-end with real sandboxes (whichever engine) and a faux model (no key needed):
+# create, work, restart, check that workspace and transcript survived, isolate, delete.
+e2e: sandbox-image
 	cd runtime && npm run --silent e2e
 
 # Containment against the RUNNING platform (`make up` in another terminal, at least two

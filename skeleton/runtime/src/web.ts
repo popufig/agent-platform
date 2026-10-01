@@ -14,6 +14,7 @@ import type { Model } from "@earendil-works/pi-ai";
 import { loadTemplates, type Effort } from "./templates.ts";
 import { StateStore, defaultStateDir } from "./state.ts";
 import { startPlatform } from "./server.ts";
+import { createEngine, defaultEngineName } from "./sandbox.ts";
 
 const CRS_BASE = process.env.CRS_BASE_URL ?? "http://100.121.58.122:38780/openai/v1";
 const DEFAULT_MODEL = process.env.AGENT_MODEL ?? "gpt-5.6-sol";
@@ -76,10 +77,13 @@ async function main(): Promise<void> {
     }),
   );
 
+  const engine = createEngine(defaultEngineName(), store.dir);
   console.log(`\n  state      ${store.dir}`);
+  console.log(`  sandboxes  ${engine.name}`);
   const platform = await startPlatform({
     store,
     templates,
+    engine,
     bindHost: BIND_IP,
     shellPort: SHELL_PORT,
     models,

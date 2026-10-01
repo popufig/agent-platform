@@ -50,7 +50,7 @@ import { spawnSync } from "node:child_process";
 import * as crypto from "node:crypto";
 import { VsockExecutionEnv } from "./vsock-env.ts";
 import { StateStore, defaultStateDir, type SessionRecord } from "./state.ts";
-import { containerName, deriveToken, transportFor } from "./sandbox.ts";
+import { DockerEngine, createEngine, defaultEngineName, deriveToken, type SandboxEngine } from "./sandbox.ts";
 
 const NONCE_PATH = "/workspace/.fleet-isolation-nonce";
 const WORK = "/workspace";
@@ -112,10 +112,13 @@ interface Failure {
   detail: string;
 }
 
+let engine: SandboxEngine;
+
 function containerIp(id: string): string | undefined {
+  if (!(engine instanceof DockerEngine)) return undefined;
   const r = spawnSync(
     "docker",
-    ["inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", containerName(id)],
+    ["inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", engine.containerName(id)],
     { encoding: "utf8" },
   );
   if (r.status !== 0) return undefined;
@@ -134,6 +137,14 @@ function containerIp(id: string): string | undefined {
  */
 async function measureNetwork(live: Live[]): Promise<string[]> {
   const lines: string[] = [];
+  if (engine.name === "firecracker") {
+    // Measured, not assumed: a VM with no NIC has no interface but loopback.
+    for (const l of live) {
+      const r = await l.env.exec("ls /sys/class/net", { timeout: 15_000 });
+      lines.push(`  ${l.spec.id}: network interfaces = ${r.ok ? r.value.stdout.trim().split(/\s+/).join(",") : r.error.code}`);
+    }
+    return lines;
+  }
   const ips = new Map(live.map((l) => [l.spec.id, containerIp(l.spec.id)]));
   for (const from of live) {
     for (const to of live) {
@@ -160,6 +171,7 @@ async function measureNetwork(live: Live[]): Promise<string[]> {
 async function main(): Promise<void> {
   const alias = process.argv.includes("--alias");
   const store = await StateStore.open(defaultStateDir());
+  engine = createEngine(defaultEngineName(), store.dir);
   const sessions = store.sessions();
   if (sessions.length < 2) {
     console.error(`the isolation matrix needs at least 2 live sessions; ${store.dir} has ${sessions.length}. Create them in the UI first.`);
@@ -173,7 +185,7 @@ async function main(): Promise<void> {
     env: new VsockExecutionEnv({
       // In alias mode every slot is pointed at the FIRST session's daemon, with that
       // session's token. Rows keep their intended identity, which makes the failure legible.
-      transport: transportFor((alias ? anchor : spec).daemonPort),
+      transport: engine.transportFor((alias ? anchor : spec).id, (alias ? anchor : spec).daemonPort),
       token: deriveToken(store.tokenSeed, (alias ? anchor : spec).id),
       cwd: WORK,
     }),
@@ -190,7 +202,7 @@ async function main(): Promise<void> {
         await l.env.health();
       } catch (e) {
         console.error(
-          `cannot reach ${l.spec.id} at ${transportFor(l.spec.daemonPort)}: ${String(e)}\nstart the platform with \`make up\``,
+          `cannot reach ${l.spec.id} at ${engine.transportFor(l.spec.id, l.spec.daemonPort)}: ${String(e)}\nstart the platform with \`make up\``,
         );
         process.exitCode = 1;
         return;
@@ -262,12 +274,14 @@ async function main(): Promise<void> {
     }
 
     // -- reported, not asserted ------------------------------------------------------
-    console.log("\n  cross-container network reachability (reported, NOT a boundary)");
+    console.log(`\n  network (${engine.name}; reported, NOT asserted)`);
     for (const line of await measureNetwork(live)) console.log(line);
     console.log(
-      "    These sandboxes are isolated from each other by mount, PID and user namespace.\n" +
-        "    They are NOT isolated from each other by the network. Per-agent tokens make a\n" +
-        "    misrouted client fail loudly; authentication is depth, not a boundary (#2).",
+      engine.name === "firecracker"
+        ? "    Each Session is its own microVM with no network device; only loopback exists inside."
+        : "    These sandboxes are isolated from each other by mount, PID and user namespace.\n" +
+          "    They are NOT isolated from each other by the network. Per-agent tokens make a\n" +
+          "    misrouted client fail loudly; authentication is depth, not a boundary (#2).",
     );
   } finally {
     // The nonce lives in a user's real workspace; leave nothing behind.
