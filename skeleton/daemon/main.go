@@ -222,7 +222,11 @@ func listenOn(spec string) (net.Listener, func(), error) {
 	case strings.HasPrefix(spec, "tcp://"):
 		l, err := net.Listen("tcp", strings.TrimPrefix(spec, "tcp://"))
 		return l, func() {}, err
+	case strings.HasPrefix(spec, "vsock://"):
+		// vsock://<port>: the guest side of Firecracker's AF_UNIX <-> AF_VSOCK bridge.
+		l, err := listenVsock(strings.TrimPrefix(spec, "vsock://"))
+		return l, func() {}, err
 	default:
-		return nil, func() {}, fmt.Errorf("unsupported listen spec %q (want tcp:// or unix://)", spec)
+		return nil, func() {}, fmt.Errorf("unsupported listen spec %q (want tcp://, unix:// or vsock://)", spec)
 	}
 }

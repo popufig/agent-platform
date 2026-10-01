@@ -1,0 +1,51 @@
+#!/bin/sh
+# PID 1 of a Session microVM. Mounts what the daemon needs, then becomes the daemon.
+#
+# Drives (attached by the host in this order):
+#   /dev/vda  rootfs        read-only, shared by every VM
+#   /dev/vdb  workspace     read-write ext4, ONE per Session, the durable /workspace
+#   /dev/vdc  skills        read-only ext4, one per Agent template
+#   /dev/vdd  token         raw, 64 hex chars: this Session's RPC token
+#
+# No virtio-fs and no host path is ever shared into the guest (core-principles §7):
+# everything arrives as a block device. The token is copied to a 0600 tmpfs file that the
+# daemon reads once and unlinks; tenant code runs as uid 65534 in a session root whose
+# /dev contains none of these block devices.
+set -eux
+# The kernel may already have mounted some of these (CONFIG_DEVTMPFS_MOUNT); mount each once.
+mounted() { grep -q " $1 " /proc/mounts 2>/dev/null; }
+mounted /proc || mount -t proc proc /proc
+mounted /sys || mount -t sysfs sysfs /sys
+mounted /dev || mount -t devtmpfs devtmpfs /dev
+mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /run
+mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /tmp
+mount -t ext4 -o nosuid,nodev,commit=1 /dev/vdb /sessions
+mount -t ext4 -o ro,nosuid,nodev /dev/vdc /skills-src
+# umask only for the token: the daemon inherits init's umask, and a 077 there made every
+# directory it creates in the session root (/dev included) untraversable by the tenant.
+(umask 077; head -c 64 /dev/vdd > /run/agentenv-token; echo >> /run/agentenv-token)
+# Stand-in for the control plane's rendered projection, identical to Dockerfile.daemon's
+# fixture so the policy suite measures the same contract on both engines.
+(umask 077; printf 'DEMO_SESSION_VAR=projected-by-the-control-plane\n' > /run/session-env)
+# Ctrl-Alt-Del (Firecracker's SendCtrlAltDel) must reach init as SIGINT rather than hard
+# reboot the kernel with the workspace's dirty pages still unflushed.
+echo 0 > /proc/sys/kernel/ctrl-alt-del
+
+# init stays PID 1 and supervises the daemon, so that a stop request ends in sync + reboot
+# (Firecracker exits on guest reboot with reboot=k) instead of a panic with data in flight.
+/usr/local/bin/agentenvd \
+  -isolate \
+  -session-dir /sessions/one \
+  -skills-dir /skills-src \
+  -root / -addr / \
+  -listen vsock://1024 \
+  -session-env-file /run/session-env \
+  -auth-token-file /run/agentenv-token &
+DAEMON=$!
+trap 'kill -TERM "$DAEMON" 2>/dev/null || true' INT TERM
+set +e
+wait "$DAEMON"
+wait "$DAEMON" 2>/dev/null
+sync
+umount /sessions 2>/dev/null
+reboot -f

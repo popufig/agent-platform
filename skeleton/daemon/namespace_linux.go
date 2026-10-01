@@ -155,6 +155,13 @@ func inheritedListener() (net.Listener, error) {
 	// second listening-socket fd for its whole life -- visible in /proc/self/fd and
 	// inherited by every shell Exec spawns.
 	defer f.Close()
+	// AF_VSOCK first: net.FileListener rejects that family outright.
+	if lis, ok, err := vsockListenerFromFile(f); ok || err != nil {
+		if err != nil {
+			return nil, fmt.Errorf("fd %d: adopt vsock listener: %w", listenerFD, err)
+		}
+		return lis, nil
+	}
 	lis, err := net.FileListener(f)
 	if err != nil {
 		return nil, fmt.Errorf("fd %d is not a listening socket: %w", listenerFD, err)
