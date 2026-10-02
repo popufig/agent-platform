@@ -844,15 +844,21 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       }
       // Reserve the turn first, so a sleeping sandbox cannot be chosen as a victim while it wakes.
       slot.busy = true;
+      // Show the message at once; a sleeping sandbox takes a few seconds to start.
+      broadcast(slot, "user", { text, actor: actor.login });
+      broadcast(slot, "run", { state: "start" });
+      if (!slot.compute) broadcast(slot, "note", { text: "starting the sandbox…" });
       let c: Compute;
       try {
         c = await wake(slot);
       } catch (e) {
         slot.busy = false;
-        send(res, e instanceof CapacityError ? 503 : 500, { error: e instanceof Error ? e.message : String(e) });
+        const msg = e instanceof Error ? e.message : String(e);
+        broadcast(slot, "failed", { error: msg });
+        broadcast(slot, "idle", {});
+        send(res, e instanceof CapacityError ? 503 : 500, { error: msg });
         return;
       }
-      broadcast(slot, "user", { text, actor: actor.login });
       // 202 at once: the turn must not be tied to a browser socket, and events stream anyway.
       send(res, 202, { accepted: true });
       // Attribution precedes the turn (core-principles §9): who asked is in the transcript

@@ -1388,6 +1388,32 @@ deletes them; the replayed transcript after a restart does not show who sent ear
 
 ---
 
+## 79. Sandboxes sleep when idle and wake on demand; running VMs and Sessions per person are capped — ACCEPTED
+
+**Authority.** Third item of the small-team order Boss accepted on 2026-10-02.
+
+**Mechanism.** A Session is split into a persistent half (record, transcript, pane, listeners, replay) and
+a disposable compute (sandbox, tools, harness), the HOT/WARM split of core-principles §8. Compute starts on
+Session creation or use (prompt, file read, upload, download, reload, Wake) and stops after
+`IDLE_STOP_MINUTES` without activity — never during a turn; a prompt reserves the turn before waking so it
+cannot be chosen as a victim. Listing a workspace or opening a pane never wakes. A restarted platform
+restores every Session asleep. `MAX_RUNNING_SANDBOXES` caps running sandboxes: the least recently used idle
+one is detached synchronously (before any await, so racing wakes cannot overshoot) and stopped; all busy
+answers 503. `MAX_SESSIONS_PER_USER` caps ownership (429; the operator token is exempt).
+
+**Evidence** (`[V]`, 2026-10-02): `make e2e` on Docker and Firecracker with maxRunning 2: restart restores
+asleep, a workspace listing does not wake, `/wake` starts; `sleepIdle(0)` stops an idle sandbox and keeps
+its workspace; a later prompt wakes it and the model's context still holds the pre-sleep turn; per-person
+cap 429; never more than two sandboxes running. Live on omarchy: after restart 0 VMs ran; a prompt from
+the Mac woke only that Session's VM (HTTP 202 after 3.6 s, turn done in 7.3 s) and the model recalled the
+previous question.
+
+**Retained limits** (`[U]`): a wake costs ~2–4 s of user-visible latency (no snapshot/restore yet); the
+idle clock ignores open browser tabs by design; caps are global and per person, not per Agent; no queue
+when all sandboxes are busy (503).
+
+---
+
 ## Open
 
 | # | Decision | Blocks |

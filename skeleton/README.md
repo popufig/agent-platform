@@ -24,6 +24,12 @@ read/write `/dev/kvm`, no root, no Docker — `make up` installs the pinned VMM 
 (`FC_MEM_MIB`, default 256) with its workspace as an ext4 image under `$AGENT_PLATFORM_STATE_DIR/sandboxes/`
 and **no network device**.
 
+Lifecycle: a session's sandbox stops after `IDLE_STOP_MINUTES` (default 30) without activity and starts
+again (a few seconds) on the next message, file action or **Wake**; its files and conversation are kept and
+the model keeps its context. A restarted platform brings every session back asleep. At most
+`MAX_RUNNING_SANDBOXES` (default 20) run at once — the least recently used idle one makes room — and each
+person may own `MAX_SESSIONS_PER_USER` (default 10) sessions.
+
 Files: the pane's **Upload** button puts files into the folder being viewed (50 MiB each) and every file
 has a download link; both are limited to `/workspace`.
 
