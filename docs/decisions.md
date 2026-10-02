@@ -1414,6 +1414,41 @@ when all sandboxes are busy (503).
 
 ---
 
+## 80. The platform runs as a systemd user service with daily verified backups — ACCEPTED
+
+**Authority.** Fourth and fifth items of the small-team order Boss accepted on 2026-10-02.
+
+**Mechanism.** `deploy/install-service.sh` installs `agent-platform.service` (user unit; settings in
+`~/.config/agent-platform/platform.env`; the key via `CRS_API_KEY_COMMAND`, so it stays in its existing
+store; `ExecStart` is node itself so MainPID is the platform; `KillMode=process` + `KillSignal=SIGINT` so
+only the platform is signalled and it stops each VM gracefully; `Restart=on-failure`) and a daily
+`agent-platform-backup.timer`. The rootfs is rebuilt only when its inputs change. On boot the platform
+gracefully stops any sandbox a crashed predecessor left running before restoring Sessions asleep. The
+operator login URL is printed only to a terminal. `deploy/backup.sh` copies the control plane, transcripts
+and reflink snapshots of workspace images (point-in-time while VMs run), writes a SHA-256 manifest, keeps
+the newest N and can rsync off host; `deploy/restore.sh` verifies every checksum and restores only into an
+empty directory.
+
+**Evidence** (`[V]`, omarchy, 2026-10-02). Three defects were found by measurement and fixed before
+acceptance: the login URL (operator token) was written to the journal — fixed and the token rotated;
+systemd's control-group kill hard-killed a running VM on a crash (ext4 journal recovery on the next boot) —
+fixed with `KillMode=process`; with `npx tsx` the MainPID was a wrapper, so a crash orphaned the server
+and every restart failed on its ports — fixed by running node directly. Final runs: restart ≈4 s; `kill -9`
+of the platform left the VM running, the service was back in ≈9 s, logged "stopping a sandbox left by a
+previous run", the VM shut down cleanly, the marker uploaded before the crash was intact and no ext4
+recovery was needed; `systemctl stop` shut the VM down cleanly. Backup: 9 files, 80 MB on disk for two
+1 GiB sparse images. Restore drill: original state moved aside, restored from the backup, service up in
+≈4 s, users, four Agents (including a v2), both Sessions, replayed turns and workspace files (including the
+crash marker) intact; a non-empty target and a one-byte tampered backup were both refused.
+
+**Retained limits** (`[U]`): no off-host destination is configured yet (Boss to choose); the backup
+includes the access token and token seed, so the destination must be as trusted as the host; HTTP inside
+the tailnet (WireGuard-encrypted) — HTTPS needs Tailscale HTTPS certificates enabled for the tailnet;
+checksumming whole sparse images costs ~20 s for 2 GiB; Docker-engine volumes are not backed up (macOS
+development only).
+
+---
+
 ## Open
 
 | # | Decision | Blocks |

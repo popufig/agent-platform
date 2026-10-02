@@ -30,6 +30,16 @@ the model keeps its context. A restarted platform brings every session back asle
 `MAX_RUNNING_SANDBOXES` (default 20) run at once — the least recently used idle one makes room — and each
 person may own `MAX_SESSIONS_PER_USER` (default 10) sessions.
 
+Running it for a team (Linux): `deploy/install-service.sh` installs a systemd **user** service and a daily
+backup timer; put settings in `~/.config/agent-platform/platform.env` (`CRS_API_KEY_COMMAND` prints the key
+from wherever it already lives), then `systemctl --user enable --now agent-platform
+agent-platform-backup.timer`. The service restarts on failure; a crash leaves VMs running and the restarted
+platform stops them gracefully; logs are in `journalctl --user -u agent-platform` (the operator token is
+never logged). Backups go to `~/agent-platform-backups/<UTC time>/` (control plane, transcripts and
+reflink snapshots of every workspace, SHA-256 manifest, newest 14 kept, optional `BACKUP_RSYNC_DEST`).
+Restore: stop the service, `deploy/restore.sh <backup> <empty dir>` (verifies every checksum first), point
+`AGENT_PLATFORM_STATE_DIR` at it or move it into place, start.
+
 Files: the pane's **Upload** button puts files into the folder being viewed (50 MiB each) and every file
 has a download link; both are limited to `/workspace`.
 
