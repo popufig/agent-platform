@@ -262,6 +262,9 @@ export class FirecrackerEngine implements SandboxEngine {
       const child = spawn(this.bin, ["--api-sock", api, "--config-file", config], {
         detached: true,
         stdio: ["ignore", log, log],
+        // An empty environment: the platform process holds the model key, and a VMM
+        // needs nothing from it. Nothing the runtime holds should reach a VM's process.
+        env: {},
       });
       child.unref();
       if (child.pid === undefined) throw new Error(`failed to spawn ${this.bin}`);
