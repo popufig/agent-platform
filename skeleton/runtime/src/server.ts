@@ -1212,6 +1212,12 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
   await serialize(async () => {
     for (const record of store.sessions()) {
       try {
+        // A sandbox left running by a crashed platform is stopped gracefully before anyone
+        // can wake a second one on the same workspace image.
+        if (engine.isRunning(record.id)) {
+          log(`  session ${record.id}: stopping a sandbox left by a previous run`);
+          await engine.stop(record.id);
+        }
         slots.set(record.id, await bringUp(record));
         log(`  session ${record.id} (${record.templateId}) restored on :${record.webPort} (sandbox asleep)`);
       } catch (e) {

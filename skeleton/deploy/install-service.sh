@@ -48,8 +48,13 @@ WorkingDirectory=$SKELETON/runtime
 # Rebuild the guest rootfs from the current daemon source (rootless, ~10 s).
 ExecStartPre=/usr/bin/make -C $SKELETON sandbox-image
 ExecStart=/usr/bin/npx tsx src/web.ts
-# SIGINT is the graceful path: every VM is asked to flush and stop.
+# SIGINT is the graceful path: the platform asks every VM to flush and stop.
 KillSignal=SIGINT
+# Only the platform process is signalled. The default (control-group) would SIGINT/SIGKILL
+# every VMM in the cgroup directly -- measured: a crash hard-killed the running VM and the
+# next boot needed ext4 journal recovery. VMs left by a crash are stopped gracefully by the
+# restarted platform instead (pid + /proc cmdline checked, then Ctrl-Alt-Del).
+KillMode=process
 TimeoutStopSec=60
 Restart=on-failure
 RestartSec=5
