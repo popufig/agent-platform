@@ -49,7 +49,8 @@ import { ControlPlaneEnv } from "./control-plane-env.ts";
 import { loadManifestTools, type LoadedTool } from "./manifest-tools.ts";
 import { createSkeletonTools } from "./tools.ts";
 import { installPathPolicy } from "./path-policy.ts";
-import { SKELETON, type AgentTemplate, type Effort, type Templates } from "./templates.ts";
+import { SKELETON, type AgentTemplate } from "./templates.ts";
+import { AgentError, EFFORTS, type AgentStore } from "./agents.ts";
 import { StateStore, SESSION_ID_RE, type SessionRecord } from "./state.ts";
 import { deriveToken, type SandboxEngine } from "./sandbox.ts";
 import { HostTranscriptFs, openTranscript } from "./transcript-fs.ts";
@@ -125,15 +126,15 @@ type AnyModel = Model<any>;
 
 export interface PlatformOptions {
   readonly store: StateStore;
-  readonly templates: Templates;
+  /** Versioned Agent configuration (control plane). */
+  readonly agents: AgentStore;
   /** Firecracker on Linux, Docker on macOS (see sandbox.ts). */
   readonly engine: SandboxEngine;
   /** Exact IPv4 address to listen on: loopback, or a Tailscale address for remote use. */
   readonly bindHost: string;
   readonly shellPort: number;
   readonly models: Models;
-  readonly resolveModel: (template: AgentTemplate) => AnyModel;
-  readonly defaultEffort: Effort;
+  readonly resolveModel: (modelId: string) => AnyModel;
   readonly log?: (line: string) => void;
 }
 
@@ -330,7 +331,15 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
   engine.assertReady();
 
   const hostFs = new HostTranscriptFs(store.transcriptDir());
-  const templateById = new Map(opts.templates.templates.map((t) => [t.id, t]));
+  const { agents } = opts;
+  /** The Agent's current version, or undefined if it is gone or unusable. */
+  const agentOf = (id: string): AgentTemplate | undefined => {
+    try {
+      return agents.current(id);
+    } catch {
+      return undefined;
+    }
+  };
   const slots = new Map<string, Slot>();
   const failures = new Map<string, string>();
 
@@ -374,8 +383,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
   }
 
   async function buildSlot(record: SessionRecord): Promise<Slot> {
-    const template = templateById.get(record.templateId);
-    if (!template) throw new Error(`template ${JSON.stringify(record.templateId)} no longer exists`);
+    const template = agents.current(record.templateId);
+    if (!template) throw new Error(`Agent ${JSON.stringify(record.templateId)} no longer exists`);
 
     const token = deriveToken(store.tokenSeed, record.id);
     await engine.start({
@@ -383,7 +392,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       daemonPort: record.daemonPort,
       skillsDir: template.skillsDir,
       token,
-      egressAllow: template.egress,
+      // Live: an edited allowlist applies to the next connection.
+      egressAllow: () => agentOf(record.templateId)?.egress ?? [],
     });
     const env = new VsockExecutionEnv({ transport: engine.transportFor(record.id, record.daemonPort), cwd: WORK, token });
     try {
@@ -432,18 +442,20 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       actorId: record.actorId,
       cwd: WORK,
     });
-    const model = opts.resolveModel(template);
+    const model = opts.resolveModel(template.model);
+    // Prompt and egress are read live each turn; kit, model and effort are fixed per start.
+    const live = (): AgentTemplate => agentOf(record.templateId) ?? template;
     const harness = new AgentHarness({
       models: opts.models,
       env,
       session,
       model,
-      thinkingLevel: template.effort ?? opts.defaultEffort,
+      thinkingLevel: template.effort,
       tools: [...builtinTools, ...loaded.tools.map((t) => t.tool)],
       resources: { skills: loaded.skills },
       // The CALLBACK form, re-invoked every turn, so the skill list stays current after reload.
       systemPrompt: ({ resources }) =>
-        [BASE_PROMPT, engine.networkNote(template.egress), template.prompt, formatSkillsForSystemPrompt(resources.skills ?? [])]
+        [BASE_PROMPT, engine.networkNote(live().egress), live().prompt, formatSkillsForSystemPrompt(resources.skills ?? [])]
           .filter(Boolean)
           .join("\n\n"),
     });
@@ -530,7 +542,9 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       busy: slot.busy,
       live: await slot.env.health().then(() => true, () => false),
       model: slot.model.id,
-      effort: slot.template.effort ?? opts.defaultEffort,
+      effort: slot.template.effort,
+      agentVersion: slot.template.version,
+      agentCurrentVersion: agentOf(slot.record.templateId)?.version ?? null,
       transport: engine.transportFor(slot.record.id, slot.record.daemonPort),
       engine: engine.name,
       health: slot.bootHealth,
@@ -705,7 +719,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
   const listSessions = () =>
     store.sessions().map((r) => {
       const slot = slots.get(r.id);
-      const template = templateById.get(r.templateId);
+      const template = agentOf(r.templateId);
       return {
         id: r.id,
         title: r.title,
@@ -735,8 +749,15 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       send(res, 200, listSessions());
       return;
     }
-    if (req.method === "GET" && url.pathname === "/templates") {
-      send(res, 200, opts.templates.templates.map((t) => ({ id: t.id, label: t.label, model: opts.resolveModel(t).id })));
+    if (req.method === "GET" && url.pathname === "/agents") {
+      const inUse = new Map<string, number>();
+      for (const r of store.sessions()) inUse.set(r.templateId, (inUse.get(r.templateId) ?? 0) + 1);
+      send(res, 200, {
+        agents: agents.list().map((a) => ({ ...a.current, id: a.id, versions: a.versions, sessions: inUse.get(a.id) ?? 0 })),
+        kits: agents.kits.map((k) => k.name),
+        models: agents.models,
+        efforts: EFFORTS,
+      });
       return;
     }
     if (req.method !== "GET" && !originAllowed(req, shellPort)) {
@@ -751,13 +772,48 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         send(res, 400, { error: 'body must be JSON of the form {"templateId": "..."}' });
         return;
       }
-      if (typeof body.templateId !== "string" || !templateById.has(body.templateId)) {
-        send(res, 400, { error: "unknown templateId" });
+      if (typeof body.templateId !== "string" || !agentOf(body.templateId)) {
+        send(res, 400, { error: "unknown Agent" });
         return;
       }
       const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 80) : undefined;
       const record = await platform.createSession(body.templateId, title);
       send(res, 201, listSessions().find((s) => s.id === record.id));
+      return;
+    }
+    const agentPath = /^\/agents\/([^/]+)$/.exec(url.pathname);
+    if ((req.method === "POST" && url.pathname === "/agents") || (req.method === "PUT" && agentPath)) {
+      let body: unknown;
+      try {
+        body = JSON.parse(await readBody(req));
+      } catch {
+        send(res, 400, { error: "body must be JSON" });
+        return;
+      }
+      try {
+        const saved = agentPath ? await agents.update(decodeURIComponent(agentPath[1]!), body) : await agents.create(body);
+        send(res, agentPath ? 200 : 201, { ...saved.current, id: saved.id });
+      } catch (e) {
+        if (!(e instanceof AgentError)) throw e;
+        send(res, agentPath && /^no Agent/.test(e.message) ? 404 : 400, { error: e.message });
+      }
+      return;
+    }
+    if (req.method === "DELETE" && agentPath) {
+      const id = decodeURIComponent(agentPath[1]!);
+      const using = store.sessions().filter((r) => r.templateId === id).length;
+      if (using > 0) {
+        send(res, 409, { error: `Agent ${id} still has ${using} Session(s); delete them first` });
+        return;
+      }
+      try {
+        await agents.remove(id);
+      } catch (e) {
+        if (!(e instanceof AgentError)) throw e;
+        send(res, 404, { error: e.message });
+        return;
+      }
+      send(res, 200, { deleted: id });
       return;
     }
     const del = /^\/sessions\/([^/]+)$/.exec(url.pathname);
@@ -846,8 +902,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
 
     createSession: (templateId, title) =>
       serialize(async () => {
-        const template = templateById.get(templateId);
-        if (!template) throw new Error(`unknown template ${JSON.stringify(templateId)}`);
+        const template = agentOf(templateId);
+        if (!template) throw new Error(`unknown Agent ${JSON.stringify(templateId)}`);
         const record: SessionRecord = {
           id: store.newSessionId(),
           templateId,

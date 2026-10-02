@@ -116,7 +116,8 @@ export interface EgressProxy {
 export interface EgressOptions {
   /** Unix socket path Firecracker forwards guest vsock connections to. */
   readonly socketPath: string;
-  readonly allow: readonly string[];
+  /** Read per connection, so an edited allowlist applies to the next tunnel. */
+  readonly allow: () => readonly string[];
   /** Append-only audit file, outside anything the Session can reach. */
   readonly auditPath: string;
   readonly resolve?: Resolver;
@@ -161,7 +162,7 @@ export function startEgressProxy(opts: EgressOptions): EgressProxy {
       client.pause();
       const head = buf.subarray(0, end + 4).toString("latin1");
       const rest = buf.subarray(end + 4);
-      void decide(head, opts.allow, opts.resolve, fakeIp).then((d) => {
+      void decide(head, opts.allow(), opts.resolve, fakeIp).then((d) => {
         const target = /^CONNECT (\S+)/.exec(head)?.[1] ?? head.split("\r\n")[0]!.slice(0, 120);
         if (!d.ok) {
           audit({ decision: "deny", target, reason: d.reason });

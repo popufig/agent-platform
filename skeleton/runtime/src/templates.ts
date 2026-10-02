@@ -1,115 +1,73 @@
 /**
- * Agent templates: the kits a Session can be created from.
+ * The seed Agents (`demo/templates.json`) and the resolved shape the runtime consumes.
  *
- * A template is Agent-scoped configuration -- tools, skills, prompt, model -- and holds no
- * per-Session state. Ports, containers, workspaces and transcripts belong to a Session and
- * live in `state.ts`. Keeping the two apart is what lets the UI create a second Session of
- * the same Agent without the two sharing anything mutable (core-principles §3).
+ * Agents live in the control-plane store (`agents.ts`) and are edited in the UI; this file
+ * only provides the first Agents of an empty store, and `AgentTemplate`, the current
+ * version of an Agent resolved to host paths. Nothing here holds per-Session state:
+ * ports, sandboxes, workspaces and transcripts belong to a Session (`state.ts`).
  */
 import * as fs from "node:fs/promises";
 import * as nodePath from "node:path";
 import { fileURLToPath } from "node:url";
-import { DOMAIN_RE } from "./egress.ts";
+import type { AgentInput } from "./agents.ts";
 
 const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
 
-/** Repo-relative paths in the spec are resolved against this, not against cwd. */
+/** Repo-relative paths are resolved against this, not against cwd. */
 export const SKELETON = nodePath.resolve(HERE, "../..");
 
 export type Effort = "low" | "medium" | "high";
 
+export const TEMPLATE_ID_RE = /^[a-z0-9][a-z0-9-]{0,15}$/;
+
+/** The current version of an Agent, resolved for the runtime. */
 export interface AgentTemplate {
-  /** Stable, lowercase; recorded on every Session created from it. */
   readonly id: string;
+  readonly version: number;
   readonly label: string;
+  readonly prompt?: string;
+  readonly model: string;
+  readonly effort: Effort;
+  readonly kit: string;
   /** Host directory of tool manifests. Read by the RUNTIME, never by the sandbox. */
   readonly toolsDir: string;
-  /** Host directory of skills. Bind-mounted read-only into each sandbox AND read by the
-   *  runtime to build the `<available_skills>` block. Same path, both jobs. */
+  /** Host directory of skills. Mounted read-only into each sandbox AND read by the runtime. */
   readonly skillsDir: string;
-  readonly model?: string;
-  readonly effort?: Effort;
-  readonly prompt?: string;
   /** Domains (and their subdomains) this Agent may reach over HTTPS. Empty: no egress. */
   readonly egress: readonly string[];
 }
 
-export interface Templates {
-  readonly specPath: string;
-  readonly templates: readonly AgentTemplate[];
-}
-
-export const TEMPLATE_ID_RE = /^[a-z0-9][a-z0-9-]{0,15}$/;
-
 export class TemplateError extends Error {}
 
-function requireString(o: Record<string, unknown>, key: string, where: string): string {
-  const v = o[key];
-  if (typeof v !== "string" || v === "") throw new TemplateError(`${where}: "${key}" must be a non-empty string`);
-  return v;
-}
-
-function optionalString(o: Record<string, unknown>, key: string, where: string): string | undefined {
-  return o[key] === undefined ? undefined : requireString(o, key, where);
-}
-
-/**
- * Load and validate. A mistyped skills directory would otherwise yield zero skills with no
- * error anywhere, so every directory is checked here, once, before any Session exists.
- */
-export async function loadTemplates(specPath?: string): Promise<Templates> {
-  const p = specPath ?? process.env.TEMPLATES_SPEC ?? nodePath.join(SKELETON, "demo/templates.json");
+/** Read the seed file. Field validation is the store's job (`AgentStore.open`). */
+export async function loadSeed(
+  defaults: { model: string; effort: Effort },
+  specPath = process.env.TEMPLATES_SPEC ?? nodePath.join(SKELETON, "demo/templates.json"),
+): Promise<Array<{ id: string } & AgentInput>> {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(await fs.readFile(p, "utf8"));
+    parsed = JSON.parse(await fs.readFile(specPath, "utf8"));
   } catch (e) {
-    throw new TemplateError(`cannot read the template spec at ${p}: ${String(e)}`);
+    throw new TemplateError(`cannot read the seed Agents at ${specPath}: ${String(e)}`);
   }
-  const root = parsed as { templates?: unknown };
-  if (!Array.isArray(root.templates) || root.templates.length === 0) {
-    throw new TemplateError(`${p}: "templates" must be a non-empty array`);
-  }
-
-  const dir = nodePath.dirname(p);
-  const templates: AgentTemplate[] = [];
+  const list = (parsed as { templates?: unknown }).templates;
+  if (!Array.isArray(list) || list.length === 0) throw new TemplateError(`${specPath}: "templates" must be a non-empty array`);
   const seen = new Set<string>();
-  for (const [i, entry] of root.templates.entries()) {
-    const where = `${p} templates[${i}]`;
-    if (typeof entry !== "object" || entry === null) throw new TemplateError(`${where}: must be an object`);
-    const o = entry as Record<string, unknown>;
-
-    const id = requireString(o, "id", where);
-    if (!TEMPLATE_ID_RE.test(id)) throw new TemplateError(`${where}: "id" must match ${TEMPLATE_ID_RE}`);
-    if (seen.has(id)) throw new TemplateError(`${where}: duplicate id ${JSON.stringify(id)}`);
+  return list.map((entry, i) => {
+    const o = (entry ?? {}) as Record<string, unknown>;
+    const id = o.id;
+    if (typeof id !== "string" || !TEMPLATE_ID_RE.test(id) || seen.has(id)) {
+      throw new TemplateError(`${specPath} templates[${i}]: "id" must be unique and match ${TEMPLATE_ID_RE}`);
+    }
     seen.add(id);
-
-    const toolsDir = nodePath.resolve(dir, requireString(o, "toolsDir", where));
-    const skillsDir = nodePath.resolve(dir, requireString(o, "skillsDir", where));
-    for (const [key, d] of [["toolsDir", toolsDir], ["skillsDir", skillsDir]] as const) {
-      const st = await fs.stat(d).catch(() => null);
-      if (!st || !st.isDirectory()) throw new TemplateError(`${where}: ${key} ${d} does not exist or is not a directory`);
-    }
-
-    const effort = optionalString(o, "effort", where);
-    if (effort !== undefined && effort !== "low" && effort !== "medium" && effort !== "high") {
-      throw new TemplateError(`${where}: "effort" must be low|medium|high`);
-    }
-
-    const egress = o.egress === undefined ? [] : o.egress;
-    if (!Array.isArray(egress) || !egress.every((d) => typeof d === "string" && DOMAIN_RE.test(d))) {
-      throw new TemplateError(`${where}: "egress" must be an array of lowercase domain names`);
-    }
-
-    templates.push({
+    return {
       id,
-      label: optionalString(o, "label", where) ?? id,
-      toolsDir,
-      skillsDir,
-      model: optionalString(o, "model", where),
-      effort: effort as Effort | undefined,
-      prompt: optionalString(o, "prompt", where),
-      egress: egress as string[],
-    });
-  }
-  return { specPath: p, templates };
+      label: typeof o.label === "string" ? o.label : id,
+      prompt: typeof o.prompt === "string" ? o.prompt : undefined,
+      model: typeof o.model === "string" ? o.model : defaults.model,
+      effort: (typeof o.effort === "string" ? o.effort : defaults.effort) as Effort,
+      kit: typeof o.kit === "string" ? o.kit : "",
+      egress: Array.isArray(o.egress) ? (o.egress as string[]) : [],
+    };
+  });
 }

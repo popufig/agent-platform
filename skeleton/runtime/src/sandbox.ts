@@ -37,8 +37,8 @@ export interface SandboxSpec {
   readonly daemonPort: number;
   readonly skillsDir: string;
   readonly token: string;
-  /** Allowlisted egress domains (Firecracker brokers them; Docker does not restrict). */
-  readonly egressAllow: readonly string[];
+  /** Allowlisted egress domains, read per connection (Firecracker brokers them; Docker does not restrict). */
+  readonly egressAllow: () => readonly string[];
 }
 
 export interface SandboxEngine {

@@ -79,6 +79,32 @@
   .pane { position: absolute; inset: 0; display: none; }
   .pane.on { display: block; }
   .pane iframe { width: 100%; height: 100%; border: none; display: block; }
+  /* ---- Agents panel ---- */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; justify-content: center;
+             align-items: flex-start; padding: 48px 16px; z-index: 10; overflow-y: auto; }
+  .sheet { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 10px;
+           width: min(1100px, 100%); display: grid; grid-template-columns: 300px 1fr; min-height: 520px; }
+  @media (max-width: 760px) { .sheet { grid-template-columns: 1fr; } }
+  .sheet h2 { font-size: 13px; margin: 0 0 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .04em; }
+  .alist { border-right: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .arow { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer; background: var(--panel); }
+  .arow.on { border-color: var(--accent); }
+  .arow .n { font-weight: 600; }
+  .arow .m { font: 11px var(--mono); color: var(--dim); }
+  .aform { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .aform label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); }
+  .aform input, .aform select, .aform textarea { font: 13px/1.4 -apple-system, BlinkMacSystemFont, sans-serif;
+       color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  .aform textarea { font-family: var(--mono); font-size: 12px; resize: vertical; }
+  .aform .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .aform .hint { font-size: 12px; color: var(--dim); }
+  .aform .actions { display: flex; gap: 8px; align-items: center; }
+  .aform .actions .spacer { flex: 1; }
+  .btn { font: inherit; font-size: 12px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px;
+         background: var(--bg); color: var(--fg); cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.danger { color: var(--bad); }
+  .ferr { color: var(--bad); font-size: 12px; min-height: 1em; }
 </style>
 </head>
 <body>
@@ -88,12 +114,43 @@
   <span class="spacer"></span>
   <span class="err" id="err"></span>
   <span class="new">
-    <select id="template" title="Agent template"></select>
+    <button id="agentsbtn" title="Create and edit Agents">Agents</button>
+    <select id="template" title="Agent"></select>
     <button class="primary" id="create">New session</button>
   </span>
 </nav>
 <div class="detail" id="detail"></div>
 <div id="panes"></div>
+<div class="overlay" id="agents" hidden>
+  <div class="sheet">
+    <div class="alist">
+      <h2>Agents</h2>
+      <div id="alist"></div>
+      <button class="btn" id="anew">+ New Agent</button>
+    </div>
+    <form class="aform" id="aform" autocomplete="off">
+      <h2 id="atitle">Agent</h2>
+      <label>Name <input id="f-label" maxlength="60" required></label>
+      <div class="grid">
+        <label>Kit (tools + skills) <select id="f-kit"></select></label>
+        <label>Model <select id="f-model"></select></label>
+        <label>Effort <select id="f-effort"></select></label>
+      </div>
+      <label>Network allowlist — one domain per line; subdomains included; HTTPS only; empty = no network
+        <textarea id="f-egress" rows="4" spellcheck="false"></textarea></label>
+      <label>Instructions (added to the system prompt)
+        <textarea id="f-prompt" rows="10"></textarea></label>
+      <div class="hint" id="ahint"></div>
+      <div class="ferr" id="aerr"></div>
+      <div class="actions">
+        <button class="btn primary" type="submit" id="asave">Save</button>
+        <button class="btn" type="button" id="aclose">Close</button>
+        <span class="spacer"></span>
+        <button class="btn danger" type="button" id="adelete">Delete Agent</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <script>
 // Every node here is built with createElement + textContent; there are zero innerHTML
@@ -237,13 +294,95 @@ async function remove(id) {
   await sync();
 }
 
+// ---- Agents -------------------------------------------------------------------------
+let catalog = { agents: [], kits: [], models: [], efforts: [] };
+let editing = null; // Agent id, or null for a new Agent
+
+function fillSelect(sel, values, current) {
+  sel.replaceChildren(...values.map((v) => { const o = el("option", null, v); o.value = v; return o; }));
+  if (current !== undefined) sel.value = current;
+}
+
+async function loadAgents() {
+  catalog = await (await fetch("/agents")).json();
+  const keep = $("template").value;
+  $("template").replaceChildren(...catalog.agents.map((a) => {
+    const o = el("option", null, `${a.label} · ${a.model}`);
+    o.value = a.id;
+    return o;
+  }));
+  if (catalog.agents.some((a) => a.id === keep)) $("template").value = keep;
+  $("alist").replaceChildren(...catalog.agents.map((a) => {
+    const row = el("div", "arow" + (a.id === editing ? " on" : ""));
+    row.append(
+      el("div", "n", a.label),
+      el("div", "m", `${a.id} · v${a.version} · ${a.kit} · ${a.model} · ${a.sessions} session(s)`),
+    );
+    row.onclick = () => edit(a.id);
+    return row;
+  }));
+}
+
+function edit(id) {
+  editing = id;
+  const a = catalog.agents.find((x) => x.id === id);
+  $("atitle").textContent = a ? `${a.label} — version ${a.version}` : "New Agent";
+  $("f-label").value = a ? a.label : "";
+  fillSelect($("f-kit"), catalog.kits, a ? a.kit : catalog.kits[0]);
+  fillSelect($("f-model"), catalog.models, a ? a.model : catalog.models[0]);
+  fillSelect($("f-effort"), catalog.efforts, a ? a.effort : "medium");
+  $("f-egress").value = a ? a.egress.join("\n") : "";
+  $("f-prompt").value = a && a.prompt ? a.prompt : "";
+  $("ahint").textContent = a
+    ? "Saving creates a new version. Instructions and the network allowlist apply to running sessions from their next turn; kit, model and effort apply when a session starts."
+    : "New sessions can be created from this Agent once it is saved.";
+  $("adelete").hidden = !a;
+  $("aerr").textContent = "";
+  for (const r of $("alist").children) r.classList.toggle("on", false);
+  loadAgents();
+}
+
+$("aform").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const body = {
+    label: $("f-label").value,
+    kit: $("f-kit").value,
+    model: $("f-model").value,
+    effort: $("f-effort").value,
+    egress: $("f-egress").value.split(/\s+/).map((d) => d.trim().toLowerCase()).filter(Boolean),
+    prompt: $("f-prompt").value,
+  };
+  const r = await fetch(editing ? `/agents/${encodeURIComponent(editing)}` : "/agents", {
+    method: editing ? "PUT" : "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) { $("aerr").textContent = out.error ?? `HTTP ${r.status}`; return; }
+  await loadAgents();
+  edit(out.id);
+});
+
+$("adelete").onclick = async () => {
+  const a = catalog.agents.find((x) => x.id === editing);
+  if (!a || !confirm(`Delete Agent ${a.label}? Its sessions must be deleted first.`)) return;
+  const r = await fetch(`/agents/${encodeURIComponent(a.id)}`, { method: "DELETE" });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) { $("aerr").textContent = out.error ?? `HTTP ${r.status}`; return; }
+  await loadAgents();
+  edit(null);
+};
+$("anew").onclick = () => edit(null);
+$("aclose").onclick = () => { $("agents").hidden = true; };
+$("agents").addEventListener("click", (e) => { if (e.target === $("agents")) $("agents").hidden = true; });
+$("agentsbtn").onclick = async () => {
+  await loadAgents();
+  edit(catalog.agents[0]?.id ?? null);
+  $("agents").hidden = false;
+};
+
 (async () => {
-  const templates = await (await fetch("/templates")).json();
-  for (const t of templates) {
-    const o = el("option", null, `${t.label} · ${t.model}`);
-    o.value = t.id;
-    $("template").append(o);
-  }
+  await loadAgents();
   $("create").onclick = create;
   await sync();
   // `busy` is an in-memory flag with no RPC behind it, so polling is cheap; it also picks

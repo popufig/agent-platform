@@ -1,0 +1,203 @@
+/**
+ * Agents: long-lived, versioned configuration owned by the control plane (core-principles
+ * §1–§2). An Agent is a kit (tools + skills), a prompt, a model, an effort and an egress
+ * allowlist. Editing an Agent appends a new immutable version; nothing is rewritten.
+ * Sessions are created from an Agent and pick up its current version when they (re)start;
+ * the prompt and the egress allowlist are read live, every turn and every connection.
+ *
+ *   <stateDir>/agents.json   0600, rewritten atomically
+ *
+ * Kits are directories under `demo/kits/<name>/{tools,skills}`: tool manifests are read by
+ * the runtime only, skills are mounted read-only into the sandbox. They are code-reviewed
+ * files, never authored through the UI.
+ */
+import * as crypto from "node:crypto";
+import * as fs from "node:fs/promises";
+import * as nodePath from "node:path";
+import { DOMAIN_RE } from "./egress.ts";
+import { SKELETON, TEMPLATE_ID_RE, type AgentTemplate, type Effort } from "./templates.ts";
+
+export interface Kit {
+  readonly name: string;
+  readonly toolsDir: string;
+  readonly skillsDir: string;
+}
+
+export interface AgentInput {
+  readonly label: string;
+  readonly prompt?: string;
+  readonly model: string;
+  readonly effort: Effort;
+  readonly kit: string;
+  readonly egress: readonly string[];
+}
+
+export interface AgentVersion extends AgentInput {
+  readonly version: number;
+  readonly createdAt: string;
+}
+
+interface AgentDoc {
+  readonly id: string;
+  readonly versions: readonly AgentVersion[];
+}
+
+export interface AgentSummary {
+  readonly id: string;
+  readonly version: number;
+  readonly versions: number;
+  readonly current: AgentVersion;
+}
+
+export class AgentError extends Error {}
+
+export const EFFORTS: readonly Effort[] = ["low", "medium", "high"];
+const LABEL_MAX = 60;
+const PROMPT_MAX = 8_000;
+const EGRESS_MAX = 50;
+
+export async function loadKits(root = nodePath.join(SKELETON, "demo/kits")): Promise<Kit[]> {
+  const kits: Kit[] = [];
+  for (const name of (await fs.readdir(root)).sort()) {
+    const toolsDir = nodePath.join(root, name, "tools");
+    const skillsDir = nodePath.join(root, name, "skills");
+    const ok = await Promise.all([toolsDir, skillsDir].map((d) => fs.stat(d).then((s) => s.isDirectory(), () => false)));
+    if (ok.every(Boolean) && TEMPLATE_ID_RE.test(name)) kits.push({ name, toolsDir, skillsDir });
+  }
+  return kits;
+}
+
+export class AgentStore {
+  readonly #file: string;
+  readonly kits: readonly Kit[];
+  readonly models: readonly string[];
+  #docs: AgentDoc[];
+
+  private constructor(file: string, kits: Kit[], models: string[], docs: AgentDoc[]) {
+    this.#file = file;
+    this.kits = kits;
+    this.models = models;
+    this.#docs = docs;
+  }
+
+  /**
+   * Open the store; on first use, seed it from `seed` (the demo templates). Seeding is
+   * initialization of an empty store, not a migration: an existing file is never merged.
+   */
+  static async open(opts: {
+    stateDir: string;
+    kits: Kit[];
+    models: string[];
+    seed: ReadonlyArray<{ id: string } & AgentInput>;
+  }): Promise<AgentStore> {
+    if (opts.models.length === 0) throw new AgentError("at least one model must be configured");
+    const file = nodePath.join(opts.stateDir, "agents.json");
+    let docs: AgentDoc[];
+    try {
+      docs = JSON.parse(await fs.readFile(file, "utf8")) as AgentDoc[];
+      if (!Array.isArray(docs) || !docs.every((d) => TEMPLATE_ID_RE.test(d?.id) && Array.isArray(d.versions) && d.versions.length > 0)) {
+        throw new AgentError(`${file} is malformed; refusing to guess which Agents exist`);
+      }
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+      docs = [];
+    }
+    const store = new AgentStore(file, opts.kits, opts.models, docs);
+    if (docs.length === 0) {
+      const at = new Date().toISOString();
+      store.#docs = opts.seed.map(({ id, ...input }) => ({ id, versions: [{ ...store.#validate(input), version: 1, createdAt: at }] }));
+      await store.#persist();
+    }
+    return store;
+  }
+
+  list(): AgentSummary[] {
+    return this.#docs.map((d) => ({ id: d.id, version: d.versions.at(-1)!.version, versions: d.versions.length, current: d.versions.at(-1)! }));
+  }
+
+  /** The current version, resolved to what the runtime needs; undefined if unknown. */
+  current(id: string): AgentTemplate | undefined {
+    const v = this.#docs.find((d) => d.id === id)?.versions.at(-1);
+    if (!v) return undefined;
+    // A kit removed from disk after the Agent was saved: fail loudly at use, not silently.
+    const kit = this.kits.find((k) => k.name === v.kit);
+    if (!kit) throw new AgentError(`Agent ${id} uses kit ${JSON.stringify(v.kit)}, which no longer exists`);
+    return {
+      id,
+      version: v.version,
+      label: v.label,
+      prompt: v.prompt,
+      model: v.model,
+      effort: v.effort,
+      kit: v.kit,
+      toolsDir: kit.toolsDir,
+      skillsDir: kit.skillsDir,
+      egress: v.egress,
+    };
+  }
+
+  async create(input: unknown): Promise<AgentSummary> {
+    const v = this.#validate(input);
+    const slug = v.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 10) || "agent";
+    let id: string;
+    do id = `${slug}-${crypto.randomBytes(2).toString("hex")}`;
+    while (this.#docs.some((d) => d.id === id));
+    this.#docs = [...this.#docs, { id, versions: [{ ...v, version: 1, createdAt: new Date().toISOString() }] }];
+    await this.#persist();
+    return this.list().find((a) => a.id === id)!;
+  }
+
+  async update(id: string, input: unknown): Promise<AgentSummary> {
+    const doc = this.#docs.find((d) => d.id === id);
+    if (!doc) throw new AgentError(`no Agent ${JSON.stringify(id)}`);
+    const v = this.#validate(input);
+    const next: AgentDoc = { id, versions: [...doc.versions, { ...v, version: doc.versions.at(-1)!.version + 1, createdAt: new Date().toISOString() }] };
+    this.#docs = this.#docs.map((d) => (d.id === id ? next : d));
+    await this.#persist();
+    return this.list().find((a) => a.id === id)!;
+  }
+
+  async remove(id: string): Promise<void> {
+    if (!this.#docs.some((d) => d.id === id)) throw new AgentError(`no Agent ${JSON.stringify(id)}`);
+    this.#docs = this.#docs.filter((d) => d.id !== id);
+    await this.#persist();
+  }
+
+  #validate(raw: unknown): AgentInput {
+    const o = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+    const label = typeof o.label === "string" ? o.label.trim() : "";
+    if (!label || label.length > LABEL_MAX) throw new AgentError(`label must be 1–${LABEL_MAX} characters`);
+    const prompt = o.prompt === undefined || o.prompt === null ? undefined : o.prompt;
+    if (prompt !== undefined && (typeof prompt !== "string" || prompt.length > PROMPT_MAX)) {
+      throw new AgentError(`prompt must be text of at most ${PROMPT_MAX} characters`);
+    }
+    if (typeof o.model !== "string" || !this.models.includes(o.model)) {
+      throw new AgentError(`model must be one of: ${this.models.join(", ")}`);
+    }
+    if (typeof o.effort !== "string" || !EFFORTS.includes(o.effort as Effort)) throw new AgentError("effort must be low, medium or high");
+    if (typeof o.kit !== "string" || !this.kits.some((k) => k.name === o.kit)) {
+      throw new AgentError(`kit must be one of: ${this.kits.map((k) => k.name).join(", ")}`);
+    }
+    const egress = o.egress === undefined ? [] : o.egress;
+    if (
+      !Array.isArray(egress) || egress.length > EGRESS_MAX ||
+      !egress.every((d) => typeof d === "string" && DOMAIN_RE.test(d))
+    ) {
+      throw new AgentError(`egress must be at most ${EGRESS_MAX} lowercase domain names`);
+    }
+    return {
+      label,
+      prompt: prompt?.trim() ? prompt : undefined,
+      model: o.model,
+      effort: o.effort as Effort,
+      kit: o.kit,
+      egress: [...new Set(egress as string[])],
+    };
+  }
+
+  async #persist(): Promise<void> {
+    const tmp = `${this.#file}.${process.pid}.tmp`;
+    await fs.writeFile(tmp, `${JSON.stringify(this.#docs, null, 2)}\n`, { mode: 0o600 });
+    await fs.rename(tmp, this.#file);
+  }
+}

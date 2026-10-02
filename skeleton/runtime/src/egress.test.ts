@@ -57,7 +57,7 @@ test("the proxy refuses over its socket and audits every decision", async () => 
   const dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), "egress-"));
   const sock = nodePath.join(dir, "v.sock_3128");
   const audit = nodePath.join(dir, "egress.log");
-  const proxy = startEgressProxy({ socketPath: sock, allow: ALLOW, auditPath: audit, resolve: async () => ["127.0.0.1"] });
+  const proxy = startEgressProxy({ socketPath: sock, allow: () => ALLOW, auditPath: audit, resolve: async () => ["127.0.0.1"] });
   const ask = (req: string) =>
     new Promise<string>((resolve, reject) => {
       const c = net.connect(sock, () => c.write(req));

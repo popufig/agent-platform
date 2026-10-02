@@ -20,7 +20,8 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as nodePath from "node:path";
 import { createModels, fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type Context } from "@earendil-works/pi-ai";
-import { loadTemplates } from "./templates.ts";
+import { loadSeed } from "./templates.ts";
+import { AgentStore, loadKits } from "./agents.ts";
 import { StateStore } from "./state.ts";
 import { startPlatform, type Platform } from "./server.ts";
 import { createEngine, defaultEngineName, deriveToken, type SandboxEngine } from "./sandbox.ts";
@@ -36,15 +37,20 @@ models.setProvider(faux.provider);
 
 async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform: Platform; store: StateStore }> {
   const store = await StateStore.open(stateDir, PORTS);
+  const agents = await AgentStore.open({
+    stateDir,
+    kits: await loadKits(),
+    models: ["faux-1"],
+    seed: await loadSeed({ model: "faux-1", effort: "low" }),
+  });
   const platform = await startPlatform({
     store,
-    templates: await loadTemplates(),
+    agents,
     engine,
     bindHost: HOST,
     shellPort: SHELL,
     models,
     resolveModel: () => faux.getModel(),
-    defaultEffort: "low",
     log: () => {},
   });
   return { platform, store };
@@ -240,6 +246,39 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     await assert.rejects(fs.stat(store.transcriptPath(a.id)), "transcript removed");
     const left = (await (await call(SHELL, "/sessions")).json()) as Array<{ id: string }>;
     assert.deepEqual(left.map((s) => s.id), [b.id]);
+
+    // -- 5. Agents: create, use, version, refuse delete while in use -----------------------
+    const shellOrigin = `http://${HOST}:${SHELL}`;
+    const agentBody = { label: "Notes bot", prompt: "Be terse.", model: "faux-1", effort: "low", kit: "text", egress: [] };
+    assert.equal(
+      (await call(SHELL, "/agents", { method: "POST", origin: "http://evil.example", body: JSON.stringify(agentBody) })).status,
+      403,
+      "a foreign Origin must not create Agents",
+    );
+    assert.equal((await call(SHELL, "/agents", { method: "POST", origin: shellOrigin, body: JSON.stringify({ ...agentBody, kit: "nope" }) })).status, 400);
+    const ca = await call(SHELL, "/agents", { method: "POST", origin: shellOrigin, body: JSON.stringify(agentBody) });
+    assert.equal(ca.status, 201);
+    const agent = (await ca.json()) as { id: string; version: number };
+    assert.equal(agent.version, 1);
+    const cs = await call(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId: agent.id }) });
+    assert.equal(cs.status, 201);
+    const n = (await cs.json()) as { id: string; port: number; templateLabel: string };
+    created.push(n.id);
+    assert.equal(n.templateLabel, "Notes bot");
+    const st1 = (await (await call(n.port, "/state")).json()) as { agent: string; agentVersion: number; tools: Array<{ name: string }> };
+    assert.equal(st1.agent, agent.id);
+    assert.ok(st1.tools.some((t) => t.name === "word_count"), "the session uses the Agent's kit");
+    const edited = await call(SHELL, `/agents/${agent.id}`, { method: "PUT", origin: shellOrigin, body: JSON.stringify({ ...agentBody, prompt: "Be very terse." }) });
+    assert.equal(((await edited.json()) as { version: number }).version, 2);
+    const st2 = (await (await call(n.port, "/state")).json()) as { agentVersion: number; agentCurrentVersion: number };
+    assert.deepEqual([st2.agentVersion, st2.agentCurrentVersion], [1, 2], "a running session reports the newer version");
+    assert.equal((await call(SHELL, `/agents/${agent.id}`, { method: "DELETE", origin: shellOrigin })).status, 409);
+    await call(SHELL, `/sessions/${n.id}`, { method: "DELETE", origin: shellOrigin });
+    created.splice(created.indexOf(n.id), 1);
+    assert.equal((await call(SHELL, `/agents/${agent.id}`, { method: "DELETE", origin: shellOrigin })).status, 200);
+    const cat = (await (await call(SHELL, "/agents")).json()) as { agents: Array<{ id: string }>; kits: string[] };
+    assert.ok(!cat.agents.some((a) => a.id === agent.id));
+    assert.deepEqual(cat.kits, ["data", "search", "text"]);
   } finally {
     for (const id of created) await platform.deleteSession(id).catch(() => {});
     await platform.close().catch(() => {});

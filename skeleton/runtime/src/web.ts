@@ -11,7 +11,8 @@
 import { createModels, createProvider, envApiKeyAuth } from "@earendil-works/pi-ai";
 import { openAIResponsesApi } from "@earendil-works/pi-ai/api/openai-responses.lazy";
 import type { Model } from "@earendil-works/pi-ai";
-import { loadTemplates, type Effort } from "./templates.ts";
+import { loadSeed, type Effort } from "./templates.ts";
+import { AgentStore, loadKits } from "./agents.ts";
 import { StateStore, defaultStateDir } from "./state.ts";
 import { startPlatform } from "./server.ts";
 import { createEngine, defaultEngineName } from "./sandbox.ts";
@@ -19,6 +20,8 @@ import { createEngine, defaultEngineName } from "./sandbox.ts";
 const CRS_BASE = process.env.CRS_BASE_URL ?? "http://100.121.58.122:38780/openai/v1";
 const DEFAULT_MODEL = process.env.AGENT_MODEL ?? "gpt-5.6-sol";
 const DEFAULT_EFFORT = (process.env.AGENT_EFFORT ?? "high") as Effort;
+/** Models an Agent may be configured with; the relay must serve every one of them. */
+const MODELS = [...new Set([DEFAULT_MODEL, ...(process.env.AGENT_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean)])];
 const SHELL_PORT = Number(process.env.WEB_PORT ?? 8787);
 const BIND_IP = process.env.WEB_BIND_IP ?? "127.0.0.1";
 
@@ -57,14 +60,15 @@ async function main(): Promise<void> {
   if (!["low", "medium", "high"].includes(DEFAULT_EFFORT)) throw new Error("AGENT_EFFORT must be low, medium or high");
   checkBindIp(BIND_IP);
 
-  const templates = await loadTemplates();
   const store = await StateStore.open(defaultStateDir());
+  const agents = await AgentStore.open({
+    stateDir: store.dir,
+    kits: await loadKits(),
+    models: MODELS,
+    seed: await loadSeed({ model: DEFAULT_MODEL, effort: DEFAULT_EFFORT }),
+  });
 
-  const modelById = new Map<string, Model<"openai-responses">>();
-  for (const t of templates.templates) {
-    const id = t.model ?? DEFAULT_MODEL;
-    if (!modelById.has(id)) modelById.set(id, modelFor(id));
-  }
+  const modelById = new Map(MODELS.map((id) => [id, modelFor(id)]));
   const models = createModels();
   models.setProvider(
     createProvider({
@@ -82,13 +86,16 @@ async function main(): Promise<void> {
   console.log(`  sandboxes  ${engine.name}`);
   const platform = await startPlatform({
     store,
-    templates,
+    agents,
     engine,
     bindHost: BIND_IP,
     shellPort: SHELL_PORT,
     models,
-    resolveModel: (t) => modelById.get(t.model ?? DEFAULT_MODEL)!,
-    defaultEffort: DEFAULT_EFFORT,
+    resolveModel: (id) => {
+      const m = modelById.get(id);
+      if (!m) throw new Error(`model ${JSON.stringify(id)} is not in AGENT_MODELS`);
+      return m;
+    },
   });
   console.log(`\n  agent platform   ${platform.shellUrl}`);
   console.log(`  sign in (once)   ${platform.loginUrl}\n`);

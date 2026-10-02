@@ -293,6 +293,9 @@ function render(s) {
     ? `${who} · ${s.model} · effort ${s.effort} · kernel ${s.health.kernel} · isolated ${s.health.isolated}`
     : `${who} · ${s.model} · DAEMON UNREACHABLE at ${s.transport} — restart the platform`;
   $("hdr").classList.toggle("stale", !s.live);
+  if (s.agentCurrentVersion && s.agentCurrentVersion !== s.agentVersion) {
+    $("hdr").textContent += ` · Agent updated to v${s.agentCurrentVersion}: instructions and network apply now; kit, model and effort after a restart`;
+  }
   $("session").innerHTML = [
     ["transport", s.transport], ["workspace", s.workspace], ["skills mount", s.skillsRoot],
   ].map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
