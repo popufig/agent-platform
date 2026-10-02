@@ -44,7 +44,8 @@ every name and refuses non-public answers; each decision is appended to
 the connecting address) and must be invited: start the first time with `PLATFORM_ADMINS=you@example.com`,
 then use **Users** to invite members or admins. Members see and drive only their own sessions and the
 Agents whose access list names them (or `*`); admins manage Agents, people and every session. Each prompt
-records who sent it in the transcript. The printed **sign in** URL (access token) is the operator's
+records who sent it in the transcript. The operator login URL (access token in
+`$AGENT_PLATFORM_STATE_DIR/access-token`; printed only to a terminal, never to a log) is the operator's
 break-glass admin and the only way in on a loopback bind. **Agents**
 (top right) creates and edits Agents — name, kit (tools + skills from `demo/kits/`), model (from
 `AGENT_MODELS`, comma-separated; `AGENT_MODEL` is always included), effort, network allowlist and

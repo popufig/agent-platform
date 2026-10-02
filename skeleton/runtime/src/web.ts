@@ -141,7 +141,10 @@ async function main(): Promise<void> {
     },
   });
   console.log(`\n  agent platform   ${platform.shellUrl}`);
-  console.log(`  sign in (once)   ${platform.loginUrl}\n`);
+  // The login URL carries the operator token: print it to a terminal, never into a log
+  // (under systemd stdout is the journal, which persists and is readable by log admins).
+  if (process.stdout.isTTY) console.log(`  operator login   ${platform.loginUrl}\n`);
+  else console.log(`  operator login   token in ${store.dir}/access-token (not logged)\n`);
 
   let closing = false;
   const shutdown = async () => {
