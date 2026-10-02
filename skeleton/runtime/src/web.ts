@@ -8,6 +8,7 @@
  * The key is read from the environment only; this process never writes it anywhere, and
  * it never reaches a sandbox or the browser.
  */
+import { execFileSync } from "node:child_process";
 import { createModels, createProvider, envApiKeyAuth } from "@earendil-works/pi-ai";
 import { openAIResponsesApi } from "@earendil-works/pi-ai/api/openai-responses.lazy";
 import type { Model } from "@earendil-works/pi-ai";
@@ -63,7 +64,22 @@ function positive(name: string, fallback: number): number {
   return n;
 }
 
+/**
+ * CRS_API_KEY_COMMAND: a command that prints the key (like an apiKeyHelper), so a service
+ * can take it from an existing secret store instead of a new file. The key lands in this
+ * process's environment only; it is never written anywhere by the platform.
+ */
+function loadKeyFromCommand(): void {
+  const cmd = process.env.CRS_API_KEY_COMMAND;
+  if (process.env.CRS_API_KEY || !cmd) return;
+  const key = execFileSync("/bin/sh", ["-c", cmd], { encoding: "utf8", timeout: 10_000, stdio: ["ignore", "pipe", "inherit"] }).trim();
+  if (!key) throw new Error("CRS_API_KEY_COMMAND printed nothing");
+  process.env.CRS_API_KEY = key;
+  delete process.env.CRS_API_KEY_COMMAND;
+}
+
 async function main(): Promise<void> {
+  loadKeyFromCommand();
   if (!process.env.CRS_API_KEY) {
     throw new Error("CRS_API_KEY is not set. This process never reads a key from disk and never writes one.");
   }
