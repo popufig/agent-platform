@@ -34,15 +34,18 @@ every name and refuses non-public answers; each decision is appended to
 `sandboxes/<session>/egress.log`. If the host's resolver is a fake-IP proxy (clash fake-ip answers from
 198.18.0.0/15), set `EGRESS_FAKE_IP_CIDR=198.18.0.0/15` when starting the platform.
 
-Open the **sign in** URL the server prints once per browser; it sets an HttpOnly cookie. Then pick an
-Agent template and press **New session**. Each Session gets its own sandbox container, its own Docker
+Open the **sign in** URL the server prints once per browser; it sets an HttpOnly cookie. **Agents**
+(top right) creates and edits Agents — name, kit (tools + skills from `demo/kits/`), model (from
+`AGENT_MODELS`, comma-separated; `AGENT_MODEL` is always included), effort, network allowlist and
+instructions; each save is a new version. Then pick an Agent and press **New session**. Each Session gets its own sandbox container, its own Docker
 volume for `/workspace`, its own transcript file on the host and its own browser origin. Stop the server
 with Ctrl-C and start it again: every Session comes back with its files and its conversation, and the
 model still sees the earlier turns. The × on a tab deletes the Session, its workspace and its transcript.
 
 | Where | What |
 |---|---|
-| `demo/templates.json` | Agent templates: tool dir, skill dir, prompt, optional model/effort |
+| `demo/templates.json` | seed Agents for an empty store (kit, prompt, optional model/effort/egress) |
+| `$AGENT_PLATFORM_STATE_DIR/agents.json` | the Agents, every version kept; edited in the UI |
 | `$AGENT_PLATFORM_STATE_DIR` (default `~/.agent-platform-mvp`) | `sessions.json`, `transcripts/*.jsonl`, `access-token`, `token-seed` — all owner-only, never mounted into a sandbox |
 | `sandboxes/<session>/workspace.ext4` (Firecracker) or Docker volume `agentenv-ws-<session>` | that Session's `/workspace` |
 | `CRS_BASE_URL`, `AGENT_MODEL`, `AGENT_EFFORT`, `WEB_PORT` | model relay and defaults; shell on 8787, Sessions on 8788+ |
@@ -110,7 +113,8 @@ runtime/                 TypeScript: the host side
   src/web.ts               entry point: environment + real model provider -> startPlatform
   src/server.ts + ui.html  the platform: Session lifecycle, auth, one listener/ORIGIN per Session
   src/fleet.html           the shell page: tabs over N iframes, New session / delete
-  src/templates.ts         Agent templates (kits); no per-Session state
+  src/agents.ts            AgentStore: versioned Agents, kits, validation
+  src/templates.ts         seed Agents and the resolved AgentTemplate shape
   src/sandbox.ts           SandboxEngine: Firecracker microVM (Linux) / Docker (macOS); HMAC tokens
   src/egress.ts            per-Session HTTPS CONNECT proxy: allowlist, public-address check, audit
 firecracker/             install.sh (pinned VMM + kernel), build-rootfs.sh (rootless), agent-init (PID 1)

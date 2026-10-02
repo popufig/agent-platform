@@ -1333,6 +1333,33 @@ template, not per Session or per actor; no bandwidth or byte quota; downloads ab
 
 ---
 
+## 77. Agents are created and edited in the UI and stored as immutable versions — ACCEPTED
+
+**Authority.** Boss's 2026-10-02 direction (features first, order delegated); the gap closed here was
+that an Agent could only be defined by editing a repository file.
+
+**Mechanism.** `<state>/agents.json` (0600, atomic rename) is the control-plane store; an empty store is
+seeded once from `demo/templates.json`, never merged later. An Agent version is {label, instructions,
+model ∈ `AGENT_MODELS`, effort, kit, egress allowlist}; saving appends version N+1 and keeps every earlier
+version (core-principles §2: configuration is a versioned projection). Kits stay code-reviewed
+directories under `demo/kits/`; the UI selects one but cannot author tools or skills. Instructions and the
+egress allowlist are read live (next turn / next proxied connection); kit, model and effort bind when a
+Session starts, and a pane reports when its Agent has moved on. Shell API `GET/POST /agents`,
+`PUT/DELETE /agents/:id`, origin-checked; deleting an Agent that still has Sessions answers 409.
+
+**Evidence** (`[V]`, 2026-10-02): unit 15/15 (seed-once, versions kept, kit resolution, refusals for
+label/model/effort/kit traversal/IP-literal egress/oversized prompt); `make e2e` on Docker and Firecracker
+(foreign-origin create 403, invalid kit 400, create → session uses the Agent's kit, edit → running
+session reports v1 of current v2, delete 409 while in use then 200). Live on omarchy: a headless browser
+created "中文助手" (text kit, gpt-5.6-sol) through the panel and a session from it; the model answered in
+Chinese using `word_count`; after the instructions were edited to "English, start with Ahoy", the same
+running session's next answer did so without a restart.
+
+**Retained limits** (`[U]`): no per-actor permissions on Agent editing (single shared token); no UI to
+view or roll back to an older version; non-ASCII names get a generic id (`agent-xxxx`).
+
+---
+
 ## Open
 
 | # | Decision | Blocks |
