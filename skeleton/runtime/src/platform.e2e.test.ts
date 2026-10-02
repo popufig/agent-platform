@@ -60,6 +60,11 @@ async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform
     shellPort: SHELL,
     models,
     resolveModel: () => faux.getModel(),
+    // Deterministic lifecycle: no background sweeps (the test calls sleepIdle), two
+    // sandboxes at most, two Sessions per person.
+    idleStopMs: 3_600_000,
+    maxRunning: 2,
+    maxSessionsPerUser: 2,
     log: () => {},
   });
   return { platform, store };
@@ -211,6 +216,11 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     assert.equal(engine.workspaceExists(a.id), true, "close() keeps the workspace");
 
     ({ platform, store } = await boot(stateDir, engine));
+    assert.equal(engine.isRunning(a.id), false, "a restarted platform restores Sessions asleep");
+    assert.equal(((await (await call(a.port, "/fs?path=/workspace")).json()) as { asleep?: boolean }).asleep, true);
+    assert.equal(engine.isRunning(a.id), false, "listing the workspace does not wake the sandbox");
+    assert.equal((await call(a.port, "/wake", { method: "POST" })).status, 200);
+    assert.equal(engine.isRunning(a.id), true);
     const after = await listing(call, a.port);
     assert.ok(after.includes("a.txt"), `the workspace must survive a restart: ${after}`);
     const text = (await (await call(a.port, "/file?path=/workspace/a.txt")).json()) as { text: string };
@@ -255,6 +265,28 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     await assert.rejects(fs.stat(store.transcriptPath(a.id)), "transcript removed");
     const left = (await (await call(SHELL, "/sessions")).json()) as Array<{ id: string }>;
     assert.deepEqual(left.map((s) => s.id), [b.id]);
+
+    // -- 4b. idle: sleep, stay asleep on a listing, wake on a prompt with context intact ---
+    assert.equal((await call(b.webPort, "/wake", { method: "POST" })).status, 200);
+    assert.ok((await platform.sleepIdle(0)).includes(b.id));
+    assert.equal(engine.isRunning(b.id), false, "an idle sandbox is stopped");
+    assert.equal(engine.workspaceExists(b.id), true, "its workspace is kept");
+    assert.equal(((await (await call(b.webPort, "/state")).json()) as { running: boolean }).running, false);
+    let woke: Context | undefined;
+    faux.appendResponses([
+      (context) => {
+        woke = context;
+        return fauxAssistantMessage([fauxText("awake")]);
+      },
+    ]);
+    assert.equal((await call(b.webPort, "/prompt", { method: "POST", body: JSON.stringify({ text: "still there?" }) })).status, 202);
+    await waitIdle(call, b.webPort);
+    assert.equal(engine.isRunning(b.id), true, "a prompt wakes the sandbox");
+    const wokeTexts = (woke?.messages ?? [])
+      .filter((m) => m.role === "user")
+      .map((m) => (typeof m.content === "string" ? m.content : m.content.map((c) => ("text" in c ? c.text : "")).join("")));
+    assert.ok(wokeTexts.includes("write b.txt"), `context survives sleeping: ${JSON.stringify(wokeTexts)}`);
+    assert.ok((await listing(call, b.webPort)).includes("b.txt"), "and so does the workspace");
 
     // -- 5. Agents: create, use, version, refuse delete while in use -----------------------
     const shellOrigin = `http://${HOST}:${SHELL}`;
@@ -325,6 +357,19 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     const mine = (await ms.json()) as { id: string; port: number; owner: string };
     created.push(mine.id);
     assert.equal(mine.owner, "member@test.example");
+    const second = await member(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId: "text" }) });
+    assert.equal(second.status, 201);
+    const secondId = ((await second.json()) as { id: string }).id;
+    created.push(secondId);
+    assert.equal(
+      (await member(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId: "text" }) })).status,
+      429,
+      "per-person Session cap",
+    );
+    const running = [...created].filter((id) => engine.isRunning(id)).length;
+    assert.ok(running <= 2, `never more than maxRunning sandboxes: ${running}`);
+    await member(SHELL, `/sessions/${secondId}`, { method: "DELETE", origin: shellOrigin });
+    created.splice(created.indexOf(secondId), 1);
     const otherList = (await (await other(SHELL, "/sessions")).json()) as Array<{ id: string }>;
     assert.ok(!otherList.some((x) => x.id === mine.id), "another member does not see it");
     assert.ok(((await (await admin(SHELL, "/sessions")).json()) as Array<{ id: string }>).some((x) => x.id === mine.id), "an admin does");

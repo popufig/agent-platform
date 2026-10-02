@@ -55,6 +55,14 @@ function checkBindIp(ip: string): void {
   }
 }
 
+function positive(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === "") return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) throw new Error(`${name} must be a positive number`);
+  return n;
+}
+
 async function main(): Promise<void> {
   if (!process.env.CRS_API_KEY) {
     throw new Error("CRS_API_KEY is not set. This process never reads a key from disk and never writes one.");
@@ -103,6 +111,9 @@ async function main(): Promise<void> {
     users,
     // On a tailnet bind, people are identified by Tailscale; on loopback only the operator token exists.
     resolvePeer: tailnet ? tailscaleResolver() : undefined,
+    idleStopMs: positive("IDLE_STOP_MINUTES", 30) * 60_000,
+    maxRunning: positive("MAX_RUNNING_SANDBOXES", 20),
+    maxSessionsPerUser: positive("MAX_SESSIONS_PER_USER", 10),
     engine,
     bindHost: BIND_IP,
     shellPort: SHELL_PORT,

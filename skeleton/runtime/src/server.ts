@@ -138,6 +138,12 @@ export interface PlatformOptions {
   readonly users: UserStore;
   /** Transport identity, e.g. Tailscale whois. The access token always works as operator. */
   readonly resolvePeer?: PeerResolver;
+  /** A running sandbox with no activity for this long is stopped (default 30 min). */
+  readonly idleStopMs?: number;
+  /** At most this many sandboxes run at once; the least recently used idle one makes room. */
+  readonly maxRunning?: number;
+  /** Sessions one person may own (the operator token is exempt). */
+  readonly maxSessionsPerUser?: number;
   /** Firecracker on Linux, Docker on macOS (see sandbox.ts). */
   readonly engine: SandboxEngine;
   /** Exact IPv4 address to listen on: loopback, or a Tailscale address for remote use. */
@@ -154,6 +160,8 @@ export interface Platform {
   /** `owner` is the creating actor's login; it owns the Session. */
   createSession(templateId: string, title?: string, owner?: string): Promise<SessionRecord>;
   deleteSession(id: string): Promise<void>;
+  /** Stop every running sandbox idle for at least `idleMs` (the sweeper calls it; tests too). */
+  sleepIdle(idleMs: number): Promise<string[]>;
   /** Stops containers and listeners; workspaces and transcripts survive. */
   close(): Promise<void>;
 }
@@ -164,25 +172,39 @@ interface Loaded {
   diagnostics: Array<{ kind: "tool" | "skill"; path: string; message: string }>;
 }
 
-interface Slot {
-  readonly record: SessionRecord;
+/**
+ * A Session's compute: the sandbox, the tools bound to it and the harness. Disposable --
+ * stopped when idle and rebuilt on demand from the durable workspace and transcript
+ * (core-principles §8: HOT -> WARM is the cost model, the VM is never the source of truth).
+ */
+interface Compute {
   readonly template: AgentTemplate;
   readonly env: VsockExecutionEnv;
-  readonly session: Session<JsonlSessionMetadata>;
   readonly harness: AgentHarness;
-  /** Per slot, never shared: every tool object closes over ONE sandbox's env. */
+  /** Per Session, never shared: every tool object closes over ONE sandbox's env. */
   readonly builtinTools: ReturnType<typeof createSkeletonTools>;
   readonly builtinNames: string[];
   readonly model: AnyModel;
+  readonly bootHealth: Awaited<ReturnType<VsockExecutionEnv["health"]>>;
+  loaded: Loaded;
+}
+
+/** What outlives the compute: the record, the transcript, the pane and its listeners. */
+interface Slot {
+  readonly record: SessionRecord;
+  readonly session: Session<JsonlSessionMetadata>;
   readonly clients: Set<http.ServerResponse>;
   readonly history: string[];
-  readonly bootHealth: Awaited<ReturnType<VsockExecutionEnv["health"]>>;
   server: http.Server | null;
-  loaded: Loaded;
   historySize: number;
   /** Admission control: a server-side flag, NOT `harness.phase` (which goes idle early). */
   busy: boolean;
+  compute: Compute | null;
+  starting: Promise<Compute> | null;
+  lastActive: number;
 }
+
+class CapacityError extends Error {}
 
 // ---------------------------------------------------------------------------
 // Frames
@@ -406,26 +428,28 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     return { tools: t.tools, skills: s.skills, diagnostics };
   }
 
-  async function buildSlot(record: SessionRecord): Promise<Slot> {
-    const template = agents.current(record.templateId);
-    if (!template) throw new Error(`Agent ${JSON.stringify(record.templateId)} no longer exists`);
-
-    const token = deriveToken(store.tokenSeed, record.id);
-    await engine.start({
+  /** The persistent half of a Session: transcript, replay buffer, no sandbox yet. */
+  async function createSlot(record: SessionRecord): Promise<Slot> {
+    const session = await openTranscript(hostFs, store.transcriptPath(record.id), {
       sessionId: record.id,
-      daemonPort: record.daemonPort,
-      skillsDir: template.skillsDir,
-      token,
-      // Live: an edited allowlist applies to the next connection.
-      egressAllow: () => agentOf(record.templateId)?.egress ?? [],
+      templateId: record.templateId,
+      actorId: record.actorId,
+      cwd: WORK,
     });
-    const env = new VsockExecutionEnv({ transport: engine.transportFor(record.id, record.daemonPort), cwd: WORK, token });
-    try {
-      return await buildSlotOn(record, template, env);
-    } catch (e) {
-      await env.cleanup().catch(() => {});
-      throw e;
-    }
+    const slot: Slot = {
+      record,
+      session,
+      clients: new Set(),
+      history: [],
+      server: null,
+      historySize: 0,
+      busy: false,
+      compute: null,
+      starting: null,
+      lastActive: Date.now(),
+    };
+    await replayTranscript(slot);
+    return slot;
   }
 
   /**
@@ -445,67 +469,64 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     }
   }
 
-  async function buildSlotOn(record: SessionRecord, template: AgentTemplate, env: VsockExecutionEnv): Promise<Slot> {
-    const bootHealth = await waitHealthy(env);
-
-    const builtinTools = createSkeletonTools(env);
-    const builtinNames = builtinTools.map((t) => t.name);
-    const loaded = await loadControlPlane(template, env, builtinNames);
-    const probe = await env.fileInfo(SKILLS_GUEST_ROOT);
-    if (!probe.ok || probe.value.kind !== "directory") {
-      loaded.diagnostics.push({
-        kind: "skill",
-        path: SKILLS_GUEST_ROOT,
-        message: `not a directory in the guest, but ${loaded.skills.length} skill(s) were loaded`,
-      });
-    }
-
-    const session = await openTranscript(hostFs, store.transcriptPath(record.id), {
+  /** Boot the sandbox and build the harness on the Session's existing transcript. */
+  async function startCompute(slot: Slot): Promise<Compute> {
+    const record = slot.record;
+    const template = agents.current(record.templateId);
+    if (!template) throw new Error(`Agent ${JSON.stringify(record.templateId)} no longer exists`);
+    const token = deriveToken(store.tokenSeed, record.id);
+    await engine.start({
       sessionId: record.id,
-      templateId: record.templateId,
-      actorId: record.actorId,
-      cwd: WORK,
+      daemonPort: record.daemonPort,
+      skillsDir: template.skillsDir,
+      token,
+      // Live: an edited allowlist applies to the next connection.
+      egressAllow: () => agentOf(record.templateId)?.egress ?? [],
     });
-    const model = opts.resolveModel(template.model);
-    // Prompt and egress are read live each turn; kit, model and effort are fixed per start.
-    const live = (): AgentTemplate => agentOf(record.templateId) ?? template;
-    const harness = new AgentHarness({
-      models: opts.models,
-      env,
-      session,
-      model,
-      thinkingLevel: template.effort,
-      tools: [...builtinTools, ...loaded.tools.map((t) => t.tool)],
-      resources: { skills: loaded.skills },
-      // The CALLBACK form, re-invoked every turn, so the skill list stays current after reload.
-      systemPrompt: ({ resources }) =>
-        [BASE_PROMPT, engine.networkNote(live().egress), live().prompt, formatSkillsForSystemPrompt(resources.skills ?? [])]
-          .filter(Boolean)
-          .join("\n\n"),
-    });
-    // Exactly one construction path, and it always installs the policy. The separation
-    // between Sessions is N namespaces, never this path rule.
-    installPathPolicy(harness, { roots: [WORK, SKILLS_GUEST_ROOT], cwd: WORK });
+    const env = new VsockExecutionEnv({ transport: engine.transportFor(record.id, record.daemonPort), cwd: WORK, token });
+    try {
+      const bootHealth = await waitHealthy(env);
+      const builtinTools = createSkeletonTools(env);
+      const builtinNames = builtinTools.map((t) => t.name);
+      const loaded = await loadControlPlane(template, env, builtinNames);
+      const probe = await env.fileInfo(SKILLS_GUEST_ROOT);
+      if (!probe.ok || probe.value.kind !== "directory") {
+        loaded.diagnostics.push({
+          kind: "skill",
+          path: SKILLS_GUEST_ROOT,
+          message: `not a directory in the guest, but ${loaded.skills.length} skill(s) were loaded`,
+        });
+      }
+      const model = opts.resolveModel(template.model);
+      // Prompt and egress are read live each turn; kit, model and effort are fixed per start.
+      const live = (): AgentTemplate => agentOf(record.templateId) ?? template;
+      const harness = new AgentHarness({
+        models: opts.models,
+        env,
+        session: slot.session,
+        model,
+        thinkingLevel: template.effort,
+        tools: [...builtinTools, ...loaded.tools.map((t) => t.tool)],
+        resources: { skills: loaded.skills },
+        // The CALLBACK form, re-invoked every turn, so the skill list stays current after reload.
+        systemPrompt: ({ resources }) =>
+          [BASE_PROMPT, engine.networkNote(live().egress), live().prompt, formatSkillsForSystemPrompt(resources.skills ?? [])]
+            .filter(Boolean)
+            .join("\n\n"),
+      });
+      // Exactly one construction path, and it always installs the policy. The separation
+      // between Sessions is N namespaces, never this path rule.
+      installPathPolicy(harness, { roots: [WORK, SKILLS_GUEST_ROOT], cwd: WORK });
+      subscribe(slot, harness);
+      return { template, env, harness, builtinTools, builtinNames, model, bootHealth, loaded };
+    } catch (e) {
+      await env.cleanup().catch(() => {});
+      await engine.stop(record.id).catch(() => {});
+      throw e;
+    }
+  }
 
-    const slot: Slot = {
-      record,
-      template,
-      env,
-      session,
-      harness,
-      builtinTools,
-      builtinNames,
-      model,
-      clients: new Set(),
-      history: [],
-      bootHealth,
-      server: null,
-      loaded,
-      historySize: 0,
-      busy: false,
-    };
-    await replayTranscript(slot);
-
+  function subscribe(slot: Slot, harness: AgentHarness): void {
     harness.subscribe((event) => {
       try {
         switch (event.type) {
@@ -554,39 +575,116 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         // A UI bug must never be able to kill a turn.
       }
     });
-    return slot;
+  }
+
+  const idleStopMs = opts.idleStopMs ?? 30 * 60_000;
+  const maxRunning = opts.maxRunning ?? 20;
+
+  async function teardownCompute(id: string, c: Compute): Promise<void> {
+    await c.harness.abort().catch(() => {});
+    await c.env.cleanup().catch(() => {});
+    await engine.stop(id).catch(() => {});
+  }
+
+  /** Stop a Session's sandbox unless it is mid-turn; the workspace and transcript stay. */
+  async function sleep(slot: Slot, reason: string): Promise<boolean> {
+    const c = slot.compute;
+    if (!c || slot.busy || slot.starting) return false;
+    slot.compute = null;
+    broadcast(slot, "note", { text: `sandbox stopped (${reason}); it starts again on your next message` });
+    broadcast(slot, "sandbox", { running: false });
+    await teardownCompute(slot.record.id, c);
+    log(`  session ${slot.record.id} sandbox stopped (${reason})`);
+    return true;
+  }
+
+  /**
+   * Make room for one more running sandbox. Synchronous up to the teardown, so two wakes
+   * racing each other cannot both see a free place: the victim is detached before any await.
+   */
+  function makeRoom(self: Slot): Array<[string, Compute]> {
+    const others = [...slots.values()].filter((s) => s !== self);
+    let running = others.filter((s) => s.compute || s.starting).length;
+    const victims: Array<[string, Compute]> = [];
+    while (running >= maxRunning) {
+      const idle = others
+        .filter((s) => s.compute && !s.busy && !s.starting)
+        .sort((a, b) => a.lastActive - b.lastActive)[0];
+      if (!idle) throw new CapacityError(`all ${maxRunning} sandboxes are busy; try again shortly`);
+      victims.push([idle.record.id, idle.compute!]);
+      idle.compute = null;
+      broadcast(idle, "note", { text: "sandbox stopped to make room for another session; it starts again on your next message" });
+      broadcast(idle, "sandbox", { running: false });
+      running--;
+    }
+    return victims;
+  }
+
+  /** The Session's compute, started on demand. Concurrent callers share one start. */
+  function wake(slot: Slot): Promise<Compute> {
+    slot.lastActive = Date.now();
+    if (slot.compute) return Promise.resolve(slot.compute);
+    if (!slot.starting) {
+      const victims = makeRoom(slot); // throws CapacityError before anything is reserved
+      slot.starting = (async () => {
+        await Promise.all(victims.map(([id, c]) => teardownCompute(id, c)));
+        const c = await startCompute(slot);
+        slot.compute = c;
+        broadcast(slot, "sandbox", { running: true });
+        log(`  session ${slot.record.id} sandbox started`);
+        return c;
+      })().finally(() => {
+        slot.starting = null;
+      });
+    }
+    return slot.starting;
+  }
+
+  /** `wake`, answering 503/500 itself when the sandbox cannot be had. */
+  async function wakeFor(slot: Slot, res: http.ServerResponse): Promise<Compute | null> {
+    try {
+      return await wake(slot);
+    } catch (e) {
+      send(res, e instanceof CapacityError ? 503 : 500, { error: e instanceof Error ? e.message : String(e) });
+      return null;
+    }
   }
 
   async function slotState(slot: Slot): Promise<unknown> {
+    const c = slot.compute;
+    const t = c?.template ?? agentOf(slot.record.templateId);
     return {
       agent: slot.record.templateId,
       label: slot.record.title,
       session: slot.record.id,
       actorId: slot.record.actorId,
       busy: slot.busy,
-      live: await slot.env.health().then(() => true, () => false),
-      model: slot.model.id,
-      effort: slot.template.effort,
-      agentVersion: slot.template.version,
+      running: c !== null,
+      live: c ? await c.env.health().then(() => true, () => false) : false,
+      model: c?.model.id ?? t?.model ?? null,
+      effort: t?.effort ?? null,
+      agentVersion: c?.template.version ?? null,
       agentCurrentVersion: agentOf(slot.record.templateId)?.version ?? null,
       transport: engine.transportFor(slot.record.id, slot.record.daemonPort),
       engine: engine.name,
-      health: slot.bootHealth,
+      health: c?.bootHealth ?? null,
       workspace: WORK,
       skillsRoot: SKILLS_GUEST_ROOT,
-      toolsDir: nodePath.relative(SKELETON, slot.template.toolsDir),
-      skillsDir: nodePath.relative(SKELETON, slot.template.skillsDir),
-      tools: [
-        ...slot.builtinTools.map((t) => ({ name: t.name, description: t.description, source: "built-in (tools.ts)", binding: "TypeScript" })),
-        ...slot.loaded.tools.map((t) => ({
-          name: t.manifest.name,
-          description: t.manifest.description,
-          source: nodePath.relative(SKELETON, t.sourcePath),
-          binding: t.binding,
-        })),
-      ],
-      skills: slot.loaded.skills.map((s) => ({ name: s.name, description: s.description, filePath: s.filePath, bytes: s.content.length })),
-      diagnostics: slot.loaded.diagnostics,
+      toolsDir: t ? nodePath.relative(SKELETON, t.toolsDir) : null,
+      skillsDir: t ? nodePath.relative(SKELETON, t.skillsDir) : null,
+      tools: c
+        ? [
+            ...c.builtinTools.map((x) => ({ name: x.name, description: x.description, source: "built-in (tools.ts)", binding: "TypeScript" })),
+            ...c.loaded.tools.map((x) => ({
+              name: x.manifest.name,
+              description: x.manifest.description,
+              source: nodePath.relative(SKELETON, x.sourcePath),
+              binding: x.binding,
+            })),
+          ]
+        : [],
+      skills: c ? c.loaded.skills.map((x) => ({ name: x.name, description: x.description, filePath: x.filePath, bytes: x.content.length })) : [],
+      diagnostics: c ? c.loaded.diagnostics : [],
     };
   }
 
@@ -621,7 +719,14 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     // The workspace as the GUEST sees it, over the wire -- not a host directory.
     if (req.method === "GET" && url.pathname === "/fs") {
       const p = url.searchParams.get("path") ?? WORK;
-      const r = await slot.env.listDir(p);
+      // Never wakes: every open pane lists its workspace on load, and waking all of them
+      // would start every sandbox the moment someone opens the page.
+      if (!slot.compute) {
+        send(res, 200, { path: p, asleep: true, entries: [] });
+        return;
+      }
+      slot.lastActive = Date.now();
+      const r = await slot.compute.env.listDir(p);
       if (!r.ok) {
         send(res, 200, { path: p, error: `${r.error.code}: ${r.error.message}`, entries: [] });
         return;
@@ -636,7 +741,9 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     }
     if (req.method === "GET" && url.pathname === "/file") {
       const p = url.searchParams.get("path") ?? "";
-      const r = await slot.env.readTextLines(p, { maxLines: 400 });
+      const c = await wakeFor(slot, res);
+      if (!c) return;
+      const r = await c.env.readTextLines(p, { maxLines: 400 });
       send(res, 200, r.ok ? { path: p, text: r.value.join("\n") } : { path: p, error: `${r.error.code}: ${r.error.message}` });
       return;
     }
@@ -647,7 +754,9 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         send(res, 400, { error: "path must be a file inside /workspace" });
         return;
       }
-      const r = await slot.env.readBinaryFile(p);
+      const c = await wakeFor(slot, res);
+      if (!c) return;
+      const r = await c.env.readBinaryFile(p);
       if (!r.ok) {
         send(res, r.error.code === "not_found" ? 404 : 400, { error: `${r.error.code}: ${r.error.message}` });
         return;
@@ -667,17 +776,24 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       send(res, 403, { error: `cross-origin request from ${req.headers.origin} refused` });
       return;
     }
+    if (req.method === "POST" && url.pathname === "/wake") {
+      if (!(await wakeFor(slot, res))) return;
+      send(res, 200, await slotState(slot));
+      return;
+    }
     if (req.method === "POST" && url.pathname === "/reload") {
       if (slot.busy) {
         send(res, 409, { error: "a turn is already running; reload lands at a round boundary" });
         return;
       }
-      const next = await loadControlPlane(slot.template, slot.env, slot.builtinNames);
-      const nextTools = [...slot.builtinTools, ...next.tools.map((t) => t.tool)];
+      const c = await wakeFor(slot, res);
+      if (!c) return;
+      const next = await loadControlPlane(c.template, c.env, c.builtinNames);
+      const nextTools = [...c.builtinTools, ...next.tools.map((t) => t.tool)];
       // The second argument is the whole feature: without it the stale active list is kept.
-      await slot.harness.setTools(nextTools, nextTools.map((t) => t.name));
-      await slot.harness.setResources({ ...slot.harness.getResources(), skills: next.skills });
-      slot.loaded = next;
+      await c.harness.setTools(nextTools, nextTools.map((t) => t.name));
+      await c.harness.setResources({ ...c.harness.getResources(), skills: next.skills });
+      c.loaded = next;
       broadcast(slot, "reloaded", { tools: next.tools.length, skills: next.skills.length });
       send(res, 200, await slotState(slot));
       return;
@@ -695,7 +811,9 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         send(res, 413, { error: e instanceof Error ? e.message : String(e) });
         return;
       }
-      const w = await slot.env.writeFile(p, bytes);
+      const c = await wakeFor(slot, res);
+      if (!c) return;
+      const w = await c.env.writeFile(p, bytes);
       if (!w.ok) {
         send(res, 400, { error: `${w.error.code}: ${w.error.message}` });
         return;
@@ -704,7 +822,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       return;
     }
     if (req.method === "POST" && url.pathname === "/abort") {
-      await slot.harness.abort();
+      await slot.compute?.harness.abort();
       send(res, 200, { ok: true });
       return;
     }
@@ -724,7 +842,16 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         send(res, 409, { error: "a turn is already running" });
         return;
       }
+      // Reserve the turn first, so a sleeping sandbox cannot be chosen as a victim while it wakes.
       slot.busy = true;
+      let c: Compute;
+      try {
+        c = await wake(slot);
+      } catch (e) {
+        slot.busy = false;
+        send(res, e instanceof CapacityError ? 503 : 500, { error: e instanceof Error ? e.message : String(e) });
+        return;
+      }
       broadcast(slot, "user", { text, actor: actor.login });
       // 202 at once: the turn must not be tied to a browser socket, and events stream anyway.
       send(res, 202, { accepted: true });
@@ -732,10 +859,11 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       // before anything the model does in response.
       void slot.session
         .appendCustomEntry("actor", { login: actor.login, via: actor.via, at: new Date().toISOString() })
-        .then(() => slot.harness.prompt(text))
+        .then(() => c.harness.prompt(text))
         .catch((e: unknown) => broadcast(slot, "failed", { error: e instanceof Error ? e.message : String(e) }))
         .finally(() => {
           slot.busy = false;
+          slot.lastActive = Date.now();
           broadcast(slot, "idle", {});
         });
       return;
@@ -760,7 +888,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         port: r.webPort,
         createdAt: r.createdAt,
         busy: slot?.busy ?? false,
-        model: slot?.model.id ?? null,
+        running: slot?.compute != null,
+        model: slot?.compute?.model.id ?? template?.model ?? null,
         engine: engine.name,
         error: slot ? null : (failures.get(r.id) ?? "starting"),
       };
@@ -830,6 +959,11 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       }
       if (!canUseAgent(actor, t)) {
         send(res, 403, { error: `you are not allowed to use Agent ${t.label}` });
+        return;
+      }
+      const cap = opts.maxSessionsPerUser ?? 10;
+      if (actor.via !== "token" && store.sessions().filter((r) => r.actorId === actor.login).length >= cap) {
+        send(res, 429, { error: `you already have ${cap} sessions; delete one first` });
         return;
       }
       const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 80) : undefined;
@@ -975,25 +1109,23 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       });
     });
 
+  /** The persistent half plus its listener. No sandbox is started here. */
   async function bringUp(record: SessionRecord): Promise<Slot> {
-    const slot = await buildSlot(record);
-    try {
-      slot.server = await listen(record.webPort, (req, res, url, actor) => slotRoutes(slot, req, res, url, actor));
-    } catch (e) {
-      await slot.env.cleanup().catch(() => {});
-      throw e;
-    }
+    const slot = await createSlot(record);
+    slot.server = await listen(record.webPort, (req, res, url, actor) => slotRoutes(slot, req, res, url, actor));
     return slot;
   }
 
   async function tearDown(slot: Slot): Promise<void> {
-    await slot.harness.abort().catch(() => {});
     for (const c of slot.clients) c.end();
     if (slot.server) {
       slot.server.closeAllConnections();
       await new Promise<void>((r) => slot.server!.close(() => r()));
     }
-    await slot.env.cleanup().catch(() => {});
+    await slot.starting?.catch(() => {});
+    const c = slot.compute;
+    slot.compute = null;
+    if (c) await teardownCompute(slot.record.id, c);
   }
 
   const platform: Platform = {
@@ -1016,7 +1148,14 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         // Recorded first, so attribution exists before any transcript byte or container.
         await store.add(record);
         try {
-          slots.set(record.id, await bringUp(record));
+          const slot = await bringUp(record);
+          slots.set(record.id, slot);
+          // A new Session is about to be used: start its sandbox now (and prove it works).
+          await wake(slot).catch(async (e: unknown) => {
+            slots.delete(record.id);
+            await tearDown(slot);
+            throw e;
+          });
         } catch (e) {
           await engine.destroy(record.id).catch(() => {});
           await store.remove(record.id);
@@ -1037,8 +1176,18 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         log(`  session ${id} deleted`);
       }),
 
+    sleepIdle: async (idleMs) => {
+      const now = Date.now();
+      const stopped: string[] = [];
+      for (const slot of slots.values()) {
+        if (slot.compute && now - slot.lastActive >= idleMs && (await sleep(slot, "idle"))) stopped.push(slot.record.id);
+      }
+      return stopped;
+    },
+
     close: () =>
       serialize(async () => {
+        clearInterval(sweeper);
         await Promise.race([
           Promise.all([...slots.values()].map(tearDown)),
           new Promise((r) => setTimeout(r, 5000)),
@@ -1058,7 +1207,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     for (const record of store.sessions()) {
       try {
         slots.set(record.id, await bringUp(record));
-        log(`  session ${record.id} (${record.templateId}) restored on :${record.webPort}`);
+        log(`  session ${record.id} (${record.templateId}) restored on :${record.webPort} (sandbox asleep)`);
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         failures.set(record.id, msg);
@@ -1067,6 +1216,10 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       }
     }
   });
+
+  // The idle sweeper: HOT -> WARM after `idleStopMs` without activity.
+  const sweeper = setInterval(() => void platform.sleepIdle(idleStopMs).catch(() => {}), Math.min(60_000, Math.max(1_000, idleStopMs / 4)));
+  sweeper.unref();
 
   return platform;
 }

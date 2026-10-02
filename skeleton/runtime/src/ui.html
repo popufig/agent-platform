@@ -114,6 +114,7 @@
   <div class="row">
     <button id="reload">Reload files</button>
     <button id="refreshfs">Refresh fs</button>
+    <button id="wake" hidden title="Start this session's sandbox">Wake</button>
     <button id="upload" title="Upload files into the folder shown below">Upload</button>
     <input type="file" id="uploadinput" multiple hidden>
   </div>
@@ -247,6 +248,7 @@ on("failed", (d) => note("turn failed: " + d.error, true));
 on("note", (d) => note(d.text));
 on("idle", () => { setBusy(false); refreshFs(); });
 on("reloaded", (d) => { note(`reloaded: ${d.tools} manifest tools, ${d.skills} skills`); refreshState(); });
+on("sandbox", () => { refreshState(); refreshFs(); });
 es.onerror = () => {
   $("hdr").textContent = "event stream disconnected — reconnecting…";
   $("hdr").classList.add("stale");
@@ -269,6 +271,14 @@ $("send").onclick = send;
 $("stop").onclick = () => fetch("/abort", { method: "POST" });
 $("reload").onclick = async () => { render(await (await fetch("/reload", { method: "POST" })).json()); };
 $("refreshfs").onclick = () => refreshFs();
+$("wake").onclick = async () => {
+  $("wake").disabled = true;
+  const r = await fetch("/wake", { method: "POST" });
+  if (!r.ok) note("wake failed: " + ((await r.json().catch(() => ({}))).error ?? r.status), true);
+  $("wake").disabled = false;
+  refreshState();
+  refreshFs();
+};
 $("upload").onclick = () => $("uploadinput").click();
 $("uploadinput").addEventListener("change", async () => {
   const files = [...$("uploadinput").files];
@@ -295,10 +305,13 @@ function render(s) {
   // because its three call sites pass literals, and passing a name through it is the most
   // natural next edit someone makes.
   const who = s.label && s.label !== s.agent ? `${s.agent} · ${s.label}` : s.agent;
-  $("hdr").textContent = s.live
-    ? `${who} · ${s.model} · effort ${s.effort} · kernel ${s.health.kernel} · isolated ${s.health.isolated}`
-    : `${who} · ${s.model} · DAEMON UNREACHABLE at ${s.transport} — restart the platform`;
-  $("hdr").classList.toggle("stale", !s.live);
+  $("hdr").textContent = !s.running
+    ? `${who} · ${s.model} · sandbox asleep — it starts on your next message (or press Wake)`
+    : s.live
+      ? `${who} · ${s.model} · effort ${s.effort} · kernel ${s.health.kernel} · isolated ${s.health.isolated}`
+      : `${who} · ${s.model} · SANDBOX UNREACHABLE at ${s.transport}`;
+  $("hdr").classList.toggle("stale", s.running && !s.live);
+  $("wake").hidden = s.running;
   if (s.agentCurrentVersion && s.agentCurrentVersion !== s.agentVersion) {
     $("hdr").textContent += ` · Agent updated to v${s.agentCurrentVersion}: instructions and network apply now; kit, model and effort after a restart`;
   }
@@ -347,6 +360,13 @@ async function refreshFs(p) {
     li.dataset.up = "1";
     li.textContent = "📁 ..";
     ul.append(li);
+  }
+  if (r.asleep) {
+    const li = document.createElement("li");
+    li.style.color = "var(--dim)";
+    li.textContent = "(sandbox asleep — files are kept; send a message or press Wake)";
+    ul.append(li);
+    return;
   }
   if (r.error) {
     const li = document.createElement("li");
