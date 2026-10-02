@@ -85,6 +85,38 @@ const FRAME_TEXT_MAX = 64 << 10;
 
 const COOKIE = "ap_token";
 
+/** Upload cap. Downloads are capped by the daemon's single-read limit (64 MiB). */
+const UPLOAD_MAX = 50 << 20;
+
+/**
+ * A browser-supplied path, accepted only as a normalized absolute path INSIDE /workspace.
+ * Not a boundary -- the daemon resolves inside the Session's own namespace either way --
+ * but uploads and downloads are a workspace feature, and the daemon's file RPCs run as
+ * root in the guest, so nothing outside the workspace is offered through them.
+ */
+function workspacePath(raw: string | null): string | null {
+  if (!raw || raw.includes("\0")) return null;
+  const p = nodePath.posix.normalize(raw);
+  return p.startsWith(`${WORK}/`) && p.length > WORK.length + 1 ? p : null;
+}
+
+const readBytes = (req: http.IncomingMessage, max: number): Promise<Buffer> =>
+  new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on("data", (c: Buffer) => {
+      size += c.length;
+      if (size > max) {
+        reject(new Error(`upload larger than ${max} bytes`));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+
 // ---------------------------------------------------------------------------
 
 type Models = ReturnType<typeof createModels>;
@@ -559,6 +591,28 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       return;
     }
 
+    if (req.method === "GET" && url.pathname === "/download") {
+      const p = workspacePath(url.searchParams.get("path"));
+      if (!p) {
+        send(res, 400, { error: "path must be a file inside /workspace" });
+        return;
+      }
+      const r = await slot.env.readBinaryFile(p);
+      if (!r.ok) {
+        send(res, r.error.code === "not_found" ? 404 : 400, { error: `${r.error.code}: ${r.error.message}` });
+        return;
+      }
+      res.writeHead(200, {
+        "content-type": "application/octet-stream",
+        "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(nodePath.posix.basename(p))}`,
+        "content-length": String(r.value.byteLength),
+        "x-content-type-options": "nosniff",
+        "cache-control": "no-store",
+      });
+      res.end(Buffer.from(r.value));
+      return;
+    }
+
     if (req.method !== "GET" && !originAllowed(req, slot.record.webPort)) {
       send(res, 403, { error: `cross-origin request from ${req.headers.origin} refused` });
       return;
@@ -576,6 +630,27 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       slot.loaded = next;
       broadcast(slot, "reloaded", { tools: next.tools.length, skills: next.skills.length });
       send(res, 200, await slotState(slot));
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/upload") {
+      const p = workspacePath(url.searchParams.get("path"));
+      if (!p) {
+        send(res, 400, { error: "path must be a file inside /workspace" });
+        return;
+      }
+      let bytes: Buffer;
+      try {
+        bytes = await readBytes(req, UPLOAD_MAX);
+      } catch (e) {
+        send(res, 413, { error: e instanceof Error ? e.message : String(e) });
+        return;
+      }
+      const w = await slot.env.writeFile(p, bytes);
+      if (!w.ok) {
+        send(res, 400, { error: `${w.error.code}: ${w.error.message}` });
+        return;
+      }
+      send(res, 200, { path: p, bytes: bytes.length });
       return;
     }
     if (req.method === "POST" && url.pathname === "/abort") {

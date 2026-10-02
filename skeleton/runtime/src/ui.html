@@ -88,6 +88,8 @@
   ul.fs { list-style: none; margin: 0; padding: 0; font: 12px var(--mono); }
   ul.fs li { padding: 2px 0; display: flex; gap: 6px; cursor: pointer; }
   ul.fs li:hover { color: var(--accent); }
+  ul.fs li a.dl { margin-left: auto; color: var(--dim); text-decoration: none; padding: 0 4px; }
+  ul.fs li a.dl:hover { color: var(--accent); }
   ul.fs .sz { margin-left: auto; color: var(--dim); }
   .diag { border-left: 3px solid var(--bad); padding-left: 8px; font: 11px var(--mono); color: var(--bad); margin-bottom: 6px; word-break: break-word; }
   .row { display: flex; gap: 6px; margin-bottom: 8px; }
@@ -112,6 +114,8 @@
   <div class="row">
     <button id="reload">Reload files</button>
     <button id="refreshfs">Refresh fs</button>
+    <button id="upload" title="Upload files into the folder shown below">Upload</button>
+    <input type="file" id="uploadinput" multiple hidden>
   </div>
   <h2>Session</h2>
   <div id="session"></div>
@@ -259,6 +263,18 @@ $("send").onclick = send;
 $("stop").onclick = () => fetch("/abort", { method: "POST" });
 $("reload").onclick = async () => { render(await (await fetch("/reload", { method: "POST" })).json()); };
 $("refreshfs").onclick = () => refreshFs();
+$("upload").onclick = () => $("uploadinput").click();
+$("uploadinput").addEventListener("change", async () => {
+  const files = [...$("uploadinput").files];
+  $("uploadinput").value = "";
+  const dir = fsPath === "/workspace" || fsPath.startsWith("/workspace/") ? fsPath : "/workspace";
+  for (const f of files) {
+    const r = await fetch("/upload?" + new URLSearchParams({ path: `${dir}/${f.name}` }), { method: "POST", body: f });
+    const body = await r.json().catch(() => ({}));
+    note(r.ok ? `uploaded ${body.path} (${body.bytes} bytes)` : `upload of ${f.name} failed: ${body.error ?? r.status}`, !r.ok);
+  }
+  refreshFs();
+});
 $("input").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); }
 });
@@ -339,6 +355,18 @@ async function refreshFs(p) {
     sz.className = "sz";
     sz.textContent = e.kind === "directory" ? "" : `${e.size}B`;
     li.append(sz);
+    if (e.kind !== "directory") {
+      // Same-origin download; the href is built by URLSearchParams, never by string
+      // interpolation of a sandbox-chosen name.
+      const a = document.createElement("a");
+      a.className = "dl";
+      a.textContent = "⬇";
+      a.title = "Download";
+      a.href = "/download?" + new URLSearchParams({ path: e.path });
+      a.setAttribute("download", "");
+      a.addEventListener("click", (ev) => ev.stopPropagation());
+      li.append(a);
+    }
     ul.append(li);
   }
   if (!ul.children.length) {

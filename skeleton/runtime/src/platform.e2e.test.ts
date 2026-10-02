@@ -138,6 +138,28 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     assert.ok(inB.includes("b.txt"), `B must see its own file (positive control): ${inB}`);
     assert.ok(!inA.includes("b.txt") && !inB.includes("a.txt"), "neither Session may see the other's file");
 
+    // -- 2b. upload / download: binary-exact, workspace-only, origin-checked ----------------
+    const blob = Buffer.from([0, 1, 2, 0xff, 0xfe, 0x80, 10, 13, 0]);
+    const up = await call(a.port, "/upload?path=/workspace/in/data.bin", { method: "POST", body: blob });
+    assert.equal(up.status, 200, await up.clone().text());
+    const down = await call(a.port, "/download?path=/workspace/in/data.bin");
+    assert.equal(down.status, 200);
+    assert.match(down.headers.get("content-disposition") ?? "", /attachment; filename\*=UTF-8''data\.bin/);
+    assert.deepEqual(Buffer.from(await down.arrayBuffer()), blob, "download returns the uploaded bytes exactly");
+    for (const bad of ["/workspace/../etc/passwd", "/etc/passwd", "/workspace", "relative.txt"]) {
+      const u = await call(a.port, `/upload?path=${encodeURIComponent(bad)}`, { method: "POST", body: "x" });
+      assert.equal(u.status, 400, `upload to ${bad} must be refused`);
+      const d = await call(a.port, `/download?path=${encodeURIComponent(bad)}`);
+      assert.equal(d.status, 400, `download of ${bad} must be refused`);
+    }
+    const crossUpload = await call(b.webPort, "/upload?path=/workspace/x.txt", {
+      method: "POST",
+      origin: `http://${HOST}:${a.port}`,
+      body: "x",
+    });
+    assert.equal(crossUpload.status, 403, "pane A's origin must not upload into pane B");
+    assert.equal((await call(b.webPort, "/download?path=/workspace/in/data.bin")).status, 404, "B cannot download A's upload");
+
     // -- 3. restart -------------------------------------------------------------------
     await platform.close();
     assert.equal(engine.isRunning(a.id), false, "close() stops the sandbox");
