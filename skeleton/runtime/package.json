@@ -11,7 +11,7 @@
     "mux": "tsx src/mux.ts",
     "latency": "tsx src/latency.ts",
     "start": "tsx src/web.ts",
-    "test": "node --import tsx --test src/state.test.ts src/transcript-fs.test.ts",
+    "test": "node --import tsx --test src/state.test.ts src/transcript-fs.test.ts src/egress.test.ts",
     "e2e": "node --import tsx --test --test-reporter=spec src/platform.e2e.test.ts"
   },
   "dependencies": {

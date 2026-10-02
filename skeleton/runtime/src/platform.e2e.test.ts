@@ -23,7 +23,8 @@ import { createModels, fauxAssistantMessage, fauxProvider, fauxText, fauxToolCal
 import { loadTemplates } from "./templates.ts";
 import { StateStore } from "./state.ts";
 import { startPlatform, type Platform } from "./server.ts";
-import { createEngine, defaultEngineName, type SandboxEngine } from "./sandbox.ts";
+import { createEngine, defaultEngineName, deriveToken, type SandboxEngine } from "./sandbox.ts";
+import { VsockExecutionEnv } from "./vsock-env.ts";
 
 const SHELL = 18787;
 const PORTS = { daemon: [19101, 19120], web: [18788, 18800] } as const;
@@ -159,6 +160,35 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     });
     assert.equal(crossUpload.status, 403, "pane A's origin must not upload into pane B");
     assert.equal((await call(b.webPort, "/download?path=/workspace/in/data.bin")).status, 404, "B cannot download A's upload");
+
+    // -- 2c. brokered egress (Firecracker): allowlisted HTTPS only, through the platform ---
+    if (engine.name === "firecracker") {
+      const env = new VsockExecutionEnv({
+        transport: engine.transportFor(a.id, 0),
+        token: deriveToken(store.tokenSeed, a.id),
+        cwd: "/workspace",
+      });
+      const sh = async (cmd: string) => {
+        const r = await env.exec(cmd, { timeout: 60_000 });
+        assert.ok(r.ok, `exec ${cmd}`);
+        return r.value;
+      };
+      try {
+        const okRun = await sh("curl -sS -o /dev/null -w '%{http_code}' https://pypi.org/simple/requests/");
+        assert.equal(okRun.stdout.trim(), "200", `allowlisted HTTPS must work: ${okRun.stderr}`);
+        const denied = await sh("curl -sS -o /dev/null https://example.com/ 2>&1; echo rc=$?");
+        assert.match(denied.stdout, /403/, `non-allowlisted host must be refused by the proxy: ${denied.stdout}`);
+        const ipLiteral = await sh("curl -sS -o /dev/null https://1.1.1.1/ 2>&1; echo rc=$?");
+        assert.match(ipLiteral.stdout, /403/, `IP literals must be refused: ${ipLiteral.stdout}`);
+        const direct = await sh("curl -sS --max-time 5 --noproxy '*' -o /dev/null https://pypi.org/ 2>&1; echo rc=$?");
+        assert.doesNotMatch(direct.stdout, /rc=0/, `bypassing the proxy must fail (no NIC): ${direct.stdout}`);
+        const audit = await fs.readFile(nodePath.join(stateDir, "sandboxes", a.id, "egress.log"), "utf8");
+        assert.match(audit, /"decision":"allow","target":"pypi.org:443"/);
+        assert.match(audit, /"decision":"deny","target":"example.com:443"/);
+      } finally {
+        await env.cleanup();
+      }
+    }
 
     // -- 3. restart -------------------------------------------------------------------
     await platform.close();

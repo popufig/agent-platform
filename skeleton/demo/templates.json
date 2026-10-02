@@ -6,7 +6,10 @@
     "and its own browser ORIGIN. Two Sessions of one template share the kit and nothing else.",
     "",
     "Paths are resolved relative to this file. toolsDir is read by the RUNTIME only;",
-    "skillsDir is read by the runtime AND bind-mounted read-only into each sandbox."
+    "skillsDir is read by the runtime AND bind-mounted read-only into each sandbox.",
+    "",
+    "egress: HTTPS domains (and subdomains) the Agent may reach through the platform's proxy;",
+    "omitted or empty means no network at all (Firecracker). The text kit has none on purpose."
   ],
   "templates": [
     {
@@ -14,14 +17,32 @@
       "label": "data kit",
       "toolsDir": "kits/data/tools",
       "skillsDir": "kits/data/skills",
-      "prompt": "Your speciality is tabular data. You have summarize_csv and head_file, and the csv-summary skill with a script you can run. You do NOT have search or line-extraction tools; if a task needs them, use bash and say that you are working around a missing tool."
+      "prompt": "Your speciality is tabular data. You have summarize_csv and head_file, and the csv-summary skill with a script you can run. You do NOT have search or line-extraction tools; if a task needs them, use bash and say that you are working around a missing tool.",
+      "egress": [
+        "pypi.org",
+        "files.pythonhosted.org",
+        "registry.npmjs.org",
+        "github.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "raw.githubusercontent.com"
+      ]
     },
     {
       "id": "search",
       "label": "search kit",
       "toolsDir": "kits/search/tools",
       "skillsDir": "kits/search/skills",
-      "prompt": "Your speciality is finding things. You have find_files and grep_files, and the sandbox-notes skill describing this filesystem. You do NOT have CSV or line-extraction tools; if a task needs them, use bash and say that you are working around a missing tool."
+      "prompt": "Your speciality is finding things. You have find_files and grep_files, and the sandbox-notes skill describing this filesystem. You do NOT have CSV or line-extraction tools; if a task needs them, use bash and say that you are working around a missing tool.",
+      "egress": [
+        "pypi.org",
+        "files.pythonhosted.org",
+        "registry.npmjs.org",
+        "github.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "raw.githubusercontent.com"
+      ]
     },
     {
       "id": "text",

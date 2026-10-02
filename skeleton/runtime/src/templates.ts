@@ -9,6 +9,7 @@
 import * as fs from "node:fs/promises";
 import * as nodePath from "node:path";
 import { fileURLToPath } from "node:url";
+import { DOMAIN_RE } from "./egress.ts";
 
 const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
 
@@ -29,6 +30,8 @@ export interface AgentTemplate {
   readonly model?: string;
   readonly effort?: Effort;
   readonly prompt?: string;
+  /** Domains (and their subdomains) this Agent may reach over HTTPS. Empty: no egress. */
+  readonly egress: readonly string[];
 }
 
 export interface Templates {
@@ -92,6 +95,11 @@ export async function loadTemplates(specPath?: string): Promise<Templates> {
       throw new TemplateError(`${where}: "effort" must be low|medium|high`);
     }
 
+    const egress = o.egress === undefined ? [] : o.egress;
+    if (!Array.isArray(egress) || !egress.every((d) => typeof d === "string" && DOMAIN_RE.test(d))) {
+      throw new TemplateError(`${where}: "egress" must be an array of lowercase domain names`);
+    }
+
     templates.push({
       id,
       label: optionalString(o, "label", where) ?? id,
@@ -100,6 +108,7 @@ export async function loadTemplates(specPath?: string): Promise<Templates> {
       model: optionalString(o, "model", where),
       effort: effort as Effort | undefined,
       prompt: optionalString(o, "prompt", where),
+      egress: egress as string[],
     });
   }
   return { specPath: p, templates };

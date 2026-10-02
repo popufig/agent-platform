@@ -26,7 +26,17 @@ mount -t ext4 -o ro,nosuid,nodev /dev/vdc /skills-src
 (umask 077; head -c 64 /dev/vdd > /run/agentenv-token; echo >> /run/agentenv-token)
 # Stand-in for the control plane's rendered projection, identical to Dockerfile.daemon's
 # fixture so the policy suite measures the same contract on both engines.
-(umask 077; printf 'DEMO_SESSION_VAR=projected-by-the-control-plane\n' > /run/session-env)
+# Brokered egress: the only way out is the platform's per-Session proxy on the host,
+# reached through egressfwd over vsock. HTTPS_PROXY in both spellings, because tools disagree.
+(umask 077; {
+  printf 'DEMO_SESSION_VAR=projected-by-the-control-plane\n'
+  for v in HTTPS_PROXY https_proxy HTTP_PROXY http_proxy; do printf '%s=http://127.0.0.1:3128\n' "$v"; done
+  printf 'NO_PROXY=localhost,127.0.0.1\nno_proxy=localhost,127.0.0.1\n'
+  printf 'PIP_DISABLE_PIP_VERSION_CHECK=1\n'
+} > /run/session-env)
+
+ip link set lo up
+/usr/local/bin/egressfwd > /dev/console 2>&1 &
 # Ctrl-Alt-Del (Firecracker's SendCtrlAltDel) must reach init as SIGINT rather than hard
 # reboot the kernel with the workspace's dirty pages still unflushed.
 echo 0 > /proc/sys/kernel/ctrl-alt-del

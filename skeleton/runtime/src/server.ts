@@ -378,7 +378,13 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     if (!template) throw new Error(`template ${JSON.stringify(record.templateId)} no longer exists`);
 
     const token = deriveToken(store.tokenSeed, record.id);
-    await engine.start({ sessionId: record.id, daemonPort: record.daemonPort, skillsDir: template.skillsDir, token });
+    await engine.start({
+      sessionId: record.id,
+      daemonPort: record.daemonPort,
+      skillsDir: template.skillsDir,
+      token,
+      egressAllow: template.egress,
+    });
     const env = new VsockExecutionEnv({ transport: engine.transportFor(record.id, record.daemonPort), cwd: WORK, token });
     try {
       return await buildSlotOn(record, template, env);
@@ -437,7 +443,9 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       resources: { skills: loaded.skills },
       // The CALLBACK form, re-invoked every turn, so the skill list stays current after reload.
       systemPrompt: ({ resources }) =>
-        [BASE_PROMPT, template.prompt, formatSkillsForSystemPrompt(resources.skills ?? [])].filter(Boolean).join("\n\n"),
+        [BASE_PROMPT, engine.networkNote(template.egress), template.prompt, formatSkillsForSystemPrompt(resources.skills ?? [])]
+          .filter(Boolean)
+          .join("\n\n"),
     });
     // Exactly one construction path, and it always installs the policy. The separation
     // between Sessions is N namespaces, never this path rule.

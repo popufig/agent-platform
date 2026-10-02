@@ -25,6 +25,7 @@ import * as nodePath from "node:path";
 import * as os from "node:os";
 import { spawn, spawnSync } from "node:child_process";
 import { closeHandshakeProxy } from "./dialer.ts";
+import { startEgressProxy, type EgressProxy } from "./egress.ts";
 
 export function deriveToken(seed: string, sessionId: string): string {
   return crypto.createHmac("sha256", seed).update(sessionId).digest("hex");
@@ -36,6 +37,8 @@ export interface SandboxSpec {
   readonly daemonPort: number;
   readonly skillsDir: string;
   readonly token: string;
+  /** Allowlisted egress domains (Firecracker brokers them; Docker does not restrict). */
+  readonly egressAllow: readonly string[];
 }
 
 export interface SandboxEngine {
@@ -52,6 +55,8 @@ export interface SandboxEngine {
   destroy(sessionId: string): Promise<void>;
   isRunning(sessionId: string): boolean;
   workspaceExists(sessionId: string): boolean;
+  /** One sentence for the system prompt about what the sandbox can reach. */
+  networkNote(egressAllow: readonly string[]): string;
 }
 
 export type EngineName = SandboxEngine["name"];
@@ -164,6 +169,10 @@ export class DockerEngine implements SandboxEngine {
   workspaceExists(sessionId: string): boolean {
     return docker(["volume", "inspect", this.volumeName(sessionId)]).code === 0;
   }
+
+  networkNote(): string {
+    return "Network access is unrestricted in this development sandbox.";
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -171,6 +180,7 @@ export class DockerEngine implements SandboxEngine {
 // ---------------------------------------------------------------------------
 
 const GUEST_VSOCK_PORT = 1024;
+const EGRESS_VSOCK_PORT = 3128;
 
 /**
  * A microVM per Session. Drives, in the order `firecracker/agent-init` expects:
@@ -189,6 +199,8 @@ export class FirecrackerEngine implements SandboxEngine {
   readonly rootfs = nodePath.join(this.home, "rootfs.ext4");
   readonly memMib = Number(process.env.FC_MEM_MIB ?? 256);
   readonly workspaceSize = process.env.FC_WORKSPACE_SIZE ?? "1G";
+
+  readonly #egress = new Map<string, EgressProxy>();
 
   constructor(readonly root: string) {}
 
@@ -237,6 +249,12 @@ export class FirecrackerEngine implements SandboxEngine {
     await fs.rm(api, { force: true });
     await fs.rm(vsock, { force: true });
     closeHandshakeProxy(vsock, GUEST_VSOCK_PORT);
+    // Guest-initiated vsock connections to port P arrive at "<uds_path>_P" on the host.
+    this.#egress.get(spec.sessionId)?.close();
+    this.#egress.set(
+      spec.sessionId,
+      startEgressProxy({ socketPath: `${vsock}_${EGRESS_VSOCK_PORT}`, allow: spec.egressAllow, auditPath: nodePath.join(d, "egress.log") }),
+    );
     const config = nodePath.join(d, "config.json");
     await fs.writeFile(
       config,
@@ -277,6 +295,8 @@ export class FirecrackerEngine implements SandboxEngine {
   async stop(sessionId: string): Promise<void> {
     const d = this.dirOf(sessionId);
     closeHandshakeProxy(nodePath.join(d, "vsock.sock"), GUEST_VSOCK_PORT);
+    this.#egress.get(sessionId)?.close();
+    this.#egress.delete(sessionId);
     const pid = this.#ownPid(sessionId);
     if (pid === null) return;
     // Graceful first: the guest flushes the workspace and reboots, which ends the VMM.
@@ -301,6 +321,15 @@ export class FirecrackerEngine implements SandboxEngine {
 
   workspaceExists(sessionId: string): boolean {
     return existsSync(nodePath.join(this.dirOf(sessionId), "workspace.ext4"));
+  }
+
+  networkNote(egressAllow: readonly string[]): string {
+    return egressAllow.length === 0
+      ? "This sandbox has no network access at all."
+      : "This sandbox has no direct network access. HTTPS (port 443 only) is available through the " +
+          `proxy already set in HTTPS_PROXY, and only to: ${egressAllow.join(", ")} (and their subdomains). ` +
+          "Everything else is refused by the platform; do not try to work around it. For Python packages " +
+          "create a virtualenv in /workspace (python3 -m venv /workspace/.venv) and pip install into it.";
   }
 
   /**

@@ -3,8 +3,8 @@
 #
 #   firecracker/build-rootfs.sh            # -> $FC_HOME/rootfs.ext4
 #
-# Same contents as Dockerfile.daemon (Alpine 3.21 + coreutils python3 git + agentenvd),
-# plus agent-init as PID 1. No sudo: apk runs in --usermode and mkfs.ext4 -d packs the
+# Alpine 3.21 + coreutils python3 py3-pip git curl nodejs npm, agentenvd, egressfwd, and
+# agent-init as PID 1. No sudo: apk runs in --usermode and mkfs.ext4 -d packs the
 # tree. Files therefore belong to the building user's uid in the image; that is fine
 # because tenant code (uid 65534) needs only read/exec on them and never owns them.
 set -eu
@@ -29,10 +29,11 @@ rm -rf root && mkdir root && tar xzf mini.tgz -C root
 # --usermode cannot chown; the resulting "errors updating directory permissions" are
 # expected and harmless here (see the header).
 ./apktools/sbin/apk.static -X "$MIRROR/main" --root "$B/root" --keys-dir "$B/root/etc/apk/keys" \
-  --usermode --no-scripts --no-cache add coreutils python3 git >/dev/null 2>&1 || true
-test -x root/usr/bin/python3 && test -x root/usr/bin/git
+  --usermode --no-scripts --no-cache add coreutils python3 py3-pip git curl nodejs npm >/dev/null 2>&1 || true
+for b in python3 pip3 git curl node npm; do test -x "root/usr/bin/$b" || { echo "missing $b in rootfs" >&2; exit 1; }; done
 
-(cd "$HERE/../daemon" && CGO_ENABLED=0 go build -trimpath -o "$B/root/usr/local/bin/agentenvd" .)
+(cd "$HERE/../daemon" && CGO_ENABLED=0 go build -trimpath -o "$B/root/usr/local/bin/agentenvd" . \
+  && CGO_ENABLED=0 go build -trimpath -o "$B/root/usr/local/bin/egressfwd" ./egressfwd)
 install -m 0755 "$HERE/agent-init" root/sbin/agent-init
 mkdir -p root/sessions root/skills-src root/workspace root/host-only
 echo HOST-ONLY-CANARY-8f3a1c > root/host-only/secret.txt
