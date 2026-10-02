@@ -51,6 +51,8 @@ import { createSkeletonTools } from "./tools.ts";
 import { installPathPolicy } from "./path-policy.ts";
 import { SKELETON, type AgentTemplate } from "./templates.ts";
 import { AgentError, EFFORTS, type AgentStore } from "./agents.ts";
+import { TOKEN_OPERATOR, type PeerResolver } from "./identity.ts";
+import { UserError, type Role, type UserStore } from "./users.ts";
 import { StateStore, SESSION_ID_RE, type SessionRecord } from "./state.ts";
 import { deriveToken, type SandboxEngine } from "./sandbox.ts";
 import { HostTranscriptFs, openTranscript } from "./transcript-fs.ts";
@@ -65,8 +67,12 @@ const WORK = "/workspace";
  */
 const SKILLS_GUEST_ROOT = "/skills";
 
-/** The single-user MVP has one principal; attribution still names it explicitly. */
-const OWNER_ACTOR = "web:owner";
+/** The authenticated, authorized caller of one request. */
+interface Actor {
+  readonly login: string;
+  readonly role: Role;
+  readonly via: "tailscale" | "token";
+}
 
 const BASE_PROMPT = `You are an agent working inside a sandboxed Linux session.
 
@@ -128,6 +134,10 @@ export interface PlatformOptions {
   readonly store: StateStore;
   /** Versioned Agent configuration (control plane). */
   readonly agents: AgentStore;
+  /** Invited users and their roles (the interaction application's access model). */
+  readonly users: UserStore;
+  /** Transport identity, e.g. Tailscale whois. The access token always works as operator. */
+  readonly resolvePeer?: PeerResolver;
   /** Firecracker on Linux, Docker on macOS (see sandbox.ts). */
   readonly engine: SandboxEngine;
   /** Exact IPv4 address to listen on: loopback, or a Tailscale address for remote use. */
@@ -141,7 +151,8 @@ export interface PlatformOptions {
 export interface Platform {
   readonly shellUrl: string;
   readonly loginUrl: string;
-  createSession(templateId: string, title?: string): Promise<SessionRecord>;
+  /** `owner` is the creating actor's login; it owns the Session. */
+  createSession(templateId: string, title?: string, owner?: string): Promise<SessionRecord>;
   deleteSession(id: string): Promise<void>;
   /** Stops containers and listeners; workspaces and transcripts survive. */
   close(): Promise<void>;
@@ -351,10 +362,23 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     // curl sends no Origin; it still had to present the token to get here.
     return origin === undefined || originsFor(port).includes(origin);
   };
-  const authorized = (req: http.IncomingMessage): boolean => {
+  /**
+   * Authentication, then membership. The token is the operator's break-glass admin; every
+   * other caller must be a transport-authenticated login that an admin has invited.
+   */
+  const identify = async (req: http.IncomingMessage): Promise<{ actor: Actor } | { status: 401 } | { status: 403; login: string }> => {
     const t = presentedToken(req);
-    return t !== null && safeEqual(t, store.accessToken);
+    if (t !== null && safeEqual(t, store.accessToken)) return { actor: { login: TOKEN_OPERATOR, role: "admin", via: "token" } };
+    const peer = opts.resolvePeer ? await opts.resolvePeer(req) : null;
+    if (!peer) return { status: 401 };
+    const user = opts.users.get(peer.login);
+    if (!user) return { status: 403, login: peer.login };
+    return { actor: { login: user.login, role: user.role, via: peer.via } };
   };
+  /** Members own their Sessions; admins may act on every Session. */
+  const canUseSession = (a: Actor, r: SessionRecord) => a.role === "admin" || r.actorId === a.login;
+  /** An Agent's access list is an explicit rule; nothing on it means admins only. */
+  const canUseAgent = (a: Actor, t: AgentTemplate) => a.role === "admin" || t.access.includes("*") || t.access.includes(a.login);
 
   // Create/delete/boot are serialized: port allocation and the registry file assume it.
   let chain: Promise<unknown> = Promise.resolve();
@@ -570,7 +594,11 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
   // A pane. Every route reaches its sandbox through `slot` and nothing else.
   // -------------------------------------------------------------------------
 
-  const slotRoutes = async (slot: Slot, req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> => {
+  const slotRoutes = async (slot: Slot, req: http.IncomingMessage, res: http.ServerResponse, url: URL, actor: Actor): Promise<void> => {
+    if (!canUseSession(actor, slot.record)) {
+      send(res, 403, { error: "this Session belongs to someone else" });
+      return;
+    }
     if (req.method === "GET" && url.pathname === "/") {
       // Only our own shell may frame a pane; `frame-ancestors` does not fall back to default-src.
       await servePage(res, "ui.html", `frame-ancestors ${originsFor(shellPort).join(" ")}`);
@@ -697,11 +725,14 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         return;
       }
       slot.busy = true;
-      broadcast(slot, "user", { text });
+      broadcast(slot, "user", { text, actor: actor.login });
       // 202 at once: the turn must not be tied to a browser socket, and events stream anyway.
       send(res, 202, { accepted: true });
-      void slot.harness
-        .prompt(text)
+      // Attribution precedes the turn (core-principles §9): who asked is in the transcript
+      // before anything the model does in response.
+      void slot.session
+        .appendCustomEntry("actor", { login: actor.login, via: actor.via, at: new Date().toISOString() })
+        .then(() => slot.harness.prompt(text))
         .catch((e: unknown) => broadcast(slot, "failed", { error: e instanceof Error ? e.message : String(e) }))
         .finally(() => {
           slot.busy = false;
@@ -716,8 +747,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
   // The shell: Session list and management. It owns no agent.
   // -------------------------------------------------------------------------
 
-  const listSessions = () =>
-    store.sessions().map((r) => {
+  const listSessions = (actor: Actor) =>
+    store.sessions().filter((r) => canUseSession(actor, r)).map((r) => {
       const slot = slots.get(r.id);
       const template = agentOf(r.templateId);
       return {
@@ -725,6 +756,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         title: r.title,
         templateId: r.templateId,
         templateLabel: template?.label ?? r.templateId,
+        owner: r.actorId,
         port: r.webPort,
         createdAt: r.createdAt,
         busy: slot?.busy ?? false,
@@ -734,7 +766,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       };
     });
 
-  const shellRoutes = async (req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> => {
+  const shellRoutes = async (req: http.IncomingMessage, res: http.ServerResponse, url: URL, actor: Actor): Promise<void> => {
     if (req.method === "GET" && url.pathname === "/") {
       // The whole Session port RANGE, not the Sessions that exist now: the page creates
       // Sessions without reloading, and a CSP computed at load time blocked every pane
@@ -745,15 +777,34 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       await servePage(res, "fleet.html", `frame-src ${frames.join(" ")}`);
       return;
     }
+    if (req.method === "GET" && url.pathname === "/me") {
+      send(res, 200, actor);
+      return;
+    }
     if (req.method === "GET" && url.pathname === "/sessions") {
-      send(res, 200, listSessions());
+      send(res, 200, listSessions(actor));
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/users") {
+      if (actor.role !== "admin") {
+        send(res, 403, { error: "admins only" });
+        return;
+      }
+      send(res, 200, opts.users.list());
       return;
     }
     if (req.method === "GET" && url.pathname === "/agents") {
       const inUse = new Map<string, number>();
       for (const r of store.sessions()) inUse.set(r.templateId, (inUse.get(r.templateId) ?? 0) + 1);
       send(res, 200, {
-        agents: agents.list().map((a) => ({ ...a.current, id: a.id, versions: a.versions, sessions: inUse.get(a.id) ?? 0 })),
+        agents: agents
+          .list()
+          .filter((a) => {
+            const t = agentOf(a.id);
+            return t !== undefined && canUseAgent(actor, t);
+          })
+          .map((a) => ({ ...a.current, id: a.id, versions: a.versions, sessions: inUse.get(a.id) ?? 0 })),
+        canEdit: actor.role === "admin",
         kits: agents.kits.map((k) => k.name),
         models: agents.models,
         efforts: EFFORTS,
@@ -772,16 +823,52 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         send(res, 400, { error: 'body must be JSON of the form {"templateId": "..."}' });
         return;
       }
-      if (typeof body.templateId !== "string" || !agentOf(body.templateId)) {
+      const t = typeof body.templateId === "string" ? agentOf(body.templateId) : undefined;
+      if (!t) {
         send(res, 400, { error: "unknown Agent" });
         return;
       }
+      if (!canUseAgent(actor, t)) {
+        send(res, 403, { error: `you are not allowed to use Agent ${t.label}` });
+        return;
+      }
       const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 80) : undefined;
-      const record = await platform.createSession(body.templateId, title);
-      send(res, 201, listSessions().find((s) => s.id === record.id));
+      const record = await platform.createSession(t.id, title, actor.login);
+      send(res, 201, listSessions(actor).find((s) => s.id === record.id));
       return;
     }
     const agentPath = /^\/agents\/([^/]+)$/.exec(url.pathname);
+    const userPath = /^\/users\/([^/]+)$/.exec(url.pathname);
+    if ((agentPath || url.pathname === "/agents" || userPath || url.pathname === "/users") && actor.role !== "admin") {
+      send(res, 403, { error: "admins only" });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/users") {
+      let body: { login?: unknown; role?: unknown };
+      try {
+        body = JSON.parse(await readBody(req)) as typeof body;
+      } catch {
+        send(res, 400, { error: "body must be JSON" });
+        return;
+      }
+      try {
+        send(res, 201, await opts.users.add(String(body.login ?? ""), body.role as Role, actor.login));
+      } catch (e) {
+        if (!(e instanceof UserError)) throw e;
+        send(res, 400, { error: e.message });
+      }
+      return;
+    }
+    if (req.method === "DELETE" && userPath) {
+      try {
+        await opts.users.remove(decodeURIComponent(userPath[1]!));
+        send(res, 200, { deleted: decodeURIComponent(userPath[1]!) });
+      } catch (e) {
+        if (!(e instanceof UserError)) throw e;
+        send(res, /^no user/.test(e.message) ? 404 : 409, { error: e.message });
+      }
+      return;
+    }
     if ((req.method === "POST" && url.pathname === "/agents") || (req.method === "PUT" && agentPath)) {
       let body: unknown;
       try {
@@ -819,8 +906,13 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     const del = /^\/sessions\/([^/]+)$/.exec(url.pathname);
     if (req.method === "DELETE" && del) {
       const id = decodeURIComponent(del[1]!);
-      if (!SESSION_ID_RE.test(id) || !store.get(id)) {
+      const rec = SESSION_ID_RE.test(id) ? store.get(id) : undefined;
+      if (!rec) {
         send(res, 404, { error: "no such session" });
+        return;
+      }
+      if (!canUseSession(actor, rec)) {
+        send(res, 403, { error: "this Session belongs to someone else" });
         return;
       }
       await platform.deleteSession(id);
@@ -834,7 +926,10 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
   // Listeners
   // -------------------------------------------------------------------------
 
-  const listen = (port: number, route: (req: http.IncomingMessage, res: http.ServerResponse, url: URL) => Promise<void>) =>
+  const listen = (
+    port: number,
+    route: (req: http.IncomingMessage, res: http.ServerResponse, url: URL, actor: Actor) => Promise<void>,
+  ) =>
     new Promise<http.Server>((resolve, reject) => {
       const srv = http.createServer((req, res) => {
         void (async () => {
@@ -855,12 +950,17 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
               res.end();
               return;
             }
-            if (!authorized(req)) {
-              res.writeHead(401, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
-              res.end("Not signed in. Open the login URL printed by the server.\n");
+            const who = await identify(req);
+            if (!("actor" in who)) {
+              res.writeHead(who.status, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+              res.end(
+                who.status === 403
+                  ? `${who.login} has not been invited to this platform. Ask an admin to add you.\n`
+                  : "Not signed in. Connect over Tailscale as an invited user, or use the operator login URL.\n",
+              );
               return;
             }
-            await route(req, res, url);
+            await route(req, res, url, who.actor);
           } catch (e) {
             if (!res.headersSent) send(res, 500, { error: e instanceof Error ? e.message : String(e) });
             else res.end();
@@ -878,7 +978,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
   async function bringUp(record: SessionRecord): Promise<Slot> {
     const slot = await buildSlot(record);
     try {
-      slot.server = await listen(record.webPort, (req, res, url) => slotRoutes(slot, req, res, url));
+      slot.server = await listen(record.webPort, (req, res, url, actor) => slotRoutes(slot, req, res, url, actor));
     } catch (e) {
       await slot.env.cleanup().catch(() => {});
       throw e;
@@ -900,7 +1000,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     shellUrl: `http://${bindHost}:${shellPort}/`,
     loginUrl: `http://${bindHost}:${shellPort}/login?token=${store.accessToken}`,
 
-    createSession: (templateId, title) =>
+    createSession: (templateId, title, owner = TOKEN_OPERATOR) =>
       serialize(async () => {
         const template = agentOf(templateId);
         if (!template) throw new Error(`unknown Agent ${JSON.stringify(templateId)}`);
@@ -908,7 +1008,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
           id: store.newSessionId(),
           templateId,
           title: title ?? template.label,
-          actorId: OWNER_ACTOR,
+          // The creating actor owns the Session (and is the transcript's first attribution).
+          actorId: owner,
           ...store.allocatePorts(),
           createdAt: new Date().toISOString(),
         };

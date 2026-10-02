@@ -22,6 +22,7 @@ import * as nodePath from "node:path";
 import { createModels, fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type Context } from "@earendil-works/pi-ai";
 import { loadSeed } from "./templates.ts";
 import { AgentStore, loadKits } from "./agents.ts";
+import { UserStore } from "./users.ts";
 import { StateStore } from "./state.ts";
 import { startPlatform, type Platform } from "./server.ts";
 import { createEngine, defaultEngineName, deriveToken, type SandboxEngine } from "./sandbox.ts";
@@ -43,9 +44,17 @@ async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform
     models: ["faux-1"],
     seed: await loadSeed({ model: "faux-1", effort: "low" }),
   });
+  const users = await UserStore.open(stateDir, ["admin@test.example"]);
+  if (!users.get("member@test.example")) await users.add("member@test.example", "member", "test");
   const platform = await startPlatform({
     store,
     agents,
+    users,
+    // TEST ONLY: identity from a header, standing in for Tailscale whois.
+    resolvePeer: async (req) => {
+      const l = req.headers["x-test-login"];
+      return typeof l === "string" ? { login: l, via: "tailscale" } : null;
+    },
     engine,
     bindHost: HOST,
     shellPort: SHELL,
@@ -279,6 +288,75 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     const cat = (await (await call(SHELL, "/agents")).json()) as { agents: Array<{ id: string }>; kits: string[] };
     assert.ok(!cat.agents.some((a) => a.id === agent.id));
     assert.deepEqual(cat.kits, ["data", "search", "text"]);
+
+    // -- 6. people: identity, membership, ownership, Agent access, attribution -------------
+    const as = (login: string | null) => async (port: number, path: string, init: RequestInit & { origin?: string } = {}) => {
+      const headers = new Headers(init.headers);
+      if (login) headers.set("x-test-login", login);
+      if (init.origin) headers.set("origin", init.origin);
+      return fetch(`http://${HOST}:${port}${path}`, { ...init, headers });
+    };
+    const admin = as("admin@test.example");
+    const member = as("member@test.example");
+    const other = as("other@test.example");
+    assert.equal((await as(null)(SHELL, "/sessions")).status, 401, "no identity");
+    assert.equal((await as("stranger@test.example")(SHELL, "/sessions")).status, 403, "authenticated but not invited");
+    assert.deepEqual(await (await member(SHELL, "/me")).json(), { login: "member@test.example", role: "member", via: "tailscale" });
+    assert.equal((await member(SHELL, "/users")).status, 403, "members cannot list users");
+    assert.equal(
+      (await member(SHELL, "/agents", { method: "POST", origin: shellOrigin, body: JSON.stringify(agentBody) })).status,
+      403,
+      "members cannot create Agents",
+    );
+    assert.equal(((await (await member(SHELL, "/agents")).json()) as { canEdit: boolean }).canEdit, false);
+    assert.equal(
+      (await admin(SHELL, "/users", { method: "POST", origin: shellOrigin, body: JSON.stringify({ login: "Other@Test.example", role: "member" }) })).status,
+      201,
+      "an admin invites a member (login normalized)",
+    );
+    assert.equal(
+      (await admin(SHELL, "/users/admin@test.example", { method: "DELETE", origin: shellOrigin })).status,
+      409,
+      "the last admin cannot be removed",
+    );
+
+    const ms = await member(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId: "text" }) });
+    assert.equal(ms.status, 201);
+    const mine = (await ms.json()) as { id: string; port: number; owner: string };
+    created.push(mine.id);
+    assert.equal(mine.owner, "member@test.example");
+    const otherList = (await (await other(SHELL, "/sessions")).json()) as Array<{ id: string }>;
+    assert.ok(!otherList.some((x) => x.id === mine.id), "another member does not see it");
+    assert.ok(((await (await admin(SHELL, "/sessions")).json()) as Array<{ id: string }>).some((x) => x.id === mine.id), "an admin does");
+    assert.equal((await other(mine.port, "/state")).status, 403, "another member cannot read it");
+    assert.equal(
+      (await other(mine.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "hi" }) })).status,
+      403,
+      "another member cannot drive it",
+    );
+    assert.equal((await other(SHELL, `/sessions/${mine.id}`, { method: "DELETE", origin: shellOrigin })).status, 403);
+
+    faux.appendResponses([fauxAssistantMessage([fauxText("noted")])]);
+    assert.equal((await member(mine.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "attribute me" }) })).status, 202);
+    await waitIdle(member as unknown as ReturnType<typeof client>, mine.port);
+    const transcript = await fs.readFile(store.transcriptPath(mine.id), "utf8");
+    assert.match(transcript, /"customType":"actor","data":\{"login":"member@test\.example","via":"tailscale"/, "who asked is in the transcript");
+
+    const ra = await admin(SHELL, "/agents", {
+      method: "POST",
+      origin: shellOrigin,
+      body: JSON.stringify({ ...agentBody, label: "Restricted", access: ["member@test.example"] }),
+    });
+    const restricted = (await ra.json()) as { id: string };
+    assert.ok(!((await (await other(SHELL, "/agents")).json()) as { agents: Array<{ id: string }> }).agents.some((x) => x.id === restricted.id));
+    assert.equal(
+      (await other(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId: restricted.id }) })).status,
+      403,
+      "an Agent's access list is enforced",
+    );
+    assert.equal((await member(SHELL, `/sessions/${mine.id}`, { method: "DELETE", origin: shellOrigin })).status, 200, "owners delete their own");
+    created.splice(created.indexOf(mine.id), 1);
+    await admin(SHELL, `/agents/${restricted.id}`, { method: "DELETE", origin: shellOrigin });
   } finally {
     for (const id of created) await platform.deleteSession(id).catch(() => {});
     await platform.close().catch(() => {});

@@ -13,6 +13,8 @@ import { openAIResponsesApi } from "@earendil-works/pi-ai/api/openai-responses.l
 import type { Model } from "@earendil-works/pi-ai";
 import { loadSeed, type Effort } from "./templates.ts";
 import { AgentStore, loadKits } from "./agents.ts";
+import { UserStore } from "./users.ts";
+import { tailscaleResolver } from "./identity.ts";
 import { StateStore, defaultStateDir } from "./state.ts";
 import { startPlatform } from "./server.ts";
 import { createEngine, defaultEngineName } from "./sandbox.ts";
@@ -68,6 +70,17 @@ async function main(): Promise<void> {
     seed: await loadSeed({ model: DEFAULT_MODEL, effort: DEFAULT_EFFORT }),
   });
 
+  // PLATFORM_ADMINS (comma-separated logins) seeds an EMPTY user list; afterwards admins
+  // invite people in the UI.
+  const users = await UserStore.open(
+    store.dir,
+    (process.env.PLATFORM_ADMINS ?? "").split(",").map((l) => l.trim().toLowerCase()).filter(Boolean),
+  );
+  const tailnet = BIND_IP.startsWith("100.");
+  if (tailnet && users.list().length === 0) {
+    console.warn("  no users yet: set PLATFORM_ADMINS=you@example.com to let Tailscale logins in; only the operator token works now");
+  }
+
   const modelById = new Map(MODELS.map((id) => [id, modelFor(id)]));
   const models = createModels();
   models.setProvider(
@@ -87,6 +100,9 @@ async function main(): Promise<void> {
   const platform = await startPlatform({
     store,
     agents,
+    users,
+    // On a tailnet bind, people are identified by Tailscale; on loopback only the operator token exists.
+    resolvePeer: tailnet ? tailscaleResolver() : undefined,
     engine,
     bindHost: BIND_IP,
     shellPort: SHELL_PORT,

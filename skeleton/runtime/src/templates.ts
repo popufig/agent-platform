@@ -35,6 +35,8 @@ export interface AgentTemplate {
   readonly skillsDir: string;
   /** Domains (and their subdomains) this Agent may reach over HTTPS. Empty: no egress. */
   readonly egress: readonly string[];
+  /** Logins allowed to start Sessions, or ["*"]; admins always may. */
+  readonly access: readonly string[];
 }
 
 export class TemplateError extends Error {}
@@ -68,6 +70,7 @@ export async function loadSeed(
       effort: (typeof o.effort === "string" ? o.effort : defaults.effort) as Effort,
       kit: typeof o.kit === "string" ? o.kit : "",
       egress: Array.isArray(o.egress) ? (o.egress as string[]) : [],
+      access: Array.isArray(o.access) ? (o.access as string[]) : ["*"],
     };
   });
 }

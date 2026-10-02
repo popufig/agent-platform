@@ -150,13 +150,19 @@ const atBottom = () => stream.scrollHeight - stream.scrollTop - stream.clientHei
 const pin = (was) => { if (was) stream.scrollTop = stream.scrollHeight; };
 
 function block(cls, who) {
+  // DOM, not innerHTML: `who` can now be a person's login, and a login is not markup.
   const was = atBottom();
   const d = document.createElement("div");
   d.className = "turn " + cls;
-  d.innerHTML = `<div class="who">${who}</div><div class="bubble"></div>`;
+  const w = document.createElement("div");
+  w.className = "who";
+  w.textContent = who;
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  d.append(w, bubble);
   stream.appendChild(d);
   pin(was);
-  return d.querySelector(".bubble");
+  return bubble;
 }
 
 function note(text, bad) {
@@ -194,7 +200,7 @@ es.onopen = () => {
   $("hdr").classList.remove("stale");
 };
 
-on("user", (d) => { block("user", "you").textContent = d.text; cur = null; curThinking = null; });
+on("user", (d) => { block("user", d.actor || "you").textContent = d.text; cur = null; curThinking = null; });
 on("run", (d) => { if (d.state === "start") setBusy(true); });
 on("thinking", (d) => {
   if (!curThinking) curThinking = block("thinking", "thinking");

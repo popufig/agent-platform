@@ -15,6 +15,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as nodePath from "node:path";
 import { DOMAIN_RE } from "./egress.ts";
+import { LOGIN_RE } from "./users.ts";
 import { SKELETON, TEMPLATE_ID_RE, type AgentTemplate, type Effort } from "./templates.ts";
 
 export interface Kit {
@@ -30,6 +31,8 @@ export interface AgentInput {
   readonly effort: Effort;
   readonly kit: string;
   readonly egress: readonly string[];
+  /** Who may start Sessions of this Agent: logins, or ["*"] for every member. Admins always may. */
+  readonly access: readonly string[];
 }
 
 export interface AgentVersion extends AgentInput {
@@ -133,6 +136,8 @@ export class AgentStore {
       toolsDir: kit.toolsDir,
       skillsDir: kit.skillsDir,
       egress: v.egress,
+      // A version saved without an access list grants nobody but admins (fail closed).
+      access: v.access ?? [],
     };
   }
 
@@ -185,6 +190,13 @@ export class AgentStore {
     ) {
       throw new AgentError(`egress must be at most ${EGRESS_MAX} lowercase domain names`);
     }
+    const access = o.access === undefined ? ["*"] : o.access;
+    if (
+      !Array.isArray(access) || access.length > 200 ||
+      !access.every((a) => a === "*" || (typeof a === "string" && LOGIN_RE.test(a)))
+    ) {
+      throw new AgentError('access must be ["*"] or a list of login names');
+    }
     return {
       label,
       prompt: prompt?.trim() ? prompt : undefined,
@@ -192,6 +204,7 @@ export class AgentStore {
       effort: o.effort as Effort,
       kit: o.kit,
       egress: [...new Set(egress as string[])],
+      access: [...new Set(access as string[])],
     };
   }
 
