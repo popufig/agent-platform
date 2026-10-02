@@ -47,7 +47,9 @@ EnvironmentFile=$CONF/platform.env
 WorkingDirectory=$SKELETON/runtime
 # Rebuild the guest rootfs from the current daemon source (rootless, ~10 s).
 ExecStartPre=/usr/bin/make -C $SKELETON sandbox-image
-ExecStart=/usr/bin/npx tsx src/web.ts
+# node itself, not npx/tsx (which spawn children): systemd's MainPID must BE the platform,
+# or KillMode=process signals a wrapper and leaves the server holding its ports.
+ExecStart=/usr/bin/env node --import tsx src/web.ts
 # SIGINT is the graceful path: the platform asks every VM to flush and stop.
 KillSignal=SIGINT
 # Only the platform process is signalled. The default (control-group) would SIGINT/SIGKILL
