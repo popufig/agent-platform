@@ -99,10 +99,14 @@ export SANDBOX_ENGINE
 
 # Firecracker: pinned VMM + kernel (checksummed), then the shared read-only rootfs with
 # the current daemon. Rootless; rebuilt every time so the guest daemon matches the source.
+FC_HOME ?= $(HOME)/.local/opt/firecracker
 fc-install:
 	firecracker/install.sh
-fc-rootfs: fc-install
+# Rebuilt only when the guest's inputs change: a service restart after a crash should not
+# wait ~20 s for an identical image.
+$(FC_HOME)/rootfs.ext4: $(wildcard daemon/*.go daemon/*/*.go daemon/go.mod daemon/go.sum) firecracker/agent-init firecracker/build-rootfs.sh
 	firecracker/build-rootfs.sh
+fc-rootfs: fc-install $(FC_HOME)/rootfs.ext4
 
 sandbox-image: $(if $(filter firecracker,$(SANDBOX_ENGINE)),fc-rootfs,daemon-image)
 
