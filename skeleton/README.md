@@ -24,6 +24,16 @@ read/write `/dev/kvm`, no root, no Docker — `make up` installs the pinned VMM 
 (`FC_MEM_MIB`, default 256) with its workspace as an ext4 image under `$AGENT_PLATFORM_STATE_DIR/sandboxes/`
 and **no network device**.
 
+Files: the pane's **Upload** button puts files into the folder being viewed (50 MiB each) and every file
+has a download link; both are limited to `/workspace`.
+
+Network (Firecracker): the VM still has no NIC. Tools reach HTTPS **only** through the platform's
+per-Session proxy (`HTTPS_PROXY` is set), port 443 only, to the domains in the template's `egress` list
+(the demo's data and search kits allow PyPI, npm and GitHub; the text kit has none). The host resolves
+every name and refuses non-public answers; each decision is appended to
+`sandboxes/<session>/egress.log`. If the host's resolver is a fake-IP proxy (clash fake-ip answers from
+198.18.0.0/15), set `EGRESS_FAKE_IP_CIDR=198.18.0.0/15` when starting the platform.
+
 Open the **sign in** URL the server prints once per browser; it sets an HttpOnly cookie. Then pick an
 Agent template and press **New session**. Each Session gets its own sandbox container, its own Docker
 volume for `/workspace`, its own transcript file on the host and its own browser origin. Stop the server
@@ -38,12 +48,12 @@ model still sees the earlier turns. The × on a tab deletes the Session, its wor
 | `CRS_BASE_URL`, `AGENT_MODEL`, `AGENT_EFFORT`, `WEB_PORT` | model relay and defaults; shell on 8787, Sessions on 8788+ |
 
 Known limits of this MVP: no jailer yet (VMMs run as the platform user, not in a per-VM chroot/uid);
-Firecracker VMs have no network at all (so agents cannot fetch packages); on Docker the sandboxes are
+egress is HTTPS-only and allowlisted per template (no plain HTTP, no other ports); on Docker the sandboxes are
 **not** isolated from each other's network; one shared access token (single user) over plain HTTP, so
-bind only to loopback or Tailscale (anything else is refused); no file upload/download yet.
+bind only to loopback or Tailscale (anything else is refused).
 
 ```bash
-make e2e            # real sandboxes (either engine) + faux model: access, isolation, restart, delete
+make e2e            # real sandboxes + faux model: access, isolation, upload/download, egress, restart, delete
 make fleet-isolation        # N x N nonce matrix against the RUNNING platform (>= 2 Sessions)
 make fleet-isolation-alias  # its negative control: must FAIL
 cd runtime && npm test      # state + transcript storage unit tests
@@ -102,6 +112,7 @@ runtime/                 TypeScript: the host side
   src/fleet.html           the shell page: tabs over N iframes, New session / delete
   src/templates.ts         Agent templates (kits); no per-Session state
   src/sandbox.ts           SandboxEngine: Firecracker microVM (Linux) / Docker (macOS); HMAC tokens
+  src/egress.ts            per-Session HTTPS CONNECT proxy: allowlist, public-address check, audit
 firecracker/             install.sh (pinned VMM + kernel), build-rootfs.sh (rootless), agent-init (PID 1)
   src/state.ts             Session registry, secrets, transcript paths (host, owner-only)
   src/transcript-fs.ts     the ONLY filesystem a transcript is written through (never the sandbox)

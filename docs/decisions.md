@@ -1301,6 +1301,38 @@ lower guest memory, balloon and a measured `max_sandboxes_per_host` (E3) are nex
 
 ---
 
+## 76. Workspace files move through the pane; Firecracker egress is an allowlisted host proxy — ACCEPTED
+
+**Authority.** On 2026-10-02 Boss asked for features first and left the order to Claude: file
+upload/download, then controlled network, ahead of density and jailer hardening.
+
+**Files.** `POST /upload` and `GET /download` on each Session's own origin, normalized paths inside
+`/workspace` only, 50 MiB per upload (downloads bounded by the daemon's 64 MiB read), POST origin-checked.
+Uploaded files land owned by the tenant uid, so the agent can change them.
+
+**Egress.** The microVM keeps no NIC. `egressfwd` (guest, drops to uid 65534 after binding
+127.0.0.1:3128) carries TCP over vsock to the host, where the platform runs one CONNECT proxy per Session
+(core-principles §4). Policy: `CONNECT host:443` only; host must be an allowlisted domain from the Agent
+template or its subdomain, never an IP literal; the host resolves the name and refuses the tunnel if any
+answer is not public unicast, then dials the exact checked address (no rebinding); 64 connections per
+Session; every decision is appended to a 0600 audit log outside the guest. No credential is held or
+injected; TLS is end to end. `EGRESS_FAKE_IP_CIDR` is an explicit operator opt-in for a fake-IP resolver
+(clash fake-ip on omarchy answers every name from 198.18.0.0/15); it admits only that range, only for
+allowlisted names. The rootfs gains py3-pip, curl, nodejs and npm.
+
+**Evidence** (`[V]`, 2026-10-02): unit 12/12 (allowlist, public-address table incl. 100.64/10 and
+::ffff:127.0.0.1, rebinding with mixed answers, fake-IP opt-in, socket-level refusals and audit);
+`make e2e` on Docker and on Firecracker (binary upload/download round trip, traversal refused both ways,
+cross-pane upload 403; pypi.org 200, example.com and an IP literal 403, proxy bypass fails, audit lines
+present). Live `gpt-6-astra`: a browser upload was edited by the agent and downloaded back; the agent
+created a venv, `pip install`ed tabulate through the proxy, used it, and reported the example.com 403;
+the audit log shows two allows and one deny.
+
+**Retained limits** (`[U]`): HTTPS only (no plain HTTP, SSH or other ports); allowlists are per
+template, not per Session or per actor; no bandwidth or byte quota; downloads above 64 MiB fail.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |
