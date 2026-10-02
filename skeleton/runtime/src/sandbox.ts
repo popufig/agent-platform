@@ -253,7 +253,13 @@ export class FirecrackerEngine implements SandboxEngine {
     this.#egress.get(spec.sessionId)?.close();
     this.#egress.set(
       spec.sessionId,
-      startEgressProxy({ socketPath: `${vsock}_${EGRESS_VSOCK_PORT}`, allow: spec.egressAllow, auditPath: nodePath.join(d, "egress.log") }),
+      startEgressProxy({
+        socketPath: `${vsock}_${EGRESS_VSOCK_PORT}`,
+        allow: spec.egressAllow,
+        auditPath: nodePath.join(d, "egress.log"),
+        // Host operator opt-in for a fake-IP resolver (see egress.ts `decide`).
+        fakeIpCidr: process.env.EGRESS_FAKE_IP_CIDR || undefined,
+      }),
     );
     const config = nodePath.join(d, "config.json");
     await fs.writeFile(

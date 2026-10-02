@@ -4,7 +4,7 @@ import * as fs from "node:fs/promises";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as nodePath from "node:path";
-import { decide, hostAllowed, isPublicAddress, startEgressProxy } from "./egress.ts";
+import { decide, hostAllowed, ipv4Cidr, isPublicAddress, startEgressProxy } from "./egress.ts";
 
 const ALLOW = ["pypi.org", "github.com"];
 const head = (target: string) => `CONNECT ${target} HTTP/1.1\r\nHost: ${target}\r\n\r\n`;
@@ -39,6 +39,18 @@ test("decide: CONNECT to an allowlisted host on 443 resolving to public addresse
   assert.equal((await decide(head("pypi.org:443"), ALLOW, tailnet)).ok, false, "tailnet address");
   const nx = async () => { throw new Error("ENOTFOUND"); };
   assert.equal((await decide(head("pypi.org:443"), ALLOW, nx)).ok, false, "unresolvable");
+});
+
+test("fake-IP opt-in accepts only its own range, and only for allowlisted names", async () => {
+  const fake = ipv4Cidr("198.18.0.0/15");
+  assert.ok(fake("198.18.0.25") && fake("198.19.255.1") && !fake("198.20.0.1") && !fake("10.0.0.1"));
+  const r = async () => ["198.18.0.25"];
+  assert.equal((await decide(head("pypi.org:443"), ALLOW, r)).ok, false, "off by default");
+  assert.equal((await decide(head("pypi.org:443"), ALLOW, r, fake)).ok, true, "opted in");
+  assert.equal((await decide(head("example.com:443"), ALLOW, r, fake)).ok, false, "allowlist still applies");
+  const internal = async () => ["198.18.0.25", "10.0.0.5"];
+  assert.equal((await decide(head("pypi.org:443"), ALLOW, internal, fake)).ok, false, "other private answers still refused");
+  assert.throws(() => ipv4Cidr("198.18.0.0"), /CIDR/);
 });
 
 test("the proxy refuses over its socket and audits every decision", async () => {

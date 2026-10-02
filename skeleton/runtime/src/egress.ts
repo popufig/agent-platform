@@ -62,13 +62,35 @@ export function isPublicAddress(ip: string): boolean {
   return false;
 }
 
+/** Parse an IPv4 CIDR ("198.18.0.0/15") into a membership test. */
+export function ipv4Cidr(cidr: string): (ip: string) => boolean {
+  const m = /^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/.exec(cidr);
+  if (!m || !net.isIPv4(m[1]!) || Number(m[2]) > 32) throw new Error(`not an IPv4 CIDR: ${JSON.stringify(cidr)}`);
+  const toInt = (ip: string) => ip.split(".").reduce((n, o) => (n << 8) + Number(o), 0) >>> 0;
+  const bits = Number(m[2]);
+  const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
+  const base = toInt(m[1]!) & mask;
+  return (ip) => net.isIPv4(ip) && (toInt(ip) & mask) === base;
+}
+
 export type Decision = { ok: true; host: string; address: string } | { ok: false; reason: string };
 
 export type Resolver = (host: string) => Promise<string[]>;
 const systemResolver: Resolver = async (host) => (await dns.lookup(host, { all: true, verbatim: true })).map((a) => a.address);
 
 /** Parse a request head and decide. Pure apart from the resolver. */
-export async function decide(head: string, allow: readonly string[], resolve: Resolver = systemResolver): Promise<Decision> {
+/**
+ * `fakeIp`: an operator opt-in for hosts whose resolver is a fake-IP proxy (e.g. clash in
+ * fake-ip mode answers every name from 198.18.0.0/15 and routes by the NAME). Answers in
+ * that range are then accepted; the name has already passed the allowlist, and every
+ * other non-public answer is still refused.
+ */
+export async function decide(
+  head: string,
+  allow: readonly string[],
+  resolve: Resolver = systemResolver,
+  fakeIp: (ip: string) => boolean = () => false,
+): Promise<Decision> {
   const m = /^CONNECT ([^\s:]+):(\d{1,5}) HTTP\/1\.[01]\r\n/.exec(head);
   if (!m) return { ok: false, reason: "only CONNECT host:443 is supported" };
   const [, host, port] = m as unknown as [string, string, string];
@@ -81,7 +103,7 @@ export async function decide(head: string, allow: readonly string[], resolve: Re
     return { ok: false, reason: `${host} does not resolve` };
   }
   if (addrs.length === 0) return { ok: false, reason: `${host} does not resolve` };
-  const bad = addrs.find((a) => !isPublicAddress(a));
+  const bad = addrs.find((a) => !isPublicAddress(a) && !fakeIp(a));
   if (bad) return { ok: false, reason: `${host} resolves to non-public address ${bad}` };
   // Prefer IPv4: a host without an IPv6 route would otherwise fail on the first answer.
   return { ok: true, host, address: addrs.find((a) => net.isIPv4(a)) ?? addrs[0]! };
@@ -98,9 +120,12 @@ export interface EgressOptions {
   /** Append-only audit file, outside anything the Session can reach. */
   readonly auditPath: string;
   readonly resolve?: Resolver;
+  /** Operator opt-in, see `decide`. */
+  readonly fakeIpCidr?: string;
 }
 
 export function startEgressProxy(opts: EgressOptions): EgressProxy {
+  const fakeIp = opts.fakeIpCidr ? ipv4Cidr(opts.fakeIpCidr) : () => false;
   try {
     fs.rmSync(opts.socketPath, { force: true });
   } catch {
@@ -136,7 +161,7 @@ export function startEgressProxy(opts: EgressOptions): EgressProxy {
       client.pause();
       const head = buf.subarray(0, end + 4).toString("latin1");
       const rest = buf.subarray(end + 4);
-      void decide(head, opts.allow, opts.resolve).then((d) => {
+      void decide(head, opts.allow, opts.resolve, fakeIp).then((d) => {
         const target = /^CONNECT (\S+)/.exec(head)?.[1] ?? head.split("\r\n")[0]!.slice(0, 120);
         if (!d.ok) {
           audit({ decision: "deny", target, reason: d.reason });
