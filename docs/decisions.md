@@ -1285,6 +1285,11 @@ on one ext4 image would corrupt it.
   headless-Chrome session created a Session through the page; graceful stop and restart restored all four
   Sessions' workspace files; `kill -9` of the platform left four VMs running, and the restart stopped
   exactly those four, started four new ones on the same images, with no EXT4 errors.
+- Live model (2026-10-02, `gpt-6-astra` through the CRS relay, key taken from the host's pi config into
+  the platform process only): one prompt drove read of `/skills/csv-summary/SKILL.md`, `write` of a CSV,
+  the `summarize_csv` manifest tool (the skill's Python script, run in the guest), `write` + `bash` of a
+  script, and a correct summary, in ~28 s; the remote UI rendered it. Every VMM process had an empty
+  environment (the model key never reached a VMM or a guest).
 - Density: 30 concurrent VMs all healthy and executing; ~70 MiB host RSS per 256 MiB guest. Single-VM
   boot to daemon ≈1.8 s by guest console timestamps (not yet measured end-to-end).
 
