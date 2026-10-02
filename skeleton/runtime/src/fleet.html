@@ -82,6 +82,8 @@
   /* ---- Agents panel ---- */
   .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; justify-content: center;
              align-items: flex-start; padding: 48px 16px; z-index: 10; overflow-y: auto; }
+  /* `hidden` loses to the display:flex above unless restated: both panels were open on load. */
+  .overlay[hidden] { display: none; }
   .sheet { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 10px;
            width: min(1100px, 100%); display: grid; grid-template-columns: 300px 1fr; min-height: 520px; }
   @media (max-width: 760px) { .sheet { grid-template-columns: 1fr; } }

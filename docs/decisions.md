@@ -1360,6 +1360,34 @@ view or roll back to an older version; non-ASCII names get a generic id (`agent-
 
 ---
 
+## 78. People are Tailscale logins, invited by an admin; Sessions belong to their creator — ACCEPTED
+
+**Authority.** Boss accepted the recommended order for small-team use on 2026-10-02 (identity → roles →
+idle eviction → service/backup) with testing on omarchy.
+
+**Mechanism.** On a tailnet bind each request's remote address is mapped by `tailscale whois` to the
+device owner's login (WireGuard authenticates the address; tagged devices are refused; 60 s cache). The
+login must be in `users.json` (0600; roles admin/member; seeded once from `PLATFORM_ADMINS`; the last
+admin cannot be removed or demoted) — being on the tailnet is not enough (core-principles §6: explicit
+server-side rule, fail closed). The access token remains the operator's break-glass admin. A Session
+belongs to its creator (`actorId`); members see and drive only their own, admins all. Each Agent version
+carries an access list (`*` or logins; absent = admins only). Agents and people are admin-only. Every
+prompt appends an `actor` entry to the transcript before the turn (§9).
+
+**Evidence** (`[V]`, 2026-10-02): unit 17/17; `make e2e` on Docker and Firecracker with a test-only
+header resolver: no identity 401, uninvited 403, member cannot list users or create Agents, invited login
+normalized, last admin 409, another member cannot see, read, prompt or delete a member's Session, an
+admin can see it, Agent access list enforced, actor entry in the transcript. Live on omarchy from the Mac
+with no token: `/me` → popufig@gmail.com admin via tailscale; the People panel; a prompt recorded that
+login. A headless check caught the Agents/People overlays being visible on load (`display:flex` beat
+`[hidden]`), fixed with `.overlay[hidden]`.
+
+**Retained limits** (`[U]`): one person per Session (no shared Sessions); only Tailscale or the token
+authenticate (no OIDC for people outside the tailnet); a removed user's Sessions remain until an admin
+deletes them; the replayed transcript after a restart does not show who sent earlier prompts.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |

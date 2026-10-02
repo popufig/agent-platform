@@ -34,7 +34,12 @@ every name and refuses non-public answers; each decision is appended to
 `sandboxes/<session>/egress.log`. If the host's resolver is a fake-IP proxy (clash fake-ip answers from
 198.18.0.0/15), set `EGRESS_FAKE_IP_CIDR=198.18.0.0/15` when starting the platform.
 
-Open the **sign in** URL the server prints once per browser; it sets an HttpOnly cookie. **Agents**
+**People.** On a Tailscale bind, everyone is identified by their Tailscale login (`tailscale whois` on
+the connecting address) and must be invited: start the first time with `PLATFORM_ADMINS=you@example.com`,
+then use **Users** to invite members or admins. Members see and drive only their own sessions and the
+Agents whose access list names them (or `*`); admins manage Agents, people and every session. Each prompt
+records who sent it in the transcript. The printed **sign in** URL (access token) is the operator's
+break-glass admin and the only way in on a loopback bind. **Agents**
 (top right) creates and edits Agents — name, kit (tools + skills from `demo/kits/`), model (from
 `AGENT_MODELS`, comma-separated; `AGENT_MODEL` is always included), effort, network allowlist and
 instructions; each save is a new version. Then pick an Agent and press **New session**. Each Session gets its own sandbox container, its own Docker
@@ -46,14 +51,15 @@ model still sees the earlier turns. The × on a tab deletes the Session, its wor
 |---|---|
 | `demo/templates.json` | seed Agents for an empty store (kit, prompt, optional model/effort/egress) |
 | `$AGENT_PLATFORM_STATE_DIR/agents.json` | the Agents, every version kept; edited in the UI |
+| `$AGENT_PLATFORM_STATE_DIR/users.json` | invited logins and roles; seeded once from `PLATFORM_ADMINS` |
 | `$AGENT_PLATFORM_STATE_DIR` (default `~/.agent-platform-mvp`) | `sessions.json`, `transcripts/*.jsonl`, `access-token`, `token-seed` — all owner-only, never mounted into a sandbox |
 | `sandboxes/<session>/workspace.ext4` (Firecracker) or Docker volume `agentenv-ws-<session>` | that Session's `/workspace` |
 | `CRS_BASE_URL`, `AGENT_MODEL`, `AGENT_EFFORT`, `WEB_PORT` | model relay and defaults; shell on 8787, Sessions on 8788+ |
 
 Known limits of this MVP: no jailer yet (VMMs run as the platform user, not in a per-VM chroot/uid);
 egress is HTTPS-only and allowlisted per template (no plain HTTP, no other ports); on Docker the sandboxes are
-**not** isolated from each other's network; one shared access token (single user) over plain HTTP, so
-bind only to loopback or Tailscale (anything else is refused).
+**not** isolated from each other's network; plain HTTP inside the tailnet, so bind only to loopback or Tailscale (anything else is
+refused); sessions belong to one person (no shared sessions yet).
 
 ```bash
 make e2e            # real sandboxes + faux model: access, isolation, upload/download, egress, restart, delete
@@ -113,7 +119,9 @@ runtime/                 TypeScript: the host side
   src/web.ts               entry point: environment + real model provider -> startPlatform
   src/server.ts + ui.html  the platform: Session lifecycle, auth, one listener/ORIGIN per Session
   src/fleet.html           the shell page: tabs over N iframes, New session / delete
-  src/agents.ts            AgentStore: versioned Agents, kits, validation
+  src/agents.ts            AgentStore: versioned Agents, kits, validation, access lists
+  src/users.ts             UserStore: invited logins and roles
+  src/identity.ts          Tailscale whois peer identity; operator token
   src/templates.ts         seed Agents and the resolved AgentTemplate shape
   src/sandbox.ts           SandboxEngine: Firecracker microVM (Linux) / Docker (macOS); HMAC tokens
   src/egress.ts            per-Session HTTPS CONNECT proxy: allowlist, public-address check, audit
