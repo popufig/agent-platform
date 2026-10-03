@@ -1479,6 +1479,34 @@ summarized (the pane says so and suggests a new Session); compaction adds one mo
 
 ---
 
+## 82. Chat reads as Markdown built from DOM only; Sessions can be renamed, filtered and fully replayed — ACCEPTED
+
+**Authority.** Second item of the order reported to Boss on 2026-10-02 (conversation experience).
+
+**Mechanism.** Assistant and thinking text render as Markdown by a renderer that only creates elements and
+assigns `textContent` or validated `href`s — it never parses HTML, so model output cannot become markup,
+attributes or script (headings, lists, tables, quotes, fenced code, inline code/bold/italic; `http(s)` links
+open in a new tab with `noopener`; `/workspace/...` links become same-origin downloads; every other scheme
+stays text). Streaming re-renders at most once per animation frame. `PATCH /sessions/:id` renames
+(owner or admin; double-click a tab); a filter box narrows tabs by title, id, owner or Agent; a background
+Session that finishes is marked done and counted in the page title until opened. When the 2 MiB replay
+buffer has dropped frames, the pane offers `GET /history` (frames rebuilt from the transcript, owner or
+admin only), rendered through the same handler table as live events.
+
+**Evidence** (`[V]`, 2026-10-03): `make e2e` on Docker and Firecracker (rename: other member 403, blank
+400, owner 200; `/history` carries the prompt and its sender; another member 403). Headless Chrome on
+omarchy: a Markdown sample with `<img onerror>`, `<script>`, `javascript:` and `data:` links produced zero
+img/script/iframe elements, zero `on*` attributes, zero alert calls and no links for those schemes, while
+headings, tables, lists, quotes and code rendered and `/workspace/s.txt` became a download; the filter
+narrowed to one tab; a double-click rename persisted; a real background turn set the title to
+"(1) agent-platform" and marked the tab, cleared on opening. A second `[hidden]` vs `display:flex`
+override (tabs) was caught before shipping.
+
+**Retained limits** (`[U]`): no image paste into prompts, no edit/retry of a sent message, no browser
+notifications (need HTTPS), no nested Markdown lists.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |
