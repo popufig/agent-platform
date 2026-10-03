@@ -1590,7 +1590,57 @@ transcript and `/history` as `[secret:MYTOOL_TOKEN]`; deleting the Agent removes
 omarchy service restarted on this build, an existing Session woke with the new init and no config image left
 on the host.
 
-**Next (B).** Host-side header injection by the egress proxy for configured API hosts.
+**Next (B).** Host-side header injection by the egress proxy for configured API hosts — built as #85.
+
+---
+
+## 85. Injected credentials: the egress proxy adds them for exact hosts; the sandbox never holds them — ACCEPTED
+
+**Context.** Boss chose "both" for secret delivery (#83): projection (#84) for tools that must read a value,
+and host-side injection for credentials the Agent should be able to use but never read.
+
+**Decision.**
+- A secret may carry `inject: {host, header, prefix?}`. Such a secret is never projected. The Agent's
+  per-Session egress proxy (Firecracker) receives the injections at sandbox start, fixed for that start.
+- For a `CONNECT` to exactly that host (no subdomains) that has passed the allowlist and public-address
+  checks, the proxy answers 200, terminates TLS with a leaf for that host, and parses HTTP/1.1. Each request
+  must carry `Host` equal to the checked name (else 421 and an audit entry); hop-by-hop headers are dropped;
+  the header is set, overriding any tenant value; the request goes over a **verified** TLS connection
+  (`servername` = the host) to the **address that was checked**. The audit log records method, path without
+  the query, status and the header name, never the value.
+- One egress CA per install, created on first use at `<state>/egress-ca/` (key 0600). **Reversal of the
+  "per-Agent CA" wording in #83/#84:** a per-Agent CA buys nothing — the key never leaves the host, so a
+  second CA isolates nothing an attacker could reach, and only Agents with injections trust it at all.
+- Trust is delivered only to sandboxes of Agents with at least one injection: the config drive carries
+  `trust-ca.pem`; the daemon's new `-trust-ca` writes system roots + CA to `/agent/trust/ca-bundle.pem`
+  (root-owned, in the root-owned tmpfs root), and `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`,
+  `NODE_EXTRA_CA_CERTS`, `PIP_CERT`, `GIT_SSL_CAINFO` point at it (reserved names). The system prompt tells
+  the model which hosts are authenticated for it.
+- Injected values are also redacted from tool output, because an API may echo a request header.
+- Docker (development) has no egress proxy and therefore cannot inject; there such secrets do nothing.
+
+**Why.** core-principles §4: credentials that must not reach tenant code are held by trusted platform
+components. Terminating TLS only for configured hosts keeps every other connection end to end, and pinning
+`Host` plus dialling the checked address prevents one injected tunnel from carrying the credential to a
+different virtual host or a rebinding answer.
+
+**Limits.** `[A]` The Agent can still *use* the credential against that host however it likes (that is the
+point), so the host's own scoping of the key is the remaining control. HTTP/1.1 only: WebSocket upgrades to an
+injected host are dropped. Responses idle for more than 120 s are cut. The CA key is in the state directory,
+so backups carry it, like `secrets.json`.
+
+**Evidence** (`[V]`, 2026-10-04): unit 27/27, including a local upstream behind the proxy: the tenant's forged
+header is replaced by the injected value, the query reaches upstream but not the audit log, a `Host` for
+another name gets 421, a client not trusting the CA refuses the proxy's certificate, an upstream certificate
+for the wrong name yields 502. A defect found on the way: `http.request({createConnection, agent: false})`
+ignores `createConnection` and dials by name — it would have bypassed the checked address; `agent` is now
+omitted, and the address is asserted in the test. `make e2e` on Firecracker (omarchy): an Agent with
+`pypi.org` injected — the value is absent from the sandbox environment; the bundle is root-owned and not
+writable; Python `requests` (strict X.509 verification) and curl both get 200 from pypi.org through the
+proxy; curl shows the platform CA as the issuer for pypi.org and the real issuer for docs.python.org; the
+audit log has the `inject` entry with status 200 and no value. Docker e2e still passes (section skipped).
+Live service restarted on this build; an existing Session woke normally; no CA is created until an
+injection exists.
 
 ---
 
