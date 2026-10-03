@@ -34,6 +34,11 @@ RESEARCH="py3-requests py3-beautifulsoup4 py3-lxml py3-readability-lxml lynx"
 DOCS="pandoc-cli poppler-utils py3-pypdf py3-pdfminer py3-markdown py3-typing-extensions"
 ./apktools/sbin/apk.static -X "$MIRROR/main" -X "$MIRROR/community" --root "$B/root" --keys-dir "$B/root/etc/apk/keys" \
   --usermode --no-scripts --no-cache add $BASE $ANALYSIS $RESEARCH $DOCS >/dev/null 2>&1 || true
+# --usermode skips install scripts; postgresql-common's script is what links the client
+# binaries into /usr/bin, so do it here.
+for b in psql pg_dump pg_restore; do
+  [ -x "root/usr/libexec/postgresql16/$b" ] && ln -sf "/usr/libexec/postgresql16/$b" "root/usr/bin/$b"
+done
 for b in python3 pip3 git curl node npm pandoc pdftotext psql mysql sqlite3 lynx; do
   test -x "root/usr/bin/$b" || { echo "missing $b in rootfs" >&2; exit 1; }
 done
