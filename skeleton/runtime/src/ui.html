@@ -251,7 +251,7 @@ function renderMarkdown(el, src) {
     }
     const h = /^(#{1,4})\s+(.*)$/.exec(l);
     if (h) { flush(); const e = document.createElement("h" + h[1].length); mdInline(e, h[2]); el.append(e); continue; }
-    if (/\|/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(lines[i + 1])) {
+    if (/\|/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i + 1])) {
       flush();
       const table = document.createElement("table");
       const tr = document.createElement("tr");
