@@ -1543,6 +1543,57 @@ egress proxy (TLS termination with a per-Agent CA trusted in the guest) for conf
 
 ---
 
+## 84. Tool settings and secrets are scoped to the Agent and delivered on a per-start read-only drive — ACCEPTED
+
+**Context.** Boss: different Agents using the same CLI or MCP server must have isolated settings; the
+granularity is the Agent, not the person using it. #83 accepted the direction (projection plus host-side
+injection); this records the projection half as built.
+
+**Decision.**
+- An Agent version carries `settings`: `env` (UPPER_CASE names; platform variables such as `PATH`,
+  `HTTPS_PROXY`, `XDG_CONFIG_HOME`, `LD_*`, `AGENTENV*` reserved) and `files` (relative paths, ≤30 files of
+  ≤64 KiB). Settings are versioned with the Agent and visible to admins only.
+- Secrets live outside the versioned configuration in `<state>/secrets.json` (0600), set and deleted by admins
+  per Agent through `PUT/DELETE /agents/<id>/secrets/<NAME>`; no API returns a value. Deleting the Agent
+  deletes its secrets. A secret overrides a setting of the same name.
+- Delivery is fixed per sandbox start, like the kit. Firecracker: a fresh read-only ext4 drive (`vde`) holding
+  `env` and `config/`, built per start and **unlinked on the host as soon as the VMM holds it open**. Guest
+  init mounts it under `/run` (outside the session root), appends `env` to the projection the daemon reads
+  once and unlinks, and — only when the Agent has files — passes `-config-dir`, which the daemon binds
+  read-only at `/agent/config`, and sets `XDG_CONFIG_HOME` there. Docker (development): the variables go in
+  the token directory (read once, unlinked), files in a per-Session bind removed on stop.
+- Secret values are replaced by `[secret:NAME]` in tool results (text and details) before pi records them,
+  so the model, the transcript and the browser's tool output never carry them.
+
+**Why this shape.** The transport is the identity (core-principles §7): a value that is only ever written into
+one Agent's sandboxes cannot be read from another Agent's, whatever the shared CLI does. Per-start delivery
+instead of live updates keeps the guest free of any channel back to the control plane. Read-only
+`/agent/config` stops one Session from changing what the Agent's other Sessions see. Setting
+`XDG_CONFIG_HOME` only when files exist avoids breaking tools that write their own config when the Agent
+configures none.
+
+**Limits, stated plainly.** `[A]` Redaction is hygiene, not a boundary: an Agent's code holds its secrets
+(core-principles §4), so anyone allowed to use the Agent can make it encode and reveal them; the model's own
+streamed text is not filtered, and values shorter than 6 characters are refused rather than redacted badly.
+Credentials that must never enter a sandbox need the injection half (B). `secrets.json` is in the state
+directory, so backups carry it: the backup destination must be as protected as the host. A changed setting or
+secret reaches a running Session only after its next start (sleep/wake).
+
+**Evidence** (`[V]`, 2026-10-03): unit 24/24 (settings validation, reserved names, path escapes, secret store,
+redaction scoped to its Agent, malformed file refused). `make e2e` on Docker (macOS) and Firecracker
+(omarchy, `EGRESS_FAKE_IP_CIDR=198.18.0.0/15`): two Agents with the same tool and different settings each see
+only their own variables and `/agent/config/mytool/config.toml`; the second Agent does not have the first's
+secret; `/agent/config` is not writable; the config mount is absent from the session root; on Firecracker the
+image no longer exists on the host after boot; a member cannot set secrets and sees no settings or secret
+names; the admin listing has names and no values; a tool call that echoes the secret reaches the model, the
+transcript and `/history` as `[secret:MYTOOL_TOKEN]`; deleting the Agent removes its secrets. Live: the
+omarchy service restarted on this build, an existing Session woke with the new init and no config image left
+on the host.
+
+**Next (B).** Host-side header injection by the egress proxy for configured API hosts.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |
