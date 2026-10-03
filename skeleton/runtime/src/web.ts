@@ -15,6 +15,7 @@ import type { Model } from "@earendil-works/pi-ai";
 import { loadSeed, type Effort } from "./templates.ts";
 import { AgentStore, loadKits } from "./agents.ts";
 import { UserStore } from "./users.ts";
+import { SecretStore } from "./secrets.ts";
 import { tailscaleResolver } from "./identity.ts";
 import { StateStore, defaultStateDir, portRangesFromEnv } from "./state.ts";
 import { startPlatform } from "./server.ts";
@@ -127,6 +128,7 @@ async function main(): Promise<void> {
   const platform = await startPlatform({
     store,
     agents,
+    secrets: await SecretStore.open(store.dir),
     users,
     // On a tailnet bind, people are identified by Tailscale; on loopback only the operator token exists.
     resolvePeer: tailnet ? tailscaleResolver() : undefined,

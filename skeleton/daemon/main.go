@@ -31,6 +31,7 @@ func main() {
 		insecure       = flag.Bool("allow-missing-openat2", false, "DANGEROUS: boot even if the Gate B probe fails")
 		doIsolate      = flag.Bool("isolate", false, "build a per-session mount namespace and pivot_root into it (needs CAP_SYS_ADMIN)")
 		sessionDir     = flag.String("session-dir", "", "host directory to bind at /workspace when -isolate is set")
+		configDir      = flag.String("config-dir", "", "host directory to bind READ-ONLY at /agent/config when -isolate is set: the Agent's rendered tool settings (CLI config files). Empty means no /agent/config.")
 		skillsDir      = flag.String("skills-dir", "", "host directory to bind READ-ONLY at /skills when -isolate is set. Stands in for the control plane's rendered skill layer (decision 5.4/O6); empty means the session gets no /skills at all.")
 		scratch        = flag.String("scratch", "/run/agent-scratch", "writable, never-captured tmpfs path")
 		tenantUID      = flag.Int("tenant-uid", 65534, "uid for tenant-authored code; 0 disables the drop (DANGEROUS)")
@@ -126,7 +127,7 @@ func main() {
 
 	tempDir := ""
 	if *doIsolate {
-		if err := buildSessionRoot(*sessionDir, *skillsDir, *scratch, cred); err != nil {
+		if err := buildSessionRoot(*sessionDir, *skillsDir, *configDir, *scratch, cred); err != nil {
 			// Never degrade to running without the namespace. It is THE boundary
 			// (non-negotiable #2); a daemon that fell back would serve tenant code
 			// with full host visibility while every log line claimed isolation.

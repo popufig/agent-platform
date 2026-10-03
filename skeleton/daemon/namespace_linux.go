@@ -215,6 +215,28 @@ func assertSoleMountNamespace() error {
 // the container it is running in, which is why this exists at all.
 var baseDirsRO = []string{"/bin", "/sbin", "/usr", "/lib", "/lib64", "/etc"}
 
+// bindReadOnly binds src at target (inside the new root) and makes the whole tree
+// read-only. A missing source is fatal: it must exist before the pivot, after which the old
+// root is detached and the path stops existing.
+func bindReadOnly(src, target, what string) error {
+	if fi, err := os.Stat(src); err != nil {
+		return fmt.Errorf("stat %s dir %s: %w (it must exist before the pivot -- "+
+			"after pivot_root the old root is detached and this path stops existing)", what, src, err)
+	} else if !fi.IsDir() {
+		return fmt.Errorf("%s dir %s is not a directory", what, src)
+	}
+	if err := os.MkdirAll(target, 0o755); err != nil {
+		return fmt.Errorf("mkdir %s: %w", target, err)
+	}
+	if err := unix.Mount(src, target, "", unix.MS_BIND|unix.MS_REC, ""); err != nil {
+		return fmt.Errorf("bind %s dir %s: %w", what, src, err)
+	}
+	if err := remountReadOnlyRecursive(target); err != nil {
+		return fmt.Errorf("remount %s ro: %w", what, err)
+	}
+	return nil
+}
+
 // remountReadOnlyRecursive makes a bind-mounted tree read-only, INCLUDING every mount
 // nested inside it.
 //
@@ -262,7 +284,7 @@ func remountReadOnlyRecursive(target string) error {
 //
 // After it returns, "/" is the session root, the workspace is at /workspace, and the
 // skill layer -- if one was configured -- is read-only at /skills.
-func buildSessionRoot(sessionDir, skillsDir, scratchDir string, owner *tenantCredential) error {
+func buildSessionRoot(sessionDir, skillsDir, configDir, scratchDir string, owner *tenantCredential) error {
 	if err := assertSoleMountNamespace(); err != nil {
 		return err
 	}
@@ -358,21 +380,18 @@ func buildSessionRoot(sessionDir, skillsDir, scratchDir string, owner *tenantCre
 	// told to read files that are not there. Here it is fatal, because main.go treats
 	// every buildSessionRoot error as a refusal to serve.
 	if skillsDir != "" {
-		if fi, err := os.Stat(skillsDir); err != nil {
-			return fmt.Errorf("stat skills dir %s: %w (it must exist before the pivot -- "+
-				"after pivot_root the old root is detached and this path stops existing)", skillsDir, err)
-		} else if !fi.IsDir() {
-			return fmt.Errorf("skills dir %s is not a directory", skillsDir)
+		if err := bindReadOnly(skillsDir, filepath.Join(newRoot, "skills"), "skills"); err != nil {
+			return err
 		}
-		skTarget := filepath.Join(newRoot, "skills")
-		if err := os.MkdirAll(skTarget, 0o755); err != nil {
-			return fmt.Errorf("mkdir %s: %w", skTarget, err)
-		}
-		if err := unix.Mount(skillsDir, skTarget, "", unix.MS_BIND|unix.MS_REC, ""); err != nil {
-			return fmt.Errorf("bind skills dir %s: %w", skillsDir, err)
-		}
-		if err := remountReadOnlyRecursive(skTarget); err != nil {
-			return fmt.Errorf("remount skills ro: %w", err)
+	}
+
+	// The Agent's tool settings (CLI config files), rendered by the control plane for THIS
+	// Agent only, read-only at /agent/config. Another Agent's Sessions run in other
+	// sandboxes that never receive this directory, so two Agents using the same CLI cannot
+	// see each other's settings: the isolation is which bytes exist in the namespace.
+	if configDir != "" {
+		if err := bindReadOnly(configDir, filepath.Join(newRoot, "agent", "config"), "agent config"); err != nil {
+			return err
 		}
 	}
 

@@ -6,6 +6,8 @@
 #   /dev/vdb  workspace     read-write ext4, ONE per Session, the durable /workspace
 #   /dev/vdc  skills        read-only ext4, one per Agent template
 #   /dev/vdd  token         raw, 64 hex chars: this Session's RPC token
+#   /dev/vde  agent config  read-only ext4: `env` (the Agent's variables and secrets) and
+#                           `config/` (its tool settings, bound at /agent/config)
 #
 # No virtio-fs and no host path is ever shared into the guest (core-principles §7):
 # everything arrives as a block device. The token is copied to a 0600 tmpfs file that the
@@ -24,6 +26,12 @@ mount -t ext4 -o ro,nosuid,nodev /dev/vdc /skills-src
 # umask only for the token: the daemon inherits init's umask, and a 077 there made every
 # directory it creates in the session root (/dev included) untraversable by the tenant.
 (umask 077; head -c 64 /dev/vdd > /run/agentenv-token; echo >> /run/agentenv-token)
+# Under /run, which the session root does not include: the tenant sees the variables in its
+# environment and the files at /agent/config, never this mount or the drive.
+mkdir -p /run/agent-src
+mount -t ext4 -o ro,nosuid,nodev,noexec /dev/vde /run/agent-src
+CONFIG_ARGS=""
+if [ -n "$(ls -A /run/agent-src/config 2>/dev/null)" ]; then CONFIG_ARGS="-config-dir /run/agent-src/config"; fi
 # Stand-in for the control plane's rendered projection, identical to Dockerfile.daemon's
 # fixture so the policy suite measures the same contract on both engines.
 # Brokered egress: the only way out is the platform's per-Session proxy on the host,
@@ -34,6 +42,10 @@ mount -t ext4 -o ro,nosuid,nodev /dev/vdc /skills-src
   printf 'NO_PROXY=localhost,127.0.0.1\nno_proxy=localhost,127.0.0.1\n'
   printf 'PIP_DISABLE_PIP_VERSION_CHECK=1\n'
   printf 'MATPLOTLIBRC=/etc/matplotlibrc\nMPLBACKEND=Agg\n'
+  if [ -n "$CONFIG_ARGS" ]; then printf 'XDG_CONFIG_HOME=/agent/config\n'; fi
+  # Last, so the Agent's own values win over the defaults above (names are validated
+  # host-side: platform variables are reserved).
+  cat /run/agent-src/env
 } > /run/session-env)
 
 ip link set lo up
@@ -48,6 +60,7 @@ echo 0 > /proc/sys/kernel/ctrl-alt-del
   -isolate \
   -session-dir /sessions/one \
   -skills-dir /skills-src \
+  $CONFIG_ARGS \
   -root / -addr / \
   -listen vsock://1024 \
   -session-env-file /run/session-env \

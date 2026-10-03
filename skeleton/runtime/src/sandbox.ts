@@ -26,6 +26,7 @@ import * as os from "node:os";
 import { spawn, spawnSync } from "node:child_process";
 import { closeHandshakeProxy } from "./dialer.ts";
 import { startEgressProxy, type EgressProxy } from "./egress.ts";
+import type { AgentSettings } from "./agents.ts";
 
 export function deriveToken(seed: string, sessionId: string): string {
   return crypto.createHmac("sha256", seed).update(sessionId).digest("hex");
@@ -39,6 +40,37 @@ export interface SandboxSpec {
   readonly token: string;
   /** Allowlisted egress domains, read per connection (Firecracker brokers them; Docker does not restrict). */
   readonly egressAllow: () => readonly string[];
+  /**
+   * This Agent's tool settings, fixed for the life of the compute: `env` (settings plus
+   * projected secrets) is merged into the tenant environment, `files` are served read-only
+   * at /agent/config with XDG_CONFIG_HOME pointing there. Nothing of it is shared with any
+   * other Agent's sandboxes (decision #84).
+   */
+  readonly agentConfig: AgentSettings;
+}
+
+/** Baseline projection both engines give every Session, before the Agent's own variables. */
+const BASE_ENV: Readonly<Record<string, string>> = {
+  DEMO_SESSION_VAR: "projected-by-the-control-plane",
+  MATPLOTLIBRC: "/etc/matplotlibrc",
+  MPLBACKEND: "Agg",
+};
+
+export const AGENT_CONFIG_DIR = "/agent/config";
+
+function envLines(env: Readonly<Record<string, string>>): string {
+  return Object.entries(env).map(([k, v]) => `${k}=${v}\n`).join("");
+}
+
+/** Writes `files` under `dir`, world-readable: the tenant uid reads them, and none is secret. */
+async function writeConfigFiles(dir: string, cfg: AgentSettings): Promise<void> {
+  await fs.mkdir(dir, { recursive: true, mode: 0o755 });
+  await fs.chmod(dir, 0o755);
+  for (const f of cfg.files) {
+    const p = nodePath.join(dir, f.path);
+    await fs.mkdir(nodePath.dirname(p), { recursive: true, mode: 0o755 });
+    await fs.writeFile(p, f.content, { mode: 0o644 });
+  }
 }
 
 export interface SandboxEngine {
@@ -90,6 +122,8 @@ export class DockerEngine implements SandboxEngine {
 
   containerName = (sessionId: string): string => `agentenv-${sessionId}`;
   volumeName = (sessionId: string): string => `agentenv-ws-${sessionId}`;
+  /** Bind source of /agent/config; it must outlive the container's start, so it lives until stop. */
+  configDir = (sessionId: string): string => nodePath.join(os.tmpdir(), `agentenv-cfg-${sessionId}`);
 
   assertReady(): void {
     if (docker(["image", "inspect", this.image]).code !== 0) {
@@ -117,6 +151,18 @@ export class DockerEngine implements SandboxEngine {
     const tokFile = nodePath.join(tokDir, "agentenv-token");
     await fs.writeFile(tokFile, `${spec.token}\n`);
     await fs.chmod(tokFile, 0o600);
+    // Same directory, same contract: read once by the daemon and unlinked.
+    const envFile = nodePath.join(tokDir, "session-env");
+    await fs.writeFile(envFile, envLines({ ...BASE_ENV, ...this.#xdg(spec), ...spec.agentConfig.env }), { mode: 0o600 });
+    const cfgDir = this.configDir(spec.sessionId);
+    await fs.rm(cfgDir, { recursive: true, force: true });
+    const configArgs: string[] = [];
+    const configMount: string[] = [];
+    if (spec.agentConfig.files.length > 0) {
+      await writeConfigFiles(cfgDir, spec.agentConfig);
+      configMount.push("-v", `${cfgDir}:/agent-config-src:ro`);
+      configArgs.push("-config-dir", "/agent-config-src");
+    }
     try {
       docker(
         [
@@ -128,13 +174,15 @@ export class DockerEngine implements SandboxEngine {
           "-v", `${this.volumeName(spec.sessionId)}:/sessions`,
           "-v", `${spec.skillsDir}:/skills-src:ro`,
           "-v", `${tokDir}:/rig-token`,
+          ...configMount,
           this.image,
           "-isolate",
           "-session-dir", "/sessions/one",
           "-skills-dir", "/skills-src",
+          ...configArgs,
           "-root", "/", "-addr", "/",
           "-listen", "tcp://0.0.0.0:9090",
-          "-session-env-file", "/run/session-env",
+          "-session-env-file", "/rig-token/session-env",
           "-auth-token-file", "/rig-token/agentenv-token",
         ],
         { check: true },
@@ -153,8 +201,13 @@ export class DockerEngine implements SandboxEngine {
     }
   }
 
+  #xdg(spec: SandboxSpec): Record<string, string> {
+    return spec.agentConfig.files.length > 0 ? { XDG_CONFIG_HOME: AGENT_CONFIG_DIR } : {};
+  }
+
   async stop(sessionId: string): Promise<void> {
     docker(["rm", "-f", this.containerName(sessionId)]);
+    await fs.rm(this.configDir(sessionId), { recursive: true, force: true });
   }
 
   async destroy(sessionId: string): Promise<void> {
@@ -185,7 +238,9 @@ const EGRESS_VSOCK_PORT = 3128;
 /**
  * A microVM per Session. Drives, in the order `firecracker/agent-init` expects:
  * vda rootfs (shared, read-only), vdb workspace (this Session's ext4, read-write),
- * vdc skills (read-only ext4 of the template's skills), vdd token (raw, read-only).
+ * vdc skills (read-only ext4 of the template's skills), vdd token (raw, read-only),
+ * vde agent config (read-only ext4: `env`, and `config/` for /agent/config). The vde image
+ * carries projected secrets, so it is unlinked on the host as soon as the VMM holds it open.
  *
  * VMs are started in their own process group, so a Ctrl-C in the terminal that runs the
  * platform does not kill them mid-write; `stop` asks the guest to shut down (Ctrl-Alt-Del
@@ -243,6 +298,7 @@ export class FirecrackerEngine implements SandboxEngine {
     const token = nodePath.join(d, "token.raw");
     await fs.rm(token, { force: true });
     await fs.writeFile(token, Buffer.concat([Buffer.from(spec.token, "ascii"), Buffer.alloc(4096 - spec.token.length)]), { mode: 0o600 });
+    const agentCfg = await this.#buildConfigImage(d, spec.agentConfig);
 
     const api = nodePath.join(d, "api.sock");
     const vsock = nodePath.join(d, "vsock.sock");
@@ -274,6 +330,7 @@ export class FirecrackerEngine implements SandboxEngine {
           { drive_id: "workspace", path_on_host: ws, is_root_device: false, is_read_only: false },
           { drive_id: "skills", path_on_host: skills, is_root_device: false, is_read_only: true },
           { drive_id: "token", path_on_host: token, is_root_device: false, is_read_only: true },
+          { drive_id: "agentcfg", path_on_host: agentCfg, is_root_device: false, is_read_only: true },
         ],
         "machine-config": { vcpu_count: 1, mem_size_mib: this.memMib },
         vsock: { guest_cid: 3, uds_path: vsock },
@@ -293,9 +350,28 @@ export class FirecrackerEngine implements SandboxEngine {
       child.unref();
       if (child.pid === undefined) throw new Error(`failed to spawn ${this.bin}`);
       await fs.writeFile(nodePath.join(d, "pid"), `${child.pid}\n`, { mode: 0o600 });
+      await unlinkOnceOpen(child.pid, agentCfg);
     } finally {
       closeSync(log);
     }
+  }
+
+  /** `env` (0600, read by guest init) and `config/` (0755/0644, bound for the tenant). */
+  async #buildConfigImage(d: string, cfg: AgentSettings): Promise<string> {
+    const src = nodePath.join(d, "agent-config");
+    const img = nodePath.join(d, "agent-config.ext4");
+    await fs.rm(src, { recursive: true, force: true });
+    await fs.rm(img, { force: true });
+    await fs.mkdir(src, { mode: 0o700 });
+    try {
+      await writeConfigFiles(nodePath.join(src, "config"), cfg);
+      await fs.writeFile(nodePath.join(src, "env"), envLines(cfg.env), { mode: 0o600 });
+      run("mkfs.ext4", ["-q", "-L", "agentcfg", "-d", src, img, "8M"]);
+      await fs.chmod(img, 0o600);
+    } finally {
+      await fs.rm(src, { recursive: true, force: true });
+    }
+    return img;
   }
 
   async stop(sessionId: string): Promise<void> {
@@ -303,6 +379,7 @@ export class FirecrackerEngine implements SandboxEngine {
     closeHandshakeProxy(nodePath.join(d, "vsock.sock"), GUEST_VSOCK_PORT);
     this.#egress.get(sessionId)?.close();
     this.#egress.delete(sessionId);
+    await fs.rm(nodePath.join(d, "agent-config.ext4"), { force: true });
     const pid = this.#ownPid(sessionId);
     if (pid === null) return;
     // Graceful first: the guest flushes the workspace and reboots, which ends the VMM.
@@ -368,6 +445,27 @@ export class FirecrackerEngine implements SandboxEngine {
 function run(cmd: string, args: string[]): void {
   const r = spawnSync(cmd, args, { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} failed: ${r.stderr || r.stdout}`);
+}
+
+/**
+ * Unlink `file` once process `pid` has it open (the VMM keeps reading the inode). If the
+ * VMM never opens it -- it failed to boot -- the file is removed anyway: a VM that did not
+ * start needs no config, and the next start builds a fresh one.
+ */
+async function unlinkOnceOpen(pid: number, file: string): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    let fds: string[];
+    try {
+      fds = await fs.readdir(`/proc/${pid}/fd`);
+    } catch {
+      break; // exited
+    }
+    const open = await Promise.all(fds.map((fd) => fs.readlink(`/proc/${pid}/fd/${fd}`).catch(() => "")));
+    if (open.includes(file)) break;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  await fs.rm(file, { force: true });
 }
 
 function ctrlAltDel(apiSock: string): Promise<void> {

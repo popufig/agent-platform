@@ -58,6 +58,7 @@ import { createSkeletonTools } from "./tools.ts";
 import { installPathPolicy } from "./path-policy.ts";
 import { SKELETON, type AgentTemplate } from "./templates.ts";
 import { AgentError, EFFORTS, type AgentStore } from "./agents.ts";
+import type { SecretStore } from "./secrets.ts";
 import { TOKEN_OPERATOR, type PeerResolver } from "./identity.ts";
 import { UserError, type Role, type UserStore } from "./users.ts";
 import { StateStore, SESSION_ID_RE, type SessionRecord } from "./state.ts";
@@ -143,6 +144,8 @@ export interface PlatformOptions {
   readonly store: StateStore;
   /** Versioned Agent configuration (control plane). */
   readonly agents: AgentStore;
+  /** Per-Agent secrets, projected into that Agent's sandboxes only. */
+  readonly secrets: SecretStore;
   /** Invited users and their roles (the interaction application's access model). */
   readonly users: UserStore;
   /** Transport identity, e.g. Tailscale whois. The access token always works as operator. */
@@ -527,6 +530,11 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       token,
       // Live: an edited allowlist applies to the next connection.
       egressAllow: () => agentOf(record.templateId)?.egress ?? [],
+      // Fixed per start, like the kit: a changed setting or secret applies from the next start.
+      agentConfig: {
+        env: { ...template.settings.env, ...opts.secrets.projected(template.id) },
+        files: template.settings.files,
+      },
     });
     const env = new VsockExecutionEnv({ transport: engine.transportFor(record.id, record.daemonPort), cwd: WORK, token });
     try {
@@ -562,6 +570,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       // Exactly one construction path, and it always installs the policy. The separation
       // between Sessions is N namespaces, never this path rule.
       installPathPolicy(harness, { roots: [WORK, SKILLS_GUEST_ROOT], cwd: WORK });
+      installRedaction(harness, template.id);
       subscribe(slot, harness);
       return { template, env, harness, builtinTools, builtinNames, model, bootHealth, loaded };
     } catch (e) {
@@ -569,6 +578,40 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       await engine.stop(record.id).catch(() => {});
       throw e;
     }
+  }
+
+  /**
+   * Secret values never reach the model, the transcript or the browser through tool output.
+   * The patched result is what pi records and what tool_execution_end carries. Hygiene only
+   * (secrets.ts): the Agent's code holds the values and can always encode them.
+   */
+  function installRedaction(harness: AgentHarness, agentId: string): void {
+    harness.on("tool_result", (e) => {
+      const redactText = (t: string): string => opts.secrets.redact(agentId, t);
+      let changed = false;
+      const content = e.content.map((c) => {
+        if (c.type !== "text") return c;
+        const text = redactText(c.text);
+        if (text === c.text) return c;
+        changed = true;
+        return { ...c, text };
+      });
+      let details = e.details;
+      if (details !== undefined) {
+        const raw = JSON.stringify(details);
+        const clean = raw === undefined ? raw : redactText(raw);
+        if (clean !== raw) {
+          changed = true;
+          try {
+            details = JSON.parse(clean!) as unknown;
+          } catch {
+            details = {}; // a redaction that broke the JSON loses the details, not the secret
+          }
+        }
+      }
+      // undefined when nothing matched: emitHook is last-non-undefined-wins.
+      return changed ? { content, details } : undefined;
+    });
   }
 
   function subscribe(slot: Slot, harness: AgentHarness): void {
@@ -1064,7 +1107,12 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
             const t = agentOf(a.id);
             return t !== undefined && canUseAgent(actor, t);
           })
-          .map((a) => ({ ...a.current, id: a.id, versions: a.versions, sessions: inUse.get(a.id) ?? 0 })),
+          .map((a) => {
+            const { settings, ...rest } = a.current;
+            const base = { ...rest, id: a.id, versions: a.versions, sessions: inUse.get(a.id) ?? 0 };
+            // Tool settings and secret names are the admin's business, not every member's.
+            return actor.role === "admin" ? { ...base, settings, secrets: opts.secrets.names(a.id) } : base;
+          }),
         canEdit: actor.role === "admin",
         kits: agents.kits.map((k) => k.name),
         models: agents.models,
@@ -1104,8 +1152,9 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       return;
     }
     const agentPath = /^\/agents\/([^/]+)$/.exec(url.pathname);
+    const secretPath = /^\/agents\/([^/]+)\/secrets\/([^/]+)$/.exec(url.pathname);
     const userPath = /^\/users\/([^/]+)$/.exec(url.pathname);
-    if ((agentPath || url.pathname === "/agents" || userPath || url.pathname === "/users") && actor.role !== "admin") {
+    if ((url.pathname === "/agents" || url.pathname.startsWith("/agents/") || url.pathname.startsWith("/users")) && actor.role !== "admin") {
       send(res, 403, { error: "admins only" });
       return;
     }
@@ -1152,6 +1201,35 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       }
       return;
     }
+    if (secretPath && (req.method === "PUT" || req.method === "DELETE")) {
+      const id = decodeURIComponent(secretPath[1]!);
+      const name = decodeURIComponent(secretPath[2]!);
+      if (!agentOf(id)) {
+        send(res, 404, { error: `no Agent ${id}` });
+        return;
+      }
+      try {
+        if (req.method === "PUT") {
+          let body: { value?: unknown };
+          try {
+            body = JSON.parse(await readBody(req)) as typeof body;
+          } catch {
+            send(res, 400, { error: 'body must be JSON of the form {"value": "..."}' });
+            return;
+          }
+          await opts.secrets.set(id, name, body.value);
+        } else {
+          await opts.secrets.remove(id, name);
+        }
+      } catch (e) {
+        if (!(e instanceof AgentError)) throw e;
+        send(res, /^no secret/.test(e.message) ? 404 : 400, { error: e.message });
+        return;
+      }
+      log(`secret ${name} of Agent ${id} ${req.method === "PUT" ? "set" : "deleted"} by ${actor.login}`);
+      send(res, 200, { secrets: opts.secrets.names(id), note: "applies to sandboxes started from now on" });
+      return;
+    }
     if (req.method === "DELETE" && agentPath) {
       const id = decodeURIComponent(agentPath[1]!);
       const using = store.sessions().filter((r) => r.templateId === id).length;
@@ -1161,6 +1239,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       }
       try {
         await agents.remove(id);
+        await opts.secrets.removeAgent(id);
       } catch (e) {
         if (!(e instanceof AgentError)) throw e;
         send(res, 404, { error: e.message });

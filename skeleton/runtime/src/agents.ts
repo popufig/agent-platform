@@ -33,6 +33,68 @@ export interface AgentInput {
   readonly egress: readonly string[];
   /** Who may start Sessions of this Agent: logins, or ["*"] for every member. Admins always may. */
   readonly access: readonly string[];
+  /** Non-secret tool settings for this Agent only (secrets live in secrets.ts). */
+  readonly settings: AgentSettings;
+}
+
+/**
+ * What a CLI or library needs to find its configuration: variables, and files rendered
+ * under /agent/config (XDG_CONFIG_HOME) in this Agent's sandboxes and in no other Agent's.
+ */
+export interface AgentSettings {
+  readonly env: Readonly<Record<string, string>>;
+  readonly files: ReadonlyArray<{ readonly path: string; readonly content: string }>;
+}
+
+export const EMPTY_SETTINGS: AgentSettings = Object.freeze({ env: Object.freeze({}), files: Object.freeze([]) });
+
+/** Variable names an Agent may set; the platform's own are reserved. */
+export const ENV_NAME_RE = /^[A-Z_][A-Z0-9_]{0,63}$/;
+export const RESERVED_ENV = new Set([
+  "PATH", "HOME", "XDG_CONFIG_HOME", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "MATPLOTLIBRC", "MPLBACKEND",
+  "PIP_DISABLE_PIP_VERSION_CHECK", "DEMO_SESSION_VAR", "LD_PRELOAD", "LD_LIBRARY_PATH",
+]);
+const FILE_PATH_RE = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+){0,5}$/;
+
+export function validateEnvName(name: string): void {
+  if (!ENV_NAME_RE.test(name) || RESERVED_ENV.has(name) || name.startsWith("AGENTENV")) {
+    throw new AgentError(`${JSON.stringify(name)} is not an allowed variable name (UPPER_CASE, not a platform variable)`);
+  }
+}
+
+function validateSettings(raw: unknown): AgentSettings {
+  if (raw === undefined || raw === null) return EMPTY_SETTINGS;
+  const o = raw as { env?: unknown; files?: unknown };
+  const env: Record<string, string> = {};
+  if (o.env !== undefined) {
+    if (typeof o.env !== "object" || o.env === null || Array.isArray(o.env)) throw new AgentError("settings.env must be an object");
+    const entries = Object.entries(o.env as Record<string, unknown>);
+    if (entries.length > 50) throw new AgentError("settings.env: at most 50 variables");
+    for (const [k, v] of entries) {
+      validateEnvName(k);
+      if (typeof v !== "string" || v.length > 4096 || /[\0\n\r]/.test(v) || v.trim() !== v) {
+        throw new AgentError(`settings.env.${k} must be a single line of at most 4096 characters without surrounding spaces`);
+      }
+      env[k] = v;
+    }
+  }
+  const files: Array<{ path: string; content: string }> = [];
+  if (o.files !== undefined) {
+    if (!Array.isArray(o.files) || o.files.length > 30) throw new AgentError("settings.files must be a list of at most 30 files");
+    const seen = new Set<string>();
+    for (const f of o.files as Array<{ path?: unknown; content?: unknown }>) {
+      const p = typeof f?.path === "string" ? f.path : "";
+      if (!FILE_PATH_RE.test(p) || p.split("/").some((seg) => seg === "." || seg === "..") || seen.has(p)) {
+        throw new AgentError(`settings.files: ${JSON.stringify(p)} must be a unique relative path like gh/config.yml`);
+      }
+      if (typeof f.content !== "string" || f.content.length > 65_536 || f.content.includes("\0")) {
+        throw new AgentError(`settings.files ${p}: content must be text of at most 64 KiB`);
+      }
+      seen.add(p);
+      files.push({ path: p, content: f.content });
+    }
+  }
+  return { env, files };
 }
 
 export interface AgentVersion extends AgentInput {
@@ -138,6 +200,7 @@ export class AgentStore {
       egress: v.egress,
       // A version saved without an access list grants nobody but admins (fail closed).
       access: v.access ?? [],
+      settings: v.settings ?? EMPTY_SETTINGS,
     };
   }
 
@@ -205,6 +268,7 @@ export class AgentStore {
       kit: o.kit,
       egress: [...new Set(egress as string[])],
       access: [...new Set(access as string[])],
+      settings: validateSettings(o.settings),
     };
   }
 

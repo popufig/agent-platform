@@ -79,3 +79,31 @@ test("invalid input is refused with a reason", async () => {
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test("tool settings are validated and versioned with the Agent", async () => {
+  const dir = await tmp();
+  try {
+    const s = await open(dir);
+    const settings = { env: { TOOL_REGION: "eu" }, files: [{ path: "gh/config.yml", content: "git_protocol: https\n" }] };
+    const a = await s.create({ ...valid, settings });
+    assert.deepEqual(s.current(a.id)!.settings, settings);
+    assert.deepEqual(s.current("data")!.settings, { env: {}, files: [] }, "seeded Agents have none");
+    const bad: Array<[unknown, RegExp]> = [
+      [{ env: { PATH: "/x" } }, /not an allowed variable/],
+      [{ env: { lower: "x" } }, /not an allowed variable/],
+      [{ env: { AGENTENV_TOKEN: "x" } }, /not an allowed variable/],
+      [{ env: { A_B: "two\nlines" } }, /single line/],
+      [{ env: { A_B: " padded" } }, /surrounding spaces/],
+      [{ files: [{ path: "../x", content: "" }] }, /relative path/],
+      [{ files: [{ path: "/etc/x", content: "" }] }, /relative path/],
+      [{ files: [{ path: "a/./b", content: "" }] }, /relative path/],
+      [{ files: [{ path: "a", content: "" }, { path: "a", content: "" }] }, /unique/],
+      [{ files: [{ path: "a", content: "x".repeat(65_537) }] }, /64 KiB/],
+    ];
+    for (const [st, re] of bad) {
+      await assert.rejects(s.create({ ...valid, settings: st }), (e) => e instanceof AgentError && re.test(e.message), JSON.stringify(st).slice(0, 60));
+    }
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});

@@ -111,7 +111,7 @@ func isolationChild() int {
 		fmt.Println("nested_mount_setup=PASS")
 	}
 
-	if err := buildSessionRoot(sessionDir, os.Getenv(envSkillsDir), scratch, owner); err != nil {
+	if err := buildSessionRoot(sessionDir, os.Getenv(envSkillsDir), "", scratch, owner); err != nil {
 		fmt.Printf("isolate=FAIL: %v\n", err)
 		return exitIsolateFailed
 	}

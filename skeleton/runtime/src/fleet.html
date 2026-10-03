@@ -111,6 +111,9 @@
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn.danger { color: var(--bad); }
   .ferr { color: var(--bad); font-size: 12px; min-height: 1em; }
+  .chip { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 10px; padding: 1px 4px 1px 8px; background: var(--panel); }
+  .chip .x { border: 0; background: none; color: var(--dim); cursor: pointer; font-size: 13px; padding: 0 2px; }
+  #secrets-box[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -167,6 +170,19 @@
         <textarea id="f-access" rows="2" spellcheck="false"></textarea></label>
       <label>Instructions (added to the system prompt)
         <textarea id="f-prompt" rows="10"></textarea></label>
+      <label>Tool variables — NAME=value per line; only this Agent's sessions get them (not for secrets)
+        <textarea id="f-env" rows="3" spellcheck="false" placeholder="TOOL_REGION=eu-west"></textarea></label>
+      <label>Tool config files — served read-only at /agent/config (XDG_CONFIG_HOME); start each file with a line "&gt;&gt;&gt; path"
+        <textarea id="f-files" rows="5" spellcheck="false" placeholder=">>> mytool/config.toml&#10;endpoint = &quot;https://example.com&quot;"></textarea></label>
+      <div id="secrets-box">
+        <div class="hint">Secrets — set as variables in this Agent's sessions only, never shown again, and masked in tool output. Anyone who can use the Agent can make it reveal them.</div>
+        <div id="slist" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div>
+        <div class="grid" style="grid-template-columns:1fr 2fr auto">
+          <input id="s-name" placeholder="API_TOKEN" spellcheck="false" autocomplete="off">
+          <input id="s-value" type="password" placeholder="value" autocomplete="new-password">
+          <button class="btn" type="button" id="s-set">Set secret</button>
+        </div>
+      </div>
       <div class="hint" id="ahint"></div>
       <div class="ferr" id="aerr"></div>
       <div class="actions">
@@ -423,8 +439,15 @@ function edit(id) {
   $("f-egress").value = a ? a.egress.join("\n") : "";
   $("f-access").value = a ? (a.access ?? []).join("\n") : "*";
   $("f-prompt").value = a && a.prompt ? a.prompt : "";
+  const st = a?.settings ?? { env: {}, files: [] };
+  $("f-env").value = Object.entries(st.env).map(([k, v]) => `${k}=${v}`).join("\n");
+  $("f-files").value = st.files.map((f) => `>>> ${f.path}\n${f.content.replace(/\n$/, "")}`).join("\n");
+  $("secrets-box").hidden = !a;
+  $("s-name").value = "";
+  $("s-value").value = "";
+  renderSecrets(a);
   $("ahint").textContent = a
-    ? "Saving creates a new version. Instructions and the network allowlist apply to running sessions from their next turn; kit, model and effort apply when a session starts."
+    ? "Saving creates a new version. Instructions and the network allowlist apply to running sessions from their next turn; kit, model, effort, tool settings and secrets apply when a session starts."
     : "New sessions can be created from this Agent once it is saved.";
   $("adelete").hidden = !a;
   $("aerr").textContent = "";
@@ -432,9 +455,72 @@ function edit(id) {
   loadAgents();
 }
 
+function renderSecrets(a) {
+  $("slist").replaceChildren(...(a?.secrets ?? []).map((name) => {
+    const chip = el("span", "chip", name + " ");
+    const x = el("button", "x", "×");
+    x.type = "button";
+    x.title = `Delete secret ${name}`;
+    x.onclick = () => secretCall(name, "DELETE");
+    chip.append(x);
+    return chip;
+  }));
+}
+
+async function secretCall(name, method, value) {
+  const r = await fetch(`/agents/${encodeURIComponent(editing)}/secrets/${encodeURIComponent(name)}`, {
+    method,
+    headers: { "content-type": "application/json" },
+    body: method === "PUT" ? JSON.stringify({ value }) : undefined,
+  });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) { $("aerr").textContent = out.error ?? `HTTP ${r.status}`; return; }
+  $("aerr").textContent = "";
+  $("s-name").value = "";
+  $("s-value").value = "";
+  const a = catalog.agents.find((x) => x.id === editing);
+  if (a) { a.secrets = out.secrets; renderSecrets(a); }
+}
+$("s-set").onclick = () => {
+  const name = $("s-name").value.trim();
+  if (!name || !$("s-value").value) { $("aerr").textContent = "a secret needs a name and a value"; return; }
+  secretCall(name, "PUT", $("s-value").value);
+};
+
+/** "NAME=value" lines -> object; throws with the offending line. */
+function parseEnv(text) {
+  const env = {};
+  for (const line of text.split("\n").map((l) => l.trim()).filter(Boolean)) {
+    const i = line.indexOf("=");
+    if (i <= 0) throw new Error(`tool variables: "${line}" is not NAME=value`);
+    env[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+  }
+  return env;
+}
+
+/** ">>> path" headers -> [{path, content}]; content keeps its lines verbatim. */
+function parseFiles(text) {
+  const files = [];
+  for (const line of text.split("\n")) {
+    const m = /^>>>\s*(\S+)\s*$/.exec(line);
+    if (m) files.push({ path: m[1], lines: [] });
+    else if (files.length) files.at(-1).lines.push(line);
+    else if (line.trim()) throw new Error('tool config files: start with a ">>> path" line');
+  }
+  return files.map((f) => ({ path: f.path, content: f.lines.join("\n").replace(/\n*$/, "\n") }));
+}
+
 $("aform").addEventListener("submit", async (e) => {
   e.preventDefault();
+  let settings;
+  try {
+    settings = { env: parseEnv($("f-env").value), files: parseFiles($("f-files").value) };
+  } catch (err) {
+    $("aerr").textContent = err.message;
+    return;
+  }
   const body = {
+    settings,
     label: $("f-label").value,
     kit: $("f-kit").value,
     model: $("f-model").value,

@@ -9,7 +9,7 @@
 import * as fs from "node:fs/promises";
 import * as nodePath from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AgentInput } from "./agents.ts";
+import { EMPTY_SETTINGS, type AgentInput, type AgentSettings } from "./agents.ts";
 
 const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
 
@@ -37,6 +37,8 @@ export interface AgentTemplate {
   readonly egress: readonly string[];
   /** Logins allowed to start Sessions, or ["*"]; admins always may. */
   readonly access: readonly string[];
+  /** Non-secret tool settings rendered into this Agent's sandboxes only. */
+  readonly settings: AgentSettings;
 }
 
 export class TemplateError extends Error {}
@@ -71,6 +73,7 @@ export async function loadSeed(
       kit: typeof o.kit === "string" ? o.kit : "",
       egress: Array.isArray(o.egress) ? (o.egress as string[]) : [],
       access: Array.isArray(o.access) ? (o.access as string[]) : ["*"],
+      settings: (o.settings as AgentSettings | undefined) ?? EMPTY_SETTINGS,
     };
   });
 }

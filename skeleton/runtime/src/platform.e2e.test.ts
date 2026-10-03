@@ -11,6 +11,9 @@
  *   3. restart: after `close()` and a fresh `startPlatform` on the same state directory,
  *      the workspace file, the replayed conversation and the MODEL CONTEXT all survive;
  *   4. delete: the container, the volume, the transcript and the record are gone.
+ *   ... 5-8: Agents, people, compaction, kits;
+ *   9. tool settings and secrets reach only their own Agent's sandboxes, read-only, and
+ *      secret values are redacted from what the model, the transcript and the browser see.
  *
  * It listens on ports disjoint from `make up`'s defaults so it can run beside a live one.
  */
@@ -23,6 +26,7 @@ import { createModels, fauxAssistantMessage, fauxProvider, fauxText, fauxToolCal
 import { loadSeed } from "./templates.ts";
 import { AgentStore, loadKits } from "./agents.ts";
 import { UserStore } from "./users.ts";
+import { SecretStore } from "./secrets.ts";
 import { StateStore } from "./state.ts";
 import { startPlatform, type Platform } from "./server.ts";
 import { createEngine, defaultEngineName, deriveToken, type SandboxEngine } from "./sandbox.ts";
@@ -50,6 +54,7 @@ async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform
   const platform = await startPlatform({
     store,
     agents,
+    secrets: await SecretStore.open(store.dir),
     users,
     // TEST ONLY: identity from a header, standing in for Tailscale whois.
     resolvePeer: async (req) => {
@@ -546,6 +551,107 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
         await env.cleanup();
       }
     }
+
+    // -- 9. tool settings and secrets are per Agent, and secrets stay out of the record ----
+    const SECRET = "tok-AAAA-1234567890";
+    const withSettings = async (label: string, region: string, endpoint: string) => {
+      const r = await admin(SHELL, "/agents", {
+        method: "POST",
+        origin: shellOrigin,
+        body: JSON.stringify({
+          ...agentBody,
+          label,
+          settings: { env: { TOOL_REGION: region }, files: [{ path: "mytool/config.toml", content: `endpoint = "${endpoint}"\n` }] },
+        }),
+      });
+      assert.equal(r.status, 201, await r.clone().text());
+      return ((await r.json()) as { id: string }).id;
+    };
+    const agentA = await withSettings("Tool A", "eu-west", "https://a.example");
+    const agentB = await withSettings("Tool B", "us-east", "https://b.example");
+    const putSecret = (who: typeof admin, agentId: string, name: string, value: string) =>
+      who(SHELL, `/agents/${agentId}/secrets/${name}`, { method: "PUT", origin: shellOrigin, body: JSON.stringify({ value }) });
+    assert.equal((await putSecret(member, agentA, "MYTOOL_TOKEN", SECRET)).status, 403, "members cannot set secrets");
+    assert.equal((await putSecret(admin, agentA, "PATH", SECRET)).status, 400, "platform variables are reserved");
+    assert.equal((await putSecret(admin, agentA, "MYTOOL_TOKEN", SECRET)).status, 200);
+    const adminView = await (await admin(SHELL, "/agents")).text();
+    assert.ok(adminView.includes('"MYTOOL_TOKEN"') && !adminView.includes(SECRET), "names are listed, values never");
+    const memberView = (await (await member(SHELL, "/agents")).json()) as { agents: Array<Record<string, unknown>> };
+    assert.ok(memberView.agents.every((x) => !("settings" in x) && !("secrets" in x)), "members see neither settings nor secret names");
+    assert.equal(
+      (await admin(SHELL, "/agents", {
+        method: "POST",
+        origin: shellOrigin,
+        body: JSON.stringify({ ...agentBody, settings: { files: [{ path: "../escape", content: "x" }] } }),
+      })).status,
+      400,
+      "config paths stay inside /agent/config",
+    );
+
+    const probe = async (templateId: string) => {
+      const r = await call(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId }) });
+      const rec = (await r.json()) as { id: string; port: number };
+      created.push(rec.id);
+      // Start the sandbox through the platform (a turn), then look inside with the daemon.
+      // set, not append: section 7 leaves unused responders queued.
+      faux.setResponses([fauxAssistantMessage([fauxText("ready")])]);
+      await call(rec.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "start" }) });
+      await waitIdle(call, rec.port);
+      const env = new VsockExecutionEnv({
+        transport: engine.transportFor(rec.id, store.get(rec.id)!.daemonPort),
+        token: deriveToken(store.tokenSeed, rec.id),
+        cwd: "/workspace",
+      });
+      try {
+        const x = await env.exec(
+          'echo "region=$TOOL_REGION token=${MYTOOL_TOKEN:-none} xdg=$XDG_CONFIG_HOME"; cat "$XDG_CONFIG_HOME/mytool/config.toml"; ' +
+            "touch /agent/config/w 2>/dev/null && echo WRITABLE || echo readonly; ls /run/agent-src 2>/dev/null && echo LEAK || echo hidden",
+          { timeout: 30_000 },
+        );
+        assert.ok(x.ok);
+        return { rec, out: x.value.stdout + x.value.stderr };
+      } finally {
+        await env.cleanup();
+      }
+    };
+    const toolA = await probe(agentA);
+    assert.match(toolA.out, new RegExp(`region=eu-west token=${SECRET} xdg=/agent/config`), toolA.out);
+    assert.match(toolA.out, /endpoint = "https:\/\/a\.example"/);
+    assert.match(toolA.out, /readonly/, "a Session cannot change its Agent's settings");
+    assert.match(toolA.out, /hidden/, "the config drive itself is not in the session root");
+    const toolB = await probe(agentB);
+    assert.match(toolB.out, /region=us-east token=none/, `the other Agent's secret is absent: ${toolB.out}`);
+    assert.match(toolB.out, /endpoint = "https:\/\/b\.example"/);
+    if (engine.name === "firecracker") {
+      const img = nodePath.join(stateDir, "sandboxes", toolA.rec.id, "agent-config.ext4");
+      assert.equal(await fs.stat(img).then(() => true, () => false), false, "the config image is unlinked once the VMM holds it");
+    }
+
+    const seen9: Context[] = [];
+    faux.setResponses([
+      fauxAssistantMessage([fauxToolCall("bash", { command: "echo token=$MYTOOL_TOKEN" })], { stopReason: "toolUse" }),
+      (context: Context) => {
+        seen9.push(context);
+        return fauxAssistantMessage([fauxText("done")]);
+      },
+    ]);
+    await call(toolA.rec.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "show the token" }) });
+    await waitIdle(call, toolA.rec.port);
+    const toModel = JSON.stringify(seen9.at(-1)?.messages ?? []);
+    assert.ok(toModel.includes("token=[secret:MYTOOL_TOKEN]") && !toModel.includes(SECRET), `redacted for the model: ${toModel.slice(-400)}`);
+    const t9 = await fs.readFile(store.transcriptPath(toolA.rec.id), "utf8");
+    assert.ok(t9.includes("[secret:MYTOOL_TOKEN]") && !t9.includes(SECRET), "redacted in the transcript");
+    const h9 = await (await call(toolA.rec.port, "/history")).text();
+    assert.ok(!h9.includes(SECRET), "redacted in what the browser replays");
+
+    for (const id of [toolA.rec.id, toolB.rec.id]) {
+      await platform.deleteSession(id);
+      created.splice(created.indexOf(id), 1);
+    }
+    assert.equal((await admin(SHELL, `/agents/${agentA}`, { method: "DELETE", origin: shellOrigin })).status, 200);
+    const secretsFile = await fs.readFile(nodePath.join(stateDir, "secrets.json"), "utf8");
+    assert.ok(!secretsFile.includes(SECRET), "deleting an Agent deletes its secrets");
+    assert.equal((await fs.stat(nodePath.join(stateDir, "secrets.json"))).mode & 0o777, 0o600);
   } finally {
     for (const id of created) await platform.deleteSession(id).catch(() => {});
     await platform.close().catch(() => {});
