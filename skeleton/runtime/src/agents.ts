@@ -53,6 +53,8 @@ export const ENV_NAME_RE = /^[A-Z_][A-Z0-9_]{0,63}$/;
 export const RESERVED_ENV = new Set([
   "PATH", "HOME", "XDG_CONFIG_HOME", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "MATPLOTLIBRC", "MPLBACKEND",
   "PIP_DISABLE_PIP_VERSION_CHECK", "DEMO_SESSION_VAR", "LD_PRELOAD", "LD_LIBRARY_PATH",
+  // The trust bundle for injected credentials (decision #85).
+  "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "NODE_EXTRA_CA_CERTS", "PIP_CERT", "GIT_SSL_CAINFO",
 ]);
 const FILE_PATH_RE = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+){0,5}$/;
 

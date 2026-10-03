@@ -16,7 +16,7 @@ test("secrets are per Agent, owner-only, and listed by name only", async () => {
     await s.set("b", "API_TOKEN", "value-bbbb-2222");
     assert.deepEqual(s.projected("a"), { API_TOKEN: "value-aaaa-1111" });
     assert.deepEqual(s.projected("c"), {});
-    assert.deepEqual(s.names("a"), ["API_TOKEN"]);
+    assert.deepEqual(s.names("a"), [{ name: "API_TOKEN" }]);
     assert.equal((await fs.stat(nodePath.join(dir, "secrets.json"))).mode & 0o777, 0o600);
     const reopened = await SecretStore.open(dir);
     assert.deepEqual(reopened.projected("b"), { API_TOKEN: "value-bbbb-2222" });
@@ -58,6 +58,42 @@ test("a malformed file is refused", async () => {
   try {
     await fs.writeFile(nodePath.join(dir, "secrets.json"), JSON.stringify({ a: { X: 1 } }));
     await assert.rejects(SecretStore.open(dir), /malformed/);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("an injected secret is never projected, only handed to the proxy for its host", async () => {
+  const dir = await tmp();
+  try {
+    const s = await SecretStore.open(dir);
+    await s.set("a", "SEARCH_KEY", "brave-key-123456", { host: "API.Search.Brave.com", header: "X-Subscription-Token" });
+    await s.set("a", "GH_TOKEN", "ghp_abcdef123456", { host: "api.github.com", header: "Authorization", prefix: "Bearer " });
+    await s.set("a", "PLAIN", "plain-value-1234");
+    assert.deepEqual(s.projected("a"), { PLAIN: "plain-value-1234" });
+    assert.deepEqual(s.injections("a"), [
+      { host: "api.search.brave.com", header: "X-Subscription-Token", value: "brave-key-123456" },
+      { host: "api.github.com", header: "Authorization", value: "Bearer ghp_abcdef123456" },
+    ]);
+    assert.deepEqual(s.names("a").find((x) => x.name === "GH_TOKEN"), {
+      name: "GH_TOKEN",
+      inject: { host: "api.github.com", header: "Authorization", prefix: "Bearer " },
+    });
+    assert.equal(s.redact("a", "echoed ghp_abcdef123456"), "echoed [secret:GH_TOKEN]", "an API that echoes the header is redacted too");
+    assert.deepEqual(s.injections("b"), []);
+    const bad: unknown[] = [
+      { host: "1.2.3.4", header: "X-Key" },
+      { host: "api.example.com", header: "Host" },
+      { host: "api.example.com", header: "Proxy-Authorization" },
+      { host: "api.example.com", header: "Bad Header" },
+      { host: "api.example.com", header: "X-Key", prefix: "two\nlines" },
+    ];
+    for (const inject of bad) await assert.rejects(s.set("a", "X", "long-enough-value", inject), (e) => e instanceof AgentError, JSON.stringify(inject));
+    await assert.rejects(
+      s.set("a", "OTHER", "long-enough-value", { host: "api.github.com", header: "authorization" }),
+      /GH_TOKEN already injects/,
+      "one header per host",
+    );
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }

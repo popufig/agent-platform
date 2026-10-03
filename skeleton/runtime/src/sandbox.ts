@@ -25,7 +25,8 @@ import * as nodePath from "node:path";
 import * as os from "node:os";
 import { spawn, spawnSync } from "node:child_process";
 import { closeHandshakeProxy } from "./dialer.ts";
-import { startEgressProxy, type EgressProxy } from "./egress.ts";
+import { startEgressProxy, type EgressProxy, type Injection } from "./egress.ts";
+import { EgressCa } from "./egress-ca.ts";
 import type { AgentSettings } from "./agents.ts";
 
 export function deriveToken(seed: string, sessionId: string): string {
@@ -47,7 +48,19 @@ export interface SandboxSpec {
    * other Agent's sandboxes (decision #84).
    */
   readonly agentConfig: AgentSettings;
+  /**
+   * Credentials the egress proxy adds per host; they never enter the sandbox (decision #85).
+   * Firecracker only: the Docker engine has no egress proxy, so it cannot inject.
+   */
+  readonly inject: readonly Injection[];
 }
+
+/** Where the daemon writes the system roots plus the platform egress CA (daemon -trust-ca). */
+export const TRUST_BUNDLE = "/agent/trust/ca-bundle.pem";
+/** Every common spelling, because each tool family reads its own (several REPLACE the default store). */
+const TRUST_ENV: Readonly<Record<string, string>> = Object.fromEntries(
+  ["SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "NODE_EXTRA_CA_CERTS", "PIP_CERT", "GIT_SSL_CAINFO"].map((k) => [k, TRUST_BUNDLE]),
+);
 
 /** Baseline projection both engines give every Session, before the Agent's own variables. */
 const BASE_ENV: Readonly<Record<string, string>> = {
@@ -102,7 +115,7 @@ export function defaultEngineName(): EngineName {
 
 /** `stateDir` hosts the Firecracker engine's per-Session disks; Docker uses volumes. */
 export function createEngine(name: EngineName, stateDir: string): SandboxEngine {
-  return name === "firecracker" ? new FirecrackerEngine(nodePath.join(stateDir, "sandboxes")) : new DockerEngine();
+  return name === "firecracker" ? new FirecrackerEngine(nodePath.join(stateDir, "sandboxes"), stateDir) : new DockerEngine();
 }
 
 // ---------------------------------------------------------------------------
@@ -256,8 +269,10 @@ export class FirecrackerEngine implements SandboxEngine {
   readonly workspaceSize = process.env.FC_WORKSPACE_SIZE ?? "1G";
 
   readonly #egress = new Map<string, EgressProxy>();
+  #ca: EgressCa | undefined;
 
-  constructor(readonly root: string) {}
+  /** `stateDir` holds the egress CA, created on the first start that injects a credential. */
+  constructor(readonly root: string, readonly stateDir: string) {}
 
   dirOf = (sessionId: string): string => nodePath.join(this.root, sessionId);
 
@@ -298,7 +313,8 @@ export class FirecrackerEngine implements SandboxEngine {
     const token = nodePath.join(d, "token.raw");
     await fs.rm(token, { force: true });
     await fs.writeFile(token, Buffer.concat([Buffer.from(spec.token, "ascii"), Buffer.alloc(4096 - spec.token.length)]), { mode: 0o600 });
-    const agentCfg = await this.#buildConfigImage(d, spec.agentConfig);
+    const ca = spec.inject.length > 0 ? (this.#ca ??= EgressCa.open(this.stateDir)) : undefined;
+    const agentCfg = await this.#buildConfigImage(d, spec.agentConfig, ca?.certPem);
 
     const api = nodePath.join(d, "api.sock");
     const vsock = nodePath.join(d, "vsock.sock");
@@ -315,6 +331,8 @@ export class FirecrackerEngine implements SandboxEngine {
         auditPath: nodePath.join(d, "egress.log"),
         // Host operator opt-in for a fake-IP resolver (see egress.ts `decide`).
         fakeIpCidr: process.env.EGRESS_FAKE_IP_CIDR || undefined,
+        inject: spec.inject,
+        ca,
       }),
     );
     const config = nodePath.join(d, "config.json");
@@ -356,8 +374,11 @@ export class FirecrackerEngine implements SandboxEngine {
     }
   }
 
-  /** `env` (0600, read by guest init) and `config/` (0755/0644, bound for the tenant). */
-  async #buildConfigImage(d: string, cfg: AgentSettings): Promise<string> {
+  /**
+   * `env` (0600, read by guest init), `config/` (0755/0644, bound for the tenant) and, when
+   * the Agent has injected credentials, `trust-ca.pem` for the daemon's -trust-ca.
+   */
+  async #buildConfigImage(d: string, cfg: AgentSettings, trustPem: string | undefined): Promise<string> {
     const src = nodePath.join(d, "agent-config");
     const img = nodePath.join(d, "agent-config.ext4");
     await fs.rm(src, { recursive: true, force: true });
@@ -365,7 +386,8 @@ export class FirecrackerEngine implements SandboxEngine {
     await fs.mkdir(src, { mode: 0o700 });
     try {
       await writeConfigFiles(nodePath.join(src, "config"), cfg);
-      await fs.writeFile(nodePath.join(src, "env"), envLines(cfg.env), { mode: 0o600 });
+      await fs.writeFile(nodePath.join(src, "env"), envLines({ ...cfg.env, ...(trustPem ? TRUST_ENV : {}) }), { mode: 0o600 });
+      if (trustPem) await fs.writeFile(nodePath.join(src, "trust-ca.pem"), trustPem, { mode: 0o644 });
       run("mkfs.ext4", ["-q", "-L", "agentcfg", "-d", src, img, "8M"]);
       await fs.chmod(img, 0o600);
     } finally {

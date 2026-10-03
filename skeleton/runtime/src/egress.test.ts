@@ -4,7 +4,11 @@ import * as fs from "node:fs/promises";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as nodePath from "node:path";
+import * as http from "node:http";
+import * as https from "node:https";
+import * as tls from "node:tls";
 import { decide, hostAllowed, ipv4Cidr, isPublicAddress, startEgressProxy } from "./egress.ts";
+import { EgressCa } from "./egress-ca.ts";
 
 const ALLOW = ["pypi.org", "github.com"];
 const head = (target: string) => `CONNECT ${target} HTTP/1.1\r\nHost: ${target}\r\n\r\n`;
@@ -85,6 +89,104 @@ test("the proxy refuses over its socket and audits every decision", async () => 
     assert.equal((await fs.stat(audit)).mode & 0o777, 0o600);
   } finally {
     proxy.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+/** CONNECT through the proxy socket, then speak HTTPS to whatever answers, trusting `ca`. */
+async function viaProxy(sock: string, host: string, ca: string, headers: Record<string, string>): Promise<{ status: number; body: string }> {
+  const raw = net.connect(sock);
+  await new Promise<void>((resolve, reject) => {
+    raw.once("error", reject);
+    raw.write(head(`${host}:443`));
+    raw.once("data", (d) => (String(d).startsWith("HTTP/1.1 200") ? resolve() : reject(new Error(String(d)))));
+  });
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      { host, port: 443, defaultPort: 443, path: "/echo?q=1", headers, createConnection: () => tls.connect({ socket: raw, servername: host, ca }) },
+      (res) => {
+        let body = "";
+        res.on("data", (c) => (body += c));
+        res.on("end", () => resolve({ status: res.statusCode ?? 0, body }));
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+test("an injected host: TLS terminated with the platform CA, header added, Host pinned", async () => {
+  const dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), "egress-inject-"));
+  const proxyCa = EgressCa.open(nodePath.join(dir, "platform"));
+  const upstreamCa = EgressCa.open(nodePath.join(dir, "upstream"));
+  assert.equal((await fs.stat(nodePath.join(dir, "platform", "egress-ca", "ca.key"))).mode & 0o777, 0o600);
+  const upstream = https.createServer({ SNICallback: (name, cb) => cb(null, upstreamCa.contextFor(name)) }, (req, res) => {
+    res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ headers: req.headers, url: req.url }));
+  });
+  await new Promise<void>((r) => upstream.listen(0, "127.0.0.1", r));
+  const port = (upstream.address() as net.AddressInfo).port;
+  const sock = nodePath.join(dir, "egress.sock");
+  const audit = nodePath.join(dir, "egress.log");
+  const proxy = startEgressProxy({
+    socketPath: sock,
+    allow: () => ["api.example.com"],
+    auditPath: audit,
+    resolve: async () => ["93.184.216.34"],
+    inject: [{ host: "api.example.com", header: "X-Api-Key", value: "Bearer s3cr3t-value" }],
+    ca: proxyCa,
+    dialUpstream: (address, host) => {
+      assert.equal(address, "93.184.216.34", "upstream is the address that was checked");
+      return tls.connect({ host: "127.0.0.1", port, servername: host, ca: upstreamCa.certPem });
+    },
+  });
+  try {
+    const ok = await viaProxy(sock, "api.example.com", proxyCa.certPem, { "x-api-key": "forged-by-tenant", accept: "application/json" });
+    assert.equal(ok.status, 200);
+    const seen = JSON.parse(ok.body) as { headers: Record<string, string>; url: string };
+    assert.equal(seen.headers["x-api-key"], "Bearer s3cr3t-value", "the proxy's value replaces the tenant's");
+    assert.equal(seen.headers.accept, "application/json");
+    assert.equal(seen.url, "/echo?q=1");
+
+    const misdirected = await viaProxy(sock, "api.example.com", proxyCa.certPem, { host: "other.example.com" });
+    assert.equal(misdirected.status, 421, "the credential only goes to the host the tunnel was checked for");
+
+    await assert.rejects(viaProxy(sock, "api.example.com", upstreamCa.certPem, {}), /self.signed|unable to (get|verify)|certificate/i,
+      "a client that does not trust the platform CA does not accept the proxy's certificate");
+
+    const log = await fs.readFile(audit, "utf8");
+    assert.match(log, /"decision":"inject".*"path":"\/echo".*"headers":\["X-Api-Key"\]/);
+    assert.ok(!log.includes("s3cr3t") && !log.includes("q=1"), "the audit log has neither the value nor the query");
+  } finally {
+    proxy.close();
+    upstream.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("an upstream with a certificate for another name is refused, not trusted", async () => {
+  const dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), "egress-inject-"));
+  const proxyCa = EgressCa.open(nodePath.join(dir, "platform"));
+  const upstreamCa = EgressCa.open(nodePath.join(dir, "upstream"));
+  const upstream = https.createServer({ SNICallback: (_n, cb) => cb(null, upstreamCa.contextFor("wrong.example.com")) }, (_q, res) => res.end("x"));
+  await new Promise<void>((r) => upstream.listen(0, "127.0.0.1", r));
+  const port = (upstream.address() as net.AddressInfo).port;
+  const sock = nodePath.join(dir, "egress.sock");
+  const proxy = startEgressProxy({
+    socketPath: sock,
+    allow: () => ["api.example.com"],
+    auditPath: nodePath.join(dir, "egress.log"),
+    resolve: async () => ["93.184.216.34"],
+    inject: [{ host: "api.example.com", header: "X-Api-Key", value: "v" }],
+    ca: proxyCa,
+    dialUpstream: (_a, host) => tls.connect({ host: "127.0.0.1", port, servername: host, ca: upstreamCa.certPem }),
+  });
+  try {
+    const r = await viaProxy(sock, "api.example.com", proxyCa.certPem, {});
+    assert.equal(r.status, 502);
+    assert.match(r.body, /altnames|does not match|hostname/i);
+  } finally {
+    proxy.close();
+    upstream.close();
     await fs.rm(dir, { recursive: true, force: true });
   }
 });

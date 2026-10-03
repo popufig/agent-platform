@@ -14,12 +14,19 @@
  *     so DNS rebinding cannot swap in an internal address after the check;
  *   - every decision is appended to an audit log the Session cannot reach.
  *
- * The proxy holds no credential and injects none: TLS is end to end between the tenant
- * tool and the remote host.
+ * TLS is end to end between the tenant tool and the remote host, with ONE exception
+ * (decision #85): for a host this Agent has an injected credential for, the proxy
+ * terminates TLS with a certificate from the platform's egress CA (which only such
+ * Agents' sandboxes trust), adds the credential header to every request, and forwards it
+ * over a verified TLS connection to the address it checked. The credential never enters
+ * the sandbox.
  */
 import * as dns from "node:dns/promises";
 import * as fs from "node:fs";
+import * as http from "node:http";
 import * as net from "node:net";
+import * as tls from "node:tls";
+import type { EgressCa } from "./egress-ca.ts";
 
 const MAX_HEAD = 8 << 10;
 const MAX_CONNS = 64;
@@ -113,6 +120,20 @@ export async function decide(
   return { ok: true, host, address: addrs.find((a) => net.isIPv4(a)) ?? addrs[0]! };
 }
 
+/** A header the proxy adds to every request to exactly `host` (no subdomains). */
+export interface Injection {
+  readonly host: string;
+  readonly header: string;
+  /** The full header value, prefix included. */
+  readonly value: string;
+}
+
+/** Hop-by-hop headers (RFC 9110 §7.6.1) are never forwarded in either direction. */
+const HOP = new Set(["connection", "keep-alive", "proxy-connection", "proxy-authorization", "proxy-authenticate", "te", "trailer", "transfer-encoding", "upgrade"]);
+
+const dialPublic = (address: string, host: string): tls.TLSSocket =>
+  tls.connect({ host: address, port: 443, servername: host, ALPNProtocols: ["http/1.1"] });
+
 export interface EgressProxy {
   close(): void;
 }
@@ -127,6 +148,12 @@ export interface EgressOptions {
   readonly resolve?: Resolver;
   /** Operator opt-in, see `decide`. */
   readonly fakeIpCidr?: string;
+  /** Credentials to inject, fixed for the life of this proxy (one sandbox start). */
+  readonly inject?: readonly Injection[];
+  /** Required when `inject` is non-empty. */
+  readonly ca?: EgressCa;
+  /** TEST ONLY: how the injecting path reaches upstream. Default: verified TLS to the checked address. */
+  readonly dialUpstream?: (address: string, host: string) => tls.TLSSocket;
 }
 
 export function startEgressProxy(opts: EgressOptions): EgressProxy {
@@ -143,6 +170,51 @@ export function startEgressProxy(opts: EgressOptions): EgressProxy {
       // auditing must never take the proxy down
     }
   };
+  const inject = opts.inject ?? [];
+  if (inject.length > 0 && !opts.ca) throw new Error("credential injection needs the egress CA");
+  const dial = opts.dialUpstream ?? dialPublic;
+  // One HTTP server parses every terminated connection; which host and address a request
+  // belongs to is fixed by its TLS socket, never by anything in the request.
+  const route = new WeakMap<object, { host: string; address: string; rules: readonly Injection[] }>();
+  const injector = http.createServer((req, res) => {
+    const r = route.get(req.socket);
+    if (!r) return void res.destroy();
+    // The Host header must name the host the tunnel was opened (and checked) for:
+    // otherwise one injected tunnel would carry the credential to another virtual host.
+    const named = (req.headers.host ?? "").toLowerCase().replace(/:443$/, "");
+    if (named !== r.host) {
+      audit({ decision: "deny", target: `${r.host}:443`, reason: `Host header ${JSON.stringify(named)} inside an injected tunnel` });
+      res.writeHead(421, { "content-type": "text/plain", connection: "close" }).end("misdirected request\n");
+      return;
+    }
+    const headers: http.OutgoingHttpHeaders = {};
+    for (const [k, v] of Object.entries(req.headers)) if (!HOP.has(k) && v !== undefined) headers[k] = v;
+    for (const rule of r.rules) headers[rule.header.toLowerCase()] = rule.value;
+    const up = http.request({
+      method: req.method,
+      path: req.url,
+      headers,
+      // No `agent`: Node uses createConnection only when agent is undefined; `agent: false`
+      // would silently dial the host by NAME, skipping the address that was checked.
+      createConnection: () => dial(r.address, r.host),
+      timeout: 120_000,
+    });
+    up.on("response", (ur) => {
+      const out: http.OutgoingHttpHeaders = {};
+      for (const [k, v] of Object.entries(ur.headers)) if (!HOP.has(k) && v !== undefined) out[k] = v;
+      res.writeHead(ur.statusCode ?? 502, out);
+      ur.pipe(res);
+      audit({ decision: "inject", target: `${r.host}:443`, method: req.method, path: (req.url ?? "").split("?")[0], status: ur.statusCode, headers: r.rules.map((x) => x.header) });
+    });
+    up.on("timeout", () => up.destroy(new Error("upstream timeout")));
+    up.on("error", (e) => {
+      audit({ decision: "error", target: `${r.host}:443`, address: r.address, reason: e.message });
+      if (!res.headersSent) res.writeHead(502, { "content-type": "text/plain" }).end(`egress: ${e.message}\n`);
+      else res.destroy();
+    });
+    req.pipe(up);
+  });
+
   let open = 0;
   const server = net.createServer((client) => {
     if (open >= MAX_CONNS) {
@@ -171,6 +243,21 @@ export function startEgressProxy(opts: EgressOptions): EgressProxy {
         if (!d.ok) {
           audit({ decision: "deny", target, reason: d.reason });
           client.end(`HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\negress denied: ${d.reason}\n`);
+          return;
+        }
+        const rules = inject.filter((x) => x.host === d.host.toLowerCase().replace(/\.$/, ""));
+        if (rules.length > 0) {
+          // The client speaks first only after the 200; anything pipelined before it would
+          // have to be replayed into the TLS layer, so it is refused rather than guessed at.
+          if (rest.length) return void client.destroy();
+          client.setTimeout(0);
+          audit({ decision: "allow", target, address: d.address, inject: rules.map((x) => x.header) });
+          client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+          const secure = new tls.TLSSocket(client, { isServer: true, secureContext: opts.ca!.contextFor(rules[0]!.host), ALPNProtocols: ["http/1.1"] });
+          secure.on("error", () => client.destroy());
+          route.set(secure, { host: rules[0]!.host, address: d.address, rules });
+          injector.emit("connection", secure);
+          client.resume();
           return;
         }
         const upstream = net.connect({ host: d.address, port: 443, timeout: CONNECT_TIMEOUT_MS });
@@ -204,6 +291,7 @@ export function startEgressProxy(opts: EgressOptions): EgressProxy {
   return {
     close: () => {
       server.close();
+      injector.close();
       try {
         fs.rmSync(opts.socketPath, { force: true });
       } catch {

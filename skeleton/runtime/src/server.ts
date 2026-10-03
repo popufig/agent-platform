@@ -535,6 +535,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         env: { ...template.settings.env, ...opts.secrets.projected(template.id) },
         files: template.settings.files,
       },
+      inject: opts.secrets.injections(template.id),
     });
     const env = new VsockExecutionEnv({ transport: engine.transportFor(record.id, record.daemonPort), cwd: WORK, token });
     try {
@@ -551,6 +552,11 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         });
       }
       const model = opts.resolveModel(template.model);
+      const injectedHosts = [...new Set(opts.secrets.injections(template.id).map((x) => x.host))];
+      const injectNote = injectedHosts.length && engine.name === "firecracker"
+        ? `Requests to ${injectedHosts.join(", ")} are authenticated by the platform's proxy automatically; ` +
+          "you never see or need those credentials, so do not look for or ask about them."
+        : "";
       // Prompt and egress are read live each turn; kit, model and effort are fixed per start.
       const live = (): AgentTemplate => agentOf(record.templateId) ?? template;
       const harness = new AgentHarness({
@@ -563,7 +569,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         resources: { skills: loaded.skills },
         // The CALLBACK form, re-invoked every turn, so the skill list stays current after reload.
         systemPrompt: ({ resources }) =>
-          [BASE_PROMPT, engine.networkNote(live().egress), live().prompt, formatSkillsForSystemPrompt(resources.skills ?? [])]
+          [BASE_PROMPT, engine.networkNote(live().egress), injectNote, live().prompt, formatSkillsForSystemPrompt(resources.skills ?? [])]
             .filter(Boolean)
             .join("\n\n"),
       });
@@ -1210,14 +1216,14 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       }
       try {
         if (req.method === "PUT") {
-          let body: { value?: unknown };
+          let body: { value?: unknown; inject?: unknown };
           try {
             body = JSON.parse(await readBody(req)) as typeof body;
           } catch {
-            send(res, 400, { error: 'body must be JSON of the form {"value": "..."}' });
+            send(res, 400, { error: 'body must be JSON of the form {"value": "...", "inject"?: {"host", "header", "prefix"?}}' });
             return;
           }
-          await opts.secrets.set(id, name, body.value);
+          await opts.secrets.set(id, name, body.value, body.inject);
         } else {
           await opts.secrets.remove(id, name);
         }

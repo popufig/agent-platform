@@ -284,7 +284,7 @@ func remountReadOnlyRecursive(target string) error {
 //
 // After it returns, "/" is the session root, the workspace is at /workspace, and the
 // skill layer -- if one was configured -- is read-only at /skills.
-func buildSessionRoot(sessionDir, skillsDir, configDir, scratchDir string, owner *tenantCredential) error {
+func buildSessionRoot(sessionDir, skillsDir, configDir, scratchDir string, trustBundle []byte, owner *tenantCredential) error {
 	if err := assertSoleMountNamespace(); err != nil {
 		return err
 	}
@@ -392,6 +392,20 @@ func buildSessionRoot(sessionDir, skillsDir, configDir, scratchDir string, owner
 	if configDir != "" {
 		if err := bindReadOnly(configDir, filepath.Join(newRoot, "agent", "config"), "agent config"); err != nil {
 			return err
+		}
+	}
+
+	// The trust bundle for the platform's egress proxy, present only when this Agent has
+	// credentials the proxy injects (decision #85): the system roots plus the platform CA
+	// that signs the proxy's certificates for exactly those hosts. A root-owned file in a
+	// root-owned directory of the tmpfs root, so the tenant reads it and cannot replace it.
+	if len(trustBundle) > 0 {
+		dir := filepath.Join(newRoot, "agent", "trust")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return fmt.Errorf("mkdir %s: %w", dir, err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "ca-bundle.pem"), trustBundle, 0o644); err != nil {
+			return fmt.Errorf("write trust bundle: %w", err)
 		}
 	}
 

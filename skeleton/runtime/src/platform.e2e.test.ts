@@ -13,7 +13,9 @@
  *   4. delete: the container, the volume, the transcript and the record are gone.
  *   ... 5-8: Agents, people, compaction, kits;
  *   9. tool settings and secrets reach only their own Agent's sandboxes, read-only, and
- *      secret values are redacted from what the model, the transcript and the browser see.
+ *      secret values are redacted from what the model, the transcript and the browser see;
+ *  10. (Firecracker) an injected credential is added by the proxy for its one host, the
+ *      guest trusts the platform CA only there, and the value never enters the sandbox.
  *
  * It listens on ports disjoint from `make up`'s defaults so it can run beside a live one.
  */
@@ -652,6 +654,65 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     const secretsFile = await fs.readFile(nodePath.join(stateDir, "secrets.json"), "utf8");
     assert.ok(!secretsFile.includes(SECRET), "deleting an Agent deletes its secrets");
     assert.equal((await fs.stat(nodePath.join(stateDir, "secrets.json"))).mode & 0o777, 0o600);
+
+    // -- 10. an injected credential is used through the proxy, never seen in the sandbox --
+    if (engine.name === "firecracker") {
+      const PROBE = "probe-value-0123456789";
+      const ri = await admin(SHELL, "/agents", {
+        method: "POST",
+        origin: shellOrigin,
+        body: JSON.stringify({ ...agentBody, label: "Injector", egress: ["pypi.org", "python.org"] }),
+      });
+      const injector = ((await ri.json()) as { id: string }).id;
+      const put = await admin(SHELL, `/agents/${injector}/secrets/PROBE_KEY`, {
+        method: "PUT",
+        origin: shellOrigin,
+        body: JSON.stringify({ value: PROBE, inject: { host: "pypi.org", header: "X-Platform-Probe" } }),
+      });
+      assert.equal(put.status, 200, await put.clone().text());
+      const r = await call(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId: injector }) });
+      const rec = (await r.json()) as { id: string; port: number };
+      created.push(rec.id);
+      faux.setResponses([fauxAssistantMessage([fauxText("ready")])]);
+      await call(rec.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "start" }) });
+      await waitIdle(call, rec.port);
+      const env = new VsockExecutionEnv({
+        transport: engine.transportFor(rec.id, store.get(rec.id)!.daemonPort),
+        token: deriveToken(store.tokenSeed, rec.id),
+        cwd: "/workspace",
+      });
+      try {
+        const x = await env.exec(
+          [
+            `env | grep -c ${PROBE} || true`,
+            "ls -l /agent/trust/ca-bundle.pem; touch /agent/trust/x 2>/dev/null && echo WRITABLE || echo readonly",
+            "python3 -c \"import requests; print('py', requests.get('https://pypi.org/simple/requests/', timeout=60).status_code)\"",
+            "curl -sS -o /dev/null -w 'curl %{http_code}\\n' https://pypi.org/simple/",
+            "curl -svo /dev/null https://pypi.org/simple/ 2>&1 | grep -i 'issuer:' | sed 's/^/pypi /'",
+            "curl -svo /dev/null https://docs.python.org/3/ 2>&1 | grep -i 'issuer:' | sed 's/^/docs /'",
+          ].join("; "),
+          { timeout: 180_000 },
+        );
+        assert.ok(x.ok);
+        const out = x.value.stdout + x.value.stderr;
+        assert.match(out, /^0$/m, `the injected value is not in the sandbox's environment: ${out}`);
+        assert.match(out, /-rw-r--r--\s+1 root\s+root .*ca-bundle\.pem/, out);
+        assert.match(out, /readonly/, "the trust bundle cannot be replaced by the tenant");
+        assert.match(out, /^py 200$/m, `Python trusts the proxy's certificate: ${out}`);
+        assert.match(out, /^curl 200$/m, `curl trusts it: ${out}`);
+        assert.match(out, /^pypi .*agent-platform egress CA/m, `the injected host is terminated by the platform: ${out}`);
+        assert.match(out, /^docs .*issuer:/m, out);
+        assert.doesNotMatch(out, /^docs .*agent-platform egress CA/m, "every other host stays end-to-end TLS");
+      } finally {
+        await env.cleanup();
+      }
+      const audit10 = await fs.readFile(nodePath.join(stateDir, "sandboxes", rec.id, "egress.log"), "utf8");
+      assert.match(audit10, /"decision":"inject","target":"pypi\.org:443".*"status":200.*"headers":\["X-Platform-Probe"\]/, audit10.slice(-600));
+      assert.ok(!audit10.includes(PROBE), "the audit log never holds the value");
+      await platform.deleteSession(rec.id);
+      created.splice(created.indexOf(rec.id), 1);
+      await admin(SHELL, `/agents/${injector}`, { method: "DELETE", origin: shellOrigin });
+    }
   } finally {
     for (const id of created) await platform.deleteSession(id).catch(() => {});
     await platform.close().catch(() => {});

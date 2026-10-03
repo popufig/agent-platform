@@ -175,12 +175,17 @@
       <label>Tool config files — served read-only at /agent/config (XDG_CONFIG_HOME); start each file with a line "&gt;&gt;&gt; path"
         <textarea id="f-files" rows="5" spellcheck="false" placeholder=">>> mytool/config.toml&#10;endpoint = &quot;https://example.com&quot;"></textarea></label>
       <div id="secrets-box">
-        <div class="hint">Secrets — set as variables in this Agent's sessions only, never shown again, and masked in tool output. Anyone who can use the Agent can make it reveal them.</div>
+        <div class="hint">Secrets — never shown again. Without a host, a secret is a variable in this Agent's sessions (masked in tool output, but anyone who can use the Agent can make it reveal it). With a host, it never enters a session: the platform adds it as that header to HTTPS requests to exactly that host, which must also be on the network allowlist.</div>
         <div id="slist" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div>
         <div class="grid" style="grid-template-columns:1fr 2fr auto">
           <input id="s-name" placeholder="API_TOKEN" spellcheck="false" autocomplete="off">
           <input id="s-value" type="password" placeholder="value" autocomplete="new-password">
           <button class="btn" type="button" id="s-set">Set secret</button>
+        </div>
+        <div class="grid" style="grid-template-columns:2fr 2fr 1fr;margin-top:6px">
+          <input id="s-host" placeholder="inject for host, e.g. api.search.brave.com (optional)" spellcheck="false" autocomplete="off">
+          <input id="s-header" placeholder="as header, e.g. X-Subscription-Token" spellcheck="false" autocomplete="off">
+          <input id="s-prefix" placeholder="prefix, e.g. Bearer" spellcheck="false" autocomplete="off">
         </div>
       </div>
       <div class="hint" id="ahint"></div>
@@ -443,8 +448,7 @@ function edit(id) {
   $("f-env").value = Object.entries(st.env).map(([k, v]) => `${k}=${v}`).join("\n");
   $("f-files").value = st.files.map((f) => `>>> ${f.path}\n${f.content.replace(/\n$/, "")}`).join("\n");
   $("secrets-box").hidden = !a;
-  $("s-name").value = "";
-  $("s-value").value = "";
+  for (const f of ["s-name", "s-value", "s-host", "s-header", "s-prefix"]) $(f).value = "";
   renderSecrets(a);
   $("ahint").textContent = a
     ? "Saving creates a new version. Instructions and the network allowlist apply to running sessions from their next turn; kit, model, effort, tool settings and secrets apply when a session starts."
@@ -456,8 +460,8 @@ function edit(id) {
 }
 
 function renderSecrets(a) {
-  $("slist").replaceChildren(...(a?.secrets ?? []).map((name) => {
-    const chip = el("span", "chip", name + " ");
+  $("slist").replaceChildren(...(a?.secrets ?? []).map(({ name, inject }) => {
+    const chip = el("span", "chip", inject ? `${name} → ${inject.header} @ ${inject.host} ` : `${name} (variable) `);
     const x = el("button", "x", "×");
     x.type = "button";
     x.title = `Delete secret ${name}`;
@@ -467,24 +471,28 @@ function renderSecrets(a) {
   }));
 }
 
-async function secretCall(name, method, value) {
+async function secretCall(name, method, value, inject) {
   const r = await fetch(`/agents/${encodeURIComponent(editing)}/secrets/${encodeURIComponent(name)}`, {
     method,
     headers: { "content-type": "application/json" },
-    body: method === "PUT" ? JSON.stringify({ value }) : undefined,
+    body: method === "PUT" ? JSON.stringify({ value, inject }) : undefined,
   });
   const out = await r.json().catch(() => ({}));
   if (!r.ok) { $("aerr").textContent = out.error ?? `HTTP ${r.status}`; return; }
   $("aerr").textContent = "";
-  $("s-name").value = "";
-  $("s-value").value = "";
+  for (const f of ["s-name", "s-value", "s-host", "s-header", "s-prefix"]) $(f).value = "";
   const a = catalog.agents.find((x) => x.id === editing);
   if (a) { a.secrets = out.secrets; renderSecrets(a); }
 }
 $("s-set").onclick = () => {
   const name = $("s-name").value.trim();
   if (!name || !$("s-value").value) { $("aerr").textContent = "a secret needs a name and a value"; return; }
-  secretCall(name, "PUT", $("s-value").value);
+  const host = $("s-host").value.trim();
+  const header = $("s-header").value.trim();
+  if (Boolean(host) !== Boolean(header)) { $("aerr").textContent = "to inject, give both the host and the header"; return; }
+  // A prefix like "Bearer" needs its separating space; add it unless one was typed.
+  const prefix = $("s-prefix").value && !/\s$/.test($("s-prefix").value) ? `${$("s-prefix").value} ` : $("s-prefix").value;
+  secretCall(name, "PUT", $("s-value").value, host ? { host, header, prefix } : undefined);
 };
 
 /** "NAME=value" lines -> object; throws with the offending line. */

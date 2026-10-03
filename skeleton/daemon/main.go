@@ -32,6 +32,7 @@ func main() {
 		doIsolate      = flag.Bool("isolate", false, "build a per-session mount namespace and pivot_root into it (needs CAP_SYS_ADMIN)")
 		sessionDir     = flag.String("session-dir", "", "host directory to bind at /workspace when -isolate is set")
 		configDir      = flag.String("config-dir", "", "host directory to bind READ-ONLY at /agent/config when -isolate is set: the Agent's rendered tool settings (CLI config files). Empty means no /agent/config.")
+		trustCA        = flag.String("trust-ca", "", "PEM file of an extra CA the tenant must trust (the platform egress proxy's), combined with the system roots at /agent/trust/ca-bundle.pem when -isolate is set. Empty means no bundle.")
 		skillsDir      = flag.String("skills-dir", "", "host directory to bind READ-ONLY at /skills when -isolate is set. Stands in for the control plane's rendered skill layer (decision 5.4/O6); empty means the session gets no /skills at all.")
 		scratch        = flag.String("scratch", "/run/agent-scratch", "writable, never-captured tmpfs path")
 		tenantUID      = flag.Int("tenant-uid", 65534, "uid for tenant-authored code; 0 disables the drop (DANGEROUS)")
@@ -110,6 +111,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("read %s: %v", *sessionEnvFile, err)
 	}
+	trustBundle, err := readTrustBundle(*trustCA)
+	if err != nil {
+		log.Fatalf("read %s: %v", *trustCA, err)
+	}
 	authToken, err := readAuthToken(*authTokenFile)
 	if err != nil {
 		log.Fatalf("read %s: %v", *authTokenFile, err)
@@ -127,7 +132,7 @@ func main() {
 
 	tempDir := ""
 	if *doIsolate {
-		if err := buildSessionRoot(*sessionDir, *skillsDir, *configDir, *scratch, cred); err != nil {
+		if err := buildSessionRoot(*sessionDir, *skillsDir, *configDir, *scratch, trustBundle, cred); err != nil {
 			// Never degrade to running without the namespace. It is THE boundary
 			// (non-negotiable #2); a daemon that fell back would serve tenant code
 			// with full host visibility while every log line claimed isolation.
@@ -201,6 +206,30 @@ func main() {
 	if err := srv.Serve(lis); err != nil {
 		log.Fatalf("serve: %v", err)
 	}
+}
+
+// systemRoots is where Alpine's ca-certificates package puts the system trust store.
+const systemRoots = "/etc/ssl/certs/ca-certificates.crt"
+
+// readTrustBundle returns the system roots followed by the extra CA, or nil without one.
+// Tools that take a bundle path (SSL_CERT_FILE, REQUESTS_CA_BUNDLE, CURL_CA_BUNDLE)
+// REPLACE the default store with it, so the extra CA alone would break every other host.
+func readTrustBundle(extra string) ([]byte, error) {
+	if extra == "" {
+		return nil, nil
+	}
+	ca, err := os.ReadFile(extra)
+	if err != nil {
+		return nil, err
+	}
+	if !strings.Contains(string(ca), "-----BEGIN CERTIFICATE-----") {
+		return nil, fmt.Errorf("%s holds no PEM certificate", extra)
+	}
+	roots, err := os.ReadFile(systemRoots)
+	if err != nil {
+		return nil, fmt.Errorf("system roots: %w", err)
+	}
+	return append(append(roots, '\n'), ca...), nil
 }
 
 // listenOn accepts both transports deliberately.
