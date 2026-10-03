@@ -156,6 +156,11 @@ export class StateStore {
     await this.#persist([...this.#records, record]);
   }
 
+  async retitle(id: string, title: string): Promise<void> {
+    if (!this.get(id)) throw new Error(`no session ${id}`);
+    await this.#persist(this.#records.map((r) => (r.id === id ? { ...r, title } : r)));
+  }
+
   async remove(id: string): Promise<void> {
     await this.#persist(this.#records.filter((r) => r.id !== id));
     await fs.rm(this.transcriptPath(id), { force: true });

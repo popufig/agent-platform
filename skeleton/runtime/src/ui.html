@@ -38,7 +38,20 @@
   .turn { margin-bottom: 18px; }
   .who { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin-bottom: 4px; }
   .user .bubble { background: var(--panel); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 0 6px 6px 0; white-space: pre-wrap; }
-  .assistant .bubble { white-space: pre-wrap; }
+  .assistant .bubble { white-space: normal; overflow-wrap: anywhere; }
+  .md p { margin: 0 0 8px; white-space: pre-wrap; }
+  .md h1, .md h2, .md h3, .md h4 { margin: 12px 0 6px; line-height: 1.3; }
+  .md h1 { font-size: 18px; } .md h2 { font-size: 16px; } .md h3, .md h4 { font-size: 14px; }
+  .md ul, .md ol { margin: 0 0 8px; padding-left: 22px; }
+  .md li { margin: 2px 0; white-space: pre-wrap; }
+  .md code { font: 12.5px var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .md pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; overflow-x: auto; margin: 0 0 8px; }
+  .md pre code { border: none; padding: 0; background: none; white-space: pre; }
+  .md blockquote { margin: 0 0 8px; padding: 2px 10px; border-left: 3px solid var(--line); color: var(--dim); white-space: pre-wrap; }
+  .md table { border-collapse: collapse; margin: 0 0 8px; font-size: 13px; display: block; overflow-x: auto; }
+  .md th, .md td { border: 1px solid var(--line); padding: 3px 8px; text-align: left; white-space: pre-wrap; }
+  .md th { background: var(--panel); }
+  .md a { color: var(--accent); }
   .thinking .bubble { color: var(--dim); font-style: italic; white-space: pre-wrap; font-size: 13px; }
   .tool {
     border: 1px solid var(--line); border-radius: 6px; margin: 8px 0; overflow: hidden;
@@ -166,6 +179,105 @@ function block(cls, who) {
   return bubble;
 }
 
+// ---- Markdown -----------------------------------------------------------
+// The model's text is untrusted. This renderer only ever CREATES elements and assigns
+// textContent / validated hrefs; it never parses HTML, so no model output can become
+// markup, an attribute or a script. Links: http(s) open in a new tab; /workspace paths
+// become same-origin downloads; anything else stays plain text.
+function mdInline(parent, text) {
+  const re = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\[[^\]\n]+\]\([^)\s]+\))|(\*[^*\s][^*\n]*\*)|(https?:\/\/[^\s<>()]+)/g;
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index > last) parent.append(document.createTextNode(text.slice(last, m.index)));
+    const t = m[0];
+    if (m[1]) { const c = document.createElement("code"); c.textContent = t.slice(1, -1); parent.append(c); }
+    else if (m[2]) { const b = document.createElement("strong"); mdInline(b, t.slice(2, -2)); parent.append(b); }
+    else if (m[4]) { const i = document.createElement("em"); mdInline(i, t.slice(1, -1)); parent.append(i); }
+    else {
+      const label = m[3] ? t.slice(1, t.indexOf("](")) : t;
+      const href = m[3] ? t.slice(t.indexOf("](") + 2, -1) : t;
+      parent.append(mdLink(label, href));
+    }
+    last = m.index + t.length;
+  }
+  if (last < text.length) parent.append(document.createTextNode(text.slice(last)));
+}
+function mdLink(label, href) {
+  const a = document.createElement("a");
+  a.textContent = label;
+  if (/^https?:\/\//i.test(href)) { a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; }
+  if (/^\/workspace\/[^\0]+$/.test(href)) { a.href = "/download?" + new URLSearchParams({ path: href }); a.setAttribute("download", ""); return a; }
+  return document.createTextNode(label);
+}
+function renderMarkdown(el, src) {
+  el.replaceChildren();
+  el.classList.add("md");
+  const lines = src.split("\n");
+  let para = [];
+  const flush = () => { if (para.length) { const p = document.createElement("p"); mdInline(p, para.join("\n")); el.append(p); para = []; } };
+  const cells = (l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    const fence = /^\s*```(.*)$/.exec(l);
+    if (fence) {
+      flush();
+      const body = [];
+      for (i++; i < lines.length && !/^\s*```\s*$/.test(lines[i]); i++) body.push(lines[i]);
+      const pre = document.createElement("pre"); const code = document.createElement("code");
+      code.textContent = body.join("\n"); pre.append(code); el.append(pre);
+      continue;
+    }
+    const h = /^(#{1,4})\s+(.*)$/.exec(l);
+    if (h) { flush(); const e = document.createElement("h" + h[1].length); mdInline(e, h[2]); el.append(e); continue; }
+    if (/\|/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(lines[i + 1])) {
+      flush();
+      const table = document.createElement("table");
+      const tr = document.createElement("tr");
+      for (const c of cells(l)) { const th = document.createElement("th"); mdInline(th, c); tr.append(th); }
+      table.append(tr);
+      for (i += 2; i < lines.length && /\|/.test(lines[i]) && lines[i].trim(); i++) {
+        const r = document.createElement("tr");
+        for (const c of cells(lines[i])) { const td = document.createElement("td"); mdInline(td, c); r.append(td); }
+        table.append(r);
+      }
+      i--;
+      el.append(table);
+      continue;
+    }
+    const li = /^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/.exec(l);
+    if (li) {
+      flush();
+      const list = document.createElement(li[1] ? "ul" : "ol");
+      for (; i < lines.length; i++) {
+        const m = /^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/.exec(lines[i]);
+        if (!m || !!m[1] !== !!li[1]) break;
+        const item = document.createElement("li"); mdInline(item, m[3]); list.append(item);
+      }
+      i--;
+      el.append(list);
+      continue;
+    }
+    if (/^\s*>/.test(l)) {
+      flush();
+      const q = [];
+      for (; i < lines.length && /^\s*>/.test(lines[i]); i++) q.push(lines[i].replace(/^\s*>\s?/, ""));
+      i--;
+      const bq = document.createElement("blockquote"); mdInline(bq, q.join("\n")); el.append(bq);
+      continue;
+    }
+    if (!l.trim()) { flush(); continue; }
+    para.push(l);
+  }
+  flush();
+}
+// Streaming: keep the raw text, re-render at most once per frame.
+function appendMarkdown(el, delta) {
+  el._raw = (el._raw || "") + delta;
+  if (el._pending) return;
+  el._pending = true;
+  requestAnimationFrame(() => { el._pending = false; const was = atBottom(); renderMarkdown(el, el._raw); pin(was); });
+}
+
 function note(text, bad) {
   const was = atBottom();
   const d = document.createElement("div");
@@ -187,7 +299,9 @@ function setBusy(v) {
 
 // ---- event stream -------------------------------------------------------
 const es = new EventSource("/events");
-const on = (name, fn) => es.addEventListener(name, (e) => fn(JSON.parse(e.data)));
+// One handler table for live events and for a full-history replay, so both render alike.
+const handlers = {};
+const on = (name, fn) => { handlers[name] = fn; es.addEventListener(name, (e) => fn(JSON.parse(e.data))); };
 
 // The server replays its history to every new connection, and EventSource reconnects on
 // its own after any blip. Without this, one dropped connection renders the whole
@@ -205,11 +319,11 @@ on("user", (d) => { block("user", d.actor || "you").textContent = d.text; cur = 
 on("run", (d) => { if (d.state === "start") setBusy(true); });
 on("thinking", (d) => {
   if (!curThinking) curThinking = block("thinking", "thinking");
-  const was = atBottom(); curThinking.textContent += d.text; pin(was);
+  appendMarkdown(curThinking, d.text);
 });
 on("delta", (d) => {
   if (!cur) { cur = block("assistant", "assistant"); curThinking = null; }
-  const was = atBottom(); cur.textContent += d.text; pin(was);
+  appendMarkdown(cur, d.text);
 });
 on("message_end", (d) => {
   if (d.errorMessage) note("error: " + d.errorMessage, true);
@@ -245,6 +359,20 @@ on("tool_end", (d) => {
   refreshFs();
 });
 on("failed", (d) => note("turn failed: " + d.error, true));
+on("truncated", () => {
+  const b = document.createElement("button");
+  b.textContent = "Older messages are hidden — load the full history";
+  b.style.margin = "0 0 12px";
+  b.onclick = async () => {
+    if (busy) { note("wait for the current turn to finish", true); return; }
+    b.disabled = true;
+    const frames = await (await fetch("/history")).json();
+    stream.replaceChildren();
+    toolEls.clear(); cur = null; curThinking = null;
+    for (const f of frames) handlers[f.type]?.(f.data);
+  };
+  stream.prepend(b);
+});
 on("note", (d) => note(d.text));
 on("idle", () => { setBusy(false); refreshFs(); });
 on("reloaded", (d) => { note(`reloaded: ${d.tools} manifest tools, ${d.skills} skills`); refreshState(); });

@@ -70,6 +70,10 @@
     font-size: 14px; line-height: 1; padding: 0 2px; margin-left: 2px;
   }
   .tab .x:hover { color: var(--bad); }
+  /* display:flex beats [hidden] unless restated (the overlay bug, again) */
+  .tab[hidden] { display: none; }
+  .tab.done .dot { background: var(--ok); }
+  .tab.done .label::after { content: " · done"; color: var(--ok); }
   .tab.failed .label::after { content: " · unavailable"; color: var(--bad); }
   .empty { padding: 48px; color: var(--dim); text-align: center; }
   .err { color: var(--bad); font-size: 12px; padding: 0 10px; white-space: nowrap; }
@@ -113,6 +117,8 @@
 <nav class="tabs" id="tabs">
   <span class="brand">agent platform <span id="me" style="font-weight:400;margin-left:6px"></span></span>
   <span id="tablist" style="display:flex;gap:2px"></span>
+  <input id="filter" placeholder="filter sessions" title="Filter by title, id or owner"
+         style="font:inherit;font-size:12px;margin:6px 8px;padding:3px 8px;width:140px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)">
   <span class="spacer"></span>
   <span class="err" id="err"></span>
   <span class="new">
@@ -234,7 +240,20 @@ function addView(a) {
   close.onclick = (e) => { e.stopPropagation(); remove(a.id); };
   const who = me && a.owner !== me.login ? ` · ${a.owner}` : "";
   tab.append(el("span", "dot"), el("span", "id", a.title), el("span", "label", a.id + who), close);
-  tab.onclick = () => show(a.id);
+  tab.onclick = () => { show(a.id); clearDone(a.id); };
+  tab.title = "Double-click to rename";
+  tab.ondblclick = async () => {
+    const title = prompt("Session title", views.get(a.id)?.info.title ?? a.title);
+    if (!title || !title.trim()) return;
+    const r = await fetch(`/sessions/${encodeURIComponent(a.id)}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: title.trim() }),
+    });
+    if (!r.ok) { $("err").textContent = (await r.json()).error ?? `HTTP ${r.status}`; return; }
+    const v = views.get(a.id);
+    if (v) { v.info.title = title.trim(); v.tab.querySelector(".id").textContent = title.trim(); }
+  };
   $("tablist").append(tab);
 
   const pane = el("div", "pane");
@@ -278,7 +297,16 @@ async function sync() {
     if (!views.has(a.id)) addView(a);
     const cur = views.get(a.id);
     cur.info = a;
+    // A background Session that just finished: mark it and count it in the page title.
+    if (cur.wasBusy && !a.busy && (document.hidden || active !== a.id)) {
+      cur.tab.classList.add("done");
+      unread.add(a.id);
+      updateTitle();
+    }
+    cur.wasBusy = !!a.busy;
     cur.tab.classList.toggle("busy", !!a.busy);
+    const q = $("filter").value.trim().toLowerCase();
+    cur.tab.hidden = !!q && ![a.title, a.id, a.owner, a.templateLabel].some((x) => String(x ?? "").toLowerCase().includes(q));
     cur.tab.classList.toggle("failed", !!a.error);
   }
   if (active === null || !views.has(active)) show(views.keys().next().value ?? null);
@@ -317,6 +345,10 @@ async function remove(id) {
 }
 
 let me = null;
+const unread = new Set();
+function updateTitle() { document.title = unread.size ? `(${unread.size}) agent-platform` : "agent-platform"; }
+function clearDone(id) { unread.delete(id); views.get(id)?.tab.classList.remove("done"); updateTitle(); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && active) clearDone(active); });
 
 // ---- People (admins) ------------------------------------------------------------------
 async function loadUsers() {
@@ -447,6 +479,7 @@ $("agentsbtn").onclick = async () => {
   $("usersbtn").hidden = me.role !== "admin";
   await loadAgents();
   $("create").onclick = create;
+  $("filter").addEventListener("input", () => sync().catch(() => {}));
   await sync();
   // `busy` is an in-memory flag with no RPC behind it, so polling is cheap; it also picks
   // up Sessions created or deleted from another browser.

@@ -204,6 +204,8 @@ interface Slot {
   readonly history: string[];
   server: http.Server | null;
   historySize: number;
+  /** The replay buffer dropped its oldest frames; the pane offers the full history. */
+  truncated: boolean;
   /** Admission control: a server-side flag, NOT `harness.phase` (which goes idle early). */
   busy: boolean;
   compute: Compute | null;
@@ -228,6 +230,7 @@ function pushFrame(slot: Slot, type: string, data: unknown): string | null {
   slot.historySize += frame.length;
   while (slot.historySize > HISTORY_BYTES && slot.history.length > 1) {
     slot.historySize -= slot.history.shift()!.length;
+    slot.truncated = true;
   }
   return frame;
 }
@@ -249,6 +252,12 @@ function broadcast(slot: Slot, type: string, data: unknown): void {
   }
 }
 
+/** Tool outputs in a full-history download get the same cap as live frames. */
+function capFrameData(data: unknown): unknown {
+  const d = data as { output?: unknown };
+  return typeof d?.output === "string" ? { ...d, output: capText(d.output) } : data;
+}
+
 const capText = (s: string): string => (s.length > FRAME_TEXT_MAX ? `${s.slice(0, FRAME_TEXT_MAX)}\n… truncated` : s);
 
 function contentText(content: unknown): string {
@@ -264,9 +273,18 @@ function contentText(content: unknown): string {
  * shows the conversation so far. Emits the same frames the live listener would have.
  */
 async function replayTranscript(slot: Slot): Promise<void> {
-  // The full branch, not `buildContext()`: after a compaction the model sees a summary, but
-  // the people reading the pane must still see what was said, and by whom.
-  const entries = await slot.session.getBranch();
+  for (const [type, data] of await transcriptFrames(slot.session)) pushFrame(slot, type, data);
+}
+
+/**
+ * The pane frames for a whole transcript. The full branch, not `buildContext()`: after a
+ * compaction the model sees a summary, but people must still see what was said, and by whom.
+ */
+async function transcriptFrames(session: Session<JsonlSessionMetadata>): Promise<Array<[string, unknown]>> {
+  const frames: Array<[string, unknown]> = [];
+  const pushFrame = (_: unknown, type: string, data: unknown) => void frames.push([type, data]);
+  const slot = null;
+  const entries = await session.getBranch();
   let actor: string | undefined;
   let shown = 0;
   for (const entry of entries as unknown as Array<Record<string, unknown>>) {
@@ -311,6 +329,7 @@ async function replayTranscript(slot: Slot): Promise<void> {
     }
   }
   if (shown > 0) pushFrame(slot, "note", { text: "restored from the durable transcript" });
+  return frames;
 }
 
 // ---------------------------------------------------------------------------
@@ -466,6 +485,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       history: [],
       server: null,
       historySize: 0,
+      truncated: false,
       busy: false,
       compute: null,
       starting: null,
@@ -781,10 +801,16 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
       res.write(": connected\n\n");
       // Replay before registering, so a live frame cannot overtake the history it follows.
+      if (slot.truncated) res.write(`event: truncated\ndata: {}\n\n`);
       for (const frame of slot.history) res.write(frame);
       if (slot.busy) res.write(`event: run\ndata: {"state":"start"}\n\n`);
       slot.clients.add(res);
       req.on("close", () => slot.clients.delete(res));
+      return;
+    }
+    // Everything, from the durable transcript (the live buffer keeps only the newest 2 MiB).
+    if (req.method === "GET" && url.pathname === "/history") {
+      send(res, 200, (await transcriptFrames(slot.session)).map(([type, data]) => ({ type, data: capFrameData(data) })));
       return;
     }
     // The workspace as the GUEST sees it, over the wire -- not a host directory.
@@ -1114,6 +1140,33 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       return;
     }
     const del = /^\/sessions\/([^/]+)$/.exec(url.pathname);
+    if (req.method === "PATCH" && del) {
+      const id = decodeURIComponent(del[1]!);
+      const rec = SESSION_ID_RE.test(id) ? store.get(id) : undefined;
+      if (!rec) {
+        send(res, 404, { error: "no such session" });
+        return;
+      }
+      if (!canUseSession(actor, rec)) {
+        send(res, 403, { error: "this Session belongs to someone else" });
+        return;
+      }
+      let body: { title?: unknown };
+      try {
+        body = JSON.parse(await readBody(req)) as typeof body;
+      } catch {
+        send(res, 400, { error: "body must be JSON" });
+        return;
+      }
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      if (!title || title.length > 80) {
+        send(res, 400, { error: "title must be 1–80 characters" });
+        return;
+      }
+      await store.retitle(id, title);
+      send(res, 200, listSessions(actor).find((x) => x.id === id));
+      return;
+    }
     if (req.method === "DELETE" && del) {
       const id = decodeURIComponent(del[1]!);
       const rec = SESSION_ID_RE.test(id) ? store.get(id) : undefined;

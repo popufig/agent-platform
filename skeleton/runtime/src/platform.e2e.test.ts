@@ -381,12 +381,25 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
       "another member cannot drive it",
     );
     assert.equal((await other(SHELL, `/sessions/${mine.id}`, { method: "DELETE", origin: shellOrigin })).status, 403);
+    const rename = (who: typeof member, title: string) =>
+      who(SHELL, `/sessions/${mine.id}`, { method: "PATCH", origin: shellOrigin, body: JSON.stringify({ title }) });
+    assert.equal((await rename(other, "hijacked")).status, 403, "only the owner (or an admin) renames");
+    assert.equal((await rename(member, "  ")).status, 400);
+    const renamed = await rename(member, "Quarterly numbers");
+    assert.equal(renamed.status, 200);
+    assert.equal(((await renamed.json()) as { title: string }).title, "Quarterly numbers");
 
     faux.appendResponses([fauxAssistantMessage([fauxText("noted")])]);
     assert.equal((await member(mine.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "attribute me" }) })).status, 202);
     await waitIdle(member as unknown as ReturnType<typeof client>, mine.port);
     const transcript = await fs.readFile(store.transcriptPath(mine.id), "utf8");
     assert.match(transcript, /"customType":"actor","data":\{"login":"member@test\.example","via":"tailscale"/, "who asked is in the transcript");
+    const history = (await (await member(mine.port, "/history")).json()) as Array<{ type: string; data: { text?: string; actor?: string } }>;
+    assert.ok(
+      history.some((f) => f.type === "user" && f.data.text === "attribute me" && f.data.actor === "member@test.example"),
+      "the full history carries the prompt and who sent it",
+    );
+    assert.equal((await other(mine.port, "/history")).status, 403);
 
     const ra = await admin(SHELL, "/agents", {
       method: "POST",
