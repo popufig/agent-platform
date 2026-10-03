@@ -330,6 +330,11 @@ export class FirecrackerEngine implements SandboxEngine {
   }
 
   networkNote(egressAllow: readonly string[]): string {
+    if (egressAllow.includes("*")) {
+      return "This sandbox has no direct network access. HTTPS (port 443 only) to any public website is " +
+        "available through the proxy already set in HTTPS_PROXY; internal and private addresses are refused. " +
+        "For Python packages create a virtualenv in /workspace (python3 -m venv /workspace/.venv).";
+    }
     return egressAllow.length === 0
       ? "This sandbox has no network access at all."
       : "This sandbox has no direct network access. HTTPS (port 443 only) is available through the " +

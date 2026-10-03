@@ -1,0 +1,13 @@
+{
+  "name": "table_info",
+  "label": "TableInfo",
+  "description": "Describe a data file (CSV, TSV, Excel .xlsx, Parquet, JSON lines): shape, columns with dtypes, missing values, and the first rows. Use it before analysing a file you have not seen.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "path": { "type": "string", "description": "Absolute path of the data file, e.g. /workspace/sales.xlsx" }
+    },
+    "required": ["path"]
+  },
+  "run": { "exec": { "argv": ["python3", "/skills/data-analysis/scripts/table_info.py", "{{path}}"], "cwd": "/workspace", "timeout": 120 } }
+}

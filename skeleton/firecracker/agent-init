@@ -33,6 +33,7 @@ mount -t ext4 -o ro,nosuid,nodev /dev/vdc /skills-src
   for v in HTTPS_PROXY https_proxy HTTP_PROXY http_proxy; do printf '%s=http://127.0.0.1:3128\n' "$v"; done
   printf 'NO_PROXY=localhost,127.0.0.1\nno_proxy=localhost,127.0.0.1\n'
   printf 'PIP_DISABLE_PIP_VERSION_CHECK=1\n'
+  printf 'MATPLOTLIBRC=/etc/matplotlibrc\nMPLBACKEND=Agg\n'
 } > /run/session-env)
 
 ip link set lo up

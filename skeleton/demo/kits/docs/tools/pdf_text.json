@@ -1,0 +1,13 @@
+{
+  "name": "pdf_text",
+  "label": "PdfText",
+  "description": "Print the text of a PDF with its layout preserved (columns and tables stay readable).",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "path": { "type": "string", "description": "Absolute path of the PDF, e.g. /workspace/report.pdf" }
+    },
+    "required": ["path"]
+  },
+  "run": { "exec": { "argv": ["pdftotext", "-layout", "-enc", "UTF-8", "{{path}}", "-"], "cwd": "/workspace", "timeout": 120 } }
+}

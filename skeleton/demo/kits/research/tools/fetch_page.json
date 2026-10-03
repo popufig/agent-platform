@@ -1,0 +1,13 @@
+{
+  "name": "fetch_page",
+  "label": "FetchPage",
+  "description": "Fetch a web page (https only) and return its title and readable main text, without navigation and ads. PDFs are converted to text. Long pages are truncated; the full text is saved under /workspace/pages/.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "url": { "type": "string", "description": "The https URL to fetch" }
+    },
+    "required": ["url"]
+  },
+  "run": { "exec": { "argv": ["python3", "/skills/web-research/scripts/fetch.py", "{{url}}"], "cwd": "/workspace", "timeout": 90 } }
+}

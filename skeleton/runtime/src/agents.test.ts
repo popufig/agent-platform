@@ -23,13 +23,14 @@ test("an empty store is seeded once from the demo templates, owner-only", async 
   const dir = await tmp();
   try {
     const a = await open(dir);
-    assert.deepEqual(a.list().map((x) => x.id), ["data", "search", "text"]);
+    assert.deepEqual(a.list().map((x) => x.id), ["data", "search", "text", "analyst", "researcher", "writer"]);
+    assert.deepEqual(a.current("researcher")!.egress, ["*"], "a research Agent may reach any public site");
     assert.equal(a.current("text")!.effort, "low");
     assert.equal(a.current("data")!.model, "m-1", "seed default model");
     assert.equal((await fs.stat(nodePath.join(dir, "agents.json"))).mode & 0o777, 0o600);
     await a.remove("search");
     const b = await open(dir);
-    assert.deepEqual(b.list().map((x) => x.id), ["data", "text"], "an existing store is never re-seeded");
+    assert.deepEqual(b.list().map((x) => x.id), ["data", "text", "analyst", "researcher", "writer"], "an existing store is never re-seeded");
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }

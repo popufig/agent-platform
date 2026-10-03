@@ -28,11 +28,15 @@ const CONNECT_TIMEOUT_MS = 10_000;
 
 export const DOMAIN_RE = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
-/** Exact match or a subdomain of an allowlisted domain; IP literals never match. */
+/**
+ * Exact match or a subdomain of an allowlisted domain. "*" admits any domain name (research
+ * Agents read arbitrary sites) -- still names only, never IP literals, and the resolved
+ * addresses must still be public, so "*" never reaches the host, the tailnet or a LAN.
+ */
 export function hostAllowed(host: string, allow: readonly string[]): boolean {
   const h = host.toLowerCase().replace(/\.$/, "");
   if (!DOMAIN_RE.test(h)) return false;
-  return allow.some((d) => h === d || h.endsWith(`.${d}`));
+  return allow.some((d) => d === "*" || h === d || h.endsWith(`.${d}`));
 }
 
 /** True only for globally routable unicast addresses. */

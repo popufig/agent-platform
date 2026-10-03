@@ -16,6 +16,14 @@ test("allowlist matches the domain and its subdomains, never lookalikes or IP li
   }
 });
 
+test("* admits any domain name but never an IP literal", async () => {
+  assert.ok(hostAllowed("news.example.org", ["*"]));
+  assert.ok(!hostAllowed("1.2.3.4", ["*"]));
+  assert.ok(!hostAllowed("localhost", ["*"]));
+  const internal = async () => ["10.0.0.7"];
+  assert.equal((await decide(head("intranet.example.com:443"), ["*"], internal)).ok, false, "still public addresses only");
+});
+
 test("only globally routable unicast addresses are public", () => {
   for (const ip of ["151.101.0.223", "140.82.112.3", "2a04:4e42::223"]) assert.ok(isPublicAddress(ip), ip);
   for (const ip of [

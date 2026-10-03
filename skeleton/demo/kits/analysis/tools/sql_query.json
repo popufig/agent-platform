@@ -1,0 +1,14 @@
+{
+  "name": "sql_query",
+  "label": "SqlQuery",
+  "description": "Run one SQL query (SQLite dialect) over data files. Each file becomes a table named after its file name without extension (sales.csv -> sales). Prints up to 200 result rows as a Markdown table; add a LIMIT for large results.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "description": "The SQL query, e.g. SELECT region, SUM(revenue) FROM sales GROUP BY region" },
+      "files": { "type": "string", "description": "Comma-separated absolute paths of the files to load as tables, e.g. /workspace/sales.csv,/workspace/regions.xlsx" }
+    },
+    "required": ["query", "files"]
+  },
+  "run": { "exec": { "argv": ["python3", "/skills/data-analysis/scripts/sql.py", "{{query}}", "{{files}}"], "cwd": "/workspace", "timeout": 300 } }
+}

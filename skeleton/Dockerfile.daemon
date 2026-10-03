@@ -9,7 +9,13 @@ FROM alpine:3.21
 # coreutils for the conformance suite's expectations; python3 and git because an agent
 # sandbox with no toolchain is not a sandbox anyone would recognise -- and because they
 # are what makes the base image read-only mount (`baseDirsRO`) worth testing against.
-RUN apk add --no-cache coreutils python3 git
+RUN apk add --no-cache coreutils python3 py3-pip git curl \
+      py3-pandas py3-numpy py3-scipy py3-pyarrow py3-openpyxl py3-matplotlib py3-tabulate sqlite \
+      postgresql16-client mariadb-client font-wqy-zenhei font-dejavu \
+      py3-requests py3-beautifulsoup4 py3-lxml py3-readability-lxml lynx \
+      pandoc-cli poppler-utils py3-pypdf py3-pdfminer py3-markdown py3-typing-extensions \
+ && pip install --no-cache-dir --break-system-packages --no-deps python-docx==1.2.0 \
+ && printf 'backend: Agg\nfont.family: sans-serif\nfont.sans-serif: WenQuanYi Zen Hei, DejaVu Sans\naxes.unicode_minus: False\n' > /etc/matplotlibrc
 COPY --from=build /out/agentenvd /usr/local/bin/agentenvd
 RUN mkdir -p /workspace /sessions/one /sessions/two /host-only /skills-src
 # Canaries. Neither path is in baseDirsRO, so under -isolate neither exists in the
@@ -20,7 +26,7 @@ RUN echo HOST-ONLY-CANARY-8f3a1c > /host-only/secret.txt \
 # Stands in for the control plane's rendered per-session projection. A FILE, not a
 # flag: /proc/<pid>/cmdline is world-readable and the tenant can read it (measured).
 # 0600 root-owned, read once at boot and unlinked before pivot_root.
-RUN printf 'DEMO_SESSION_VAR=projected-by-the-control-plane\n' > /run/session-env \
+RUN printf 'DEMO_SESSION_VAR=projected-by-the-control-plane\nMATPLOTLIBRC=/etc/matplotlibrc\nMPLBACKEND=Agg\n' > /run/session-env \
  && chmod 600 /run/session-env
 # The per-session RPC token (decision #24), same mechanism: 0600 root-owned, read once,
 # unlinked before pivot_root, never in the daemon's environment or command line.

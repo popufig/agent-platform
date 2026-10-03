@@ -1,0 +1,13 @@
+{
+  "name": "web_search",
+  "label": "WebSearch",
+  "description": "Search the web and return the top results (title, URL, snippet). Follow up with fetch_page on the most relevant URLs before answering.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "description": "The search query" }
+    },
+    "required": ["query"]
+  },
+  "run": { "exec": { "argv": ["python3", "/skills/web-research/scripts/search.py", "{{query}}"], "cwd": "/workspace", "timeout": 60 } }
+}

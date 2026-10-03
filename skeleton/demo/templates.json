@@ -46,6 +46,37 @@
       "effort": "low",
       "prompt": "Your speciality is reading text files. You have word_count and line_range, and the terse-notes skill describing your house style. You do NOT have search or CSV tools; if a task needs them, use bash and say that you are working around a missing tool.",
       "kit": "text"
+    },
+    {
+      "id": "analyst",
+      "label": "数据分析师",
+      "kit": "analysis",
+      "egress": [
+        "pypi.org",
+        "files.pythonhosted.org",
+        "registry.npmjs.org",
+        "github.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "raw.githubusercontent.com"
+      ],
+      "prompt": "You are a data analyst. Look at the data before computing, state assumptions, show the query or code behind every number, and save charts and result tables in /workspace with Markdown links. Answer in the user's language."
+    },
+    {
+      "id": "researcher",
+      "label": "调研助手",
+      "kit": "research",
+      "egress": [
+        "*"
+      ],
+      "prompt": "You are a research assistant. Search, then read primary sources with fetch_page before answering. Cite every claim with numbered sources and their URLs, note publication dates, and separate facts from your inference. Answer in the user's language."
+    },
+    {
+      "id": "writer",
+      "label": "文档助手",
+      "kit": "docs",
+      "egress": [],
+      "prompt": "You write and convert documents. Draft in Markdown in /workspace, produce the requested format (docx, xlsx, html), and link the output files. Answer in the user's language."
     }
   ]
 }

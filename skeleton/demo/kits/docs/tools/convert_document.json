@@ -1,0 +1,14 @@
+{
+  "name": "convert_document",
+  "label": "ConvertDocument",
+  "description": "Convert a document between formats by file extension: .docx, .md, .html, .txt, .odt, .rtf, .epub via pandoc; .pdf to .md/.txt; .xlsx to .csv/.md (first sheet) and .csv to .xlsx. Writes the output file and prints a short preview.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "input": { "type": "string", "description": "Absolute path of the source file in /workspace" },
+      "output": { "type": "string", "description": "Absolute path of the file to create in /workspace; its extension selects the format" }
+    },
+    "required": ["input", "output"]
+  },
+  "run": { "exec": { "argv": ["python3", "/skills/documents/scripts/convert.py", "{{input}}", "{{output}}"], "cwd": "/workspace", "timeout": 180 } }
+}

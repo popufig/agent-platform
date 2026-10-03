@@ -186,9 +186,9 @@ export class AgentStore {
     const egress = o.egress === undefined ? [] : o.egress;
     if (
       !Array.isArray(egress) || egress.length > EGRESS_MAX ||
-      !egress.every((d) => typeof d === "string" && DOMAIN_RE.test(d))
+      !egress.every((d) => d === "*" || (typeof d === "string" && DOMAIN_RE.test(d)))
     ) {
-      throw new AgentError(`egress must be at most ${EGRESS_MAX} lowercase domain names`);
+      throw new AgentError(`egress must be at most ${EGRESS_MAX} lowercase domain names, or "*" for any public site`);
     }
     const access = o.access === undefined ? ["*"] : o.access;
     if (

@@ -320,7 +320,7 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     assert.equal((await call(SHELL, `/agents/${agent.id}`, { method: "DELETE", origin: shellOrigin })).status, 200);
     const cat = (await (await call(SHELL, "/agents")).json()) as { agents: Array<{ id: string }>; kits: string[] };
     assert.ok(!cat.agents.some((a) => a.id === agent.id));
-    assert.deepEqual(cat.kits, ["data", "search", "text"]);
+    assert.deepEqual(cat.kits, ["analysis", "data", "docs", "research", "search", "text"]);
 
     // -- 6. people: identity, membership, ownership, Agent access, attribution -------------
     const as = (login: string | null) => async (port: number, path: string, init: RequestInit & { origin?: string } = {}) => {
@@ -467,6 +467,74 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     ctl7.abort();
     assert.ok(replay7.includes("TURN-ONE: lorem"), "people still see the full history");
     assert.match(replay7, /were summarized/);
+
+    // -- 8. the kits' software really works inside a sandbox -----------------------------
+    const kitSession = async (templateId: string) => {
+      const r = await call(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId }) });
+      assert.equal(r.status, 201, `session from ${templateId}`);
+      const rec = (await r.json()) as { id: string; port: number };
+      created.push(rec.id);
+      const env = new VsockExecutionEnv({
+        transport: engine.transportFor(rec.id, store.get(rec.id)!.daemonPort),
+        token: deriveToken(store.tokenSeed, rec.id),
+        cwd: "/workspace",
+      });
+      const sh = async (cmd: string) => {
+        const x = await env.exec(cmd, { timeout: 120_000 });
+        assert.ok(x.ok, `exec ${cmd}`);
+        return x.value;
+      };
+      return { env, sh };
+    };
+    {
+      const { env, sh } = await kitSession("analyst");
+      try {
+        const libs = await sh("python3 -c 'import pandas, numpy, scipy, pyarrow, openpyxl, matplotlib, tabulate; print(\"libs ok\")'");
+        assert.match(libs.stdout, /libs ok/, libs.stderr);
+        await env.writeFile("/workspace/sales.csv", "月份,地区,收入\n1月,华东,120\n1月,华北,80\n2月,华东,150\n2月,华北,95\n");
+        const info = await sh("python3 /skills/data-analysis/scripts/table_info.py /workspace/sales.csv");
+        assert.match(info.stdout, /4 rows x 3 columns/, info.stderr);
+        const q = await sh(`python3 /skills/data-analysis/scripts/sql.py "SELECT 地区, SUM(收入) AS total FROM sales GROUP BY 地区 ORDER BY total DESC" /workspace/sales.csv`);
+        assert.match(q.stdout, /华东\s*\|\s*270/, q.stdout + q.stderr);
+        const chart = await sh(
+          "python3 -c 'import pandas as pd, matplotlib.pyplot as plt; df=pd.read_csv(\"/workspace/sales.csv\"); " +
+            "ax=df.groupby(\"月份\")[\"收入\"].sum().plot.bar(title=\"每月收入\"); ax.figure.savefig(\"/workspace/c.png\"); " +
+            "import matplotlib; print(matplotlib.get_backend(), matplotlib.rcParams[\"font.sans-serif\"][0])' 2>&1; ls -l /workspace/c.png",
+        );
+        assert.match(chart.stdout, /agg WenQuanYi Zen Hei/i, chart.stdout);
+        assert.doesNotMatch(chart.stdout, /missing from font|Glyph \d+/i, "Chinese glyphs render without warnings");
+        assert.match(chart.stdout, /c\.png/);
+      } finally {
+        await env.cleanup();
+      }
+    }
+    {
+      const { env, sh } = await kitSession("writer");
+      try {
+        await env.writeFile("/workspace/r.md", "# 季度报告\n\n收入增长 **20%**。\n\n| 指标 | 数值 |\n|---|---|\n| 收入 | 270 |\n");
+        const toDocx = await sh("python3 /skills/documents/scripts/convert.py /workspace/r.md /workspace/r.docx");
+        assert.match(toDocx.stdout, /wrote \/workspace\/r\.docx/, toDocx.stderr);
+        const back = await sh("python3 /skills/documents/scripts/convert.py /workspace/r.docx /workspace/back.md");
+        assert.match(back.stdout, /季度报告/, back.stdout + back.stderr);
+        const docx = await sh("python3 -c 'from docx import Document; print(Document(\"/workspace/r.docx\").paragraphs[0].text)'");
+        assert.match(docx.stdout, /季度报告/, docx.stderr);
+      } finally {
+        await env.cleanup();
+      }
+    }
+    {
+      const { env, sh } = await kitSession("researcher");
+      try {
+        const page = await sh("python3 /skills/web-research/scripts/fetch.py https://pypi.org/project/requests/ 2>&1 | head -5");
+        assert.match(page.stdout, /Source: https:\/\/pypi\.org\/project\/requests\//, page.stdout);
+        if (engine.name === "firecracker") {
+          const inside = await sh("python3 /skills/web-research/scripts/fetch.py https://100.86.7.61/ 2>&1; echo rc=$?");
+          assert.doesNotMatch(inside.stdout, /rc=0/, `"*" must not reach internal addresses: ${inside.stdout}`);
+        }
+      } finally {
+        await env.cleanup();
+      }
+    }
   } finally {
     for (const id of created) await platform.deleteSession(id).catch(() => {});
     await platform.close().catch(() => {});
