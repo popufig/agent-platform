@@ -1526,7 +1526,7 @@ domain name, never an IP literal, resolved addresses still public-only, still au
 workspace rasters inline through `/image` (SVG refused; `img-src 'self'` only; external image URLs are never
 fetched).
 
-**Evidence** (`[V]`, 2026-10-03): unit 20/20; `make e2e` on Docker and Firecracker runs the kits' scripts in a
+**Evidence** (`[V]`, 2026-10-03): unit 19/19; `make e2e` on Docker and Firecracker runs the kits' scripts in a
 real sandbox (libraries import; `table_info`/`sql_query` results; a Chinese-titled chart with the CJK font and
 no glyph warnings; Markdown→docx→Markdown keeps Chinese; `fetch_page` through the proxy, UTF-8 decoding; `*`
 still refuses an internal address; `/image` serves PNG, refuses SVG). Live on omarchy with gpt-6-astra: the
