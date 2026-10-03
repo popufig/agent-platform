@@ -37,7 +37,7 @@ DOCS="pandoc-cli poppler-utils py3-pypdf py3-pdfminer py3-markdown py3-typing-ex
 # --usermode skips install scripts; postgresql-common's script is what links the client
 # binaries into /usr/bin, so do it here.
 for b in psql pg_dump pg_restore; do
-  [ -x "root/usr/libexec/postgresql16/$b" ] && ln -sf "/usr/libexec/postgresql16/$b" "root/usr/bin/$b"
+  [ -x "root/usr/libexec/postgresql16/$b" ] && ln -sf "../libexec/postgresql16/$b" "root/usr/bin/$b"  # relative: resolves on the host check and in the guest
 done
 for b in python3 pip3 git curl node npm pandoc pdftotext psql mysql sqlite3 lynx; do
   test -x "root/usr/bin/$b" || { echo "missing $b in rootfs" >&2; exit 1; }
