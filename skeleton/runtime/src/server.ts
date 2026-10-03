@@ -38,6 +38,13 @@ import { fileURLToPath } from "node:url";
 import type { Model, createModels } from "@earendil-works/pi-ai";
 import {
   AgentHarness,
+  DEFAULT_COMPACTION_SETTINGS,
+  calculateContextTokens,
+  compact as summarizeHistory,
+  prepareCompaction,
+  estimateContextTokens,
+  getLastAssistantUsage,
+  shouldCompact,
   Session,
   type JsonlSessionMetadata,
   type Skill,
@@ -257,10 +264,26 @@ function contentText(content: unknown): string {
  * shows the conversation so far. Emits the same frames the live listener would have.
  */
 async function replayTranscript(slot: Slot): Promise<void> {
-  const { messages } = await slot.session.buildContext();
-  for (const m of messages as unknown as Array<Record<string, unknown>>) {
+  // The full branch, not `buildContext()`: after a compaction the model sees a summary, but
+  // the people reading the pane must still see what was said, and by whom.
+  const entries = await slot.session.getBranch();
+  let actor: string | undefined;
+  let shown = 0;
+  for (const entry of entries as unknown as Array<Record<string, unknown>>) {
+    if (entry.type === "custom" && entry.customType === "actor") {
+      actor = (entry.data as { login?: string } | undefined)?.login;
+      continue;
+    }
+    if (entry.type === "compaction") {
+      pushFrame(slot, "note", { text: "earlier turns were summarized for the model to fit its context window" });
+      continue;
+    }
+    if (entry.type !== "message") continue;
+    const m = entry.message as Record<string, unknown>;
+    shown++;
     if (m.role === "user") {
-      pushFrame(slot, "user", { text: contentText(m.content) });
+      pushFrame(slot, "user", { text: contentText(m.content), actor });
+      actor = undefined;
     } else if (m.role === "assistant") {
       pushFrame(slot, "message_start", { role: "assistant" });
       for (const c of (m.content as Array<Record<string, unknown>>) ?? []) {
@@ -287,7 +310,7 @@ async function replayTranscript(slot: Slot): Promise<void> {
       });
     }
   }
-  if (messages.length > 0) pushFrame(slot, "note", { text: "restored from the durable transcript" });
+  if (shown > 0) pushFrame(slot, "note", { text: "restored from the durable transcript" });
 }
 
 // ---------------------------------------------------------------------------
@@ -640,6 +663,54 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     return slot.starting;
   }
 
+  /**
+   * Keep the model's context inside its window. Before and after every turn, if the
+   * context (the larger of the provider-reported usage and pi's estimate) is within
+   * `reserveTokens` of the window, older turns are summarized by the model and recent ones
+   * kept verbatim. Without this a long Session eventually fails every turn with a
+   * context-length error. The full transcript is kept either way.
+   *
+   * Not `harness.compact()`: it hard-codes pi's settings, whose cut point counts ~4
+   * characters per token. Real usage can be far denser (Chinese is ~1 token per character),
+   * and then the cut point keeps everything -- measured: two "compactions" that each called
+   * the model and freed nothing. The keep-recent budget is scaled by the measured
+   * usage/estimate ratio, and nothing is summarized unless something would be cut.
+   */
+  async function maybeCompact(slot: Slot, c: Compute): Promise<void> {
+    const entries = await slot.session.getBranch();
+    const ctx = await slot.session.buildContext();
+    const estimated = estimateContextTokens(ctx.messages).tokens;
+    const usage = getLastAssistantUsage(entries);
+    const reported = usage ? calculateContextTokens(usage) : 0;
+    const tokens = Math.max(estimated, reported);
+    if (!shouldCompact(tokens, c.model.contextWindow, DEFAULT_COMPACTION_SETTINGS)) return;
+
+    const ratio = estimated > 0 && reported > estimated ? reported / estimated : 1;
+    const settings = {
+      ...DEFAULT_COMPACTION_SETTINGS,
+      keepRecentTokens: Math.max(2_000, Math.floor(DEFAULT_COMPACTION_SETTINGS.keepRecentTokens / ratio)),
+    };
+    const prep = prepareCompaction(entries, settings);
+    if (!prep.ok || !prep.value || (prep.value.messagesToSummarize.length === 0 && prep.value.turnPrefixMessages.length === 0)) {
+      broadcast(slot, "note", {
+        text: `the conversation is near the model's context window (~${tokens} of ${c.model.contextWindow} tokens) and nothing older can be summarized; consider starting a new session`,
+      });
+      return;
+    }
+    broadcast(slot, "note", { text: `compacting the conversation (~${tokens} of ${c.model.contextWindow} tokens)…` });
+    try {
+      const r = await summarizeHistory(prep.value, opts.models, c.model, undefined, undefined, c.template.effort);
+      if (!r.ok) throw r.error;
+      await slot.session.appendCompaction(r.value.summary, r.value.firstKeptEntryId, r.value.tokensBefore, r.value.details, false);
+      broadcast(slot, "note", {
+        text: `earlier turns were summarized (${prep.value.messagesToSummarize.length} messages); the full history stays in the transcript`,
+      });
+      log(`  session ${slot.record.id} compacted ~${tokens} tokens (ratio ${ratio.toFixed(2)})`);
+    } catch (e) {
+      broadcast(slot, "note", { text: `compaction failed: ${e instanceof Error ? e.message : String(e)}` });
+    }
+  }
+
   /** `wake`, answering 503/500 itself when the sandbox cannot be had. */
   async function wakeFor(slot: Slot, res: http.ServerResponse): Promise<Compute | null> {
     try {
@@ -863,9 +934,11 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       send(res, 202, { accepted: true });
       // Attribution precedes the turn (core-principles §9): who asked is in the transcript
       // before anything the model does in response.
-      void slot.session
-        .appendCustomEntry("actor", { login: actor.login, via: actor.via, at: new Date().toISOString() })
+      void maybeCompact(slot, c)
+        .then(() => slot.session.appendCustomEntry("actor", { login: actor.login, via: actor.via, at: new Date().toISOString() }))
         .then(() => c.harness.prompt(text))
+        // Still busy while compacting: no new turn may start on a half-rewritten context.
+        .then(() => maybeCompact(slot, c))
         .catch((e: unknown) => broadcast(slot, "failed", { error: e instanceof Error ? e.message : String(e) }))
         .finally(() => {
           slot.busy = false;
@@ -903,13 +976,10 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
 
   const shellRoutes = async (req: http.IncomingMessage, res: http.ServerResponse, url: URL, actor: Actor): Promise<void> => {
     if (req.method === "GET" && url.pathname === "/") {
-      // The whole Session port RANGE, not the Sessions that exist now: the page creates
-      // Sessions without reloading, and a CSP computed at load time blocked every pane
-      // created after it (caught in a real browser, not by curl).
-      const [lo, hi] = store.ports.web;
-      const frames: string[] = [];
-      for (let p = lo; p <= hi; p++) frames.push(...originsFor(p));
-      await servePage(res, "fleet.html", `frame-src ${frames.join(" ")}`);
+      // Any port on our own host name(s), not the Sessions that exist now: the page creates
+      // Sessions without reloading (a load-time list blocked every new pane -- caught in a
+      // real browser), and listing a 1000-port range would make a 50 KB header.
+      await servePage(res, "fleet.html", `frame-src ${hostNames.map((h) => `http://${h}:*`).join(" ")}`);
       return;
     }
     if (req.method === "GET" && url.pathname === "/me") {

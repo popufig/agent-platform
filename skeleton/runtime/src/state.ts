@@ -31,7 +31,27 @@ export interface PortRanges {
   readonly web: readonly [number, number];
 }
 
-export const DEFAULT_PORT_RANGES: PortRanges = { daemon: [9101, 9199], web: [8788, 8886] };
+/**
+ * One browser origin per Session means one port per Session, so the web range IS the
+ * platform's Session capacity. SESSION_PORTS / DAEMON_PORTS ("lo-hi") override; the daemon
+ * range is used by the Docker engine only (Firecracker talks vsock).
+ */
+export const DEFAULT_PORT_RANGES: PortRanges = { daemon: [21000, 21999], web: [20000, 20999] };
+
+export function portRangesFromEnv(env = process.env): PortRanges {
+  const parse = (name: string, fallback: readonly [number, number]): readonly [number, number] => {
+    const raw = env[name];
+    if (!raw) return fallback;
+    const m = /^(\d{4,5})-(\d{4,5})$/.exec(raw);
+    const lo = Number(m?.[1]);
+    const hi = Number(m?.[2]);
+    if (!m || lo < 1024 || hi > 65535 || lo > hi) throw new Error(`${name} must look like 20000-20999`);
+    return [lo, hi];
+  };
+  const r = { daemon: parse("DAEMON_PORTS", DEFAULT_PORT_RANGES.daemon), web: parse("SESSION_PORTS", DEFAULT_PORT_RANGES.web) };
+  if (r.web[0] <= r.daemon[1] && r.daemon[0] <= r.web[1]) throw new Error("SESSION_PORTS and DAEMON_PORTS overlap");
+  return r;
+}
 
 export const SESSION_ID_RE = /^s-[0-9a-f]{8}$/;
 

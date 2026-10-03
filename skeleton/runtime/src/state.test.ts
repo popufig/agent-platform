@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as nodePath from "node:path";
-import { StateStore, type SessionRecord } from "./state.ts";
+import { StateStore, portRangesFromEnv, type SessionRecord } from "./state.ts";
 
 const tmp = () => fs.mkdtemp(nodePath.join(os.tmpdir(), "agent-platform-state-"));
 
@@ -79,4 +79,12 @@ test("transcript paths accept only well-formed session ids", async () => {
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
+});
+
+test("port ranges come from the environment and must not overlap", () => {
+  assert.deepEqual(portRangesFromEnv({}), { daemon: [21000, 21999], web: [20000, 20999] });
+  assert.deepEqual(portRangesFromEnv({ SESSION_PORTS: "30000-34999" }).web, [30000, 34999]);
+  assert.throws(() => portRangesFromEnv({ SESSION_PORTS: "21500-22000" }), /overlap/);
+  assert.throws(() => portRangesFromEnv({ SESSION_PORTS: "80-90" }), /must look like/);
+  assert.throws(() => portRangesFromEnv({ SESSION_PORTS: "30000-20000" }), /must look like/);
 });

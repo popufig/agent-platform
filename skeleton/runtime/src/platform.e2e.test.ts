@@ -32,7 +32,8 @@ const SHELL = 18787;
 const PORTS = { daemon: [19101, 19120], web: [18788, 18800] } as const;
 const HOST = "127.0.0.1";
 
-const faux = fauxProvider({ provider: "faux", models: [{ id: "faux-1" }] });
+// faux-small has a window small enough to make a two-turn conversation need compaction.
+const faux = fauxProvider({ provider: "faux", models: [{ id: "faux-1" }, { id: "faux-small", contextWindow: 50_000 }] });
 const models = createModels();
 models.setProvider(faux.provider);
 
@@ -41,7 +42,7 @@ async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform
   const agents = await AgentStore.open({
     stateDir,
     kits: await loadKits(),
-    models: ["faux-1"],
+    models: ["faux-1", "faux-small"],
     seed: await loadSeed({ model: "faux-1", effort: "low" }),
   });
   const users = await UserStore.open(stateDir, ["admin@test.example"]);
@@ -59,7 +60,7 @@ async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform
     bindHost: HOST,
     shellPort: SHELL,
     models,
-    resolveModel: () => faux.getModel(),
+    resolveModel: (id) => faux.getModel(id)!,
     // Deterministic lifecycle: no background sweeps (the test calls sleepIdle), two
     // sandboxes at most, two Sessions per person.
     idleStopMs: 3_600_000,
@@ -402,6 +403,57 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     assert.equal((await member(SHELL, `/sessions/${mine.id}`, { method: "DELETE", origin: shellOrigin })).status, 200, "owners delete their own");
     created.splice(created.indexOf(mine.id), 1);
     await admin(SHELL, `/agents/${restricted.id}`, { method: "DELETE", origin: shellOrigin });
+
+    // -- 7. context compaction: older turns summarized for the model, full history kept --
+    const small = (await (
+      await call(SHELL, "/agents", {
+        method: "POST",
+        origin: shellOrigin,
+        body: JSON.stringify({ label: "Small window", model: "faux-small", effort: "low", kit: "text", egress: [] }),
+      })
+    ).json()) as { id: string };
+    const cs7 = (await (
+      await call(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId: small.id }) })
+    ).json()) as { id: string; port: number };
+    created.push(cs7.id);
+    // ~88k characters per big turn: ~22k tokens by pi's estimate, so the second turn crosses
+    // 50k - 16k reserve and the first is summarized while the second stays verbatim.
+    const big = (tag: string) => `${tag}: ${"lorem ipsum ".repeat(7_400)}`;
+    // Answer by content, not by order: a compaction is itself a model call.
+    const contexts7: Context[] = [];
+    const respond = (context: Context) => {
+      const first = JSON.stringify(context.messages[0] ?? "");
+      if (first.includes("<conversation")) return fauxAssistantMessage([fauxText("SUMMARY-OF-TURN-ONE")]);
+      contexts7.push(context);
+      return fauxAssistantMessage([fauxText("ack")]);
+    };
+    faux.appendResponses(Array.from({ length: 8 }, () => respond));
+    for (const text of [big("TURN-ONE"), big("TURN-TWO"), "and now?"]) {
+      assert.equal((await call(cs7.port, "/prompt", { method: "POST", body: JSON.stringify({ text }) })).status, 202);
+      await waitIdle(call, cs7.port);
+    }
+    const afterCompaction = contexts7.at(-1);
+    const seen7 = JSON.stringify(afterCompaction?.messages ?? []);
+    assert.ok(!seen7.includes("TURN-ONE: lorem"), "the summarized turn is no longer sent verbatim");
+    assert.ok(seen7.includes("TURN-TWO: lorem"), "the recent turn is kept verbatim");
+    assert.ok(seen7.includes("SUMMARY-OF-TURN-ONE"), "the model sees the summary");
+    const lines7 = (await fs.readFile(store.transcriptPath(cs7.id), "utf8")).trim().split("\n").map((l) => JSON.parse(l) as { id?: string; type: string; firstKeptEntryId?: string });
+    const compactions = lines7.filter((e) => e.type === "compaction");
+    assert.equal(compactions.length, 1, "exactly one compaction, and no repeated no-op ones");
+    assert.notEqual(compactions[0]!.firstKeptEntryId, lines7.find((e) => e.type !== "session")?.id, "it actually cut something");
+    const ctl7 = new AbortController();
+    const ev7 = await call(cs7.port, "/events", { signal: ctl7.signal });
+    const rd7 = ev7.body!.getReader();
+    let replay7 = "";
+    const until7 = Date.now() + 5_000;
+    while (!replay7.includes("and now?") && Date.now() < until7) {
+      const { value, done } = await rd7.read();
+      if (done) break;
+      replay7 += new TextDecoder().decode(value);
+    }
+    ctl7.abort();
+    assert.ok(replay7.includes("TURN-ONE: lorem"), "people still see the full history");
+    assert.match(replay7, /were summarized/);
   } finally {
     for (const id of created) await platform.deleteSession(id).catch(() => {});
     await platform.close().catch(() => {});

@@ -16,7 +16,7 @@ import { loadSeed, type Effort } from "./templates.ts";
 import { AgentStore, loadKits } from "./agents.ts";
 import { UserStore } from "./users.ts";
 import { tailscaleResolver } from "./identity.ts";
-import { StateStore, defaultStateDir } from "./state.ts";
+import { StateStore, defaultStateDir, portRangesFromEnv } from "./state.ts";
 import { startPlatform } from "./server.ts";
 import { createEngine, defaultEngineName } from "./sandbox.ts";
 
@@ -26,6 +26,7 @@ const DEFAULT_EFFORT = (process.env.AGENT_EFFORT ?? "high") as Effort;
 /** Models an Agent may be configured with; the relay must serve every one of them. */
 const MODELS = [...new Set([DEFAULT_MODEL, ...(process.env.AGENT_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean)])];
 const SHELL_PORT = Number(process.env.WEB_PORT ?? 8787);
+const CONTEXT_WINDOW = Number(process.env.AGENT_CONTEXT_WINDOW ?? 272_000);
 const BIND_IP = process.env.WEB_BIND_IP ?? "127.0.0.1";
 
 const modelFor = (id: string): Model<"openai-responses"> => ({
@@ -37,7 +38,9 @@ const modelFor = (id: string): Model<"openai-responses"> => ({
   reasoning: true,
   input: ["text"],
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-  contextWindow: 400_000,
+  // The relay's real window for these models (pi's config says 272k); compaction triggers
+  // `reserveTokens` below it, so overstating it means compacting too late.
+  contextWindow: CONTEXT_WINDOW,
   maxTokens: 128_000,
 });
 
@@ -86,7 +89,7 @@ async function main(): Promise<void> {
   if (!["low", "medium", "high"].includes(DEFAULT_EFFORT)) throw new Error("AGENT_EFFORT must be low, medium or high");
   checkBindIp(BIND_IP);
 
-  const store = await StateStore.open(defaultStateDir());
+  const store = await StateStore.open(defaultStateDir(), portRangesFromEnv());
   const agents = await AgentStore.open({
     stateDir: store.dir,
     kits: await loadKits(),
