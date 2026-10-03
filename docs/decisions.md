@@ -1449,6 +1449,36 @@ development only).
 
 ---
 
+## 81. Session capacity is a configured port range; long conversations are really compacted — ACCEPTED
+
+**Authority.** The two hard limits reported to Boss on 2026-10-02 and scheduled first.
+
+**Capacity.** One origin per Session means one port per Session; the default range allowed 99 Sessions in
+total. `SESSION_PORTS` (default 20000-20999) sets it; existing records keep their ports. The shell's
+`frame-src` allows any port on the platform's own host name(s) rather than enumerating ports (a list would
+both go stale and grow to tens of KB). Per-Session subdomains were rejected for now: MagicDNS gives no
+wildcard names on a tailnet.
+
+**Compaction.** Nothing compacted before, so a long Session would end in context-length errors. The
+platform checks before and after every turn (max of provider-reported usage and pi's estimate, against
+`AGENT_CONTEXT_WINDOW`, default 272k — it had been overstated as 400k). `harness.compact()` was rejected
+after measurement: it hard-codes a cut point that counts ~4 characters per token, so with denser text
+(Chinese, or any provider whose usage exceeds the estimate) it kept everything and still called the model —
+two no-op compactions in a row. The platform calls pi's `prepareCompaction` with the keep-recent budget
+scaled by the measured usage/estimate ratio, asks the model for a summary only when something would be cut,
+and appends the compaction to the transcript. The pane replays the full branch, with who sent each prompt.
+
+**Evidence** (`[V]`, 2026-10-03): unit 18/18 (port-range parsing); `make e2e` on Docker and Firecracker with
+a 50k-window model: two ~22k-token turns lead to exactly one compaction that cuts the first turn; the next
+turn's model context has the summary and the second turn verbatim but not the first; the replay shows the
+first turn and the "summarized" note. Live: a headless browser on omarchy loaded the two Sessions on
+8788/8789 and a new Session on 20000 under the new CSP.
+
+**Retained limits** (`[U]`): when even the most recent turn is larger than the window nothing can be
+summarized (the pane says so and suggests a new Session); compaction adds one model call and its latency.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |

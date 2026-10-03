@@ -28,7 +28,12 @@ Lifecycle: a session's sandbox stops after `IDLE_STOP_MINUTES` (default 30) with
 again (a few seconds) on the next message, file action or **Wake**; its files and conversation are kept and
 the model keeps its context. A restarted platform brings every session back asleep. At most
 `MAX_RUNNING_SANDBOXES` (default 20) run at once — the least recently used idle one makes room — and each
-person may own `MAX_SESSIONS_PER_USER` (default 10) sessions.
+person may own `MAX_SESSIONS_PER_USER` (default 10) sessions. Each session needs one port of `SESSION_PORTS` (default
+20000-20999), so that range is the platform's session capacity.
+
+Long conversations: before and after every turn, if the context nears the model's window
+(`AGENT_CONTEXT_WINDOW`, default 272000), older turns are summarized for the model and recent ones kept
+verbatim; the pane and the transcript keep the full history.
 
 Running it for a team (Linux): `deploy/install-service.sh` installs a systemd **user** service and a daily
 backup timer; put settings in `~/.config/agent-platform/platform.env` (`CRS_API_KEY_COMMAND` prints the key
