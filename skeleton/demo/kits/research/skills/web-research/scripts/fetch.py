@@ -25,7 +25,15 @@ if "pdf" in ctype or url.lower().endswith(".pdf"):
 
     title, text = os.path.basename(url), extract_text(io.BytesIO(r.content))
 else:
-    r.encoding = r.encoding or r.apparent_encoding
+    # Without a charset in Content-Type, requests assumes ISO-8859-1 and UTF-8 pages turn into
+    # mojibake ("Whatâs new"). Statistical detection is no better (measured: it chose Mac Roman
+    # for docs.python.org). Most of the web is UTF-8: use it whenever the bytes decode as UTF-8.
+    if "charset" not in ctype.lower():
+        try:
+            r.content.decode("utf-8")
+            r.encoding = "utf-8"
+        except UnicodeDecodeError:
+            r.encoding = r.apparent_encoding or "utf-8"
     doc = Document(r.text)
     title = doc.short_title() or url
     soup = BeautifulSoup(doc.summary(html_partial=True), "lxml")

@@ -536,6 +536,8 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
       try {
         const page = await sh("python3 /skills/web-research/scripts/fetch.py https://pypi.org/project/requests/ 2>&1 | head -5");
         assert.match(page.stdout, /Source: https:\/\/pypi\.org\/project\/requests\//, page.stdout);
+        const doc = await sh("python3 /skills/web-research/scripts/fetch.py https://docs.python.org/3/whatsnew/3.14.html 2>&1 | head -1");
+        assert.match(doc.stdout, /What\u2019s new in Python 3\.14/, `decoded as UTF-8, not ISO-8859-1: ${doc.stdout}`);
         if (engine.name === "firecracker") {
           const inside = await sh("python3 /skills/web-research/scripts/fetch.py https://100.86.7.61/ 2>&1; echo rc=$?");
           assert.doesNotMatch(inside.stdout, /rc=0/, `"*" must not reach internal addresses: ${inside.stdout}`);

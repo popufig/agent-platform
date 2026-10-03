@@ -1507,6 +1507,42 @@ notifications (need HTTPS), no nested Markdown lists.
 
 ---
 
+## 83. Data, research and document kits; Agent-scoped tool settings; credentials both projected and host-injected — ACCEPTED
+
+**Authority.** On 2026-10-03 Boss named the team's uses (data analysis; documents and research), required
+that different Agents using the same CLI or MCP have isolated settings — **isolation per Agent, not per
+person** — and chose **both** credential mechanisms: host-side injection where possible, projection into the
+sandbox where a tool must hold the secret itself. This closes core-principles §4's open `[U]` on credential
+projection for this deployment: projected secrets are treated as readable by the Agent's code and model
+(§4), so they must be narrowly scoped, are redacted from tool output, and stay confined by the egress
+allowlist; injected secrets never enter the sandbox.
+
+**Delivered in this step (A1).** The rootfs (and the Docker image) carry pandas/numpy/scipy/pyarrow/openpyxl/
+matplotlib (headless, CJK font default), sqlite/psql/mysql clients, requests/bs4/lxml/readability, pandoc,
+poppler, pypdf/pdfminer, python-docx (pinned wheel, verified checksum) and ripgrep. Kits: `analysis`
+(`table_info`, `sql_query`), `research` (`fetch_page`, `web_search` via Brave — header-keyed so it can be
+injected), `docs` (`convert_document`, `pdf_text`), each with a skill. An egress allowlist may be `*`: any
+domain name, never an IP literal, resolved addresses still public-only, still audited. The pane renders
+workspace rasters inline through `/image` (SVG refused; `img-src 'self'` only; external image URLs are never
+fetched).
+
+**Evidence** (`[V]`, 2026-10-03): unit 20/20; `make e2e` on Docker and Firecracker runs the kits' scripts in a
+real sandbox (libraries import; `table_info`/`sql_query` results; a Chinese-titled chart with the CJK font and
+no glyph warnings; Markdown→docx→Markdown keeps Chinese; `fetch_page` through the proxy, UTF-8 decoding; `*`
+still refuses an internal address; `/image` serves PNG, refuses SVG). Live on omarchy with gpt-6-astra: the
+数据分析师 Agent analysed an uploaded Chinese CSV (numbers checked by hand) and produced a correct Chinese
+chart shown inline; 调研助手 read the official Python 3.14 "What's New" through the proxy and cited it (search
+reported "not configured", as expected without a key); 文档助手 produced a valid .docx with headings and a
+table. Three rendering/fetch defects were found by those runs and fixed: GFM tables with `:--` delimiters,
+ISO-8859-1 mojibake on pages without a charset (statistical detection picked Mac Roman; UTF-8 is tried first),
+and the PostgreSQL client links that Alpine's skipped install script would have created.
+
+**Next (A2, B).** Per-Agent tool settings (config files, variables, secrets) delivered on a read-only per-Session
+drive that other Agents' sandboxes never have, with secret redaction; then host-side header injection by the
+egress proxy (TLS termination with a per-Agent CA trusted in the guest) for configured API hosts.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |
