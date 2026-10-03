@@ -99,6 +99,8 @@ const FRAME_TEXT_MAX = 64 << 10;
 
 const COOKIE = "ap_token";
 
+const IMAGE_TYPES: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp" };
+
 /** Upload cap. Downloads are capped by the daemon's single-read limit (64 MiB). */
 const UPLOAD_MAX = 50 << 20;
 
@@ -363,7 +365,7 @@ const readBody = (req: http.IncomingMessage): Promise<string> =>
  * only; a nonce authorizes the page's own single inline script and leaves inline event
  * handler attributes blocked.
  */
-async function servePage(res: http.ServerResponse, file: string, extra: string): Promise<void> {
+async function servePage(res: http.ServerResponse, file: string, extra: string, img = "'none'"): Promise<void> {
   const nonce = crypto.randomBytes(16).toString("base64");
   const raw = await fs.readFile(nodePath.join(HERE, file), "utf8");
   const html = raw.replace("<script>", `<script nonce="${nonce}">`);
@@ -373,7 +375,7 @@ async function servePage(res: http.ServerResponse, file: string, extra: string):
     "cache-control": "no-store",
     "content-security-policy":
       `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; ` +
-      `connect-src 'self'; img-src 'none'; base-uri 'none'; form-action 'none'; ${extra}`,
+      `connect-src 'self'; img-src ${img}; base-uri 'none'; form-action 'none'; ${extra}`,
   });
   res.end(html);
 }
@@ -790,7 +792,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     }
     if (req.method === "GET" && url.pathname === "/") {
       // Only our own shell may frame a pane; `frame-ancestors` does not fall back to default-src.
-      await servePage(res, "ui.html", `frame-ancestors ${originsFor(shellPort).join(" ")}`);
+      // img-src 'self': charts from this Session's own workspace (via /image), nothing else.
+      await servePage(res, "ui.html", `frame-ancestors ${originsFor(shellPort).join(" ")}`, "'self'");
       return;
     }
     if (req.method === "GET" && url.pathname === "/state") {
@@ -842,6 +845,33 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       if (!c) return;
       const r = await c.env.readTextLines(p, { maxLines: 400 });
       send(res, 200, r.ok ? { path: p, text: r.value.join("\n") } : { path: p, error: `${r.error.code}: ${r.error.message}` });
+      return;
+    }
+
+    // Raster images from the workspace, inline in the chat. SVG is excluded on purpose: it can
+    // carry script, and these bytes are written by the sandbox.
+    if (req.method === "GET" && url.pathname === "/image") {
+      const p = workspacePath(url.searchParams.get("path"));
+      const type = p ? IMAGE_TYPES[nodePath.posix.extname(p).toLowerCase()] : undefined;
+      if (!p || !type) {
+        send(res, 415, { error: "only .png, .jpg, .gif and .webp files inside /workspace" });
+        return;
+      }
+      const c = await wakeFor(slot, res);
+      if (!c) return;
+      const r = await c.env.readBinaryFile(p);
+      if (!r.ok) {
+        send(res, r.error.code === "not_found" ? 404 : 400, { error: `${r.error.code}: ${r.error.message}` });
+        return;
+      }
+      res.writeHead(200, {
+        "content-type": type,
+        "content-length": String(r.value.byteLength),
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'",
+        "cache-control": "no-store",
+      });
+      res.end(Buffer.from(r.value));
       return;
     }
 

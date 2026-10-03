@@ -28,7 +28,7 @@ fi
 rm -rf root && mkdir root && tar xzf mini.tgz -C root
 # --usermode cannot chown; the resulting "errors updating directory permissions" are
 # expected and harmless here (see the header).
-BASE="coreutils python3 py3-pip git curl nodejs npm"
+BASE="coreutils python3 py3-pip git curl nodejs npm ripgrep"
 ANALYSIS="py3-pandas py3-numpy py3-scipy py3-pyarrow py3-openpyxl py3-matplotlib py3-tabulate sqlite postgresql16-client mariadb-client font-wqy-zenhei font-dejavu"
 RESEARCH="py3-requests py3-beautifulsoup4 py3-lxml py3-readability-lxml lynx"
 DOCS="pandoc-cli poppler-utils py3-pypdf py3-pdfminer py3-markdown py3-typing-extensions"
@@ -39,7 +39,7 @@ DOCS="pandoc-cli poppler-utils py3-pypdf py3-pdfminer py3-markdown py3-typing-ex
 for b in psql pg_dump pg_restore; do
   [ -x "root/usr/libexec/postgresql16/$b" ] && ln -sf "../libexec/postgresql16/$b" "root/usr/bin/$b"  # relative: resolves on the host check and in the guest
 done
-for b in python3 pip3 git curl node npm pandoc pdftotext psql mysql sqlite3 lynx; do
+for b in python3 pip3 git curl node npm rg pandoc pdftotext psql mysql sqlite3 lynx; do
   test -x "root/usr/bin/$b" || { echo "missing $b in rootfs" >&2; exit 1; }
 done
 

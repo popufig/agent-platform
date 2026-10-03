@@ -52,6 +52,7 @@
   .md th, .md td { border: 1px solid var(--line); padding: 3px 8px; text-align: left; white-space: pre-wrap; }
   .md th { background: var(--panel); }
   .md a { color: var(--accent); }
+  .md-img { display: block; max-width: 100%; max-height: 520px; margin: 6px 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
   .thinking .bubble { color: var(--dim); font-style: italic; white-space: pre-wrap; font-size: 13px; }
   .tool {
     border: 1px solid var(--line); border-radius: 6px; margin: 8px 0; overflow: hidden;
@@ -185,7 +186,7 @@ function block(cls, who) {
 // markup, an attribute or a script. Links: http(s) open in a new tab; /workspace paths
 // become same-origin downloads; anything else stays plain text.
 function mdInline(parent, text) {
-  const re = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\[[^\]\n]+\]\([^)\s]+\))|(\*[^*\s][^*\n]*\*)|(https?:\/\/[^\s<>()]+)/g;
+  const re = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(!?\[[^\]\n]*\]\([^)\s]+\))|(\*[^*\s][^*\n]*\*)|(https?:\/\/[^\s<>()]+)/g;
   let last = 0;
   for (const m of text.matchAll(re)) {
     if (m.index > last) parent.append(document.createTextNode(text.slice(last, m.index)));
@@ -193,10 +194,15 @@ function mdInline(parent, text) {
     if (m[1]) { const c = document.createElement("code"); c.textContent = t.slice(1, -1); parent.append(c); }
     else if (m[2]) { const b = document.createElement("strong"); mdInline(b, t.slice(2, -2)); parent.append(b); }
     else if (m[4]) { const i = document.createElement("em"); mdInline(i, t.slice(1, -1)); parent.append(i); }
+    else if (m[3] && t.startsWith("!")) {
+      const alt = t.slice(2, t.indexOf("]("));
+      const src = t.slice(t.indexOf("](") + 2, -1);
+      parent.append(mdImage(alt, src));
+    }
     else {
       const label = m[3] ? t.slice(1, t.indexOf("](")) : t;
       const href = m[3] ? t.slice(t.indexOf("](") + 2, -1) : t;
-      parent.append(mdLink(label, href));
+      parent.append(mdLink(label || href, href));
     }
     last = m.index + t.length;
   }
@@ -208,6 +214,22 @@ function mdLink(label, href) {
   if (/^https?:\/\//i.test(href)) { a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; }
   if (/^\/workspace\/[^\0]+$/.test(href)) { a.href = "/download?" + new URLSearchParams({ path: href }); a.setAttribute("download", ""); return a; }
   return document.createTextNode(label);
+}
+// Workspace raster images render inline (same origin, /image); anything else -- including
+// external image URLs, which would phone home -- stays a link the user can choose to open.
+function mdImage(alt, src) {
+  if (!/^\/workspace\/[^\0]+\.(png|jpe?g|gif|webp)$/i.test(src)) return mdLink(alt || src, src);
+  const a = document.createElement("a");
+  a.href = "/download?" + new URLSearchParams({ path: src });
+  a.setAttribute("download", "");
+  a.title = "Download " + src;
+  const img = document.createElement("img");
+  img.src = "/image?" + new URLSearchParams({ path: src });
+  img.alt = alt;
+  img.loading = "lazy";
+  img.className = "md-img";
+  a.append(img);
+  return a;
 }
 function renderMarkdown(el, src) {
   el.replaceChildren();

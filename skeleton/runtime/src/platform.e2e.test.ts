@@ -469,11 +469,14 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     assert.match(replay7, /were summarized/);
 
     // -- 8. the kits' software really works inside a sandbox -----------------------------
+    const kitPorts = new Map<string, number>();
+    const rec7port = (templateId: string) => kitPorts.get(templateId)!;
     const kitSession = async (templateId: string) => {
       const r = await call(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId }) });
       assert.equal(r.status, 201, `session from ${templateId}`);
       const rec = (await r.json()) as { id: string; port: number };
       created.push(rec.id);
+      kitPorts.set(templateId, rec.port);
       const env = new VsockExecutionEnv({
         transport: engine.transportFor(rec.id, store.get(rec.id)!.daemonPort),
         token: deriveToken(store.tokenSeed, rec.id),
@@ -504,6 +507,12 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
         assert.match(chart.stdout, /agg WenQuanYi Zen Hei/i, chart.stdout);
         assert.doesNotMatch(chart.stdout, /missing from font|Glyph \d+/i, "Chinese glyphs render without warnings");
         assert.match(chart.stdout, /c\.png/);
+        const img = await call(rec7port("analyst"), "/image?path=/workspace/c.png");
+        assert.equal(img.status, 200);
+        assert.equal(img.headers.get("content-type"), "image/png");
+        assert.equal(Buffer.from(await img.arrayBuffer()).subarray(1, 4).toString(), "PNG");
+        await env.writeFile("/workspace/x.svg", "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>");
+        assert.equal((await call(rec7port("analyst"), "/image?path=/workspace/x.svg")).status, 415, "SVG is never served as an image");
       } finally {
         await env.cleanup();
       }
