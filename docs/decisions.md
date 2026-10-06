@@ -1749,6 +1749,72 @@ old Sessions were deleted through the old service's API after a verified backup.
 
 ---
 
+## 88. Per-Agent reference files at /agent/data — ACCEPTED
+
+**Decision.** Admins attach files to an Agent (`PUT/DELETE /agents/<id>/data/<name>`, Agents panel). They live
+on the host in `<state>/agent-data/<id>/` (flat; one visible path component per name, any script) and reach
+every Session of that Agent read-only at `/agent/data`, fixed per sandbox start. Firecracker builds one ext4
+per Agent content version (`<sandboxes>/.agent-data/<id>-<version>.ext4`), attached read-only as `vdf` and
+shared by that Agent's VMs; an older version is unlinked once a newer exists (running VMs keep their open
+file). Docker binds the directory read-only. The model gets the file list in the prompt. Limits: 500 MB per
+file, 2 GB per Agent (`AGENT_DATA_FILE_MB`, `AGENT_DATA_AGENT_MB`); a refused upload is drained so the client
+reads the refusal instead of a reset. Deleting the Agent deletes its files and images.
+
+**Why.** Datasets and glossaries are Agent configuration, not Session state: control-plane content delivered
+read-only (core-principles §1), so no Session can change what the Agent's other Sessions read. The 64 KiB
+config files of #84 cannot carry them.
+
+**Evidence** (`[V]`, 2026-10-07): unit (names, limits, atomic replace, versioning); e2e on Docker and
+Firecracker -- members refused; per-file and per-Agent limits; byte-exact binary; read-only; named in the
+prompt; absent from another Agent; a deletion visible to the next start. A defect found on Firecracker: mkfs's
+`lost+found` appeared in `/agent/data` (and `/skills`); removed with `debugfs` after mkfs.
+
+## 89. Admin-authored kits — ACCEPTED
+
+**Decision.** Besides the built-in kits in the repository, admins author kits in the shell's Kits panel
+(`GET/PUT/DELETE /kits/<name>`), stored in `<state>/kits/<name>/{tools,skills}`. `KitStore.save` validates the
+whole kit in a scratch directory with the runtime's own loaders (manifests: data only, argv bindings, no
+shadowing of platform tools; skills: frontmatter) and swaps it in atomically, so a kit on disk always loads.
+Text files only, at most 100 files / 256 KiB each / 2 MiB in all; a built-in kit is read-only (copy it to
+start); a kit in use by an Agent cannot be deleted. Sessions re-read their kit at every sandbox start, so an
+edit applies at the next start or Reload.
+
+**Why.** Adding a tool no longer needs a code change and a deploy. Nothing an admin writes executes on the
+host: a manifest is data, and what it runs, runs in the sandbox through argv (decision #7, #87).
+
+**Limits.** `[A]` Kits are not versioned with the Agent: an edit changes every Agent using the kit from its
+next start. Scripts are not executable files; manifests invoke them through an interpreter.
+
+**Evidence** (`[V]`, 2026-10-07): unit (path rules, every refusal with its reason, a refused save leaves the
+kit intact, restart survival); e2e on both engines (members refused; invalid, shadowing and escaping kits
+refused; a custom tool runs in the sandbox with a hostile argument as one argv element; an edit applies to the
+next session; delete refused while used); browser check of the panel.
+
+## 90. Operator health: monitor, webhook alerts, unclean-exit and unit-failure alerts — ACCEPTED
+
+**Decision.** An in-process monitor evaluates every minute and announces each issue once when it starts
+(or escalates) and once when it clears: free space under the state directory (warn < 15%, critical < 5%),
+3+ sandbox start failures or model errors within 15 minutes, Sessions not restored at startup, and the newest
+backup older than 26 hours (where backups are made). A marker file reports a restart after an unclean exit;
+systemd `OnFailure=` runs `deploy/alert.sh` when the service gives up restarting or a backup fails.
+Notifications go to `ALERT_WEBHOOK_URL` (`ALERT_WEBHOOK_KIND` feishu | wecom | slack | generic); without it
+they are logged and shown to admins as a badge (`GET /health`). `GET /healthz` needs no credentials and
+returns only `{ok, issues}` (503 on a critical issue) for an external uptime check.
+
+**Why.** Until now a crash loop, a full disk or a failing backup were visible only to someone reading the
+journal. Alerts carry conditions that need a person, not metrics.
+
+**Limits.** `[U]` No webhook is configured on omarchy yet (Boss to choose the channel), so alerts are
+currently journal + badge only. The process cannot report its own death while dead; the marker reports it
+at the next start, and systemd covers a restart loop.
+
+**Evidence** (`[V]`, 2026-10-07): unit (receiver formats; raise once, escalate, resolve; burst windows;
+backup missing/stale/fresh; a real HTTP receiver; the marker); e2e (`/healthz` unauthenticated and minimal,
+`/health` admin-only). Live on omarchy: units reinstalled with `OnFailure=`, `alert.sh` run through the
+template unit, `/healthz` 200; the service SIGKILLed and restarted by systemd announced the unclean exit.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |
