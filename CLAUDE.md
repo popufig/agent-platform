@@ -25,16 +25,21 @@ by executing the attack. Re-proposing one costs more than reading the file.
 
 ## Codebase facts worth not re-deriving
 
-- Use `pi/packages/agent` (`@earendil-works/pi-agent-core`). **Never** `pi/packages/coding-agent` —
-  its tools go straight to the host and its extension loader jiti-executes arbitrary TypeScript.
-- `packages/agent` is **host-free**: exactly one file (`harness/env/nodejs.ts`) touches the host, and it
-  *is* the `NodeExecutionEnv` implementation. That property does **not** extend to tools we write.
-- `AgentHarnessOptions.env` and `.session` are independent fields (`types.ts:825-826`). `SessionStorage`
-  (`types.ts:451-465`) is a pure abstract interface — this is how transcripts stay out of the sandbox.
-- `ExecutionEnv extends FileSystem` (`types.ts:340`), so passing the sandbox env as session storage
-  **compiles silently**. Needs a branded type or a lint rule.
-- Operation methods must **never throw** (`types.ts:256-258`) — every RPC failure maps to a
-  `FileError`/`ExecutionError` code.
+- pi is `@earendil-works/pi-ai` + `@earendil-works/pi-durable`, **pinned exactly** (1.0.4; decision #87).
+  pi 1.0 removed the harness, sessions, compaction and skills from `pi-agent-core`, which is no longer
+  used. pi-durable is marked experimental and has shipped breaking changes in patch releases: every bump
+  runs `make test e2e` (which includes pi-durable's own ExecutionEnv conformance suite) before it lands.
+- **Never** `pi/packages/coding-agent`, and **never** pi-durable's `NodeExecutionEnv`
+  (`@earendil-works/pi-durable/env/node`): both reach the host. The only `ExecutionEnv` here is
+  `VsockExecutionEnv`. pi-durable's tools (`/tools`: read, write, edit, bash) are fine -- they touch
+  files only through the env the harness hands each call.
+- Storage and env are independent: `Harness.open(storage, { env })`. Storage is a JSONL directory on the
+  HOST (`openNodeJsonlStorage`, `<state>/transcripts/<id>/`); `env` builds the sandbox's env on demand.
+  The portable JSONL core accepts any `FileSystem`, so handing it a sandbox env would **compile
+  silently** -- the host path is the only correct argument.
+- Operation methods must **never throw** -- every RPC failure maps to a `FileError`/`ExecutionError`.
+- The daemon is **stateless** by design: a `BinaryReader` is ranged reads pinned to the opened inode,
+  not a server-side handle; `watch` is `not_supported`. Both are named deviations in the conformance run.
 
 ## Conventions
 

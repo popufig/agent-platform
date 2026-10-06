@@ -1693,6 +1693,62 @@ both OpenSSL 3 and LibreSSL accept; a unit test asserts the backdate.
 
 ---
 
+## 87. The runtime moves to pi 1.0: pi-ai + pi-durable; one durable Harness per Session — ACCEPTED
+
+**Context.** pi 1.0 (2026-10-01) removed the experimental harness from `pi-agent-core` -- `AgentHarness`,
+sessions and their storage, compaction, skills, system-prompt helpers -- and moved durable sessions to the
+new, experimental `@earendil-works/pi-durable`. Staying on 0.80.10 was possible; Boss chose to migrate now,
+to delete the existing Sessions rather than convert their history, and to drop the stage spike CLIs while
+keeping their checks as tests.
+
+**Decision.**
+- Dependencies: `pi-ai` 1.0.4, `pi-durable` 1.0.4, `chord` 1.0.4, exact pins; `pi-agent-core` removed.
+- Each Session is one pi-durable `Harness` over a JSONL store on the host (`<state>/transcripts/<id>/`)
+  with one root conversation. Committed before shown; on restart the platform resumes an interrupted run.
+  A tool call cut mid-execution is reported to the model as interrupted -- never replayed (no tool here is
+  declared replay-safe). Closing a Session closes the harness first, which aborts in-flight work without
+  recording an outcome.
+- The sandbox is the harness's `env`, built per use by waking the Session's VM (capacity rules unchanged).
+- `VsockExecutionEnv` implements pi-durable's `ExecutionEnv`. New daemon RPCs: `ReadRange` (with inode),
+  `Rename`, `Truncate`, `Flush`; `Exec` gains `argv`, `no_inherit_env` and a millisecond timeout. Line
+  scans, text-line readers and directory paging run host-side with pi's own `LineScanner`/`StreamDecoder`,
+  so results match the reference implementation byte for byte. The daemon stays stateless.
+- Tools: pi-durable's read/write/edit/bash; kit manifests become `defineTool`s whose exec binding is an
+  argv -- no shell string and no quoting any more. Prompt: sections (base, network, endpoints, injected
+  hosts, the Agent's live prompt, skills via the platform's own small loader). Path policy: a `beforeTool`
+  hook. Redaction (#84): every tool is wrapped so streamed output passes a redactor that holds back a tail
+  long enough that no secret can be split across chunks unseen -- pi-durable commits running output to
+  storage, so final-result redaction alone would not do -- plus an `afterTool` hook for the final result.
+- Compaction is pi-durable's (background and blocking thresholds); the hand-rolled ratio-scaled one is gone.
+- Removed: `agent.ts`, `console.ts`, `mux.ts`, `latency.ts`, `policy-check.ts`, `manifest-check.ts`,
+  `conformance.ts`, `tools.ts`, `transcript-fs.ts`, `control-plane-env.ts`. Their checks now live in unit
+  tests (path policy, manifests, redaction, skills) and in pi-durable's env conformance suite, run against a
+  real sandbox as part of `make e2e`.
+
+**Why.** pi-durable brings what the platform was hand-building or lacked: crash-durable turns, usage and
+cost per model (`pi.usage`, now on `/state`, the basis for quotas), compaction that does not stall on dense
+text, and a contract with a published conformance suite. The trust boundaries are unchanged: conversation
+storage on the host, every file and process operation through the per-Session daemon, the sandbox never
+holds a transcript (core-principles §8).
+
+**Limits and named deviations.** `[A]` pi-durable is experimental and broke compatibility within 1.0.x
+patch releases; exact pins plus `make test e2e` on every bump are the control. Conformance: `watch` is
+not supported (9 cases skipped by name), and a `BinaryReader` refuses a renamed file instead of following
+it (1 case), because following needs a handle held in the daemon between calls. The removed `mux` was the
+only regression gate on per-Session memory cost (decision #1); it has no replacement yet.
+
+**Evidence** (`[V]`, 2026-10-06/07): unit 43/43. pi-durable env conformance against a real sandbox: Docker
+(macOS) and Firecracker (omarchy) 14 pass, 10 skipped as named, 0 fail -- after fixing directory paging to
+skip entries removed during enumeration. `make e2e` passes on both engines, including two new checks: a
+`read` of `/etc/passwd` in a real turn is blocked by the hook and the file is never read; a platform closed
+while `bash` runs resumes the turn after restart, reports the cut call as interrupted and finishes. Two
+defects found on the way: compaction entries arrive as `message_end`, not `entry_appended`; and an e2e that
+closed before the tool's intent was committed only proved the call ran later. Live on omarchy: a temporary
+instance and then the service ran gpt-6-astra end to end (pi tools, kit tools, egress, usage accounting);
+old Sessions were deleted through the old service's API after a verified backup.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |
