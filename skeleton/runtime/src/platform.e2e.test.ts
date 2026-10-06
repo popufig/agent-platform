@@ -796,7 +796,8 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
       }]);
       await call(rec.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "start" }) });
       await waitIdle(call, rec.port);
-      assert.match(JSON.stringify(contexts11[0]?.systemPrompt ?? ""), /warehouse\.e2e\.internal:5432.*10\.99\.0\.8:3306 \(connect to 127\.0\.0\.11:3306\)/, "the model is told how to reach them");
+      // pi-ai 1.0 carries the system prompt as transcript system messages, so look at the whole request.
+      assert.match(JSON.stringify(contexts11[0] ?? ""), /warehouse\.e2e\.internal:5432.*10\.99\.0\.8:3306 \(connect to 127\.0\.0\.11:3306\)/, "the model is told how to reach them");
       const env = new VsockExecutionEnv({
         transport: engine.transportFor(rec.id, store.get(rec.id)!.daemonPort),
         token: deriveToken(store.tokenSeed, rec.id),
