@@ -35,6 +35,7 @@
  * containment.
  */
 import { posix } from "node:path";
+import { hook, ToolTask, type HookRegistration } from "@earendil-works/pi-durable";
 
 /** Trailing-slash-normalised form. `posix.normalize` PRESERVES a trailing slash. */
 function stripTrailing(p: string): string {
@@ -141,10 +142,8 @@ export type PolicyDecision = { block: true; reason: string } | undefined;
 /**
  * Evaluate one tool call against the policy.
  *
- * Returns `undefined` when it does not block -- NOT `{}`. `emitHook` is
- * last-non-undefined-wins with **no early exit** (agent-harness.ts:240-257), so a
- * handler that returns an object on the allow path silently clobbers a `block` from
- * another handler.
+ * Returns `undefined` when it does not block -- an allow carries no object, so nothing
+ * on the allow path can be mistaken for a decision.
  */
 export function evaluate(
   input: Record<string, unknown>,
@@ -217,25 +216,9 @@ function resolveAgainstCwd(value: unknown, cwd: string): unknown {
 }
 
 /**
- * A handler for `harness.on("tool_call", ...)` -- pi's one gate that can actually
- * abort a call (`agent-loop.ts:635-641`; `reason` is the exact text the model sees,
- * and `execute` is never reached).
- *
- * Registered once, it covers every tool including ones added later. Putting the check
- * inside each tool's `execute` would be equivalent today and wrong tomorrow.
+ * The checked predicate. Construction refuses a configuration that would report as a
+ * policy while checking nothing.
  */
-/**
- * Install the policy on a harness. Prefer this to calling `harness.on` directly: it is
- * the one line whose absence makes a tool set unpoliced, so it should be the same line
- * everywhere.
- */
-export function installPathPolicy(
-  harness: { on: (t: "tool_call", h: (e: { toolName: string; input: Record<string, unknown> }) => PolicyDecision) => unknown },
-  opts: PathPolicyOptions,
-): void {
-  harness.on("tool_call", createPathPolicyHook(opts));
-}
-
 export function createPathPolicyHook(opts: PathPolicyOptions) {
   if (!posix.isAbsolute(opts.cwd)) {
     // A relative cwd would make resolveAgainstCwd produce a relative path, which fails
@@ -251,6 +234,20 @@ export function createPathPolicyHook(opts: PathPolicyOptions) {
       throw new Error(`path policy root "/" would admit every path; that is not a policy`);
     }
   }
-  return (event: { toolName: string; input: Record<string, unknown> }): PolicyDecision =>
-    evaluate(event.input, opts);
+  return (input: Record<string, unknown>): PolicyDecision => evaluate(input, opts);
+}
+
+/**
+ * The policy as a pi-durable hook on the built-in tool task: `beforeTool` runs before the
+ * call's intent is recorded, and "the first block wins" (decision #87). Returning
+ * `undefined` allows; nothing here can rewrite arguments.
+ */
+export function pathPolicyHook(opts: PathPolicyOptions): HookRegistration {
+  const check = createPathPolicyHook(opts);
+  return hook(ToolTask, {
+    beforeTool: (call) => {
+      const d = check((call.arguments ?? {}) as Record<string, unknown>);
+      return d ? { block: d.reason } : undefined;
+    },
+  });
 }

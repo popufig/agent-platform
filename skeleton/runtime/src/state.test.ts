@@ -46,9 +46,10 @@ test("records persist, ports are reused only after delete, transcripts go with t
     assert.deepEqual([r1.daemonPort, r2.daemonPort], [9101, 9102]);
     assert.throws(() => store.allocatePorts(), /no free port/);
 
-    await fs.writeFile(store.transcriptPath(r1.id), "{}\n");
+    await fs.mkdir(store.conversationDir(r1.id), { recursive: true });
+    await fs.writeFile(nodePath.join(store.conversationDir(r1.id), "log.jsonl"), "{}\n");
     await store.remove(r1.id);
-    await assert.rejects(fs.stat(store.transcriptPath(r1.id)));
+    await assert.rejects(fs.stat(store.conversationDir(r1.id)));
     assert.deepEqual(store.allocatePorts(), { daemonPort: 9101, webPort: 8788 });
 
     const reopened = await StateStore.open(dir);
@@ -70,12 +71,12 @@ test("a malformed registry is refused, not guessed at", async () => {
   }
 });
 
-test("transcript paths accept only well-formed session ids", async () => {
+test("conversation directories accept only well-formed session ids", async () => {
   const dir = await tmp();
   try {
     const store = await StateStore.open(dir);
-    assert.throws(() => store.transcriptPath("../x"), /invalid session id/);
-    assert.throws(() => store.transcriptPath("s-XYZ"), /invalid session id/);
+    assert.throws(() => store.conversationDir("../x"), /invalid session id/);
+    assert.throws(() => store.conversationDir("s-XYZ"), /invalid session id/);
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }

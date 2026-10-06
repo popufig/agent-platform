@@ -4,19 +4,14 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "conformance": "tsx src/conformance.ts",
-    "policy": "tsx src/policy-check.ts",
-    "console": "tsx src/console.ts",
-    "agent": "tsx src/agent.ts",
-    "mux": "tsx src/mux.ts",
-    "latency": "tsx src/latency.ts",
     "start": "tsx src/web.ts",
-    "test": "node --import tsx --test src/state.test.ts src/transcript-fs.test.ts src/egress.test.ts src/agents.test.ts src/users.test.ts src/secrets.test.ts",
-    "e2e": "node --import tsx --test --test-reporter=spec src/platform.e2e.test.ts"
+    "test": "node --import tsx --test src/state.test.ts src/egress.test.ts src/agents.test.ts src/users.test.ts src/secrets.test.ts src/path-policy.test.ts src/manifest-tools.test.ts src/redact.test.ts src/skills.test.ts",
+    "e2e": "node --import tsx --test --test-reporter=spec src/env-conformance.e2e.test.ts src/platform.e2e.test.ts"
   },
   "dependencies": {
-    "@earendil-works/pi-agent-core": "^0.80.10",
-    "@earendil-works/pi-ai": "^0.80.10",
+    "@earendil-works/chord": "1.0.4",
+    "@earendil-works/pi-ai": "1.0.4",
+    "@earendil-works/pi-durable": "1.0.4",
     "@grpc/grpc-js": "^1.14.4",
     "@grpc/proto-loader": "^0.8.1"
   },

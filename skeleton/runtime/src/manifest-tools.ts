@@ -20,32 +20,24 @@
  * So the expressive limit is deliberate. A manifest can say "run this argv in the
  * sandbox"; it cannot say "run this function".
  *
- * # Why the interpolation is quoted rather than passed as argv
+ * # Interpolation is argv, never a shell string
  *
- * `[R]` The obvious rule -- "build an argv vector, never a shell string" -- is not
- * available on this wire: `agentenv.proto` carries `ExecRequest.command` as a single
- * string and the daemon runs `/bin/sh -c` on it (`daemon/server.go:469`). There is no
- * argv field to use.
- *
- * So each element is POSIX single-quoted after substitution. That transformation is
- * total: every byte between the quotes is literal to `sh`, and the only sequence that
- * can end the quoting is the one being escaped. `manifest-check.ts` runs the
- * metacharacter set through it against the live daemon rather than asserting it here.
- *
- * What quoting is and is not: it makes a filename with a space work, and it keeps a
- * NARROW tool narrow when an agent is configured without `bash`. It is NOT a
- * containment control -- when `bash` is in the tool set the model already has a shell,
- * and the boundary is the mount namespace either way (non-negotiable #2).
+ * Since decision #87 the wire carries `ExecRequest.argv`, so each substituted element is
+ * one argument to the program and no shell ever parses it: a value with a space, a quote
+ * or `$(...)` is just bytes. That keeps a NARROW tool narrow when an Agent has no `bash`.
+ * It is NOT a containment control -- with `bash` the model already has a shell, and the
+ * boundary is the mount namespace either way (non-negotiable #2).
  */
 import * as fs from "node:fs/promises";
 import * as nodePath from "node:path";
-import type { AgentTool, ExecutionEnv } from "@earendil-works/pi-agent-core";
+import type { ToolExecutionApi, ToolExecutionResult, ToolRegistration } from "@earendil-works/pi-durable";
+import type { ExecutionEnv } from "@earendil-works/pi-durable/env";
 
 // ---------------------------------------------------------------------------
 // Manifest shape
 // ---------------------------------------------------------------------------
 
-/** The permitted parameter types. Anything a shell argument can meaningfully be. */
+/** The permitted parameter types: anything one program argument can meaningfully be. */
 const SCALAR_TYPES = new Set(["string", "number", "integer", "boolean"]);
 
 /** Exactly one `ExecutionEnv` call per manifest. */
@@ -68,7 +60,7 @@ export interface ToolManifest {
 
 /** What the UI needs to show where a tool came from. Not passed to the model. */
 export interface LoadedTool {
-  tool: AgentTool;
+  tool: ToolRegistration;
   manifest: ToolManifest;
   /** Host path of the manifest file, for display. */
   sourcePath: string;
@@ -79,30 +71,6 @@ export interface LoadedTool {
 export interface ToolLoadDiagnostic {
   path: string;
   message: string;
-}
-
-// ---------------------------------------------------------------------------
-// POSIX shell quoting
-// ---------------------------------------------------------------------------
-
-/**
- * Wrap `s` so `/bin/sh` sees exactly these bytes as one word.
- *
- * Inside single quotes POSIX gives no escape sequences at all -- backslash, `$`,
- * backtick and newline are all literal -- so the ONLY thing that can terminate the
- * word is another single quote. Replacing each one with `'\''` closes the quote,
- * emits an escaped literal quote, and reopens. There is no third case to handle,
- * which is why this is safe to state as total rather than as best-effort.
- *
- * NUL is the one byte that cannot survive: `execve` argument strings are
- * NUL-terminated, so it is rejected at the boundary instead of being silently
- * truncated into a different command.
- */
-export function shellQuote(s: string): string {
-  if (s.includes("\0")) {
-    throw new Error("argument contains a NUL byte, which cannot be passed to a shell");
-  }
-  return `'${s.split("'").join(`'\\''`)}'`;
 }
 
 // ---------------------------------------------------------------------------
@@ -289,74 +257,70 @@ function validateManifest(m: unknown, sourcePath: string): ToolManifest {
 // Manifest -> AgentTool
 // ---------------------------------------------------------------------------
 
-function text(s: string) {
-  return { content: [{ type: "text" as const, text: s }], details: undefined };
+const CONTENT_MAX = 100_000;
+
+const text = (s: string): ToolExecutionResult => ({
+  content: [{ type: "text", text: s.length > CONTENT_MAX ? `${s.slice(0, CONTENT_MAX)}\n… output truncated at ${CONTENT_MAX} characters` : s }],
+});
+
+function requireEnv(api: ToolExecutionApi): ExecutionEnv {
+  if (!api.env) throw new Error("no sandbox is attached to this session");
+  return api.env;
 }
 
 /**
- * Build the tool. `execute` is a Result-to-exception adapter, matching `tools.ts`:
- * `ExecutionEnv` methods never throw and `AgentTool.execute` must.
- *
- * The `parameters` object is the one parsed at load time and is held for the process
- * lifetime. pi's validator cache is a `WeakMap` keyed on schema object IDENTITY, so
- * re-parsing or spreading it per call would recompile the schema on every tool call --
- * a per-session allocation, which non-negotiable #5 makes load-bearing.
+ * A manifest as a pi-durable tool. Definition lives on the host; execution reaches only
+ * `api.env`, the calling Session's sandbox (decision #87: tools no longer close over an
+ * env, the harness hands one to each call).
  */
-function toolFrom(m: ToolManifest, env: ExecutionEnv): AgentTool {
+function toolFrom(m: ToolManifest): ToolRegistration {
   const run = m.run;
   return {
     name: m.name,
-    label: m.label,
     description: m.description,
-    parameters: m.parameters,
-    execute: async (_id: string, params: unknown, signal?: AbortSignal) => {
+    parameters: m.parameters as unknown as ToolRegistration["parameters"],
+    execute: async (params, api, context) => {
+      const env = requireEnv(api);
       const args = (params ?? {}) as Record<string, unknown>;
-
+      const fail = (e: { code: string; message: string }): never => {
+        throw new Error(`${e.code}: ${e.message}`);
+      };
       if ("read" in run) {
         const p = substitute(run.read.path, args);
-        // `[R]` maxLines was declared on the binding and dropped here, so a manifest
-        // that asked for 20 lines pulled the whole file across the wire and into the
-        // transcript. `readTextLines` applies the budget on the FAR side (types.ts:270),
-        // which is the difference between a bounded read and a slice of an unbounded one.
         if (run.read.maxLines !== undefined && run.read.maxLines > 0) {
-          const lines = await env.readTextLines(p, { maxLines: run.read.maxLines, abortSignal: signal });
-          if (!lines.ok) throw new Error(`${lines.error.code}: ${lines.error.message}`);
-          return text(lines.value.join("\n"));
+          const lines = await env.readTextLines(p, { maxLines: run.read.maxLines }, context);
+          return lines.ok ? text(lines.value.join("\n")) : fail(lines.error);
         }
-        const r = await env.readTextFile(p, signal);
-        if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`);
-        return text(r.value);
+        const r = await env.readTextFile(p, context);
+        return r.ok ? text(r.value) : fail(r.error);
       }
-
       if ("write" in run) {
         const p = substitute(run.write.path, args);
         const content = substitute(run.write.content, args);
-        const r = await env.writeFile(p, content, signal);
-        if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`);
-        return text(`wrote ${content.length} bytes to ${p}`);
+        const r = await env.writeFile(p, content, context);
+        return r.ok ? text(`wrote ${content.length} bytes to ${p}`) : fail(r.error);
       }
-
-      const command = run.exec.argv.map((a) => shellQuote(substitute(a, args))).join(" ");
-      const r = await env.exec(command, {
+      // argv, no shell: each substituted value reaches the program as exactly one argument.
+      const argv = run.exec.argv.map((a) => substitute(a, args));
+      const out: string[] = [];
+      const errOut: string[] = [];
+      const r = await env.exec(argv, {
         cwd: run.exec.cwd ? substitute(run.exec.cwd, args) : undefined,
         timeout: run.exec.timeout,
-        abortSignal: signal,
-      });
-      if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`);
-      const { stdout, stderr, exitCode } = r.value;
-      // Same convention as the bash tool: a non-zero exit is information the model
-      // asked for, not a tool failure. Throwing would hide the output.
-      const parts = [stdout.trimEnd(), stderr.trimEnd() && `stderr:\n${stderr.trimEnd()}`]
-        .filter(Boolean)
-        .join("\n");
+        onOutput: (chunk, _ctx, info) => {
+          (info.stream === "stderr" ? errOut : out).push(chunk);
+          api.output(chunk);
+        },
+      }, context);
+      if (!r.ok) fail(r.error);
+      const stdout = out.join("").trimEnd();
+      const stderr = errOut.join("").trimEnd();
+      const parts = [stdout, stderr && `stderr:\n${stderr}`].filter(Boolean).join("\n");
+      const exitCode = r.ok ? r.value.exitCode : -1;
       return text((parts || "(no output)") + (exitCode === 0 ? "" : `\n[exit ${exitCode}]`));
     },
   };
 }
-
-// ---------------------------------------------------------------------------
-// Loading
-// ---------------------------------------------------------------------------
 
 export interface LoadToolsResult {
   tools: LoadedTool[];
@@ -384,11 +348,7 @@ export interface LoadToolsResult {
  * actual tool list, so a lone `read` round-trips intact -- and `tools.ts` already
  * ships `read`, `write` and `bash`. Only the collision is real.
  */
-export async function loadManifestTools(
-  dir: string,
-  env: ExecutionEnv,
-  reservedNames: string[] = [],
-): Promise<LoadToolsResult> {
+export async function loadManifestTools(dir: string, reservedNames: string[] = []): Promise<LoadToolsResult> {
   const tools: LoadedTool[] = [];
   const diagnostics: ToolLoadDiagnostic[] = [];
 
@@ -418,7 +378,7 @@ export async function loadManifestTools(
       }
       taken.set(key, sourcePath);
       tools.push({
-        tool: toolFrom(manifest, env),
+        tool: toolFrom(manifest),
         manifest,
         sourcePath,
         binding: describeBinding(manifest.run),

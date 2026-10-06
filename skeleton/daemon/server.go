@@ -338,6 +338,8 @@ func infoOf(name, addressed string, st *unix.Stat_t) *pb.FileInfoProto {
 		Size:    st.Size,
 		MtimeMs: st.Mtim.Nano() / int64(time.Millisecond),
 		Mode:    uint32(st.Mode & 0o7777),
+		Ino:     st.Ino,
+		Dev:     uint64(st.Dev),
 	}
 }
 
@@ -447,9 +449,9 @@ func orDefault(v, d string) string {
 // path so it is not INDEPENDENTLY exploitable; it was never the containment.
 func (s *server) Exec(req *pb.ExecRequest, stream pb.AgentEnv_ExecServer) error {
 	ctx := stream.Context()
-	if req.GetTimeoutSeconds() > 0 {
+	if req.GetTimeoutMs() > 0 {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, time.Duration(req.GetTimeoutSeconds())*time.Second)
+		ctx, cancel = context.WithTimeout(ctx, time.Duration(req.GetTimeoutMs())*time.Millisecond)
 		defer cancel()
 	}
 
@@ -466,9 +468,28 @@ func (s *server) Exec(req *pb.ExecRequest, stream pb.AgentEnv_ExecServer) error 
 		workDir = hp
 	}
 
-	cmd := exec.CommandContext(ctx, "/bin/sh", "-c", req.GetCommand())
+	base := s.execEnv
+	if req.GetNoInheritEnv() {
+		// pi's inheritEnv === false: nothing of the Session's projection, only what a
+		// process needs to start, plus the caller's own variables.
+		base = []string{"PATH=" + defaultExecPath, "HOME=/workspace"}
+	}
+	env := mergeEnv(base, req.GetEnv())
+	var cmd *exec.Cmd
+	if argv := req.GetArgv(); len(argv) > 0 {
+		// No shell. The program is looked up in the TENANT's PATH, not the daemon's:
+		// exec.Command would consult the daemon's own environment.
+		prog, lerr := lookPath(argv[0], envValue(env, "PATH"))
+		if lerr != nil {
+			return stream.Send(resultEvent(execErr("spawn_error", lerr.Error()), 0, pb.ExecResult_TERM_REASON_EXITED, 0))
+		}
+		cmd = exec.CommandContext(ctx, prog, argv[1:]...)
+		cmd.Args[0] = argv[0]
+	} else {
+		cmd = exec.CommandContext(ctx, "/bin/sh", "-c", req.GetCommand())
+	}
 	cmd.Dir = workDir
-	cmd.Env = mergeEnv(s.execEnv, req.GetEnv())
+	cmd.Env = env
 	// Own process group so a timeout kills the whole tree, not just /bin/sh.
 	sp := &syscall.SysProcAttr{Setpgid: true}
 	if s.tenant != nil {
@@ -563,6 +584,36 @@ func resultEvent(e *pb.ExecutionErrorProto, code int32, reason pb.ExecResult_Ter
 		TermReason: reason,
 		Signal:     sig,
 	}}}
+}
+
+func envValue(env []string, name string) string {
+	for i := len(env) - 1; i >= 0; i-- {
+		if strings.HasPrefix(env[i], name+"=") {
+			return env[i][len(name)+1:]
+		}
+	}
+	return ""
+}
+
+// lookPath finds an executable regular file for `name` along `pathList`; a name with a
+// slash is used as given.
+func lookPath(name, pathList string) (string, error) {
+	if name == "" {
+		return "", errors.New("empty program name")
+	}
+	if strings.Contains(name, "/") {
+		return name, nil
+	}
+	for _, dir := range filepath.SplitList(pathList) {
+		if dir == "" {
+			dir = "."
+		}
+		p := filepath.Join(dir, name)
+		if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() && st.Mode()&0o111 != 0 {
+			return p, nil
+		}
+	}
+	return "", fmt.Errorf("%s: not found in PATH", name)
 }
 
 // mergeEnv layers per-request overrides onto the allowlisted base.

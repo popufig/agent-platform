@@ -22,40 +22,46 @@
  * because every POST also has to carry the pane's own Origin (checked below) and no
  * response ever carries a CORS header.
  *
- * # The three rules the event listener obeys, each from a measured failure mode
+ * # Agents on pi-durable (decision #87)
  *
- *  1. **Never throw.** A listener throw becomes `AgentHarnessError("hook")` and kills the
- *     turn, and `res.write()` on a socket the browser just closed throws.
- *  2. **Never await the socket.** The agent loop awaits the emit for every text delta.
- *  3. **Serialize synchronously.** `message_update` carries a shallow copy whose `.content`
- *     keeps being mutated; anything stringified later renders the FINAL text.
+ * Each Session is one pi-durable Harness over a JSONL store on the HOST
+ * (`<state>/transcripts/<id>/`), with one root conversation. Everything said is committed
+ * before it is shown, so a restarted platform resumes an interrupted turn. The sandbox is
+ * the harness's `env`: built on demand by waking the Session's VM, never the reverse --
+ * the transcript is never inside the sandbox (core-principles §8).
+ *
+ * The pane follows the conversation through `watchEvents`; its listener never throws and
+ * never awaits a socket.
  */
 import * as http from "node:http";
 import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as nodePath from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Model, createModels } from "@earendil-works/pi-ai";
+import type { createModels } from "@earendil-works/pi-ai";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import {
-  AgentHarness,
-  DEFAULT_COMPACTION_SETTINGS,
-  calculateContextTokens,
-  compact as summarizeHistory,
-  prepareCompaction,
-  estimateContextTokens,
-  getLastAssistantUsage,
-  shouldCompact,
-  Session,
-  type JsonlSessionMetadata,
-  type Skill,
-  formatSkillsForSystemPrompt,
-  loadSkills,
-} from "@earendil-works/pi-agent-core";
+  ConversationBusy,
+  createRegistry,
+  defineEntry,
+  defineExtension,
+  Harness,
+  section,
+  watchEvents,
+  type AgentEvent,
+  type AgentEventStream,
+  type Conversation,
+  type EntryRecord,
+  type ModelRef,
+  type Registry,
+} from "@earendil-works/pi-durable";
+import { openNodeJsonlStorage } from "@earendil-works/pi-durable/storage/jsonl/node";
+import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { VsockExecutionEnv } from "./vsock-env.ts";
-import { ControlPlaneEnv } from "./control-plane-env.ts";
 import { loadManifestTools, type LoadedTool } from "./manifest-tools.ts";
-import { createSkeletonTools } from "./tools.ts";
-import { installPathPolicy } from "./path-policy.ts";
+import { formatSkills, loadSkills, type Skill } from "./skills.ts";
+import { pathPolicyHook } from "./path-policy.ts";
+import { redactionExtension } from "./redact.ts";
 import { SKELETON, type AgentTemplate } from "./templates.ts";
 import { AgentError, EFFORTS, type AgentStore } from "./agents.ts";
 import type { SecretStore } from "./secrets.ts";
@@ -63,7 +69,15 @@ import { TOKEN_OPERATOR, type PeerResolver } from "./identity.ts";
 import { UserError, type Role, type UserStore } from "./users.ts";
 import { StateStore, SESSION_ID_RE, type SessionRecord } from "./state.ts";
 import { deriveToken, endpointNote, endpointPlan, type SandboxEngine } from "./sandbox.ts";
-import { HostTranscriptFs, openTranscript } from "./transcript-fs.ts";
+
+/** Long-lived work here is never cancelled by a caller; requests that want that pass their own. */
+const BG = BACKGROUND_CONTEXT;
+
+/** Who asked, committed before the input it attributes (core-principles §9). */
+const ActorEntry = defineEntry<{ login: string; via: string; at: string }>("platform.actor");
+
+/** pi-durable's own file tools, reaching only the env the harness hands them. */
+const BUILTIN_TOOL_NAMES = (CodingTools.tools ?? []).map((t) => t.name);
 
 const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
 const WORK = "/workspace";
@@ -137,8 +151,6 @@ const readBytes = (req: http.IncomingMessage, max: number): Promise<Buffer> =>
 // ---------------------------------------------------------------------------
 
 type Models = ReturnType<typeof createModels>;
-// biome-ignore lint: pi's Model is generic over the API id; the server does not care which.
-type AnyModel = Model<any>;
 
 export interface PlatformOptions {
   readonly store: StateStore;
@@ -162,7 +174,8 @@ export interface PlatformOptions {
   readonly bindHost: string;
   readonly shellPort: number;
   readonly models: Models;
-  readonly resolveModel: (modelId: string) => AnyModel;
+  /** How an Agent's model id is addressed in `models`. */
+  readonly modelRef: (modelId: string) => ModelRef;
   readonly log?: (line: string) => void;
 }
 
@@ -178,41 +191,42 @@ export interface Platform {
   close(): Promise<void>;
 }
 
+/** The Agent's kit as installed in a Session's registry: control-plane content, read on the host. */
 interface Loaded {
-  tools: LoadedTool[];
-  skills: Skill[];
-  diagnostics: Array<{ kind: "tool" | "skill"; path: string; message: string }>;
+  readonly template: AgentTemplate;
+  readonly tools: LoadedTool[];
+  readonly skills: Skill[];
+  readonly diagnostics: Array<{ kind: "tool" | "skill"; path: string; message: string }>;
 }
 
 /**
- * A Session's compute: the sandbox, the tools bound to it and the harness. Disposable --
- * stopped when idle and rebuilt on demand from the durable workspace and transcript
- * (core-principles §8: HOT -> WARM is the cost model, the VM is never the source of truth).
+ * A Session's compute: the sandbox and the env that reaches it. Disposable -- stopped when
+ * idle and rebuilt on demand from the durable workspace (core-principles §8: the VM is
+ * never the source of truth; the conversation lives in the harness on the host).
  */
 interface Compute {
   readonly template: AgentTemplate;
   readonly env: VsockExecutionEnv;
-  readonly harness: AgentHarness;
-  /** Per Session, never shared: every tool object closes over ONE sandbox's env. */
-  readonly builtinTools: ReturnType<typeof createSkeletonTools>;
-  readonly builtinNames: string[];
-  readonly model: AnyModel;
   readonly bootHealth: Awaited<ReturnType<VsockExecutionEnv["health"]>>;
-  loaded: Loaded;
 }
 
-/** What outlives the compute: the record, the transcript, the pane and its listeners. */
+/** What outlives the compute: the record, the harness and its conversation, the pane. */
 interface Slot {
   readonly record: SessionRecord;
-  readonly session: Session<JsonlSessionMetadata>;
+  readonly harness: Harness;
+  readonly conversation: Conversation;
+  readonly registry: Registry;
+  events: AgentEventStream | null;
+  loaded: Loaded;
   readonly clients: Set<http.ServerResponse>;
   readonly history: string[];
   server: http.Server | null;
   historySize: number;
   /** The replay buffer dropped its oldest frames; the pane offers the full history. */
   truncated: boolean;
-  /** Admission control: a server-side flag, NOT `harness.phase` (which goes idle early). */
+  /** A run is in progress, or one is being admitted. */
   busy: boolean;
+  usage: unknown;
   compute: Compute | null;
   starting: Promise<Compute> | null;
   lastActive: number;
@@ -273,67 +287,45 @@ function contentText(content: unknown): string {
     .join("\n");
 }
 
-/**
- * Rebuild the pane's replay buffer from the durable transcript, so a restarted server
- * shows the conversation so far. Emits the same frames the live listener would have.
- */
-async function replayTranscript(slot: Slot): Promise<void> {
-  for (const [type, data] of await transcriptFrames(slot.session)) pushFrame(slot, type, data);
-}
+const textOf = (content: unknown): string => capText(contentText(content));
 
 /**
- * The pane frames for a whole transcript. The full branch, not `buildContext()`: after a
- * compaction the model sees a summary, but people must still see what was said, and by whom.
+ * The pane frames for a run of entries, oldest first: the whole conversation, not the model's
+ * context -- after a compaction the model sees a summary, people still see what was said.
  */
-async function transcriptFrames(session: Session<JsonlSessionMetadata>): Promise<Array<[string, unknown]>> {
+function entryFrames(entries: readonly EntryRecord[]): Array<[string, unknown]> {
   const frames: Array<[string, unknown]> = [];
-  const pushFrame = (_: unknown, type: string, data: unknown) => void frames.push([type, data]);
-  const slot = null;
-  const entries = await session.getBranch();
   let actor: string | undefined;
-  let shown = 0;
-  for (const entry of entries as unknown as Array<Record<string, unknown>>) {
-    if (entry.type === "custom" && entry.customType === "actor") {
-      actor = (entry.data as { login?: string } | undefined)?.login;
-      continue;
-    }
-    if (entry.type === "compaction") {
-      pushFrame(slot, "note", { text: "earlier turns were summarized for the model to fit its context window" });
-      continue;
-    }
-    if (entry.type !== "message") continue;
-    const m = entry.message as Record<string, unknown>;
-    shown++;
-    if (m.role === "user") {
-      pushFrame(slot, "user", { text: contentText(m.content), actor });
-      actor = undefined;
-    } else if (m.role === "assistant") {
-      pushFrame(slot, "message_start", { role: "assistant" });
-      for (const c of (m.content as Array<Record<string, unknown>>) ?? []) {
-        if (c.type === "thinking" && typeof c.thinking === "string" && c.thinking) {
-          pushFrame(slot, "thinking", { text: c.thinking });
-        } else if (c.type === "text" && typeof c.text === "string" && c.text) {
-          pushFrame(slot, "delta", { text: c.text });
-        } else if (c.type === "toolCall") {
-          pushFrame(slot, "tool_start", { id: c.id, name: c.name, args: c.arguments });
+  for (const e of entries) {
+    const m = e.model?.[0] as Record<string, unknown> | undefined;
+    switch (e.kind) {
+      case ActorEntry.kind:
+        actor = (e.data as { login?: string } | undefined)?.login;
+        break;
+      case "pi.compaction":
+        frames.push(["note", { text: "earlier turns were summarized for the model to fit its context window" }]);
+        break;
+      case "pi.user":
+        frames.push(["user", { text: contentText(m?.content), actor }]);
+        actor = undefined;
+        break;
+      case "pi.assistant": {
+        frames.push(["message_start", { role: "assistant" }]);
+        for (const c of (m?.content as Array<Record<string, unknown>> | undefined) ?? []) {
+          if (c.type === "thinking" && typeof c.thinking === "string" && c.thinking) frames.push(["thinking", { text: c.thinking }]);
+          else if (c.type === "text" && typeof c.text === "string" && c.text) frames.push(["delta", { text: c.text }]);
+          else if (c.type === "toolCall") frames.push(["tool_start", { id: c.id, name: c.name, args: c.arguments }]);
         }
+        frames.push(["message_end", { role: "assistant", stopReason: m?.stopReason, errorMessage: m?.errorMessage, usage: m?.usage }]);
+        break;
       }
-      pushFrame(slot, "message_end", {
-        role: "assistant",
-        stopReason: m.stopReason,
-        errorMessage: m.errorMessage,
-        usage: m.usage,
-      });
-    } else if (m.role === "toolResult") {
-      pushFrame(slot, "tool_end", {
-        id: m.toolCallId,
-        name: m.toolName,
-        isError: m.isError,
-        output: capText(contentText(m.content)),
-      });
+      case "pi.tool-result":
+        frames.push(["tool_end", { id: m?.toolCallId, name: m?.toolName, isError: m?.isError, output: textOf(m?.content) }]);
+        break;
+      default:
+        break;
     }
   }
-  if (shown > 0) pushFrame(slot, "note", { text: "restored from the durable transcript" });
   return frames;
 }
 
@@ -410,7 +402,6 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
   const { engine } = opts;
   engine.assertReady();
 
-  const hostFs = new HostTranscriptFs(store.transcriptDir());
   const { agents } = opts;
   /** The Agent's current version, or undefined if it is gone or unusable. */
   const agentOf = (id: string): AgentTemplate | undefined => {
@@ -461,42 +452,106 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
   // Slots
   // -------------------------------------------------------------------------
 
-  async function loadControlPlane(template: AgentTemplate, sandbox: VsockExecutionEnv, builtinNames: string[]): Promise<Loaded> {
+  /** The Agent's kit, read from the HOST: manifests and skills are control-plane content. */
+  async function loadKit(template: AgentTemplate): Promise<Loaded> {
     const diagnostics: Loaded["diagnostics"] = [];
-    // Manifests are read from the HOST by the runtime; each tool's execute() is bound to
-    // the SANDBOX env. Definition and execution live on opposite sides of the wire.
-    const t = await loadManifestTools(template.toolsDir, sandbox, builtinNames);
+    const t = await loadManifestTools(template.toolsDir, BUILTIN_TOOL_NAMES);
     for (const d of t.diagnostics) diagnostics.push({ kind: "tool", ...d });
-    // Skills load through a read-only host env that SPEAKS GUEST PATHS. Passing `sandbox`
-    // here would compile, work, and read authority-adjacent data from inside the sandbox.
-    const cpEnv = new ControlPlaneEnv({ hostDir: template.skillsDir, guestRoot: SKILLS_GUEST_ROOT });
-    const s = await loadSkills(cpEnv, [SKILLS_GUEST_ROOT]);
-    for (const d of s.diagnostics) diagnostics.push({ kind: "skill", path: d.path, message: `${d.code}: ${d.message}` });
-    return { tools: t.tools, skills: s.skills, diagnostics };
+    const k = await loadSkills(template.skillsDir, SKILLS_GUEST_ROOT);
+    for (const d of k.diagnostics) diagnostics.push({ kind: "skill", ...d });
+    return { template, tools: t.tools, skills: k.skills, diagnostics };
   }
 
-  /** The persistent half of a Session: transcript, replay buffer, no sandbox yet. */
+  /**
+   * A Session's registry: pi's file tools, the Agent's kit tools, the platform's prompt
+   * sections and path policy, and redaction last so it wraps every tool. Installing an
+   * extension with an installed name replaces it, so this also reloads.
+   */
+  function install(slot: { registry: Registry; record: SessionRecord; compute: Compute | null }, loaded: Loaded): void {
+    const id = slot.record.templateId;
+    const live = (): AgentTemplate => agentOf(id) ?? loaded.template;
+    // Endpoint names and injected hosts are fixed per sandbox start, like the guest's view.
+    const started = (): AgentTemplate => slot.compute?.template ?? live();
+    slot.registry.install(CodingTools);
+    slot.registry.install(defineExtension({ name: "kit", tools: loaded.tools.map((t) => t.tool) }));
+    slot.registry.install(
+      defineExtension({
+        name: "platform",
+        sections: [
+          section("platform", () => BASE_PROMPT, { tag: false }),
+          section("network", () => engine.networkNote(live().egress), { tag: false }),
+          section("endpoints", () => endpointNote(endpointPlan(started().endpoints), engine.brokersEndpoints) || undefined, { tag: false }),
+          section("injected", () => {
+            const hosts = [...new Set(opts.secrets.injections(started().id).map((x) => x.host))];
+            return hosts.length && engine.name === "firecracker"
+              ? `Requests to ${hosts.join(", ")} are authenticated by the platform's proxy automatically; ` +
+                  "you never see or need those credentials, so do not look for or ask about them."
+              : undefined;
+          }, { tag: false }),
+          // Read live every request: an edited prompt applies from the next turn.
+          section("agent", () => live().prompt || undefined, { tag: false }),
+          section("skills", () => formatSkills(loaded.skills) || undefined, { tag: false }),
+        ],
+        // Exactly one place installs the policy; the separation between Sessions is N
+        // namespaces, never this path rule.
+        hooks: [pathPolicyHook({ roots: [WORK, SKILLS_GUEST_ROOT], cwd: WORK })],
+      }),
+    );
+    const redactor = {
+      redact: (text: string) => opts.secrets.redact(id, text),
+      values: () => opts.secrets.values(id),
+    };
+    slot.registry.install(redactionExtension("redaction", redactor, [...(CodingTools.tools ?? []), ...loaded.tools.map((t) => t.tool)]));
+  }
+
+  /** The persistent half of a Session: its harness on the host, and the pane's replay buffer. */
   async function createSlot(record: SessionRecord): Promise<Slot> {
-    const session = await openTranscript(hostFs, store.transcriptPath(record.id), {
-      sessionId: record.id,
-      templateId: record.templateId,
-      actorId: record.actorId,
-      cwd: WORK,
+    const template = agentOf(record.templateId);
+    if (!template) throw new Error(`Agent ${JSON.stringify(record.templateId)} no longer exists`);
+    const loaded = await loadKit(template);
+    const registry = createRegistry();
+    // `slot` is referenced by the env factory before it exists; it is assigned below,
+    // before the harness can schedule anything (resume() comes last).
+    let slot!: Slot;
+    const storage = await openNodeJsonlStorage(store.conversationDir(record.id), BG);
+    const harness = await Harness.open(
+      storage,
+      {
+        models: opts.models,
+        registry,
+        // The sandbox, started on demand. A throw becomes the tool call's error result.
+        env: async () => (await wake(slot)).env,
+        onReport: (e) => log(`  session ${record.id}: ${e instanceof Error ? e.message : String(e)}`),
+      },
+      BG,
+    );
+    const conversation = await harness.root(BG, {
+      agent: { model: opts.modelRef(template.model), thinkingLevel: template.effort, cwd: WORK },
     });
-    const slot: Slot = {
-      record,
-      session,
+    slot = {
+      record, harness, conversation, registry, loaded,
+      events: null,
       clients: new Set(),
       history: [],
       server: null,
       historySize: 0,
       truncated: false,
       busy: false,
+      usage: null,
       compute: null,
       starting: null,
       lastActive: Date.now(),
     };
-    await replayTranscript(slot);
+    install(slot, loaded);
+    const events = await watchEvents(harness, conversation.id, BG);
+    for (const [type, data] of entryFrames(events.snapshot.entries)) pushFrame(slot, type, data);
+    if (events.snapshot.entries.some((e) => e.kind === "pi.user")) pushFrame(slot, "note", { text: "restored from the durable transcript" });
+    slot.busy = events.snapshot.run !== undefined;
+    slot.usage = events.snapshot.usage;
+    events.start(async (batch) => onEvents(slot, batch));
+    slot.events = events;
+    // Continue whatever a previous process left mid-turn; it wakes the sandbox as needed.
+    harness.resume();
     return slot;
   }
 
@@ -517,10 +572,10 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     }
   }
 
-  /** Boot the sandbox and build the harness on the Session's existing transcript. */
+  /** Boot the sandbox for the Agent's current version; the conversation follows that version. */
   async function startCompute(slot: Slot): Promise<Compute> {
     const record = slot.record;
-    const template = agents.current(record.templateId);
+    const template = agentOf(record.templateId);
     if (!template) throw new Error(`Agent ${JSON.stringify(record.templateId)} no longer exists`);
     const token = deriveToken(store.tokenSeed, record.id);
     await engine.start({
@@ -543,46 +598,13 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     const env = new VsockExecutionEnv({ transport: engine.transportFor(record.id, record.daemonPort), cwd: WORK, token });
     try {
       const bootHealth = await waitHealthy(env);
-      const builtinTools = createSkeletonTools(env);
-      const builtinNames = builtinTools.map((t) => t.name);
-      const loaded = await loadControlPlane(template, env, builtinNames);
-      const probe = await env.fileInfo(SKILLS_GUEST_ROOT);
-      if (!probe.ok || probe.value.kind !== "directory") {
-        loaded.diagnostics.push({
-          kind: "skill",
-          path: SKILLS_GUEST_ROOT,
-          message: `not a directory in the guest, but ${loaded.skills.length} skill(s) were loaded`,
-        });
+      // Kit, model and effort follow the Agent's version at each start.
+      if (template.version !== slot.loaded.template.version) {
+        slot.loaded = await loadKit(template);
+        install(slot, slot.loaded);
       }
-      const model = opts.resolveModel(template.model);
-      const injectedHosts = [...new Set(opts.secrets.injections(template.id).map((x) => x.host))];
-      const injectNote = injectedHosts.length && engine.name === "firecracker"
-        ? `Requests to ${injectedHosts.join(", ")} are authenticated by the platform's proxy automatically; ` +
-          "you never see or need those credentials, so do not look for or ask about them."
-        : "";
-      const endpointsNote = endpointNote(endpointPlan(template.endpoints), engine.brokersEndpoints);
-      // Prompt and egress are read live each turn; kit, model and effort are fixed per start.
-      const live = (): AgentTemplate => agentOf(record.templateId) ?? template;
-      const harness = new AgentHarness({
-        models: opts.models,
-        env,
-        session: slot.session,
-        model,
-        thinkingLevel: template.effort,
-        tools: [...builtinTools, ...loaded.tools.map((t) => t.tool)],
-        resources: { skills: loaded.skills },
-        // The CALLBACK form, re-invoked every turn, so the skill list stays current after reload.
-        systemPrompt: ({ resources }) =>
-          [BASE_PROMPT, engine.networkNote(live().egress), endpointsNote, injectNote, live().prompt, formatSkillsForSystemPrompt(resources.skills ?? [])]
-            .filter(Boolean)
-            .join("\n\n"),
-      });
-      // Exactly one construction path, and it always installs the policy. The separation
-      // between Sessions is N namespaces, never this path rule.
-      installPathPolicy(harness, { roots: [WORK, SKILLS_GUEST_ROOT], cwd: WORK });
-      installRedaction(harness, template.id);
-      subscribe(slot, harness);
-      return { template, env, harness, builtinTools, builtinNames, model, bootHealth, loaded };
+      await slot.conversation.configure({ model: opts.modelRef(template.model), thinkingLevel: template.effort }, BG);
+      return { template, env, bootHealth };
     } catch (e) {
       await env.cleanup().catch(() => {});
       await engine.stop(record.id).catch(() => {});
@@ -590,97 +612,83 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     }
   }
 
-  /**
-   * Secret values never reach the model, the transcript or the browser through tool output.
-   * The patched result is what pi records and what tool_execution_end carries. Hygiene only
-   * (secrets.ts): the Agent's code holds the values and can always encode them.
-   */
-  function installRedaction(harness: AgentHarness, agentId: string): void {
-    harness.on("tool_result", (e) => {
-      const redactText = (t: string): string => opts.secrets.redact(agentId, t);
-      let changed = false;
-      const content = e.content.map((c) => {
-        if (c.type !== "text") return c;
-        const text = redactText(c.text);
-        if (text === c.text) return c;
-        changed = true;
-        return { ...c, text };
-      });
-      let details = e.details;
-      if (details !== undefined) {
-        const raw = JSON.stringify(details);
-        const clean = raw === undefined ? raw : redactText(raw);
-        if (clean !== raw) {
-          changed = true;
-          try {
-            details = JSON.parse(clean!) as unknown;
-          } catch {
-            details = {}; // a redaction that broke the JSON loses the details, not the secret
-          }
-        }
-      }
-      // undefined when nothing matched: emitHook is last-non-undefined-wins.
-      return changed ? { content, details } : undefined;
-    });
-  }
-
-  function subscribe(slot: Slot, harness: AgentHarness): void {
-    harness.subscribe((event) => {
+  /** Conversation events to pane frames. Never throws: a UI bug must not reach the harness. */
+  function onEvents(slot: Slot, batch: readonly AgentEvent[]): void {
+    for (const event of batch) {
       try {
         switch (event.type) {
-          case "agent_start":
+          case "run_start":
+            slot.busy = true;
             broadcast(slot, "run", { state: "start" });
             break;
-          case "agent_end":
+          case "run_end":
+            slot.busy = false;
+            slot.lastActive = Date.now();
             broadcast(slot, "run", { state: "end" });
+            broadcast(slot, "idle", {});
             break;
           case "message_start":
-            broadcast(slot, "message_start", { role: (event.message as { role?: string }).role ?? "assistant" });
+            // The user's message was already shown, with who sent it, when it was admitted.
+            if (event.message.role === "assistant") broadcast(slot, "message_start", { role: "assistant" });
             break;
-          case "message_update": {
-            const e = event.assistantMessageEvent as { type: string; delta?: string };
-            if (e.type === "text_delta" && e.delta) broadcast(slot, "delta", { text: e.delta });
-            else if (e.type === "thinking_delta" && e.delta) broadcast(slot, "thinking", { text: e.delta });
+          case "message_update":
+            for (const c of event.changes) {
+              if (c.type === "text_delta" && c.delta) broadcast(slot, "delta", { text: c.delta });
+              else if (c.type === "thinking_delta" && c.delta) broadcast(slot, "thinking", { text: c.delta });
+            }
             break;
-          }
           case "message_end": {
-            const m = event.message as { role?: string; stopReason?: string; errorMessage?: string; usage?: unknown };
-            broadcast(slot, "message_end", {
-              role: m.role ?? "assistant",
-              stopReason: m.stopReason,
-              errorMessage: m.errorMessage,
-              usage: m.usage,
-            });
+            // Every entry that carries a model message ends here: answers, but also the
+            // user's input, tool results and compaction summaries.
+            if (event.entry.kind === "pi.compaction") {
+              broadcast(slot, "note", { text: "earlier turns were summarized for the model to fit its context window; the full history stays in the transcript" });
+              break;
+            }
+            const m = event.entry.model?.[0] as Record<string, unknown> | undefined;
+            if (m?.role === "assistant") {
+              broadcast(slot, "message_end", { role: "assistant", stopReason: m.stopReason, errorMessage: m.errorMessage, usage: m.usage });
+            }
             break;
           }
           case "tool_execution_start":
             broadcast(slot, "tool_start", { id: event.toolCallId, name: event.toolName, args: event.args });
             break;
           case "tool_execution_end": {
-            const r = event.result as { content?: unknown } | undefined;
+            const m = event.entry?.model?.[0] as Record<string, unknown> | undefined;
             broadcast(slot, "tool_end", {
               id: event.toolCallId,
               name: event.toolName,
-              isError: event.isError,
-              output: capText(contentText(r?.content)),
+              isError: m ? m.isError : true,
+              output: m ? textOf(m.content) : "the tool call was interrupted",
             });
             break;
           }
+          case "compaction_start":
+            broadcast(slot, "note", { text: "compacting the conversation…" });
+            break;
+          case "auto_retry_start":
+            broadcast(slot, "note", { text: `the model request failed (${event.errorMessage}); retrying…` });
+            break;
+          case "task_failed":
+            broadcast(slot, "failed", { error: `${event.kind}: ${event.message}` });
+            break;
+          case "usage_changed":
+            slot.usage = event.usage;
+            break;
           default:
             break;
         }
       } catch {
-        // A UI bug must never be able to kill a turn.
+        // never let a frame break the stream
       }
-    });
+    }
   }
 
   const idleStopMs = opts.idleStopMs ?? 30 * 60_000;
   const maxRunning = opts.maxRunning ?? 20;
 
   async function teardownCompute(id: string, c: Compute): Promise<void> {
-    await c.harness.abort().catch(() => {});
-    await c.env.cleanup().catch(() => {});
+    await c.env.cleanup(BG).catch(() => {});
     await engine.stop(id).catch(() => {});
   }
 
@@ -738,54 +746,6 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     return slot.starting;
   }
 
-  /**
-   * Keep the model's context inside its window. Before and after every turn, if the
-   * context (the larger of the provider-reported usage and pi's estimate) is within
-   * `reserveTokens` of the window, older turns are summarized by the model and recent ones
-   * kept verbatim. Without this a long Session eventually fails every turn with a
-   * context-length error. The full transcript is kept either way.
-   *
-   * Not `harness.compact()`: it hard-codes pi's settings, whose cut point counts ~4
-   * characters per token. Real usage can be far denser (Chinese is ~1 token per character),
-   * and then the cut point keeps everything -- measured: two "compactions" that each called
-   * the model and freed nothing. The keep-recent budget is scaled by the measured
-   * usage/estimate ratio, and nothing is summarized unless something would be cut.
-   */
-  async function maybeCompact(slot: Slot, c: Compute): Promise<void> {
-    const entries = await slot.session.getBranch();
-    const ctx = await slot.session.buildContext();
-    const estimated = estimateContextTokens(ctx.messages).tokens;
-    const usage = getLastAssistantUsage(entries);
-    const reported = usage ? calculateContextTokens(usage) : 0;
-    const tokens = Math.max(estimated, reported);
-    if (!shouldCompact(tokens, c.model.contextWindow, DEFAULT_COMPACTION_SETTINGS)) return;
-
-    const ratio = estimated > 0 && reported > estimated ? reported / estimated : 1;
-    const settings = {
-      ...DEFAULT_COMPACTION_SETTINGS,
-      keepRecentTokens: Math.max(2_000, Math.floor(DEFAULT_COMPACTION_SETTINGS.keepRecentTokens / ratio)),
-    };
-    const prep = prepareCompaction(entries, settings);
-    if (!prep.ok || !prep.value || (prep.value.messagesToSummarize.length === 0 && prep.value.turnPrefixMessages.length === 0)) {
-      broadcast(slot, "note", {
-        text: `the conversation is near the model's context window (~${tokens} of ${c.model.contextWindow} tokens) and nothing older can be summarized; consider starting a new session`,
-      });
-      return;
-    }
-    broadcast(slot, "note", { text: `compacting the conversation (~${tokens} of ${c.model.contextWindow} tokens)…` });
-    try {
-      const r = await summarizeHistory(prep.value, opts.models, c.model, undefined, undefined, c.template.effort);
-      if (!r.ok) throw r.error;
-      await slot.session.appendCompaction(r.value.summary, r.value.firstKeptEntryId, r.value.tokensBefore, r.value.details, false);
-      broadcast(slot, "note", {
-        text: `earlier turns were summarized (${prep.value.messagesToSummarize.length} messages); the full history stays in the transcript`,
-      });
-      log(`  session ${slot.record.id} compacted ~${tokens} tokens (ratio ${ratio.toFixed(2)})`);
-    } catch (e) {
-      broadcast(slot, "note", { text: `compaction failed: ${e instanceof Error ? e.message : String(e)}` });
-    }
-  }
-
   /** `wake`, answering 503/500 itself when the sandbox cannot be had. */
   async function wakeFor(slot: Slot, res: http.ServerResponse): Promise<Compute | null> {
     try {
@@ -807,8 +767,9 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       busy: slot.busy,
       running: c !== null,
       live: c ? await c.env.health().then(() => true, () => false) : false,
-      model: c?.model.id ?? t?.model ?? null,
+      model: t?.model ?? null,
       effort: t?.effort ?? null,
+      usage: slot.usage,
       agentVersion: c?.template.version ?? null,
       agentCurrentVersion: agentOf(slot.record.templateId)?.version ?? null,
       transport: engine.transportFor(slot.record.id, slot.record.daemonPort),
@@ -818,19 +779,17 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       skillsRoot: SKILLS_GUEST_ROOT,
       toolsDir: t ? nodePath.relative(SKELETON, t.toolsDir) : null,
       skillsDir: t ? nodePath.relative(SKELETON, t.skillsDir) : null,
-      tools: c
-        ? [
-            ...c.builtinTools.map((x) => ({ name: x.name, description: x.description, source: "built-in (tools.ts)", binding: "TypeScript" })),
-            ...c.loaded.tools.map((x) => ({
-              name: x.manifest.name,
-              description: x.manifest.description,
-              source: nodePath.relative(SKELETON, x.sourcePath),
-              binding: x.binding,
-            })),
-          ]
-        : [],
-      skills: c ? c.loaded.skills.map((x) => ({ name: x.name, description: x.description, filePath: x.filePath, bytes: x.content.length })) : [],
-      diagnostics: c ? c.loaded.diagnostics : [],
+      tools: [
+        ...(CodingTools.tools ?? []).map((x) => ({ name: x.name, description: x.description, source: "pi-durable/tools", binding: "TypeScript, through the sandbox env" })),
+        ...slot.loaded.tools.map((x) => ({
+          name: x.manifest.name,
+          description: x.manifest.description,
+          source: nodePath.relative(SKELETON, x.sourcePath),
+          binding: x.binding,
+        })),
+      ],
+      skills: slot.loaded.skills,
+      diagnostics: slot.loaded.diagnostics,
     };
   }
 
@@ -866,7 +825,15 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     }
     // Everything, from the durable transcript (the live buffer keeps only the newest 2 MiB).
     if (req.method === "GET" && url.pathname === "/history") {
-      send(res, 200, (await transcriptFrames(slot.session)).map(([type, data]) => ({ type, data: capFrameData(data) })));
+      const entries: EntryRecord[] = [];
+      for (let cursor: Parameters<Conversation["entries"]>[2] = undefined; ; ) {
+        const page = await slot.conversation.entries({}, 500, cursor, BG);
+        entries.push(...page.items);
+        if (page.next === undefined) break;
+        cursor = page.next;
+      }
+      // Pages are newest first.
+      send(res, 200, entryFrames(entries.reverse()).map(([type, data]) => ({ type, data: capFrameData(data) })));
       return;
     }
     // The workspace as the GUEST sees it, over the wire -- not a host directory.
@@ -879,7 +846,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         return;
       }
       slot.lastActive = Date.now();
-      const r = await slot.compute.env.listDir(p);
+      const r = await slot.compute.env.listDir(p, BG);
       if (!r.ok) {
         send(res, 200, { path: p, error: `${r.error.code}: ${r.error.message}`, entries: [] });
         return;
@@ -896,7 +863,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       const p = url.searchParams.get("path") ?? "";
       const c = await wakeFor(slot, res);
       if (!c) return;
-      const r = await c.env.readTextLines(p, { maxLines: 400 });
+      const r = await c.env.readTextLines(p, { maxLines: 400 }, BG);
       send(res, 200, r.ok ? { path: p, text: r.value.join("\n") } : { path: p, error: `${r.error.code}: ${r.error.message}` });
       return;
     }
@@ -912,7 +879,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       }
       const c = await wakeFor(slot, res);
       if (!c) return;
-      const r = await c.env.readBinaryFile(p);
+      const r = await c.env.readBinaryFile(p, BG);
       if (!r.ok) {
         send(res, r.error.code === "not_found" ? 404 : 400, { error: `${r.error.code}: ${r.error.message}` });
         return;
@@ -936,7 +903,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       }
       const c = await wakeFor(slot, res);
       if (!c) return;
-      const r = await c.env.readBinaryFile(p);
+      const r = await c.env.readBinaryFile(p, BG);
       if (!r.ok) {
         send(res, r.error.code === "not_found" ? 404 : 400, { error: `${r.error.code}: ${r.error.message}` });
         return;
@@ -962,19 +929,10 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       return;
     }
     if (req.method === "POST" && url.pathname === "/reload") {
-      if (slot.busy) {
-        send(res, 409, { error: "a turn is already running; reload lands at a round boundary" });
-        return;
-      }
-      const c = await wakeFor(slot, res);
-      if (!c) return;
-      const next = await loadControlPlane(c.template, c.env, c.builtinNames);
-      const nextTools = [...c.builtinTools, ...next.tools.map((t) => t.tool)];
-      // The second argument is the whole feature: without it the stale active list is kept.
-      await c.harness.setTools(nextTools, nextTools.map((t) => t.name));
-      await c.harness.setResources({ ...c.harness.getResources(), skills: next.skills });
-      c.loaded = next;
-      broadcast(slot, "reloaded", { tools: next.tools.length, skills: next.skills.length });
+      // The registry is live: work in flight keeps the code it took, the next request uses this.
+      slot.loaded = await loadKit(slot.loaded.template);
+      install(slot, slot.loaded);
+      broadcast(slot, "reloaded", { tools: slot.loaded.tools.length, skills: slot.loaded.skills.length });
       send(res, 200, await slotState(slot));
       return;
     }
@@ -993,7 +951,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       }
       const c = await wakeFor(slot, res);
       if (!c) return;
-      const w = await c.env.writeFile(p, bytes);
+      const w = await c.env.writeFile(p, bytes, BG);
       if (!w.ok) {
         send(res, 400, { error: `${w.error.code}: ${w.error.message}` });
         return;
@@ -1002,7 +960,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       return;
     }
     if (req.method === "POST" && url.pathname === "/abort") {
-      await slot.compute?.harness.abort();
+      await slot.conversation.abort(BG);
       send(res, 200, { ok: true });
       return;
     }
@@ -1028,9 +986,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       broadcast(slot, "user", { text, actor: actor.login });
       broadcast(slot, "run", { state: "start" });
       if (!slot.compute) broadcast(slot, "note", { text: "starting the sandbox…" });
-      let c: Compute;
       try {
-        c = await wake(slot);
+        await wake(slot);
       } catch (e) {
         slot.busy = false;
         const msg = e instanceof Error ? e.message : String(e);
@@ -1039,21 +996,22 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         send(res, e instanceof CapacityError ? 503 : 500, { error: msg });
         return;
       }
-      // 202 at once: the turn must not be tied to a browser socket, and events stream anyway.
+      // Attribution precedes the turn (core-principles §9): who asked is committed before the
+      // input it attributes. Then the input, refused rather than queued if a run is going.
+      try {
+        await slot.conversation.submit({ type: "write", entry: { kind: ActorEntry.kind, data: { login: actor.login, via: actor.via, at: new Date().toISOString() } } }, BG);
+        await slot.conversation.submit({ type: "input", content: text, whenBusy: "reject" }, BG);
+      } catch (e) {
+        // ConversationBusy: the harness is running something (a resumed turn); its run_end clears busy.
+        if (!(e instanceof ConversationBusy)) slot.busy = false;
+        const msg = e instanceof Error ? e.message : String(e);
+        broadcast(slot, "failed", { error: msg });
+        if (!slot.busy) broadcast(slot, "idle", {});
+        send(res, e instanceof ConversationBusy ? 409 : 500, { error: msg });
+        return;
+      }
+      // 202 at once: the turn is not tied to a browser socket, and events stream anyway.
       send(res, 202, { accepted: true });
-      // Attribution precedes the turn (core-principles §9): who asked is in the transcript
-      // before anything the model does in response.
-      void maybeCompact(slot, c)
-        .then(() => slot.session.appendCustomEntry("actor", { login: actor.login, via: actor.via, at: new Date().toISOString() }))
-        .then(() => c.harness.prompt(text))
-        // Still busy while compacting: no new turn may start on a half-rewritten context.
-        .then(() => maybeCompact(slot, c))
-        .catch((e: unknown) => broadcast(slot, "failed", { error: e instanceof Error ? e.message : String(e) }))
-        .finally(() => {
-          slot.busy = false;
-          slot.lastActive = Date.now();
-          broadcast(slot, "idle", {});
-        });
       return;
     }
     send(res, 404, { error: "not found" });
@@ -1077,7 +1035,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         createdAt: r.createdAt,
         busy: slot?.busy ?? false,
         running: slot?.compute != null,
-        model: slot?.compute?.model.id ?? template?.model ?? null,
+        model: slot?.compute?.template.model ?? template?.model ?? null,
         engine: engine.name,
         error: slot ? null : (failures.get(r.id) ?? "starting"),
       };
@@ -1370,6 +1328,10 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       slot.server.closeAllConnections();
       await new Promise<void>((r) => slot.server!.close(() => r()));
     }
+    // The harness first: closing seals admission and aborts in-flight work WITHOUT recording
+    // an outcome, so an interrupted turn is still pending when the Session is opened again.
+    await slot.events?.stop().catch(() => {});
+    await slot.harness.close(BG).catch(() => {});
     await slot.starting?.catch(() => {});
     const c = slot.compute;
     slot.compute = null;

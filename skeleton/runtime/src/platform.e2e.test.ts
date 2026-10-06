@@ -36,7 +36,8 @@ import { SecretStore } from "./secrets.ts";
 import { StateStore } from "./state.ts";
 import { startPlatform, type Platform } from "./server.ts";
 import { createEngine, defaultEngineName, deriveToken, type SandboxEngine } from "./sandbox.ts";
-import { VsockExecutionEnv } from "./vsock-env.ts";
+import { VsockExecutionEnv, runCollect } from "./vsock-env.ts";
+import { BACKGROUND_CONTEXT as BG } from "@earendil-works/chord/context";
 
 const SHELL = 18787;
 const PORTS = { daemon: [19101, 19120], web: [18788, 18800] } as const;
@@ -71,7 +72,7 @@ async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform
     bindHost: HOST,
     shellPort: SHELL,
     models,
-    resolveModel: (id) => faux.getModel(id)!,
+    modelRef: (id) => ({ provider: "faux", modelId: id }),
     // Deterministic lifecycle: no background sweeps (the test calls sleepIdle), two
     // sandboxes at most, two Sessions per person.
     idleStopMs: 3_600_000,
@@ -89,6 +90,17 @@ function client(token: string) {
     if (init.origin) headers.set("origin", init.origin);
     return fetch(`http://${HOST}:${port}${path}`, { ...init, headers });
   };
+}
+
+/** Everything the Session's conversation store holds, as text: pi-durable JSONL files. */
+async function transcriptText(store: StateStore, id: string): Promise<string> {
+  const dir = store.conversationDir(id);
+  const out: string[] = [];
+  for (const f of (await fs.readdir(dir, { recursive: true })) as string[]) {
+    const p = nodePath.join(dir, f);
+    if ((await fs.stat(p)).isFile()) out.push(await fs.readFile(p, "utf8"));
+  }
+  return out.join("\n");
 }
 
 async function waitIdle(call: ReturnType<typeof client>, port: number): Promise<void> {
@@ -218,7 +230,7 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
         cwd: "/workspace",
       });
       const sh = async (cmd: string) => {
-        const r = await env.exec(cmd, { timeout: 60_000 });
+        const r = await runCollect(env, cmd, { timeout: 60 });
         assert.ok(r.ok, `exec ${cmd}`);
         return r.value;
       };
@@ -285,13 +297,46 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
       .map((m) => (typeof m.content === "string" ? m.content : m.content.map((c) => ("text" in c ? c.text : "")).join("")));
     assert.ok(userTexts.includes("write a.txt"), `model context after restart: ${JSON.stringify(userTexts)}`);
 
+    // -- 3b. the path policy gates real turns; a turn cut by a restart resumes ---------------
+    faux.setResponses([
+      fauxAssistantMessage([fauxToolCall("read", { path: "/etc/passwd" })], { stopReason: "toolUse" }),
+      fauxAssistantMessage([fauxText("blocked as expected")]),
+    ]);
+    await call(a.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "read the password file" }) });
+    await waitIdle(call, a.port);
+    const h3 = (await (await call(a.port, "/history")).json()) as Array<{ type: string; data: { name?: string; isError?: boolean; output?: string; text?: string } }>;
+    const refused = h3.find((f) => f.type === "tool_end" && f.data.name === "read");
+    assert.ok(refused?.data.isError && /outside the session workspace/.test(refused.data.output ?? ""), JSON.stringify(refused));
+    assert.ok(!(await transcriptText(store, a.id)).includes("root:x:0:0"), "the file was never read");
+
+    faux.setResponses([
+      fauxAssistantMessage([fauxToolCall("bash", { command: "sleep 6; echo slept" })], { stopReason: "toolUse" }),
+      fauxAssistantMessage([fauxText("RESUMED-AFTER-RESTART")]),
+    ]);
+    await call(a.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "take your time" }) });
+    for (const until = Date.now() + 15_000; Date.now() < until; await new Promise((r) => setTimeout(r, 100))) {
+      const st = (await (await call(a.port, "/state")).json()) as { busy: boolean };
+      const h = await (await call(a.port, "/history")).text();
+      if (st.busy && h.includes('"name":"bash"')) break;
+    }
+    // The call is committed before it runs; give the command time to be running, so the close
+    // lands mid-execution rather than before the intent (which would simply run on resume).
+    await new Promise((r) => setTimeout(r, 2_500));
+    await platform.close(); // mid-tool: the turn is pending in the store, not finished
+    ({ platform, store } = await boot(stateDir, engine));
+    await waitIdle(call, a.port);
+    const h3b = (await (await call(a.port, "/history")).json()) as Array<{ type: string; data: { name?: string; isError?: boolean; output?: string; text?: string } }>;
+    assert.ok(h3b.some((f) => f.type === "delta" && f.data.text === "RESUMED-AFTER-RESTART"), "the interrupted turn finished after the restart");
+    const cut = h3b.filter((f) => f.type === "tool_end" && f.data.name === "bash").at(-1);
+    assert.ok(cut?.data.isError && !/^slept/.test(cut.data.output ?? ""), `the cut tool call is reported as interrupted, not replayed: ${JSON.stringify(cut)}`);
+
     // -- 4. delete --------------------------------------------------------------------
     const del = await call(SHELL, `/sessions/${a.id}`, { method: "DELETE", origin: `http://${HOST}:${SHELL}` });
     assert.equal(del.status, 200);
     created.splice(created.indexOf(a.id), 1);
     assert.equal(engine.isRunning(a.id), false, "sandbox stopped");
     assert.equal(engine.workspaceExists(a.id), false, "workspace removed");
-    await assert.rejects(fs.stat(store.transcriptPath(a.id)), "transcript removed");
+    await assert.rejects(fs.stat(store.conversationDir(a.id)), "transcript removed");
     const left = (await (await call(SHELL, "/sessions")).json()) as Array<{ id: string }>;
     assert.deepEqual(left.map((s) => s.id), [b.id]);
 
@@ -420,8 +465,8 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     faux.appendResponses([fauxAssistantMessage([fauxText("noted")])]);
     assert.equal((await member(mine.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "attribute me" }) })).status, 202);
     await waitIdle(member as unknown as ReturnType<typeof client>, mine.port);
-    const transcript = await fs.readFile(store.transcriptPath(mine.id), "utf8");
-    assert.match(transcript, /"customType":"actor","data":\{"login":"member@test\.example","via":"tailscale"/, "who asked is in the transcript");
+    const transcript = await transcriptText(store, mine.id);
+    assert.match(transcript, /"kind":"platform\.actor","data":\{"login":"member@test\.example","via":"tailscale"/, "who asked is in the transcript");
     const history = (await (await member(mine.port, "/history")).json()) as Array<{ type: string; data: { text?: string; actor?: string } }>;
     assert.ok(
       history.some((f) => f.type === "user" && f.data.text === "attribute me" && f.data.actor === "member@test.example"),
@@ -463,8 +508,8 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     // Answer by content, not by order: a compaction is itself a model call.
     const contexts7: Context[] = [];
     const respond = (context: Context) => {
-      const first = JSON.stringify(context.messages[0] ?? "");
-      if (first.includes("<conversation")) return fauxAssistantMessage([fauxText("SUMMARY-OF-TURN-ONE")]);
+      // pi-durable's summarizer announces itself in its system prompt.
+      if (JSON.stringify(context).includes("context summarization assistant")) return fauxAssistantMessage([fauxText("SUMMARY-OF-TURN-ONE")]);
       contexts7.push(context);
       return fauxAssistantMessage([fauxText("ack")]);
     };
@@ -478,10 +523,10 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     assert.ok(!seen7.includes("TURN-ONE: lorem"), "the summarized turn is no longer sent verbatim");
     assert.ok(seen7.includes("TURN-TWO: lorem"), "the recent turn is kept verbatim");
     assert.ok(seen7.includes("SUMMARY-OF-TURN-ONE"), "the model sees the summary");
-    const lines7 = (await fs.readFile(store.transcriptPath(cs7.id), "utf8")).trim().split("\n").map((l) => JSON.parse(l) as { id?: string; type: string; firstKeptEntryId?: string });
-    const compactions = lines7.filter((e) => e.type === "compaction");
+    // One pi.compaction entry is one "were summarized" frame in the full history.
+    const history7 = (await (await call(cs7.port, "/history")).json()) as Array<{ type: string; data: { text?: string } }>;
+    const compactions = history7.filter((f) => f.type === "note" && /were summarized/.test(f.data.text ?? ""));
     assert.equal(compactions.length, 1, "exactly one compaction, and no repeated no-op ones");
-    assert.notEqual(compactions[0]!.firstKeptEntryId, lines7.find((e) => e.type !== "session")?.id, "it actually cut something");
     const ctl7 = new AbortController();
     const ev7 = await call(cs7.port, "/events", { signal: ctl7.signal });
     const rd7 = ev7.body!.getReader();
@@ -511,7 +556,7 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
         cwd: "/workspace",
       });
       const sh = async (cmd: string) => {
-        const x = await env.exec(cmd, { timeout: 120_000 });
+        const x = await runCollect(env, cmd, { timeout: 120 });
         assert.ok(x.ok, `exec ${cmd}`);
         return x.value;
       };
@@ -522,7 +567,7 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
       try {
         const libs = await sh("python3 -c 'import pandas, numpy, scipy, pyarrow, openpyxl, matplotlib, tabulate; print(\"libs ok\")'");
         assert.match(libs.stdout, /libs ok/, libs.stderr);
-        await env.writeFile("/workspace/sales.csv", "月份,地区,收入\n1月,华东,120\n1月,华北,80\n2月,华东,150\n2月,华北,95\n");
+        await env.writeFile("/workspace/sales.csv", "月份,地区,收入\n1月,华东,120\n1月,华北,80\n2月,华东,150\n2月,华北,95\n", BG);
         const info = await sh("python3 /skills/data-analysis/scripts/table_info.py /workspace/sales.csv");
         assert.match(info.stdout, /4 rows x 3 columns/, info.stderr);
         const q = await sh(`python3 /skills/data-analysis/scripts/sql.py "SELECT 地区, SUM(收入) AS total FROM sales GROUP BY 地区 ORDER BY total DESC" /workspace/sales.csv`);
@@ -539,7 +584,7 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
         assert.equal(img.status, 200);
         assert.equal(img.headers.get("content-type"), "image/png");
         assert.equal(Buffer.from(await img.arrayBuffer()).subarray(1, 4).toString(), "PNG");
-        await env.writeFile("/workspace/x.svg", "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>");
+        await env.writeFile("/workspace/x.svg", "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", BG);
         assert.equal((await call(rec7port("analyst"), "/image?path=/workspace/x.svg")).status, 415, "SVG is never served as an image");
       } finally {
         await env.cleanup();
@@ -548,7 +593,7 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     {
       const { env, sh } = await kitSession("writer");
       try {
-        await env.writeFile("/workspace/r.md", "# 季度报告\n\n收入增长 **20%**。\n\n| 指标 | 数值 |\n|---|---|\n| 收入 | 270 |\n");
+        await env.writeFile("/workspace/r.md", "# 季度报告\n\n收入增长 **20%**。\n\n| 指标 | 数值 |\n|---|---|\n| 收入 | 270 |\n", BG);
         const toDocx = await sh("python3 /skills/documents/scripts/convert.py /workspace/r.md /workspace/r.docx");
         assert.match(toDocx.stdout, /wrote \/workspace\/r\.docx/, toDocx.stderr);
         const back = await sh("python3 /skills/documents/scripts/convert.py /workspace/r.docx /workspace/back.md");
@@ -626,10 +671,10 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
         cwd: "/workspace",
       });
       try {
-        const x = await env.exec(
+        const x = await runCollect(env, 
           'echo "region=$TOOL_REGION token=${MYTOOL_TOKEN:-none} xdg=$XDG_CONFIG_HOME"; cat "$XDG_CONFIG_HOME/mytool/config.toml"; ' +
             "touch /agent/config/w 2>/dev/null && echo WRITABLE || echo readonly; ls /run/agent-src 2>/dev/null && echo LEAK || echo hidden",
-          { timeout: 30_000 },
+          { timeout: 30 },
         );
         assert.ok(x.ok);
         return { rec, out: x.value.stdout + x.value.stderr };
@@ -662,7 +707,7 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     await waitIdle(call, toolA.rec.port);
     const toModel = JSON.stringify(seen9.at(-1)?.messages ?? []);
     assert.ok(toModel.includes("token=[secret:MYTOOL_TOKEN]") && !toModel.includes(SECRET), `redacted for the model: ${toModel.slice(-400)}`);
-    const t9 = await fs.readFile(store.transcriptPath(toolA.rec.id), "utf8");
+    const t9 = await transcriptText(store, toolA.rec.id);
     assert.ok(t9.includes("[secret:MYTOOL_TOKEN]") && !t9.includes(SECRET), "redacted in the transcript");
     const h9 = await (await call(toolA.rec.port, "/history")).text();
     assert.ok(!h9.includes(SECRET), "redacted in what the browser replays");
@@ -703,7 +748,7 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
         cwd: "/workspace",
       });
       try {
-        const x = await env.exec(
+        const x = await runCollect(env, 
           [
             `env | grep -c ${PROBE} || true`,
             "ls -l /agent/trust/ca-bundle.pem; touch /agent/trust/x 2>/dev/null && echo WRITABLE || echo readonly",
@@ -712,7 +757,7 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
             "curl -svo /dev/null https://pypi.org/simple/ 2>&1 | grep -i 'issuer:' | sed 's/^/pypi /'",
             "curl -svo /dev/null https://docs.python.org/3/ 2>&1 | grep -i 'issuer:' | sed 's/^/docs /'",
           ].join("; "),
-          { timeout: 180_000 },
+          { timeout: 180 },
         );
         assert.ok(x.ok);
         const out = x.value.stdout + x.value.stderr;
@@ -780,9 +825,9 @@ print("hostself", connect_via_proxy("127.0.0.1:${SHELL}"))
 print("selfep", talk("self.e2e.internal", ${SHELL}))
 `;
       try {
-        await env.writeFile("/workspace/probe.py", probe);
+        await env.writeFile("/workspace/probe.py", probe, BG);
         const run = async () => {
-          const x = await env.exec("cat /etc/hosts; python3 /workspace/probe.py", { timeout: 60_000 });
+          const x = await runCollect(env, "cat /etc/hosts; python3 /workspace/probe.py", { timeout: 60 });
           assert.ok(x.ok);
           return x.value.stdout + x.value.stderr;
         };

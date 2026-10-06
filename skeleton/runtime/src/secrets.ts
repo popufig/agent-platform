@@ -109,6 +109,11 @@ export class SecretStore {
     await this.#persist(rest);
   }
 
+  /** Every value of this Agent, for redaction that must see a value split across chunks. */
+  values(agentId: string): string[] {
+    return Object.values(this.#data[agentId] ?? {}).map((s) => s.value);
+  }
+
   /** Variables projected into this Agent's sandboxes (injected secrets never are). */
   projected(agentId: string): Record<string, string> {
     const out: Record<string, string> = {};

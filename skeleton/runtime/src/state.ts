@@ -6,7 +6,7 @@
  *     sessions.json             0600  Session records, rewritten atomically
  *     access-token              0600  the web UI's shared access token
  *     token-seed                0600  HMAC seed for per-Session daemon tokens
- *     transcripts/<id>.jsonl    0600  pi JsonlSessionStorage, one file per Session
+ *     transcripts/<id>/         0700  pi-durable JSONL storage, one directory per Session
  *
  * Attribution (`templateId`, `sessionId`, `actorId`) is on the record before the Session's
  * first transcript entry can exist (core-principles §9).
@@ -127,9 +127,10 @@ export class StateStore {
     return nodePath.join(this.dir, "transcripts");
   }
 
-  transcriptPath(id: string): string {
+  /** The Session's conversation store: a pi-durable JSONL directory (decision #87). */
+  conversationDir(id: string): string {
     if (!SESSION_ID_RE.test(id)) throw new Error(`invalid session id ${JSON.stringify(id)}`);
-    return nodePath.join(this.transcriptDir(), `${id}.jsonl`);
+    return nodePath.join(this.transcriptDir(), id);
   }
 
   /** The lowest free port pair. Callers serialize create/delete, so no two allocations race. */
@@ -163,7 +164,7 @@ export class StateStore {
 
   async remove(id: string): Promise<void> {
     await this.#persist(this.#records.filter((r) => r.id !== id));
-    await fs.rm(this.transcriptPath(id), { force: true });
+    await fs.rm(this.conversationDir(id), { recursive: true, force: true });
   }
 
   async #persist(next: SessionRecord[]): Promise<void> {

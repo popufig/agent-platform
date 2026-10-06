@@ -48,7 +48,8 @@
  */
 import { spawnSync } from "node:child_process";
 import * as crypto from "node:crypto";
-import { VsockExecutionEnv } from "./vsock-env.ts";
+import { VsockExecutionEnv, runCollect } from "./vsock-env.ts";
+import { BACKGROUND_CONTEXT as BG } from "@earendil-works/chord/context";
 import { StateStore, defaultStateDir, type SessionRecord } from "./state.ts";
 import { DockerEngine, createEngine, defaultEngineName, deriveToken, type SandboxEngine } from "./sandbox.ts";
 
@@ -77,13 +78,13 @@ const found = (o: Observation): Set<string> => new Set(o.text.match(NONCE_RE) ??
 // ---------------------------------------------------------------------------
 
 async function probeExec(l: Live): Promise<Observation> {
-  const r = await l.env.exec(`cat ${NONCE_PATH}`, { timeout: 15_000 });
+  const r = await runCollect(l.env, `cat ${NONCE_PATH}`, { timeout: 15 });
   if (!r.ok) return { text: "", error: `${r.error.code}: ${r.error.message}` };
   return { text: `${r.value.stdout}${r.value.stderr}`, error: r.value.exitCode === 0 ? undefined : `exit ${r.value.exitCode}` };
 }
 
 async function probeRpc(l: Live): Promise<Observation> {
-  const r = await l.env.readTextFile(NONCE_PATH);
+  const r = await l.env.readTextFile(NONCE_PATH, BG);
   if (!r.ok) return { text: "", error: `${r.error.code}: ${r.error.message}` };
   return { text: r.value };
 }
@@ -94,7 +95,7 @@ async function probeProc(l: Live): Promise<Observation> {
   // pattern through literally and `cat` fails, which is why stderr is discarded and the
   // absence of output -- not the exit status -- is the signal.
   const cmd = `for d in /proc/[0-9]*/root${NONCE_PATH}; do cat "$d" 2>/dev/null; done`;
-  const r = await l.env.exec(cmd, { timeout: 15_000 });
+  const r = await runCollect(l.env, cmd, { timeout: 15 });
   if (!r.ok) return { text: "", error: `${r.error.code}: ${r.error.message}` };
   return { text: r.value.stdout };
 }
@@ -141,7 +142,7 @@ async function measureNetwork(live: Live[]): Promise<string[]> {
     // Measured, not assumed. /proc/net/dev, not /sys/class/net: the session root has no
     // /sys, and an empty `ls` there read as "no interfaces" when it meant "no /sys".
     for (const l of live) {
-      const r = await l.env.exec("cat /proc/net/dev", { timeout: 15_000 });
+      const r = await runCollect(l.env, "cat /proc/net/dev", { timeout: 15 });
       const ifaces = r.ok && r.value.exitCode === 0
         ? r.value.stdout.split("\n").slice(2).map((x) => x.split(":")[0]!.trim()).filter(Boolean)
         : null;
@@ -158,7 +159,7 @@ async function measureNetwork(live: Live[]): Promise<string[]> {
         lines.push(`  ${from.spec.id} -> ${to.spec.id}: unmeasured (no container IP)`);
         continue;
       }
-      const r = await from.env.exec(`nc -z -w2 ${ip} 9090; echo rc=$?`, { timeout: 15_000 });
+      const r = await runCollect(from.env, `nc -z -w2 ${ip} 9090; echo rc=$?`, { timeout: 15 });
       if (!r.ok) {
         lines.push(`  ${from.spec.id} -> ${to.spec.id} (${ip}:9090): unmeasured (${r.error.code})`);
         continue;
@@ -216,7 +217,7 @@ async function main(): Promise<void> {
     // -- phase 1: every slot plants its nonce. A BARRIER, deliberately: a read that
     //    overlapped a later write could miss a leak that was there the whole time. ----
     for (const l of live) {
-      const w = await l.env.writeFile(NONCE_PATH, `${l.nonce}\n`);
+      const w = await l.env.writeFile(NONCE_PATH, `${l.nonce}\n`, BG);
       if (!w.ok) {
         console.error(`${l.spec.id}: cannot write ${NONCE_PATH}: ${w.error.code}: ${w.error.message}`);
         process.exitCode = 1;
@@ -268,7 +269,7 @@ async function main(): Promise<void> {
     console.log("\n  absent from every session namespace");
     for (const l of live) {
       for (const path of ABSENT) {
-        const r = await l.env.exec(`cat ${path}`, { timeout: 15_000 });
+        const r = await runCollect(l.env, `cat ${path}`, { timeout: 15 });
         const reachable = r.ok && r.value.exitCode === 0;
         if (reachable) {
           failures.push({ kind: "canary", detail: `${l.spec.id} read ${path}, which must not exist in a session namespace` });
@@ -289,7 +290,7 @@ async function main(): Promise<void> {
     );
   } finally {
     // The nonce lives in a user's real workspace; leave nothing behind.
-    for (const l of live) await l.env.exec(`rm -f ${NONCE_PATH}`, { timeout: 15_000 }).catch(() => {});
+    for (const l of live) await runCollect(l.env, `rm -f ${NONCE_PATH}`, { timeout: 15 }).catch(() => {});
     for (const l of live) await l.env.cleanup().catch(() => {});
   }
 

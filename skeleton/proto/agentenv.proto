@@ -3,9 +3,11 @@
 // This file is the ONLY thing the two sides share. The Go side never sees a pi
 // type; the TypeScript side never sees a Go type. See docs/specs/rpc-executionenv.md §0.5.
 //
-// Method set derives from pi's `ExecutionEnv` (packages/agent/src/harness/types.ts:340).
-// 18 interface members total: 1 property + 17 methods, of which 13 are on the wire.
-// Client-only (never a round trip): cwd, absolutePath, joinPath, exists, cleanup.
+// Method set derives from pi-durable's `ExecutionEnv` (@earendil-works/pi-durable/env,
+// 1.0.4; decision #87). Client-only (never a round trip): id, cwd, absolutePath, joinPath,
+// exists, openTextLineReader, openDirReader, the BinaryReader's line scan, watch (reported
+// as not_supported), cleanup. The daemon stays stateless: a BinaryReader is ReadRange calls
+// pinned to the inode seen at open, never a server-side handle.
 syntax = "proto3";
 
 package agentenv.v1;
@@ -26,6 +28,12 @@ service AgentEnv {
   rpc Remove(RemoveRequest) returns (VoidResponse);
   rpc CreateTempDir(CreateTempDirRequest) returns (PathResponse);
   rpc CreateTempFile(CreateTempFileRequest) returns (PathResponse);
+  // Up to `length` bytes at `offset` of one regular file, with its metadata (inode
+  // included) so the client can refuse a file replaced between two ranged reads.
+  rpc ReadRange(ReadRangeRequest) returns (ReadRangeResponse);
+  rpc Rename(RenameRequest) returns (VoidResponse);
+  rpc Truncate(TruncateRequest) returns (VoidResponse);
+  rpc Flush(PathRequest) returns (VoidResponse);
 
   // --- Shell, 1 wire method ---
   //
@@ -73,6 +81,8 @@ message FileInfoProto {
   int64 size = 4;
   int64 mtime_ms = 5;
   uint32 mode = 6; // additive; not in pi's FileInfo
+  uint64 ino = 7;  // additive: identity of an opened file across ranged reads
+  uint64 dev = 8;
 }
 
 message PathRequest { string path = 1; }
@@ -130,7 +140,11 @@ message ExecRequest {
   string command = 1;
   string cwd = 2;
   map<string, string> env = 3;
-  uint32 timeout_seconds = 4; // 0 = no timeout
+  uint32 timeout_ms = 4; // 0 = no timeout; pi passes fractional seconds
+  // Non-empty: run argv[0] with these arguments directly, no shell; `command` is ignored.
+  repeated string argv = 5;
+  // pi's inheritEnv === false: only PATH, HOME and `env`, not the Session's projection.
+  bool no_inherit_env = 6;
 }
 
 // Ordered stream: zero or more Chunk, then exactly one Result. The client
@@ -185,4 +199,25 @@ message HealthResponse {
   // it. This is THE boundary (non-negotiable #2); everything else is depth. A
   // production daemon reporting false is misconfigured, not merely less hardened.
   bool isolated = 4;
+}
+
+message ReadRangeRequest {
+  string path = 1;
+  int64 offset = 2;
+  uint32 length = 3;
+  // A symbolic link as the final component fails with invalid instead of being followed.
+  bool no_follow = 4;
+}
+message ReadRangeResponse {
+  FileErrorProto error = 1;
+  bytes data = 2;
+  FileInfoProto info = 3;
+}
+message RenameRequest {
+  string source = 1;
+  string destination = 2;
+}
+message TruncateRequest {
+  string path = 1;
+  int64 size = 2;
 }

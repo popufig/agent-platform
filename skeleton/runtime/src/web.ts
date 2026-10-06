@@ -139,10 +139,9 @@ async function main(): Promise<void> {
     bindHost: BIND_IP,
     shellPort: SHELL_PORT,
     models,
-    resolveModel: (id) => {
-      const m = modelById.get(id);
-      if (!m) throw new Error(`model ${JSON.stringify(id)} is not in AGENT_MODELS`);
-      return m;
+    modelRef: (id) => {
+      if (!modelById.has(id)) throw new Error(`model ${JSON.stringify(id)} is not in AGENT_MODELS`);
+      return { provider: "crs", modelId: id };
     },
   });
   console.log(`\n  agent platform   ${platform.shellUrl}`);
