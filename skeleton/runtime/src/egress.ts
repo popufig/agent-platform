@@ -14,6 +14,12 @@
  *     so DNS rebinding cannot swap in an internal address after the check;
  *   - every decision is appended to an audit log the Session cannot reach.
  *
+ * Internal endpoints (decision #86) are the one admin-approved exception to "443 and
+ * public only": an exact `host:port` on the Agent's endpoint list may use any port and
+ * resolve to a private address -- a company database, an intranet API. Still never
+ * loopback, link-local (cloud metadata), multicast, unspecified, or an address of the
+ * platform host itself, whose own listeners are not the tenant's business.
+ *
  * TLS is end to end between the tenant tool and the remote host, with ONE exception
  * (decision #85): for a host this Agent has an injected credential for, the proxy
  * terminates TLS with a certificate from the platform's egress CA (which only such
@@ -25,6 +31,7 @@ import * as dns from "node:dns/promises";
 import * as fs from "node:fs";
 import * as http from "node:http";
 import * as net from "node:net";
+import * as os from "node:os";
 import * as tls from "node:tls";
 import type { EgressCa } from "./egress-ca.ts";
 
@@ -84,7 +91,40 @@ export function ipv4Cidr(cidr: string): (ip: string) => boolean {
   return (ip) => net.isIPv4(ip) && (toInt(ip) & mask) === base;
 }
 
-export type Decision = { ok: true; host: string; address: string } | { ok: false; reason: string };
+export type Decision = { ok: true; host: string; port: number; address: string; endpoint: boolean } | { ok: false; reason: string };
+
+/** `host:port` of an internal endpoint: a hostname (single-label allowed) or an IPv4 literal. */
+export const ENDPOINT_RE = /^(?=.{1,253}:)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*:(\d{1,5})$/;
+
+export function parseEndpoint(e: string): { host: string; port: number } | null {
+  const m = ENDPOINT_RE.exec(e);
+  const port = Number(m?.[4]);
+  if (!m || !Number.isInteger(port) || port < 1 || port > 65535) return null;
+  return { host: e.slice(0, e.lastIndexOf(":")), port };
+}
+
+/** Addresses no endpoint may reach, whatever an admin lists. */
+export function forbiddenInternal(ip: string, isSelf: (ip: string) => boolean): string | null {
+  if (isSelf(ip)) return "an address of the platform host";
+  const v4 = net.isIPv4(ip) ? ip : ip.toLowerCase().startsWith("::ffff:") && net.isIPv4(ip.slice(7)) ? ip.slice(7) : null;
+  if (v4) {
+    const [a, b] = v4.split(".").map(Number) as [number, number];
+    if (a === 0) return "an unspecified address";
+    if (a === 127) return "loopback";
+    if (a === 169 && b === 254) return "link-local (cloud metadata)";
+    if (a >= 224) return "multicast or reserved";
+    return null;
+  }
+  const x = ip.toLowerCase();
+  if (x === "::" || x === "::1") return "loopback or unspecified";
+  if (/^fe[89ab]/.test(x)) return "link-local";
+  if (x.startsWith("ff")) return "multicast";
+  return null;
+}
+
+/** Every address on this host's interfaces, read per decision (interfaces come and go). */
+export const hostAddress = (ip: string): boolean =>
+  Object.values(os.networkInterfaces()).some((list) => (list ?? []).some((a) => a.address.toLowerCase() === ip.toLowerCase().replace(/^::ffff:/, "")));
 
 export type Resolver = (host: string) => Promise<string[]>;
 const systemResolver: Resolver = async (host) => (await dns.lookup(host, { all: true, verbatim: true })).map((a) => a.address);
@@ -101,11 +141,28 @@ export async function decide(
   allow: readonly string[],
   resolve: Resolver = systemResolver,
   fakeIp: (ip: string) => boolean = () => false,
+  endpoints: readonly string[] = [],
+  isSelf: (ip: string) => boolean = hostAddress,
 ): Promise<Decision> {
   const m = /^CONNECT ([^\s:]+):(\d{1,5}) HTTP\/1\.[01]\r\n/.exec(head);
   if (!m) return { ok: false, reason: "only CONNECT host:443 is supported" };
-  const [, host, port] = m as unknown as [string, string, string];
-  if (port !== "443") return { ok: false, reason: `port ${port} is not allowed` };
+  const [, rawHost, port] = m as unknown as [string, string, string];
+  const host = rawHost.toLowerCase().replace(/\.$/, "");
+  if (endpoints.includes(`${host}:${Number(port)}`)) {
+    let addrs: string[];
+    try {
+      addrs = net.isIPv4(host) ? [host] : await resolve(host);
+    } catch {
+      return { ok: false, reason: `${host} does not resolve` };
+    }
+    if (addrs.length === 0) return { ok: false, reason: `${host} does not resolve` };
+    for (const a of addrs) {
+      const why = forbiddenInternal(a, isSelf);
+      if (why) return { ok: false, reason: `endpoint ${host}:${port} resolves to ${a}, ${why}` };
+    }
+    return { ok: true, host, port: Number(port), address: addrs.find((a) => net.isIPv4(a)) ?? addrs[0]!, endpoint: true };
+  }
+  if (port !== "443") return { ok: false, reason: `port ${port} is not allowed (not one of this Agent's internal endpoints)` };
   if (!hostAllowed(host, allow)) return { ok: false, reason: `${host} is not on this Agent's egress allowlist` };
   let addrs: string[];
   try {
@@ -117,7 +174,7 @@ export async function decide(
   const bad = addrs.find((a) => !isPublicAddress(a) && !fakeIp(a));
   if (bad) return { ok: false, reason: `${host} resolves to non-public address ${bad}` };
   // Prefer IPv4: a host without an IPv6 route would otherwise fail on the first answer.
-  return { ok: true, host, address: addrs.find((a) => net.isIPv4(a)) ?? addrs[0]! };
+  return { ok: true, host, port: 443, address: addrs.find((a) => net.isIPv4(a)) ?? addrs[0]!, endpoint: false };
 }
 
 /** A header the proxy adds to every request to exactly `host` (no subdomains). */
@@ -148,6 +205,12 @@ export interface EgressOptions {
   readonly resolve?: Resolver;
   /** Operator opt-in, see `decide`. */
   readonly fakeIpCidr?: string;
+  /** This Agent's internal endpoints (`host:port`), read per connection like `allow`. */
+  readonly endpoints?: () => readonly string[];
+  /** TEST ONLY: addresses of "this host" (default: its interfaces). */
+  readonly isSelf?: (ip: string) => boolean;
+  /** TEST ONLY: how a plain tunnel reaches its checked address. */
+  readonly connectTcp?: (address: string, port: number) => net.Socket;
   /** Credentials to inject, fixed for the life of this proxy (one sandbox start). */
   readonly inject?: readonly Injection[];
   /** Required when `inject` is non-empty. */
@@ -238,14 +301,14 @@ export function startEgressProxy(opts: EgressOptions): EgressProxy {
       client.pause();
       const head = buf.subarray(0, end + 4).toString("latin1");
       const rest = buf.subarray(end + 4);
-      void decide(head, opts.allow(), opts.resolve, fakeIp).then((d) => {
+      void decide(head, opts.allow(), opts.resolve, fakeIp, opts.endpoints?.() ?? [], opts.isSelf).then((d) => {
         const target = /^CONNECT (\S+)/.exec(head)?.[1] ?? head.split("\r\n")[0]!.slice(0, 120);
         if (!d.ok) {
           audit({ decision: "deny", target, reason: d.reason });
           client.end(`HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\negress denied: ${d.reason}\n`);
           return;
         }
-        const rules = inject.filter((x) => x.host === d.host.toLowerCase().replace(/\.$/, ""));
+        const rules = d.endpoint ? [] : inject.filter((x) => x.host === d.host);
         if (rules.length > 0) {
           // The client speaks first only after the 200; anything pipelined before it would
           // have to be replayed into the TLS layer, so it is refused rather than guessed at.
@@ -260,12 +323,14 @@ export function startEgressProxy(opts: EgressOptions): EgressProxy {
           client.resume();
           return;
         }
-        const upstream = net.connect({ host: d.address, port: 443, timeout: CONNECT_TIMEOUT_MS });
+        const upstream = opts.connectTcp
+          ? opts.connectTcp(d.address, d.port)
+          : net.connect({ host: d.address, port: d.port, timeout: CONNECT_TIMEOUT_MS });
         upstream.once("timeout", () => upstream.destroy(new Error("connect timeout")));
         upstream.once("connect", () => {
           upstream.setTimeout(0);
           client.setTimeout(0);
-          audit({ decision: "allow", target, address: d.address });
+          audit({ decision: "allow", target, address: d.address, ...(d.endpoint ? { endpoint: true } : {}) });
           client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
           if (rest.length) upstream.write(rest);
           upstream.pipe(client);

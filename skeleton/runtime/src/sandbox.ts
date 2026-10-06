@@ -25,7 +25,8 @@ import * as nodePath from "node:path";
 import * as os from "node:os";
 import { spawn, spawnSync } from "node:child_process";
 import { closeHandshakeProxy } from "./dialer.ts";
-import { startEgressProxy, type EgressProxy, type Injection } from "./egress.ts";
+import * as net from "node:net";
+import { parseEndpoint, startEgressProxy, type EgressOptions, type EgressProxy, type Injection } from "./egress.ts";
 import { EgressCa } from "./egress-ca.ts";
 import type { AgentSettings } from "./agents.ts";
 
@@ -53,6 +54,60 @@ export interface SandboxSpec {
    * Firecracker only: the Docker engine has no egress proxy, so it cannot inject.
    */
   readonly inject: readonly Injection[];
+  /**
+   * Internal endpoints (`host:port`). The proxy reads them per connection (a removal applies
+   * at once); the guest's local listeners and names are fixed per start.
+   */
+  readonly endpoints: () => readonly string[];
+}
+
+/** How the guest reaches one internal endpoint: a loopback alias per host, same port. */
+export interface EndpointRoute {
+  readonly target: string;
+  readonly host: string;
+  readonly port: number;
+  /** Guest loopback address standing in for `host`. */
+  readonly alias: string;
+  /** False for an IPv4 literal: no name to map, the tenant dials `alias` itself. */
+  readonly named: boolean;
+}
+
+/**
+ * The microVM has no network device, so a database client cannot dial a private address.
+ * Each endpoint host gets a guest loopback alias (127.0.0.10, .11, ...) where egressfwd
+ * listens on the endpoint's port and turns each connection into a CONNECT to the host-side
+ * proxy; /etc/hosts maps the name to the alias, so `psql -h db.corp.internal` and TLS
+ * name verification work unchanged.
+ */
+export function endpointPlan(endpoints: readonly string[]): EndpointRoute[] {
+  const aliases = new Map<string, string>();
+  return endpoints.map((target) => {
+    const { host, port } = parseEndpoint(target)!;
+    if (!aliases.has(host)) aliases.set(host, `127.0.0.${10 + aliases.size}`);
+    return { target, host, port, alias: aliases.get(host)!, named: !net.isIPv4(host) };
+  });
+}
+
+function hostsFile(plan: readonly EndpointRoute[]): string {
+  const names = new Map<string, string>();
+  for (const r of plan) if (r.named) names.set(r.host, r.alias);
+  return [
+    "127.0.0.1\tlocalhost localhost.localdomain",
+    "::1\tlocalhost localhost.localdomain",
+    ...[...names].map(([h, a]) => `${a}\t${h}`),
+    "",
+  ].join("\n");
+}
+
+/** One sentence for the system prompt; empty without endpoints. */
+export function endpointNote(plan: readonly EndpointRoute[], brokered: boolean): string {
+  if (plan.length === 0) return "";
+  const list = plan
+    .map((r) => (!brokered || r.named ? `${r.target}` : `${r.target} (connect to ${r.alias}:${r.port})`))
+    .join(", ");
+  return `Internal endpoints approved for this Agent, plain TCP so any client works (psql, mysql, HTTP): ${list}. ` +
+    "Connect to them directly by the name and port shown; no proxy setting is needed. Credentials, if any, are in " +
+    "this Agent's environment or configuration. No other internal address is reachable.";
 }
 
 /** Where the daemon writes the system roots plus the platform egress CA (daemon -trust-ca). */
@@ -102,6 +157,8 @@ export interface SandboxEngine {
   workspaceExists(sessionId: string): boolean;
   /** One sentence for the system prompt about what the sandbox can reach. */
   networkNote(egressAllow: readonly string[]): string;
+  /** True when internal endpoints go through the platform (guest aliases); false: direct network. */
+  readonly brokersEndpoints: boolean;
 }
 
 export type EngineName = SandboxEngine["name"];
@@ -114,9 +171,12 @@ export function defaultEngineName(): EngineName {
 }
 
 /** `stateDir` hosts the Firecracker engine's per-Session disks; Docker uses volumes. */
-export function createEngine(name: EngineName, stateDir: string): SandboxEngine {
-  return name === "firecracker" ? new FirecrackerEngine(nodePath.join(stateDir, "sandboxes"), stateDir) : new DockerEngine();
+export function createEngine(name: EngineName, stateDir: string, egressTest?: EgressTestHooks): SandboxEngine {
+  return name === "firecracker" ? new FirecrackerEngine(nodePath.join(stateDir, "sandboxes"), stateDir, egressTest) : new DockerEngine();
 }
+
+/** TEST ONLY: lets an e2e stand in for a private network the test host does not have. */
+export type EgressTestHooks = Pick<EgressOptions, "resolve" | "isSelf" | "connectTcp">;
 
 // ---------------------------------------------------------------------------
 // Docker (macOS development)
@@ -131,6 +191,7 @@ function docker(args: string[], opts: { check?: boolean } = {}): { code: number;
 
 export class DockerEngine implements SandboxEngine {
   readonly name = "docker" as const;
+  readonly brokersEndpoints = false;
   readonly image = process.env.AGENTENV_IMAGE ?? "agentenvd:dev";
 
   containerName = (sessionId: string): string => `agentenv-${sessionId}`;
@@ -261,6 +322,7 @@ const EGRESS_VSOCK_PORT = 3128;
  */
 export class FirecrackerEngine implements SandboxEngine {
   readonly name = "firecracker" as const;
+  readonly brokersEndpoints = true;
   readonly home = process.env.FC_HOME ?? nodePath.join(os.homedir(), ".local/opt/firecracker");
   readonly bin = nodePath.join(this.home, "firecracker");
   readonly kernel = nodePath.join(this.home, process.env.FC_KERNEL ?? "vmlinux-6.1.155");
@@ -272,7 +334,7 @@ export class FirecrackerEngine implements SandboxEngine {
   #ca: EgressCa | undefined;
 
   /** `stateDir` holds the egress CA, created on the first start that injects a credential. */
-  constructor(readonly root: string, readonly stateDir: string) {}
+  constructor(readonly root: string, readonly stateDir: string, readonly egressTest?: EgressTestHooks) {}
 
   dirOf = (sessionId: string): string => nodePath.join(this.root, sessionId);
 
@@ -314,7 +376,7 @@ export class FirecrackerEngine implements SandboxEngine {
     await fs.rm(token, { force: true });
     await fs.writeFile(token, Buffer.concat([Buffer.from(spec.token, "ascii"), Buffer.alloc(4096 - spec.token.length)]), { mode: 0o600 });
     const ca = spec.inject.length > 0 ? (this.#ca ??= EgressCa.open(this.stateDir)) : undefined;
-    const agentCfg = await this.#buildConfigImage(d, spec.agentConfig, ca?.certPem);
+    const agentCfg = await this.#buildConfigImage(d, spec.agentConfig, ca?.certPem, endpointPlan(spec.endpoints()));
 
     const api = nodePath.join(d, "api.sock");
     const vsock = nodePath.join(d, "vsock.sock");
@@ -333,6 +395,8 @@ export class FirecrackerEngine implements SandboxEngine {
         fakeIpCidr: process.env.EGRESS_FAKE_IP_CIDR || undefined,
         inject: spec.inject,
         ca,
+        endpoints: spec.endpoints,
+        ...this.egressTest,
       }),
     );
     const config = nodePath.join(d, "config.json");
@@ -378,7 +442,7 @@ export class FirecrackerEngine implements SandboxEngine {
    * `env` (0600, read by guest init), `config/` (0755/0644, bound for the tenant) and, when
    * the Agent has injected credentials, `trust-ca.pem` for the daemon's -trust-ca.
    */
-  async #buildConfigImage(d: string, cfg: AgentSettings, trustPem: string | undefined): Promise<string> {
+  async #buildConfigImage(d: string, cfg: AgentSettings, trustPem: string | undefined, plan: readonly EndpointRoute[]): Promise<string> {
     const src = nodePath.join(d, "agent-config");
     const img = nodePath.join(d, "agent-config.ext4");
     await fs.rm(src, { recursive: true, force: true });
@@ -388,6 +452,11 @@ export class FirecrackerEngine implements SandboxEngine {
       await writeConfigFiles(nodePath.join(src, "config"), cfg);
       await fs.writeFile(nodePath.join(src, "env"), envLines({ ...cfg.env, ...(trustPem ? TRUST_ENV : {}) }), { mode: 0o600 });
       if (trustPem) await fs.writeFile(nodePath.join(src, "trust-ca.pem"), trustPem, { mode: 0o644 });
+      if (plan.length > 0) {
+        // `<listen> <target>` per line for egressfwd; hosts is bound over /etc/hosts by init.
+        await fs.writeFile(nodePath.join(src, "endpoints"), plan.map((r) => `${r.alias}:${r.port} ${r.target}\n`).join(""), { mode: 0o644 });
+        await fs.writeFile(nodePath.join(src, "hosts"), hostsFile(plan), { mode: 0o644 });
+      }
       run("mkfs.ext4", ["-q", "-L", "agentcfg", "-d", src, img, "8M"]);
       await fs.chmod(img, 0o600);
     } finally {
@@ -435,7 +504,7 @@ export class FirecrackerEngine implements SandboxEngine {
         "For Python packages create a virtualenv in /workspace (python3 -m venv /workspace/.venv).";
     }
     return egressAllow.length === 0
-      ? "This sandbox has no network access at all."
+      ? "This sandbox has no internet access."
       : "This sandbox has no direct network access. HTTPS (port 443 only) is available through the " +
           `proxy already set in HTTPS_PROXY, and only to: ${egressAllow.join(", ")} (and their subdomains). ` +
           "Everything else is refused by the platform; do not try to work around it. For Python packages " +

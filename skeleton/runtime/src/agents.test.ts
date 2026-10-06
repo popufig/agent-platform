@@ -46,14 +46,17 @@ test("create resolves the kit; update appends an immutable version", async () =>
     assert.equal(cur.version, 1);
     assert.match(cur.toolsDir, /demo\/kits\/text\/tools$/);
     assert.deepEqual(cur.egress, ["pypi.org"]);
+    assert.deepEqual(cur.endpoints, [], "no internal endpoints unless an admin lists them");
+    await s.update(created.id, { ...valid, endpoints: ["db.corp.internal:5432", "10.0.0.5:5432", "db.corp.internal:5432"] });
+    assert.deepEqual(s.current(created.id)!.endpoints, ["db.corp.internal:5432", "10.0.0.5:5432"], "deduplicated");
 
     await s.update(created.id, { ...valid, prompt: "Write shorter reports.", egress: [] });
     const v2 = s.current(created.id)!;
-    assert.equal(v2.version, 2);
+    assert.equal(v2.version, 3);
     assert.equal(v2.prompt, "Write shorter reports.");
     const raw = JSON.parse(await fs.readFile(nodePath.join(dir, "agents.json"), "utf8")) as Array<{ id: string; versions: Array<{ prompt?: string }> }>;
     const doc = raw.find((d) => d.id === created.id)!;
-    assert.deepEqual(doc.versions.map((v) => v.prompt), ["Write reports.", "Write shorter reports."], "history is kept");
+    assert.deepEqual(doc.versions.map((v) => v.prompt), ["Write reports.", "Write reports.", "Write shorter reports."], "history is kept");
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
@@ -72,6 +75,10 @@ test("invalid input is refused with a reason", async () => {
       [{ ...valid, egress: ["127.0.0.1"] }, /egress/],
       [{ ...valid, egress: ["Evil.COM"] }, /egress/],
       [{ ...valid, prompt: "p".repeat(8001) }, /prompt/],
+      [{ ...valid, endpoints: ["db.corp:0"] }, /endpoints/],
+      [{ ...valid, endpoints: ["DB.corp:5432"] }, /endpoints/],
+      [{ ...valid, endpoints: ["db.corp"] }, /endpoints/],
+      [{ ...valid, endpoints: Array.from({ length: 21 }, (_, i) => `h${i}:1`) }, /endpoints/],
     ];
     for (const [input, re] of bad) await assert.rejects(s.create(input), (e) => e instanceof AgentError && re.test(e.message));
     await assert.rejects(s.update("nope", valid), /no Agent/);

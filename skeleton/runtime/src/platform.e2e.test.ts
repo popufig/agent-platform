@@ -15,7 +15,9 @@
  *   9. tool settings and secrets reach only their own Agent's sandboxes, read-only, and
  *      secret values are redacted from what the model, the transcript and the browser see;
  *  10. (Firecracker) an injected credential is added by the proxy for its one host, the
- *      guest trusts the platform CA only there, and the value never enters the sandbox.
+ *      guest trusts the platform CA only there, and the value never enters the sandbox;
+ *  11. (Firecracker) internal endpoints carry plain TCP to exactly the approved host:port,
+ *      by name or alias; nothing unlisted, never the platform host; removal applies at once.
  *
  * It listens on ports disjoint from `make up`'s defaults so it can run beside a live one.
  */
@@ -24,6 +26,8 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as nodePath from "node:path";
+import * as net from "node:net";
+import * as dns from "node:dns/promises";
 import { createModels, fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type Context } from "@earendil-works/pi-ai";
 import { loadSeed } from "./templates.ts";
 import { AgentStore, loadKits } from "./agents.ts";
@@ -112,7 +116,24 @@ function scriptTurn(command: string, answer: string): void {
 
 test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180_000 }, async () => {
   const stateDir = await fs.mkdtemp(nodePath.join(os.tmpdir(), "agent-platform-e2e-"));
-  const engine = createEngine(defaultEngineName(), stateDir);
+  // A stand-in for a company database on a private network this test host does not have:
+  // the platform resolves warehouse.e2e.internal to 10.99.0.7 and the test hook dials that
+  // address to a local server that greets first (like MySQL) and then echoes.
+  const warehouse = net.createServer((c) => {
+    c.write("WAREHOUSE-READY\n");
+    c.on("data", (d) => c.write(`echo:${d}`));
+  });
+  await new Promise<void>((r) => warehouse.listen(0, "127.0.0.1", r));
+  const warehousePort = (warehouse.address() as net.AddressInfo).port;
+  const engine = createEngine(defaultEngineName(), stateDir, {
+    // self.e2e.internal: an admin listing the platform host itself must still be refused.
+    resolve: async (h) =>
+      h === "warehouse.e2e.internal" ? ["10.99.0.7"]
+        : h === "self.e2e.internal" ? [Object.values(os.networkInterfaces()).flat().find((a) => a && a.family === "IPv4" && !a.internal)!.address]
+        : (await dns.lookup(h, { all: true, verbatim: true })).map((a) => a.address),
+    connectTcp: (address, port) =>
+      ["10.99.0.7", "10.99.0.8"].includes(address) ? net.connect(warehousePort, "127.0.0.1") : net.connect({ host: address, port, timeout: 10_000 }),
+  });
   let { platform, store } = await boot(stateDir, engine);
   const call = client(store.accessToken);
   const created: string[] = [];
@@ -713,7 +734,83 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
       created.splice(created.indexOf(rec.id), 1);
       await admin(SHELL, `/agents/${injector}`, { method: "DELETE", origin: shellOrigin });
     }
+
+    // -- 11. internal endpoints: plain TCP to an approved private host:port, nothing else --
+    if (engine.name === "firecracker") {
+      const body11 = { ...agentBody, label: "Warehouse", egress: [], endpoints: ["warehouse.e2e.internal:5432", "10.99.0.8:3306", `self.e2e.internal:${SHELL}`] };
+      const r11 = await admin(SHELL, "/agents", { method: "POST", origin: shellOrigin, body: JSON.stringify(body11) });
+      assert.equal(r11.status, 201, await r11.clone().text());
+      const wh = ((await r11.json()) as { id: string }).id;
+      const r = await call(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId: wh }) });
+      const rec = (await r.json()) as { id: string; port: number };
+      created.push(rec.id);
+      const contexts11: Context[] = [];
+      faux.setResponses([(context: Context) => {
+        contexts11.push(context);
+        return fauxAssistantMessage([fauxText("ready")]);
+      }]);
+      await call(rec.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "start" }) });
+      await waitIdle(call, rec.port);
+      assert.match(JSON.stringify(contexts11[0]?.systemPrompt ?? ""), /warehouse\.e2e\.internal:5432.*10\.99\.0\.8:3306 \(connect to 127\.0\.0\.11:3306\)/, "the model is told how to reach them");
+      const env = new VsockExecutionEnv({
+        transport: engine.transportFor(rec.id, store.get(rec.id)!.daemonPort),
+        token: deriveToken(store.tokenSeed, rec.id),
+        cwd: "/workspace",
+      });
+      const probe = `
+import socket, sys
+def talk(host, port):
+    try:
+        s = socket.create_connection((host, port), timeout=10)
+        got = s.recv(100)
+        s.sendall(b"ping")
+        got += s.recv(100)
+        return got.decode().replace("\\n", "|")
+    except Exception as e:
+        return "ERR " + type(e).__name__
+def connect_via_proxy(target):
+    s = socket.create_connection(("127.0.0.1", 3128), timeout=10)
+    s.sendall(("CONNECT %s HTTP/1.1\\r\\n\\r\\n" % target).encode())
+    return s.recv(200).decode().split("\\r\\n")[0]
+print("named", talk("warehouse.e2e.internal", 5432))
+print("alias", talk("127.0.0.11", 3306))
+print("otherport", talk("warehouse.e2e.internal", 5433))
+print("unlisted", connect_via_proxy("10.99.0.9:5432"))
+print("hostself", connect_via_proxy("127.0.0.1:${SHELL}"))
+print("selfep", talk("self.e2e.internal", ${SHELL}))
+`;
+      try {
+        await env.writeFile("/workspace/probe.py", probe);
+        const run = async () => {
+          const x = await env.exec("cat /etc/hosts; python3 /workspace/probe.py", { timeout: 60_000 });
+          assert.ok(x.ok);
+          return x.value.stdout + x.value.stderr;
+        };
+        const out = await run();
+        assert.match(out, /127\.0\.0\.10\s+warehouse\.e2e\.internal/, out);
+        assert.match(out, /^named WAREHOUSE-READY\|echo:ping$/m, `by name, server speaks first: ${out}`);
+        assert.match(out, /^alias WAREHOUSE-READY\|echo:ping$/m, `an IP endpoint through its alias: ${out}`);
+        assert.match(out, /^otherport ERR /m, out);
+        assert.match(out, /^unlisted HTTP\/1\.1 403/m, out);
+        assert.match(out, /^hostself HTTP\/1\.1 403/m, out);
+        assert.match(out, /^selfep (ERR .*)?$/m, `the platform host is never an endpoint: ${out}`);
+        // Removing the endpoint applies to the next connection, without a restart.
+        await admin(SHELL, `/agents/${wh}`, { method: "PUT", origin: shellOrigin, body: JSON.stringify({ ...body11, endpoints: ["10.99.0.8:3306", `self.e2e.internal:${SHELL}`] }) });
+        const after = await run();
+        assert.match(after, /^named ERR /m, `a removed endpoint is refused at once: ${after}`);
+        assert.match(after, /^alias WAREHOUSE-READY/m, after);
+      } finally {
+        await env.cleanup();
+      }
+      const audit11 = await fs.readFile(nodePath.join(stateDir, "sandboxes", rec.id, "egress.log"), "utf8");
+      assert.match(audit11, /"decision":"allow","target":"warehouse\.e2e\.internal:5432","address":"10\.99\.0\.7","endpoint":true/);
+      assert.match(audit11, /"decision":"deny","target":"self\.e2e\.internal:18787".*an address of the platform host/);
+      await platform.deleteSession(rec.id);
+      created.splice(created.indexOf(rec.id), 1);
+      await admin(SHELL, `/agents/${wh}`, { method: "DELETE", origin: shellOrigin });
+    }
   } finally {
+    warehouse.close();
     for (const id of created) await platform.deleteSession(id).catch(() => {});
     await platform.close().catch(() => {});
     await fs.rm(stateDir, { recursive: true, force: true });

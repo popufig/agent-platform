@@ -7,7 +7,7 @@ import * as nodePath from "node:path";
 import * as http from "node:http";
 import * as https from "node:https";
 import * as tls from "node:tls";
-import { decide, hostAllowed, ipv4Cidr, isPublicAddress, startEgressProxy } from "./egress.ts";
+import { decide, forbiddenInternal, hostAllowed, ipv4Cidr, isPublicAddress, parseEndpoint, startEgressProxy } from "./egress.ts";
 import { EgressCa } from "./egress-ca.ts";
 
 const ALLOW = ["pypi.org", "github.com"];
@@ -40,7 +40,7 @@ test("only globally routable unicast addresses are public", () => {
 
 test("decide: CONNECT to an allowlisted host on 443 resolving to public addresses only", async () => {
   const pub = async () => ["151.101.0.223"];
-  assert.deepEqual(await decide(head("pypi.org:443"), ALLOW, pub), { ok: true, host: "pypi.org", address: "151.101.0.223" });
+  assert.deepEqual(await decide(head("pypi.org:443"), ALLOW, pub), { ok: true, host: "pypi.org", port: 443, address: "151.101.0.223", endpoint: false });
   assert.equal((await decide(head("pypi.org:80"), ALLOW, pub)).ok, false, "port 80");
   assert.equal((await decide(head("example.com:443"), ALLOW, pub)).ok, false, "not allowlisted");
   assert.equal((await decide("GET http://pypi.org/ HTTP/1.1\r\n\r\n", ALLOW, pub)).ok, false, "plain HTTP");
@@ -187,6 +187,79 @@ test("an upstream with a certificate for another name is refused, not trusted", 
   } finally {
     proxy.close();
     upstream.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("internal endpoints: exact host:port, any port, private allowed, never loopback/metadata/self", async () => {
+  assert.deepEqual(parseEndpoint("db.corp.internal:5432"), { host: "db.corp.internal", port: 5432 });
+  assert.deepEqual(parseEndpoint("warehouse:3306"), { host: "warehouse", port: 3306 });
+  assert.deepEqual(parseEndpoint("10.0.0.5:5432"), { host: "10.0.0.5", port: 5432 });
+  for (const bad of ["db.corp.internal", "DB.corp:5432", "db:0", "db:70000", "http://db:80", "[::1]:5432", "db :1"]) {
+    assert.equal(parseEndpoint(bad), null, bad);
+  }
+  const eps = ["db.corp.internal:5432", "10.0.0.5:5432", "meta.corp:80", "self.corp:22"];
+  const resolve = async (h: string) =>
+    ({ "db.corp.internal": ["10.1.2.3"], "meta.corp": ["169.254.169.254"], "self.corp": ["192.168.1.10"], "lo.corp": ["127.0.0.1"] })[h] ?? [];
+  const isSelf = (ip: string) => ip === "192.168.1.10";
+  const ask = (t: string, list = eps) => decide(head(t), [], resolve, () => false, list, isSelf);
+  assert.deepEqual(await ask("db.corp.internal:5432"), { ok: true, host: "db.corp.internal", port: 5432, address: "10.1.2.3", endpoint: true });
+  assert.deepEqual(await ask("10.0.0.5:5432"), { ok: true, host: "10.0.0.5", port: 5432, address: "10.0.0.5", endpoint: true });
+  assert.match(((await ask("db.corp.internal:5433")) as { reason: string }).reason, /not one of this Agent's internal endpoints/);
+  assert.match(((await ask("10.0.0.6:5432")) as { reason: string }).reason, /not one of/, "only the listed address");
+  assert.match(((await ask("meta.corp:80")) as { reason: string }).reason, /link-local/);
+  assert.match(((await ask("self.corp:22")) as { reason: string }).reason, /platform host/);
+  assert.match(((await ask("lo.corp:5432", ["lo.corp:5432"])) as { reason: string }).reason, /loopback/);
+  assert.match(((await ask("127.0.0.1:8787", ["127.0.0.1:8787"])) as { reason: string }).reason, /loopback/);
+  assert.equal(forbiddenInternal("::ffff:127.0.0.1", () => false), "loopback");
+  assert.equal(forbiddenInternal("100.86.7.61", () => false), null, "a tailnet service may be an endpoint");
+});
+
+test("an endpoint tunnel carries raw TCP both ways, server speaking first, and is re-checked per connection", async () => {
+  const dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), "egress-ep-"));
+  const db = net.createServer((c) => {
+    c.write("GREETING\n"); // like MySQL: the server speaks first
+    c.on("data", (d) => c.write(`echo:${d}`));
+  });
+  await new Promise<void>((r) => db.listen(0, "127.0.0.1", r));
+  const port = (db.address() as net.AddressInfo).port;
+  const sock = nodePath.join(dir, "egress.sock");
+  const audit = nodePath.join(dir, "egress.log");
+  let endpoints = ["db.corp.internal:5432"];
+  const proxy = startEgressProxy({
+    socketPath: sock,
+    allow: () => [],
+    endpoints: () => endpoints,
+    auditPath: audit,
+    resolve: async () => ["10.1.2.3"],
+    isSelf: () => false,
+    connectTcp: (address, p) => {
+      assert.deepEqual([address, p], ["10.1.2.3", 5432], "dials the checked address and the endpoint's port");
+      return net.connect(port, "127.0.0.1");
+    },
+  });
+  const session = () =>
+    new Promise<string>((resolve, reject) => {
+      const c = net.connect(sock, () => c.write(head("db.corp.internal:5432")));
+      let out = "";
+      c.on("data", (d) => {
+        out += d;
+        if (out.includes("GREETING\n") && !out.includes("echo:")) c.write("ping");
+        if (out.includes("echo:ping") || out.includes("403")) c.end();
+      });
+      c.on("close", () => resolve(out));
+      c.on("error", reject);
+    });
+  try {
+    const out = await session();
+    assert.match(out, /^HTTP\/1\.1 200 [^]*GREETING\n[^]*echo:ping/);
+    endpoints = [];
+    assert.match(await session(), /^HTTP\/1\.1 403 .*not one of this Agent's internal endpoints/s, "a removed endpoint is refused at once");
+    const lines = (await fs.readFile(audit, "utf8")).trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
+    assert.deepEqual(lines.map((l) => [l.decision, l.endpoint ?? false]), [["allow", true], ["deny", false]]);
+  } finally {
+    proxy.close();
+    db.close();
     await fs.rm(dir, { recursive: true, force: true });
   }
 });

@@ -166,6 +166,8 @@
       </div>
       <label>Network allowlist — one domain per line (subdomains included), or * for any public site; HTTPS only; empty = no network
         <textarea id="f-egress" rows="4" spellcheck="false"></textarea></label>
+      <label>Internal endpoints — host:port per line (e.g. db.corp.internal:5432 or 10.0.0.5:5432); plain TCP, may be private addresses; never this host
+        <textarea id="f-endpoints" rows="2" spellcheck="false"></textarea></label>
       <label>Who may use it — one login per line, or * for every member (admins always may)
         <textarea id="f-access" rows="2" spellcheck="false"></textarea></label>
       <label>Instructions (added to the system prompt)
@@ -443,6 +445,7 @@ function edit(id) {
   fillSelect($("f-effort"), catalog.efforts, a ? a.effort : "medium");
   $("f-egress").value = a ? a.egress.join("\n") : "";
   $("f-access").value = a ? (a.access ?? []).join("\n") : "*";
+  $("f-endpoints").value = a ? (a.endpoints ?? []).join("\n") : "";
   $("f-prompt").value = a && a.prompt ? a.prompt : "";
   const st = a?.settings ?? { env: {}, files: [] };
   $("f-env").value = Object.entries(st.env).map(([k, v]) => `${k}=${v}`).join("\n");
@@ -451,7 +454,7 @@ function edit(id) {
   for (const f of ["s-name", "s-value", "s-host", "s-header", "s-prefix"]) $(f).value = "";
   renderSecrets(a);
   $("ahint").textContent = a
-    ? "Saving creates a new version. Instructions and the network allowlist apply to running sessions from their next turn; kit, model, effort, tool settings and secrets apply when a session starts."
+    ? "Saving creates a new version. Instructions, the network allowlist and endpoint removals apply to running sessions at once (a new endpoint needs a session restart); kit, model, effort, tool settings and secrets apply when a session starts."
     : "New sessions can be created from this Agent once it is saved.";
   $("adelete").hidden = !a;
   $("aerr").textContent = "";
@@ -535,6 +538,7 @@ $("aform").addEventListener("submit", async (e) => {
     effort: $("f-effort").value,
     egress: $("f-egress").value.split(/\s+/).map((d) => d.trim().toLowerCase()).filter(Boolean),
     access: $("f-access").value.split(/\s+/).map((d) => d.trim().toLowerCase()).filter(Boolean),
+    endpoints: $("f-endpoints").value.split(/\s+/).map((d) => d.trim().toLowerCase()).filter(Boolean),
     prompt: $("f-prompt").value,
   };
   const r = await fetch(editing ? `/agents/${encodeURIComponent(editing)}` : "/agents", {

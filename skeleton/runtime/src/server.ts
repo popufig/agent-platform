@@ -62,7 +62,7 @@ import type { SecretStore } from "./secrets.ts";
 import { TOKEN_OPERATOR, type PeerResolver } from "./identity.ts";
 import { UserError, type Role, type UserStore } from "./users.ts";
 import { StateStore, SESSION_ID_RE, type SessionRecord } from "./state.ts";
-import { deriveToken, type SandboxEngine } from "./sandbox.ts";
+import { deriveToken, endpointNote, endpointPlan, type SandboxEngine } from "./sandbox.ts";
 import { HostTranscriptFs, openTranscript } from "./transcript-fs.ts";
 
 const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
@@ -536,6 +536,9 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         files: template.settings.files,
       },
       inject: opts.secrets.injections(template.id),
+      // Live on the host side (a removed endpoint is refused at once); the guest's
+      // listeners and names come from the list as it was at this start.
+      endpoints: () => agentOf(record.templateId)?.endpoints ?? [],
     });
     const env = new VsockExecutionEnv({ transport: engine.transportFor(record.id, record.daemonPort), cwd: WORK, token });
     try {
@@ -557,6 +560,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         ? `Requests to ${injectedHosts.join(", ")} are authenticated by the platform's proxy automatically; ` +
           "you never see or need those credentials, so do not look for or ask about them."
         : "";
+      const endpointsNote = endpointNote(endpointPlan(template.endpoints), engine.brokersEndpoints);
       // Prompt and egress are read live each turn; kit, model and effort are fixed per start.
       const live = (): AgentTemplate => agentOf(record.templateId) ?? template;
       const harness = new AgentHarness({
@@ -569,7 +573,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         resources: { skills: loaded.skills },
         // The CALLBACK form, re-invoked every turn, so the skill list stays current after reload.
         systemPrompt: ({ resources }) =>
-          [BASE_PROMPT, engine.networkNote(live().egress), injectNote, live().prompt, formatSkillsForSystemPrompt(resources.skills ?? [])]
+          [BASE_PROMPT, engine.networkNote(live().egress), endpointsNote, injectNote, live().prompt, formatSkillsForSystemPrompt(resources.skills ?? [])]
             .filter(Boolean)
             .join("\n\n"),
       });

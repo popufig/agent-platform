@@ -35,6 +35,8 @@ export interface AgentTemplate {
   readonly skillsDir: string;
   /** Domains (and their subdomains) this Agent may reach over HTTPS. Empty: no egress. */
   readonly egress: readonly string[];
+  /** Admin-approved internal host:port endpoints (decision #86). */
+  readonly endpoints: readonly string[];
   /** Logins allowed to start Sessions, or ["*"]; admins always may. */
   readonly access: readonly string[];
   /** Non-secret tool settings rendered into this Agent's sandboxes only. */
@@ -72,6 +74,7 @@ export async function loadSeed(
       effort: (typeof o.effort === "string" ? o.effort : defaults.effort) as Effort,
       kit: typeof o.kit === "string" ? o.kit : "",
       egress: Array.isArray(o.egress) ? (o.egress as string[]) : [],
+      endpoints: Array.isArray(o.endpoints) ? (o.endpoints as string[]) : [],
       access: Array.isArray(o.access) ? (o.access as string[]) : ["*"],
       settings: (o.settings as AgentSettings | undefined) ?? EMPTY_SETTINGS,
     };
