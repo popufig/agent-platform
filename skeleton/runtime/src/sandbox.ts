@@ -383,7 +383,7 @@ export class FirecrackerEngine implements SandboxEngine {
     }
     const skills = nodePath.join(d, "skills.ext4");
     await fs.rm(skills, { force: true });
-    run("mkfs.ext4", ["-q", "-L", "skills", "-d", spec.skillsDir, skills, "16M"]);
+    mkfsFrom(spec.skillsDir, skills, "skills", "16M");
     const token = nodePath.join(d, "token.raw");
     await fs.rm(token, { force: true });
     await fs.writeFile(token, Buffer.concat([Buffer.from(spec.token, "ascii"), Buffer.alloc(4096 - spec.token.length)]), { mode: 0o600 });
@@ -469,7 +469,7 @@ export class FirecrackerEngine implements SandboxEngine {
       const mib = Math.ceil((bytes * 1.15) / (1 << 20)) + 32;
       // Two Sessions of one Agent may start together: each builds its own temp image.
       const tmp = `${img}.${crypto.randomBytes(4).toString("hex")}.tmp`;
-      run("mkfs.ext4", ["-q", "-L", "agentdata", "-d", data.dir, tmp, `${mib}M`]);
+      mkfsFrom(data.dir, tmp, "agentdata", `${mib}M`);
       await fs.rename(tmp, img);
     }
     for (const f of await fs.readdir(dir)) {
@@ -583,6 +583,16 @@ export class FirecrackerEngine implements SandboxEngine {
 
 /** Exactly this Agent's images: "data" must never match "data-ab12"'s. */
 const dataImageOf = (agentId: string): RegExp => new RegExp(`^${agentId.replace(/[^a-z0-9-]/g, "")}-[0-9a-f]{16}\\.ext4$`);
+
+/**
+ * An ext4 image holding exactly `src`. mkfs always adds lost+found, which the tenant would
+ * then see in /skills or /agent/data; it is removed again (best effort: it is root-only
+ * and harmless, only noise to the model).
+ */
+function mkfsFrom(src: string, img: string, label: string, size: string): void {
+  run("mkfs.ext4", ["-q", "-L", label, "-d", src, img, size]);
+  spawnSync("debugfs", ["-w", "-R", "rmdir lost+found", img], { stdio: "ignore" });
+}
 
 function run(cmd: string, args: string[]): void {
   const r = spawnSync(cmd, args, { encoding: "utf8" });
