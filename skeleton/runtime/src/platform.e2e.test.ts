@@ -797,7 +797,8 @@ print("selfep", talk("self.e2e.internal", ${SHELL}))
         // Removing the endpoint applies to the next connection, without a restart.
         await admin(SHELL, `/agents/${wh}`, { method: "PUT", origin: shellOrigin, body: JSON.stringify({ ...body11, endpoints: ["10.99.0.8:3306", `self.e2e.internal:${SHELL}`] }) });
         const after = await run();
-        assert.match(after, /^named ERR /m, `a removed endpoint is refused at once: ${after}`);
+        // The guest listener still accepts, then egressfwd closes it on the proxy's 403.
+        assert.match(after, /^named (ERR .*)?$/m, `a removed endpoint is refused at once: ${after}`);
         assert.match(after, /^alias WAREHOUSE-READY/m, after);
       } finally {
         await env.cleanup();
@@ -805,6 +806,7 @@ print("selfep", talk("self.e2e.internal", ${SHELL}))
       const audit11 = await fs.readFile(nodePath.join(stateDir, "sandboxes", rec.id, "egress.log"), "utf8");
       assert.match(audit11, /"decision":"allow","target":"warehouse\.e2e\.internal:5432","address":"10\.99\.0\.7","endpoint":true/);
       assert.match(audit11, /"decision":"deny","target":"self\.e2e\.internal:18787".*an address of the platform host/);
+      assert.match(audit11, /"decision":"deny","target":"warehouse\.e2e\.internal:5432".*not one of this Agent's internal endpoints/, "the removal, audited");
       await platform.deleteSession(rec.id);
       created.splice(created.indexOf(rec.id), 1);
       await admin(SHELL, `/agents/${wh}`, { method: "DELETE", origin: shellOrigin });
