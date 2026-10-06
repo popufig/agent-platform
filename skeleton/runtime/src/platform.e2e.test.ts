@@ -572,6 +572,10 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
         assert.match(info.stdout, /4 rows x 3 columns/, info.stderr);
         const q = await sh(`python3 /skills/data-analysis/scripts/sql.py "SELECT 地区, SUM(收入) AS total FROM sales GROUP BY 地区 ORDER BY total DESC" /workspace/sales.csv`);
         assert.match(q.stdout, /华东\s*\|\s*270/, q.stdout + q.stderr);
+        // One column: a sniffer free to pick any delimiter once split "x,1,2" into garbage.
+        await env.writeFile("/workspace/n.csv", "x\n1\n2\n3\n4\n5\n", BG);
+        const one = await sh(`python3 /skills/data-analysis/scripts/sql.py "SELECT SUM(x) AS total FROM n" /workspace/n.csv`);
+        assert.match(one.stdout, /\|\s*15\s*\|/, one.stdout + one.stderr);
         const chart = await sh(
           "python3 -c 'import pandas as pd, matplotlib.pyplot as plt; df=pd.read_csv(\"/workspace/sales.csv\"); " +
             "ax=df.groupby(\"月份\")[\"收入\"].sum().plot.bar(title=\"每月收入\"); ax.figure.savefig(\"/workspace/c.png\"); " +
