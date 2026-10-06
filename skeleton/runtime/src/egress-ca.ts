@@ -20,11 +20,46 @@ import { spawnSync } from "node:child_process";
 
 const LEAF_DAYS = 7;
 const LEAF_REFRESH_MS = 24 * 3600_000;
+/**
+ * Both certificates start a day in the past. `[V]` A leaf valid from "now" was refused by a
+ * guest as "certificate is not yet valid": the microVM's clock may trail the host's by a
+ * moment, and the leaf is minted right before its first use. (mitmproxy backdates too.)
+ */
+const BACKDATE_MS = 24 * 3600_000;
 
 function openssl(args: string[], cwd: string): void {
   const r = spawnSync("openssl", args, { cwd, encoding: "utf8" });
   if (r.error) throw new Error(`openssl is required for credential injection: ${r.error.message}`);
   if (r.status !== 0) throw new Error(`openssl ${args[0]} failed: ${r.stderr || r.stdout}`);
+}
+
+/** UTCTime, the one date form `openssl ca -startdate` accepts in both OpenSSL and LibreSSL. */
+const utcTime = (ms: number): string => new Date(ms).toISOString().replace(/^\d\d(\d\d)-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d).*$/, "$1$2$3$4$5$6Z");
+
+/**
+ * Sign `csr` with `openssl ca` -- the only portable way to set notBefore -- in a throwaway
+ * directory holding the database files it insists on. `ext` is the extension section body.
+ */
+function sign(work: string, opts: { csr: string; ext: string[]; days: number; caCert?: string; caKey: string; selfSign?: boolean }): void {
+  writeFileSync(nodePath.join(work, "index.txt"), "");
+  writeFileSync(nodePath.join(work, "serial"), `${crypto.randomBytes(16).toString("hex").replace(/^0/, "1")}\n`);
+  writeFileSync(
+    nodePath.join(work, "sign.cnf"),
+    [
+      "[ca]", "default_ca=d",
+      "[d]", "database=index.txt", "new_certs_dir=.", "serial=serial", "default_md=sha256", "policy=p", "unique_subject=no",
+      "[p]", "commonName=supplied",
+      "[ext]", ...opts.ext, "",
+    ].join("\n"),
+  );
+  const now = Date.now();
+  openssl(
+    ["ca", "-config", "sign.cnf", "-batch", "-notext", "-in", opts.csr, "-keyfile", opts.caKey,
+      ...(opts.selfSign ? ["-selfsign"] : ["-cert", opts.caCert!]),
+      "-startdate", utcTime(now - BACKDATE_MS), "-enddate", utcTime(now + opts.days * 24 * 3600_000),
+      "-extensions", "ext", "-out", "out.pem"],
+    work,
+  );
 }
 
 export class EgressCa {
@@ -44,31 +79,24 @@ export class EgressCa {
     const key = nodePath.join(dir, "ca.key");
     const pem = nodePath.join(dir, "ca.pem");
     if (!existsSync(key) || !existsSync(pem)) {
-      writeFileSync(
-        nodePath.join(dir, "ca.cnf"),
-        [
-          "[req]",
-          "distinguished_name=dn",
-          "[dn]",
-          "[v3_ca]",
-          "basicConstraints=critical,CA:TRUE,pathlen:0",
-          "keyUsage=critical,keyCertSign,cRLSign",
-          "subjectKeyIdentifier=hash",
-          "",
-        ].join("\n"),
-        { mode: 0o600 },
-      );
-      openssl(["ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", "ca.key.tmp"], dir);
-      chmodSync(nodePath.join(dir, "ca.key.tmp"), 0o600);
-      openssl(
-        ["req", "-new", "-x509", "-key", "ca.key.tmp", "-subj", "/CN=agent-platform egress CA", "-days", "3650", "-sha256",
-          "-config", "ca.cnf", "-extensions", "v3_ca", "-out", "ca.pem"],
-        dir,
-      );
-      // The key last: a crash in between leaves no key without its certificate.
-      writeFileSync(key, readFileSync(nodePath.join(dir, "ca.key.tmp")), { mode: 0o600 });
-      rmSync(nodePath.join(dir, "ca.key.tmp"));
-      rmSync(nodePath.join(dir, "ca.cnf"));
+      const work = mkdtempSync(nodePath.join(os.tmpdir(), "egress-ca-"));
+      try {
+        openssl(["ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", "ca.key"], work);
+        writeFileSync(nodePath.join(work, "req.cnf"), "[req]\ndistinguished_name=dn\n[dn]\n");
+        openssl(["req", "-new", "-key", "ca.key", "-config", "req.cnf", "-subj", "/CN=agent-platform egress CA", "-out", "ca.csr"], work);
+        sign(work, {
+          csr: "ca.csr",
+          caKey: "ca.key",
+          selfSign: true,
+          days: 3650,
+          ext: ["basicConstraints=critical,CA:TRUE,pathlen:0", "keyUsage=critical,keyCertSign,cRLSign", "subjectKeyIdentifier=hash"],
+        });
+        writeFileSync(pem, readFileSync(nodePath.join(work, "out.pem")), { mode: 0o644 });
+        // The key last: a crash in between leaves no key without its certificate.
+        writeFileSync(key, readFileSync(nodePath.join(work, "ca.key")), { mode: 0o600 });
+      } finally {
+        rmSync(work, { recursive: true, force: true });
+      }
     }
     return new EgressCa(dir, readFileSync(pem, "utf8"));
   }
@@ -79,30 +107,26 @@ export class EgressCa {
     if (cached && Date.now() - cached.at < LEAF_REFRESH_MS) return cached.ctx;
     const work = mkdtempSync(nodePath.join(os.tmpdir(), "egress-leaf-"));
     try {
-      writeFileSync(
-        nodePath.join(work, "ext.cnf"),
-        [
-          "[v3]",
+      openssl(["ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", "leaf.key"], work);
+      writeFileSync(nodePath.join(work, "req.cnf"), "[req]\ndistinguished_name=dn\n[dn]\n");
+      openssl(["req", "-new", "-key", "leaf.key", "-config", "req.cnf", "-subj", `/CN=${host}`, "-out", "leaf.csr"], work);
+      sign(work, {
+        csr: "leaf.csr",
+        caCert: nodePath.join(this.#dir, "ca.pem"),
+        caKey: nodePath.join(this.#dir, "ca.key"),
+        days: LEAF_DAYS,
+        ext: [
           "basicConstraints=critical,CA:FALSE",
           "keyUsage=critical,digitalSignature",
           "extendedKeyUsage=serverAuth",
           `subjectAltName=DNS:${host}`,
           "subjectKeyIdentifier=hash",
           "authorityKeyIdentifier=keyid:always",
-          "",
-        ].join("\n"),
-      );
-      openssl(["ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", "leaf.key"], work);
-      openssl(["req", "-new", "-key", "leaf.key", "-subj", `/CN=${host}`, "-out", "leaf.csr"], work);
-      openssl(
-        ["x509", "-req", "-in", "leaf.csr", "-CA", nodePath.join(this.#dir, "ca.pem"), "-CAkey", nodePath.join(this.#dir, "ca.key"),
-          "-set_serial", `0x${crypto.randomBytes(16).toString("hex")}`, "-days", String(LEAF_DAYS), "-sha256",
-          "-extfile", "ext.cnf", "-extensions", "v3", "-out", "leaf.pem"],
-        work,
-      );
+        ],
+      });
       const ctx = tls.createSecureContext({
         key: readFileSync(nodePath.join(work, "leaf.key")),
-        cert: readFileSync(nodePath.join(work, "leaf.pem")) + this.certPem,
+        cert: readFileSync(nodePath.join(work, "out.pem")) + this.certPem,
       });
       this.#leaves.set(host, { ctx, at: Date.now() });
       return ctx;

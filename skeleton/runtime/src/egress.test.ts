@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as net from "node:net";
 import * as os from "node:os";
@@ -120,6 +121,9 @@ test("an injected host: TLS terminated with the platform CA, header added, Host 
   const proxyCa = EgressCa.open(nodePath.join(dir, "platform"));
   const upstreamCa = EgressCa.open(nodePath.join(dir, "upstream"));
   assert.equal((await fs.stat(nodePath.join(dir, "platform", "egress-ca", "ca.key"))).mode & 0o777, 0o600);
+  const caCert = new crypto.X509Certificate(proxyCa.certPem);
+  assert.ok(caCert.ca);
+  assert.ok(Date.parse(caCert.validFrom) < Date.now() - 12 * 3600_000, "backdated: a guest clock a moment behind must not see it as not yet valid");
   const upstream = https.createServer({ SNICallback: (name, cb) => cb(null, upstreamCa.contextFor(name)) }, (req, res) => {
     res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ headers: req.headers, url: req.url }));
   });
