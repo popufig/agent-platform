@@ -116,6 +116,10 @@
   #secrets-box[hidden], #data-box[hidden] { display: none; }
   .drow { display: flex; gap: 8px; align-items: center; font: 12px var(--mono); }
   .drow .sz { color: var(--dim); }
+  .health { font: inherit; font-size: 12px; margin: 6px 4px; padding: 3px 8px; border-radius: 6px; cursor: pointer;
+            border: 1px solid var(--warn); color: var(--warn); background: transparent; }
+  .health.critical { border-color: var(--bad); color: var(--bad); }
+  .health[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -126,6 +130,7 @@
          style="font:inherit;font-size:12px;margin:6px 8px;padding:3px 8px;width:140px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)">
   <span class="spacer"></span>
   <span class="err" id="err"></span>
+  <button id="healthbtn" class="health" title="Platform issues" hidden></button>
   <span class="new">
     <button id="usersbtn" title="Invite people" hidden>Users</button>
     <button id="kitsbtn" title="Author tool and skill kits" hidden>Kits</button>
@@ -639,6 +644,22 @@ $("adelete").onclick = async () => {
 $("anew").onclick = () => edit(null);
 $("aclose").onclick = () => { $("agents").hidden = true; };
 $("agents").addEventListener("click", (e) => { if (e.target === $("agents")) $("agents").hidden = true; });
+// --- Health (admins): issues the platform's monitor has raised -----------------------
+let healthIssues = [];
+async function checkHealth() {
+  try {
+    healthIssues = (await (await fetch("/health")).json()).issues ?? [];
+  } catch {
+    return;
+  }
+  const b = $("healthbtn");
+  b.hidden = healthIssues.length === 0;
+  b.classList.toggle("critical", healthIssues.some((i) => i.severity === "critical"));
+  b.textContent = `${healthIssues.length} issue${healthIssues.length === 1 ? "" : "s"}`;
+  b.title = healthIssues.map((i) => `${i.severity}: ${i.message} (since ${new Date(i.since).toLocaleString()})`).join("\n");
+}
+$("healthbtn").onclick = () => alert(healthIssues.map((i) => `${i.severity.toUpperCase()} since ${new Date(i.since).toLocaleString()}\n${i.message}`).join("\n\n"));
+
 // --- Kits: tools/<name>.json manifests and skills/<skill>/... text files -----------------
 let kitList = [];
 let kitEditing = null; // name of the kit shown, or null for a new one
@@ -754,6 +775,10 @@ $("agentsbtn").onclick = async () => {
   $("me").textContent = `· ${me.login} (${me.role})`;
   $("agentsbtn").hidden = me.role !== "admin";
   $("kitsbtn").hidden = me.role !== "admin";
+  if (me.role === "admin") {
+    checkHealth();
+    setInterval(checkHealth, 60_000);
+  }
   $("usersbtn").hidden = me.role !== "admin";
   await loadAgents();
   $("create").onclick = create;

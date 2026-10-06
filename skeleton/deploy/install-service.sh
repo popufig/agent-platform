@@ -34,6 +34,10 @@ AGENT_CONTEXT_WINDOW=272000
 # BACKUP_DIR=/home/you/agent-platform-backups   (default: $HOME/agent-platform-backups)
 # BACKUP_KEEP=14
 # BACKUP_RSYNC_DEST=user@host:/srv/agent-platform-backups
+# Alerts (crash, failed backup, disk, sandboxes, model errors). The URL is a credential.
+# ALERT_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/...
+# ALERT_WEBHOOK_KIND=feishu        # feishu | wecom | slack | generic
+# PLATFORM_NAME=agent-platform
 ENV
   echo "wrote $CONF/platform.env — edit it before starting the service"
 fi
@@ -42,6 +46,9 @@ cat > "$UNITS/agent-platform.service" <<UNIT
 [Unit]
 Description=agent platform (Firecracker sandboxes)
 After=network-online.target
+# Restart=on-failure handles a single crash (the platform itself reports the unclean exit);
+# this fires when systemd gives up restarting it.
+OnFailure=agent-platform-alert@%n.service
 
 [Service]
 Type=simple
@@ -70,6 +77,7 @@ UNIT
 cat > "$UNITS/agent-platform-backup.service" <<UNIT
 [Unit]
 Description=agent platform backup
+OnFailure=agent-platform-alert@%n.service
 
 [Service]
 Type=oneshot
@@ -90,5 +98,15 @@ RandomizedDelaySec=10m
 WantedBy=timers.target
 UNIT
 
+cat > "$UNITS/agent-platform-alert@.service" <<UNIT
+[Unit]
+Description=agent platform alert for %i
+
+[Service]
+Type=oneshot
+EnvironmentFile=$CONF/platform.env
+ExecStart=$SKELETON/deploy/alert.sh "%i failed on %H; see journalctl --user -u %i"
+UNIT
+
 systemctl --user daemon-reload
-echo "installed agent-platform.service and agent-platform-backup.timer"
+echo "installed agent-platform.service, agent-platform-backup.timer and agent-platform-alert@.service"

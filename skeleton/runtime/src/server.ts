@@ -67,6 +67,7 @@ import { AgentError, EFFORTS, type AgentStore } from "./agents.ts";
 import type { SecretStore } from "./secrets.ts";
 import type { AgentDataStore, DataFile } from "./agent-data.ts";
 import type { KitStore } from "./kits.ts";
+import type { Monitor } from "./monitor.ts";
 import { TOKEN_OPERATOR, type PeerResolver } from "./identity.ts";
 import { UserError, type Role, type UserStore } from "./users.ts";
 import { StateStore, SESSION_ID_RE, type SessionRecord } from "./state.ts";
@@ -164,6 +165,8 @@ export interface PlatformOptions {
   readonly data: AgentDataStore;
   /** Built-in and admin-authored kits. */
   readonly kits: KitStore;
+  /** Operator health: counts failures, raises and clears issues (monitor.ts). */
+  readonly monitor?: Monitor;
   /** Invited users and their roles (the interaction application's access model). */
   readonly users: UserStore;
   /** Transport identity, e.g. Tailscale whois. The access token always works as operator. */
@@ -670,6 +673,9 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
               break;
             }
             const m = event.entry.model?.[0] as Record<string, unknown> | undefined;
+            if (m?.role === "assistant" && m.stopReason === "error") {
+              opts.monitor?.record("model", `${slot.record.id}: ${String(m.errorMessage ?? "unknown error")}`);
+            }
             if (m?.role === "assistant") {
               broadcast(slot, "message_end", { role: "assistant", stopReason: m.stopReason, errorMessage: m.errorMessage, usage: m.usage });
             }
@@ -759,7 +765,10 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       const victims = makeRoom(slot); // throws CapacityError before anything is reserved
       slot.starting = (async () => {
         await Promise.all(victims.map(([id, c]) => teardownCompute(id, c)));
-        const c = await startCompute(slot);
+        const c = await startCompute(slot).catch((e: unknown) => {
+          opts.monitor?.record("sandboxes", `${slot.record.id}: ${e instanceof Error ? e.message : String(e)}`);
+          throw e;
+        });
         slot.compute = c;
         broadcast(slot, "sandbox", { running: true });
         log(`  session ${slot.record.id} sandbox started`);
@@ -1074,6 +1083,14 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       await servePage(res, "fleet.html", `frame-src ${hostNames.map((h) => `http://${h}:*`).join(" ")}`);
       return;
     }
+    if (req.method === "GET" && url.pathname === "/health") {
+      if (actor.role !== "admin") {
+        send(res, 403, { error: "admins only" });
+        return;
+      }
+      send(res, 200, { issues: opts.monitor?.issues() ?? [], monitored: opts.monitor !== undefined });
+      return;
+    }
     if (req.method === "GET" && url.pathname === "/me") {
       send(res, 200, actor);
       return;
@@ -1369,6 +1386,12 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         void (async () => {
           const url = new URL(req.url ?? "/", `http://${bindHost}:${port}`);
           try {
+            // For an external uptime check: no credentials, so nothing but a verdict and a count.
+            if (port === shellPort && req.method === "GET" && url.pathname === "/healthz") {
+              const issues = opts.monitor?.issues() ?? [];
+              send(res, issues.some((i) => i.severity === "critical") ? 503 : 200, { ok: issues.length === 0, issues: issues.length });
+              return;
+            }
             if (port === shellPort && req.method === "GET" && url.pathname === "/login") {
               const t = url.searchParams.get("token") ?? "";
               if (!safeEqual(t, store.accessToken)) {
@@ -1526,6 +1549,12 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       }
     }
   });
+
+  opts.monitor?.hold(
+    "restore",
+    "warn",
+    failures.size ? `${failures.size} session(s) could not be restored: ${[...failures].map(([id, m]) => `${id} (${m.slice(0, 120)})`).join("; ")}` : undefined,
+  );
 
   // The idle sweeper: HOT -> WARM after `idleStopMs` without activity.
   const sweeper = setInterval(() => void platform.sleepIdle(idleStopMs).catch(() => {}), Math.min(60_000, Math.max(1_000, idleStopMs / 4)));

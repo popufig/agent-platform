@@ -9,6 +9,8 @@
  * it never reaches a sandbox or the browser.
  */
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import * as os from "node:os";
 import { createModels, createProvider, envApiKeyAuth } from "@earendil-works/pi-ai";
 import { openAIResponsesApi } from "@earendil-works/pi-ai/api/openai-responses.lazy";
 import type { Model } from "@earendil-works/pi-ai";
@@ -18,6 +20,7 @@ import { UserStore } from "./users.ts";
 import { SecretStore } from "./secrets.ts";
 import { AgentDataStore } from "./agent-data.ts";
 import { KitStore } from "./kits.ts";
+import { Monitor, markRunning, webhookNotifier, type WebhookKind } from "./monitor.ts";
 import { tailscaleResolver } from "./identity.ts";
 import { StateStore, defaultStateDir, portRangesFromEnv } from "./state.ts";
 import { startPlatform } from "./server.ts";
@@ -125,6 +128,21 @@ async function main(): Promise<void> {
     }),
   );
 
+  // ALERT_WEBHOOK_URL is a credential of sorts (anyone holding it can post to the channel):
+  // it comes from the environment and is never logged.
+  const hook = process.env.ALERT_WEBHOOK_URL;
+  const kind = (process.env.ALERT_WEBHOOK_KIND ?? "generic") as WebhookKind;
+  if (!["feishu", "wecom", "slack", "generic"].includes(kind)) throw new Error("ALERT_WEBHOOK_KIND must be feishu, wecom, slack or generic");
+  const monitor = new Monitor({
+    name: process.env.PLATFORM_NAME ?? "agent-platform",
+    stateDir: store.dir,
+    // backup.sh's own default, watched only where backups are actually being made.
+    backupDir: process.env.BACKUP_DIR || (existsSync(`${os.homedir()}/agent-platform-backups`) ? `${os.homedir()}/agent-platform-backups` : undefined),
+    notify: hook ? webhookNotifier(hook, kind, (l) => console.log(l)) : undefined,
+    log: (l) => console.log(l),
+  });
+  const running = await markRunning(store.dir);
+
   const engine = createEngine(defaultEngineName(), store.dir);
   console.log(`\n  state      ${store.dir}`);
   console.log(`  sandboxes  ${engine.name}`);
@@ -133,6 +151,7 @@ async function main(): Promise<void> {
     agents,
     secrets: await SecretStore.open(store.dir),
     kits,
+    monitor,
     data: new AgentDataStore(store.dir, {
       fileMax: positive("AGENT_DATA_FILE_MB", 500) * (1 << 20),
       agentMax: positive("AGENT_DATA_AGENT_MB", 2048) * (1 << 20),
@@ -158,12 +177,19 @@ async function main(): Promise<void> {
   if (process.stdout.isTTY) console.log(`  operator login   ${platform.loginUrl}\n`);
   else console.log(`  operator login   token in ${store.dir}/access-token (not logged)\n`);
 
+  if (running.uncleanBefore) await monitor.announce("restarted after the previous run ended without a clean shutdown (crash, kill or power loss); interrupted turns resume");
+  await monitor.check();
+  monitor.start();
+  console.log(`  alerts           ${hook ? `${kind} webhook` : "log and admin page only (set ALERT_WEBHOOK_URL)"}`);
+
   let closing = false;
   const shutdown = async () => {
     if (closing) return;
     closing = true;
     console.log("\n  shutting down (workspaces and transcripts are kept)");
+    monitor.stop();
     await platform.close();
+    await running.clear();
     process.exit(0);
   };
   process.on("SIGINT", () => void shutdown());

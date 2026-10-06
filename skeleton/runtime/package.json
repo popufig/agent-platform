@@ -5,7 +5,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "start": "tsx src/web.ts",
-    "test": "node --import tsx --test src/state.test.ts src/egress.test.ts src/agents.test.ts src/users.test.ts src/secrets.test.ts src/path-policy.test.ts src/manifest-tools.test.ts src/redact.test.ts src/skills.test.ts src/agent-data.test.ts src/kits.test.ts",
+    "test": "node --import tsx --test src/state.test.ts src/egress.test.ts src/agents.test.ts src/users.test.ts src/secrets.test.ts src/path-policy.test.ts src/manifest-tools.test.ts src/redact.test.ts src/skills.test.ts src/agent-data.test.ts src/kits.test.ts src/monitor.test.ts",
     "e2e": "node --import tsx --test --test-reporter=spec src/env-conformance.e2e.test.ts src/platform.e2e.test.ts"
   },
   "dependencies": {

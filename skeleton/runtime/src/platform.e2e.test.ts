@@ -36,6 +36,7 @@ import { createModels, fauxAssistantMessage, fauxProvider, fauxText, fauxToolCal
 import { loadSeed } from "./templates.ts";
 import { AgentStore } from "./agents.ts";
 import { KitStore } from "./kits.ts";
+import { Monitor } from "./monitor.ts";
 import { UserStore } from "./users.ts";
 import { SecretStore } from "./secrets.ts";
 import { AgentDataStore } from "./agent-data.ts";
@@ -70,6 +71,7 @@ async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform
     agents,
     secrets: await SecretStore.open(store.dir),
     kits,
+    monitor: new Monitor({ name: "e2e", stateDir: store.dir, log: () => {} }),
     // Small limits, so the e2e can prove they are enforced.
     data: new AgentDataStore(store.dir, { fileMax: 1 << 20, agentMax: 3 << 19 }),
     users,
@@ -170,6 +172,11 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     const login = await fetch(`http://${HOST}:${SHELL}/login?token=${store.accessToken}`, { redirect: "manual" });
     assert.equal(login.status, 303);
     assert.match(login.headers.get("set-cookie") ?? "", /HttpOnly; SameSite=Strict/);
+    const hz = await fetch(`http://${HOST}:${SHELL}/healthz`);
+    assert.equal(hz.status, 200, "health needs no credentials");
+    assert.deepEqual(Object.keys((await hz.json()) as object).sort(), ["issues", "ok"], "and reveals nothing but a verdict and a count");
+    assert.equal((await fetch(`http://${HOST}:${SHELL}/health`)).status, 401, "the details do need credentials");
+    assert.ok(Array.isArray(((await (await call(SHELL, "/health")).json()) as { issues: unknown[] }).issues));
     const foreign = await call(SHELL, "/sessions", {
       method: "POST",
       origin: "http://evil.example",
@@ -419,6 +426,7 @@ test(`create, isolate, restart, delete (${defaultEngineName()})`, { timeout: 180
     assert.equal((await as("stranger@test.example")(SHELL, "/sessions")).status, 403, "authenticated but not invited");
     assert.deepEqual(await (await member(SHELL, "/me")).json(), { login: "member@test.example", role: "member", via: "tailscale" });
     assert.equal((await member(SHELL, "/users")).status, 403, "members cannot list users");
+    assert.equal((await member(SHELL, "/health")).status, 403, "members do not see platform health details");
     assert.equal(
       (await member(SHELL, "/agents", { method: "POST", origin: shellOrigin, body: JSON.stringify(agentBody) })).status,
       403,
