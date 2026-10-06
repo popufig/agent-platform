@@ -17,7 +17,9 @@
  *  10. (Firecracker) an injected credential is added by the proxy for its one host, the
  *      guest trusts the platform CA only there, and the value never enters the sandbox;
  *  11. (Firecracker) internal endpoints carry plain TCP to exactly the approved host:port,
- *      by name or alias; nothing unlisted, never the platform host; removal applies at once.
+ *      by name or alias; nothing unlisted, never the platform host; removal applies at once;
+ *  12. reference files: admin-only, size-limited, read-only at /agent/data in exactly their
+ *      Agent's sandboxes, byte-exact, named to the model, changed from the next start.
  *
  * It listens on ports disjoint from `make up`'s defaults so it can run beside a live one.
  */
@@ -33,6 +35,7 @@ import { loadSeed } from "./templates.ts";
 import { AgentStore, loadKits } from "./agents.ts";
 import { UserStore } from "./users.ts";
 import { SecretStore } from "./secrets.ts";
+import { AgentDataStore } from "./agent-data.ts";
 import { StateStore } from "./state.ts";
 import { startPlatform, type Platform } from "./server.ts";
 import { createEngine, defaultEngineName, deriveToken, type SandboxEngine } from "./sandbox.ts";
@@ -62,6 +65,8 @@ async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform
     store,
     agents,
     secrets: await SecretStore.open(store.dir),
+    // Small limits, so the e2e can prove they are enforced.
+    data: new AgentDataStore(store.dir, { fileMax: 1 << 20, agentMax: 3 << 19 }),
     users,
     // TEST ONLY: identity from a header, standing in for Tailscale whois.
     resolvePeer: async (req) => {
@@ -860,6 +865,81 @@ print("selfep", talk("self.e2e.internal", ${SHELL}))
       await platform.deleteSession(rec.id);
       created.splice(created.indexOf(rec.id), 1);
       await admin(SHELL, `/agents/${wh}`, { method: "DELETE", origin: shellOrigin });
+    }
+
+    // -- 12. reference files: admin-managed, read-only at /agent/data, per Agent, per start --
+    {
+      const mkAgent = async (label: string) =>
+        ((await (await admin(SHELL, "/agents", { method: "POST", origin: shellOrigin, body: JSON.stringify({ ...agentBody, label }) })).json()) as { id: string }).id;
+      const withData = await mkAgent("With data");
+      const without = await mkAgent("Without data");
+      const putData = (who: typeof admin, id: string, name: string, bytes: Buffer | string) =>
+        who(SHELL, `/agents/${id}/data/${encodeURIComponent(name)}`, { method: "PUT", origin: shellOrigin, body: typeof bytes === "string" ? bytes : new Uint8Array(bytes) });
+      const binary = Buffer.from(Array.from({ length: 256 }, (_, i) => i));
+      assert.equal((await putData(member, withData, "x.txt", "no")).status, 403, "members cannot add reference files");
+      assert.equal((await putData(admin, withData, "术语表.md", "# 术语\n毛利率: gross margin\n")).status, 200);
+      assert.equal((await putData(admin, withData, "bytes.bin", binary)).status, 200);
+      assert.equal((await putData(admin, withData, ".hidden", "x")).status, 400);
+      assert.equal((await putData(admin, withData, "huge.bin", Buffer.alloc((1 << 20) + 1))).status, 400, "per-file limit");
+      assert.equal((await putData(admin, withData, "fill1.bin", Buffer.alloc(900 << 10))).status, 200);
+      assert.equal((await putData(admin, withData, "fill2.bin", Buffer.alloc(900 << 10))).status, 400, "per-Agent total (1.5 MiB)");
+      assert.equal((await admin(SHELL, `/agents/${withData}/data/fill1.bin`, { method: "DELETE", origin: shellOrigin })).status, 200);
+      const listed = ((await (await admin(SHELL, "/agents")).json()) as { agents: Array<{ id: string; data?: Array<{ name: string }> }> })
+        .agents.find((x) => x.id === withData)!.data!.map((f) => f.name);
+      assert.deepEqual(listed, ["bytes.bin", "术语表.md"]);
+
+      const open12 = async (templateId: string) => {
+        const r = await call(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId }) });
+        const rec = (await r.json()) as { id: string; port: number };
+        created.push(rec.id);
+        const seen: Context[] = [];
+        faux.setResponses([(context: Context) => (seen.push(context), fauxAssistantMessage([fauxText("ok")]))]);
+        await call(rec.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "start" }) });
+        await waitIdle(call, rec.port);
+        const env = new VsockExecutionEnv({ transport: engine.transportFor(rec.id, store.get(rec.id)!.daemonPort), token: deriveToken(store.tokenSeed, rec.id), cwd: "/workspace" });
+        return { rec, env, prompt: JSON.stringify(seen[0] ?? "") };
+      };
+      const a12 = await open12(withData);
+      try {
+        const x = await runCollect(a12.env, "ls /agent/data; cat /agent/data/术语表.md; sha256sum /agent/data/bytes.bin; touch /agent/data/new 2>/dev/null && echo WRITABLE || echo readonly", { timeout: 30 });
+        assert.ok(x.ok);
+        const out = x.value.stdout;
+        assert.match(out, /bytes\.bin\n术语表\.md/, out);
+        assert.match(out, /毛利率: gross margin/);
+        const sha = (await import("node:crypto")).createHash("sha256").update(binary).digest("hex");
+        assert.ok(out.includes(sha), "binary content arrives byte-exact");
+        assert.match(out, /readonly/, "a Session cannot change its Agent's reference files");
+        assert.match(a12.prompt, /\/agent\/data\/术语表\.md/, "the model is told which files exist");
+      } finally {
+        await a12.env.cleanup();
+      }
+      const b12 = await open12(without);
+      try {
+        const y = await runCollect(b12.env, "ls /agent/data 2>&1 || true", { timeout: 30 });
+        assert.ok(y.ok && !y.value.stdout.includes("术语表"), `another Agent has no such files: ${y.ok ? y.value.stdout : ""}`);
+        assert.doesNotMatch(b12.prompt, /\/agent\/data/);
+      } finally {
+        await b12.env.cleanup();
+      }
+      // A change applies from the next start, and a running Session keeps what it started with.
+      assert.equal((await admin(SHELL, `/agents/${withData}/data/bytes.bin`, { method: "DELETE", origin: shellOrigin })).status, 200);
+      const c12 = await open12(withData);
+      try {
+        const z = await runCollect(c12.env, "ls /agent/data", { timeout: 30 });
+        assert.ok(z.ok && !z.value.stdout.includes("bytes.bin") && z.value.stdout.includes("术语表.md"), z.ok ? z.value.stdout : "");
+      } finally {
+        await c12.env.cleanup();
+      }
+      for (const r of [a12.rec, b12.rec, c12.rec]) {
+        await platform.deleteSession(r.id);
+        created.splice(created.indexOf(r.id), 1);
+      }
+      for (const id of [withData, without]) assert.equal((await admin(SHELL, `/agents/${id}`, { method: "DELETE", origin: shellOrigin })).status, 200);
+      await assert.rejects(fs.stat(nodePath.join(stateDir, "agent-data", withData)), "deleting the Agent deletes its files");
+      if (engine.name === "firecracker") {
+        const imgs = await fs.readdir(nodePath.join(stateDir, "sandboxes", ".agent-data")).catch(() => [] as string[]);
+        assert.ok(!imgs.some((f) => f.startsWith(`${withData}-`)), `and its images: ${imgs}`);
+      }
     }
   } finally {
     warehouse.close();

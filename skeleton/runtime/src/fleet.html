@@ -113,7 +113,9 @@
   .ferr { color: var(--bad); font-size: 12px; min-height: 1em; }
   .chip { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 10px; padding: 1px 4px 1px 8px; background: var(--panel); }
   .chip .x { border: 0; background: none; color: var(--dim); cursor: pointer; font-size: 13px; padding: 0 2px; }
-  #secrets-box[hidden] { display: none; }
+  #secrets-box[hidden], #data-box[hidden] { display: none; }
+  .drow { display: flex; gap: 8px; align-items: center; font: 12px var(--mono); }
+  .drow .sz { color: var(--dim); }
 </style>
 </head>
 <body>
@@ -176,6 +178,14 @@
         <textarea id="f-env" rows="3" spellcheck="false" placeholder="TOOL_REGION=eu-west"></textarea></label>
       <label>Tool config files — served read-only at /agent/config (XDG_CONFIG_HOME); start each file with a line "&gt;&gt;&gt; path"
         <textarea id="f-files" rows="5" spellcheck="false" placeholder=">>> mytool/config.toml&#10;endpoint = &quot;https://example.com&quot;"></textarea></label>
+      <div id="data-box">
+        <div class="hint">Reference files — read-only at /agent/data in every session of this Agent (datasets, glossaries, templates). Changes apply to sessions started afterwards.</div>
+        <div id="dlist" style="display:flex;flex-direction:column;gap:4px;margin:6px 0"></div>
+        <div class="grid" style="grid-template-columns:1fr auto">
+          <input id="d-files" type="file" multiple>
+          <button class="btn" type="button" id="d-upload">Upload</button>
+        </div>
+      </div>
       <div id="secrets-box">
         <div class="hint">Secrets — never shown again. Without a host, a secret is a variable in this Agent's sessions (masked in tool output, but anyone who can use the Agent can make it reveal it). With a host, it never enters a session: the platform adds it as that header to HTTPS requests to exactly that host, which must also be on the network allowlist.</div>
         <div id="slist" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div>
@@ -451,6 +461,9 @@ function edit(id) {
   $("f-env").value = Object.entries(st.env).map(([k, v]) => `${k}=${v}`).join("\n");
   $("f-files").value = st.files.map((f) => `>>> ${f.path}\n${f.content.replace(/\n$/, "")}`).join("\n");
   $("secrets-box").hidden = !a;
+  $("data-box").hidden = !a;
+  $("d-files").value = "";
+  renderData(a);
   for (const f of ["s-name", "s-value", "s-host", "s-header", "s-prefix"]) $(f).value = "";
   renderSecrets(a);
   $("ahint").textContent = a
@@ -461,6 +474,43 @@ function edit(id) {
   for (const r of $("alist").children) r.classList.toggle("on", false);
   loadAgents();
 }
+
+const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
+
+function renderData(a) {
+  $("dlist").replaceChildren(...(a?.data ?? []).map((f) => {
+    const row = el("div", "drow");
+    const x = el("button", "btn danger", "Delete");
+    x.type = "button";
+    x.onclick = async () => {
+      if (!confirm(`Delete ${f.name}? Running sessions keep their copy until they restart.`)) return;
+      const r = await fetch(`/agents/${encodeURIComponent(editing)}/data/${encodeURIComponent(f.name)}`, { method: "DELETE" });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) { $("aerr").textContent = out.error ?? `HTTP ${r.status}`; return; }
+      a.data = out.data;
+      renderData(a);
+    };
+    row.append(el("span", null, f.name), el("span", "sz", size(f.size)), el("span", "spacer"), x);
+    return row;
+  }));
+}
+
+$("d-upload").onclick = async () => {
+  const a = catalog.agents.find((x) => x.id === editing);
+  const files = [...$("d-files").files];
+  if (!a || files.length === 0) return;
+  $("aerr").textContent = "";
+  for (const f of files) {
+    $("ahint").textContent = `uploading ${f.name} (${size(f.size)})…`;
+    const r = await fetch(`/agents/${encodeURIComponent(a.id)}/data/${encodeURIComponent(f.name)}`, { method: "PUT", body: f });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) { $("aerr").textContent = `${f.name}: ${out.error ?? `HTTP ${r.status}`}`; break; }
+    a.data = out.data;
+    renderData(a);
+  }
+  $("ahint").textContent = "Uploaded files apply to sessions started from now on.";
+  $("d-files").value = "";
+};
 
 function renderSecrets(a) {
   $("slist").replaceChildren(...(a?.secrets ?? []).map(({ name, inject }) => {

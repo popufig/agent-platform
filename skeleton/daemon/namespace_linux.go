@@ -284,7 +284,7 @@ func remountReadOnlyRecursive(target string) error {
 //
 // After it returns, "/" is the session root, the workspace is at /workspace, and the
 // skill layer -- if one was configured -- is read-only at /skills.
-func buildSessionRoot(sessionDir, skillsDir, configDir, scratchDir string, trustBundle []byte, owner *tenantCredential) error {
+func buildSessionRoot(sessionDir, skillsDir, configDir, dataDir, scratchDir string, trustBundle []byte, owner *tenantCredential) error {
 	if err := assertSoleMountNamespace(); err != nil {
 		return err
 	}
@@ -391,6 +391,14 @@ func buildSessionRoot(sessionDir, skillsDir, configDir, scratchDir string, trust
 	// see each other's settings: the isolation is which bytes exist in the namespace.
 	if configDir != "" {
 		if err := bindReadOnly(configDir, filepath.Join(newRoot, "agent", "config"), "agent config"); err != nil {
+			return err
+		}
+	}
+
+	// The Agent's reference files (decision #88): admin-supplied, shared by every Session
+	// of the Agent, read-only so one Session cannot change what the others read.
+	if dataDir != "" {
+		if err := bindReadOnly(dataDir, filepath.Join(newRoot, "agent", "data"), "agent data"); err != nil {
 			return err
 		}
 	}

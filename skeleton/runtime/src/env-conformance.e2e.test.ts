@@ -37,6 +37,7 @@ before(async () => {
     agentConfig: { env: {}, files: [] },
     inject: [],
     endpoints: () => [],
+    agentData: null,
   });
   transport = engine.transportFor(SESSION, PORT);
   const probe = new VsockExecutionEnv({ transport, token });

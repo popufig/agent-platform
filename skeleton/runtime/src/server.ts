@@ -65,6 +65,7 @@ import { redactionExtension } from "./redact.ts";
 import { SKELETON, type AgentTemplate } from "./templates.ts";
 import { AgentError, EFFORTS, type AgentStore } from "./agents.ts";
 import type { SecretStore } from "./secrets.ts";
+import type { AgentDataStore, DataFile } from "./agent-data.ts";
 import { TOKEN_OPERATOR, type PeerResolver } from "./identity.ts";
 import { UserError, type Role, type UserStore } from "./users.ts";
 import { StateStore, SESSION_ID_RE, type SessionRecord } from "./state.ts";
@@ -158,6 +159,8 @@ export interface PlatformOptions {
   readonly agents: AgentStore;
   /** Per-Agent secrets, projected into that Agent's sandboxes only. */
   readonly secrets: SecretStore;
+  /** Per-Agent reference files, read-only at /agent/data in that Agent's sandboxes. */
+  readonly data: AgentDataStore;
   /** Invited users and their roles (the interaction application's access model). */
   readonly users: UserStore;
   /** Transport identity, e.g. Tailscale whois. The access token always works as operator. */
@@ -208,6 +211,8 @@ interface Compute {
   readonly template: AgentTemplate;
   readonly env: VsockExecutionEnv;
   readonly bootHealth: Awaited<ReturnType<VsockExecutionEnv["health"]>>;
+  /** The reference files this sandbox was started with, as /agent/data shows them. */
+  readonly dataFiles: readonly DataFile[];
 }
 
 /** What outlives the compute: the record, the harness and its conversation, the pane. */
@@ -288,6 +293,20 @@ function contentText(content: unknown): string {
 }
 
 const textOf = (content: unknown): string => capText(contentText(content));
+
+const human = (n: number): string => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : n >= 1 << 10 ? `${(n / 1024).toFixed(0)} KB` : `${n} B`);
+
+/** The prompt section naming the Agent's reference files; nothing without any. */
+function dataNote(files: readonly DataFile[]): string | undefined {
+  if (files.length === 0) return undefined;
+  const shown = files.slice(0, 50).map((f) => `- /agent/data/${f.name} (${human(f.size)})`);
+  return [
+    "Reference files for this Agent are in /agent/data, read-only and shared with the Agent's other sessions.",
+    "Read them where they are; copy one into /workspace to change it.",
+    ...shown,
+    ...(files.length > 50 ? [`... and ${files.length - 50} more (ls /agent/data)`] : []),
+  ].join("\n");
+}
 
 /**
  * The pane frames for a run of entries, oldest first: the whole conversation, not the model's
@@ -491,6 +510,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
           // Read live every request: an edited prompt applies from the next turn.
           section("agent", () => live().prompt || undefined, { tag: false }),
           section("skills", () => formatSkills(loaded.skills) || undefined, { tag: false }),
+          section("data", () => dataNote(slot.compute?.dataFiles ?? []), { tag: false }),
         ],
         // Exactly one place installs the policy; the separation between Sessions is N
         // namespaces, never this path rule.
@@ -578,6 +598,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     const template = agentOf(record.templateId);
     if (!template) throw new Error(`Agent ${JSON.stringify(record.templateId)} no longer exists`);
     const token = deriveToken(store.tokenSeed, record.id);
+    const dataFiles = await opts.data.list(template.id);
+    const dataVersion = await opts.data.version(template.id);
     await engine.start({
       sessionId: record.id,
       daemonPort: record.daemonPort,
@@ -594,6 +616,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       // Live on the host side (a removed endpoint is refused at once); the guest's
       // listeners and names come from the list as it was at this start.
       endpoints: () => agentOf(record.templateId)?.endpoints ?? [],
+      agentData: dataVersion ? { agentId: template.id, dir: opts.data.dir(template.id), version: dataVersion } : null,
     });
     const env = new VsockExecutionEnv({ transport: engine.transportFor(record.id, record.daemonPort), cwd: WORK, token });
     try {
@@ -604,7 +627,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         install(slot, slot.loaded);
       }
       await slot.conversation.configure({ model: opts.modelRef(template.model), thinkingLevel: template.effort }, BG);
-      return { template, env, bootHealth };
+      return { template, env, bootHealth, dataFiles };
     } catch (e) {
       await env.cleanup().catch(() => {});
       await engine.stop(record.id).catch(() => {});
@@ -1066,6 +1089,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       return;
     }
     if (req.method === "GET" && url.pathname === "/agents") {
+      const dataLists = new Map<string, DataFile[]>();
+      if (actor.role === "admin") for (const a of agents.list()) dataLists.set(a.id, await opts.data.list(a.id));
       const inUse = new Map<string, number>();
       for (const r of store.sessions()) inUse.set(r.templateId, (inUse.get(r.templateId) ?? 0) + 1);
       send(res, 200, {
@@ -1079,7 +1104,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
             const { settings, ...rest } = a.current;
             const base = { ...rest, id: a.id, versions: a.versions, sessions: inUse.get(a.id) ?? 0 };
             // Tool settings and secret names are the admin's business, not every member's.
-            return actor.role === "admin" ? { ...base, settings, secrets: opts.secrets.names(a.id) } : base;
+            return actor.role === "admin" ? { ...base, settings, secrets: opts.secrets.names(a.id), data: dataLists.get(a.id) ?? [] } : base;
           }),
         canEdit: actor.role === "admin",
         kits: agents.kits.map((k) => k.name),
@@ -1169,6 +1194,27 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       }
       return;
     }
+    const dataPath = /^\/agents\/([^/]+)\/data\/([^/]+)$/.exec(url.pathname);
+    if (dataPath && (req.method === "PUT" || req.method === "DELETE")) {
+      const id = decodeURIComponent(dataPath[1]!);
+      const name = decodeURIComponent(dataPath[2]!);
+      if (!agentOf(id)) {
+        send(res, 404, { error: `no Agent ${id}` });
+        return;
+      }
+      try {
+        if (req.method === "PUT") await opts.data.put(id, name, req);
+        else await opts.data.remove(id, name);
+      } catch (e) {
+        if (!(e instanceof AgentError)) throw e;
+        if (!res.headersSent) send(res, /^no file/.test(e.message) ? 404 : 400, { error: e.message });
+        req.resume();
+        return;
+      }
+      log(`reference file ${name} of Agent ${id} ${req.method === "PUT" ? "stored" : "deleted"} by ${actor.login}`);
+      send(res, 200, { data: await opts.data.list(id), note: "applies to sandboxes started from now on" });
+      return;
+    }
     if (secretPath && (req.method === "PUT" || req.method === "DELETE")) {
       const id = decodeURIComponent(secretPath[1]!);
       const name = decodeURIComponent(secretPath[2]!);
@@ -1208,6 +1254,8 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
       try {
         await agents.remove(id);
         await opts.secrets.removeAgent(id);
+        await opts.data.removeAgent(id);
+        await engine.dropAgentData?.(id);
       } catch (e) {
         if (!(e instanceof AgentError)) throw e;
         send(res, 404, { error: e.message });

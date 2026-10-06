@@ -59,6 +59,12 @@ export interface SandboxSpec {
    * at once); the guest's local listeners and names are fixed per start.
    */
   readonly endpoints: () => readonly string[];
+  /**
+   * The Agent's reference files (decision #88), read-only at /agent/data, fixed per start;
+   * null when the Agent has none. `version` identifies the content, so one image serves
+   * every Session of the Agent until a file changes.
+   */
+  readonly agentData: { readonly agentId: string; readonly dir: string; readonly version: string } | null;
 }
 
 /** How the guest reaches one internal endpoint: a loopback alias per host, same port. */
@@ -157,6 +163,8 @@ export interface SandboxEngine {
   workspaceExists(sessionId: string): boolean;
   /** One sentence for the system prompt about what the sandbox can reach. */
   networkNote(egressAllow: readonly string[]): string;
+  /** Forget the Agent's reference-data images, if the engine keeps any. */
+  dropAgentData?(agentId: string): Promise<void>;
   /** True when internal endpoints go through the platform (guest aliases); false: direct network. */
   readonly brokersEndpoints: boolean;
 }
@@ -236,6 +244,10 @@ export class DockerEngine implements SandboxEngine {
       await writeConfigFiles(cfgDir, spec.agentConfig);
       configMount.push("-v", `${cfgDir}:/agent-config-src:ro`);
       configArgs.push("-config-dir", "/agent-config-src");
+    }
+    if (spec.agentData) {
+      configMount.push("-v", `${spec.agentData.dir}:/agent-data-src:ro`);
+      configArgs.push("-data-dir", "/agent-data-src");
     }
     try {
       docker(
@@ -377,6 +389,7 @@ export class FirecrackerEngine implements SandboxEngine {
     await fs.writeFile(token, Buffer.concat([Buffer.from(spec.token, "ascii"), Buffer.alloc(4096 - spec.token.length)]), { mode: 0o600 });
     const ca = spec.inject.length > 0 ? (this.#ca ??= EgressCa.open(this.stateDir)) : undefined;
     const agentCfg = await this.#buildConfigImage(d, spec.agentConfig, ca?.certPem, endpointPlan(spec.endpoints()));
+    const dataImage = spec.agentData ? await this.#dataImage(spec.agentData) : null;
 
     const api = nodePath.join(d, "api.sock");
     const vsock = nodePath.join(d, "vsock.sock");
@@ -413,6 +426,8 @@ export class FirecrackerEngine implements SandboxEngine {
           { drive_id: "skills", path_on_host: skills, is_root_device: false, is_read_only: true },
           { drive_id: "token", path_on_host: token, is_root_device: false, is_read_only: true },
           { drive_id: "agentcfg", path_on_host: agentCfg, is_root_device: false, is_read_only: true },
+          // vdf: shared by every VM of the Agent, read-only (like the rootfs).
+          ...(dataImage ? [{ drive_id: "agentdata", path_on_host: dataImage, is_root_device: false, is_read_only: true }] : []),
         ],
         "machine-config": { vcpu_count: 1, mem_size_mib: this.memMib },
         vsock: { guest_cid: 3, uds_path: vsock },
@@ -435,6 +450,39 @@ export class FirecrackerEngine implements SandboxEngine {
       await unlinkOnceOpen(child.pid, agentCfg);
     } finally {
       closeSync(log);
+    }
+  }
+
+  /**
+   * One read-only ext4 per Agent content version, built on first use and shared by every
+   * VM of that Agent. Older versions are unlinked once a newer one exists; a VM still
+   * running on one keeps reading it through its open file.
+   */
+  async #dataImage(data: NonNullable<SandboxSpec["agentData"]>): Promise<string> {
+    const dir = nodePath.join(this.root, ".agent-data");
+    await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+    const img = nodePath.join(dir, `${data.agentId}-${data.version}.ext4`);
+    if (!existsSync(img)) {
+      let bytes = 0;
+      for (const f of await fs.readdir(data.dir)) bytes += (await fs.stat(nodePath.join(data.dir, f))).size;
+      // ext4 metadata and slack: 15% plus 32 MiB is ample for a flat directory.
+      const mib = Math.ceil((bytes * 1.15) / (1 << 20)) + 32;
+      // Two Sessions of one Agent may start together: each builds its own temp image.
+      const tmp = `${img}.${crypto.randomBytes(4).toString("hex")}.tmp`;
+      run("mkfs.ext4", ["-q", "-L", "agentdata", "-d", data.dir, tmp, `${mib}M`]);
+      await fs.rename(tmp, img);
+    }
+    for (const f of await fs.readdir(dir)) {
+      if (dataImageOf(data.agentId).test(f) && f !== nodePath.basename(img)) await fs.rm(nodePath.join(dir, f), { force: true });
+    }
+    return img;
+  }
+
+  /** Forget an Agent's data images (the Agent was deleted). */
+  async dropAgentData(agentId: string): Promise<void> {
+    const dir = nodePath.join(this.root, ".agent-data");
+    for (const f of await fs.readdir(dir).catch(() => [] as string[])) {
+      if (dataImageOf(agentId).test(f)) await fs.rm(nodePath.join(dir, f), { force: true });
     }
   }
 
@@ -532,6 +580,9 @@ export class FirecrackerEngine implements SandboxEngine {
     }
   }
 }
+
+/** Exactly this Agent's images: "data" must never match "data-ab12"'s. */
+const dataImageOf = (agentId: string): RegExp => new RegExp(`^${agentId.replace(/[^a-z0-9-]/g, "")}-[0-9a-f]{16}\\.ext4$`);
 
 function run(cmd: string, args: string[]): void {
   const r = spawnSync(cmd, args, { encoding: "utf8" });

@@ -10,6 +10,8 @@
 #                           `config/` (its tool settings, bound at /agent/config) and, only
 #                           for Agents with injected credentials, `trust-ca.pem`; with
 #                           internal endpoints, `endpoints` (for egressfwd) and `hosts`
+#   /dev/vdf  agent data    read-only ext4, present only when the Agent has reference files;
+#                           shared by every Session of that Agent, bound at /agent/data
 #
 # No virtio-fs and no host path is ever shared into the guest (core-principles §7):
 # everything arrives as a block device. The token is copied to a 0600 tmpfs file that the
@@ -34,6 +36,12 @@ mkdir -p /run/agent-src
 mount -t ext4 -o ro,nosuid,nodev,noexec /dev/vde /run/agent-src
 CONFIG_ARGS=""
 if [ -n "$(ls -A /run/agent-src/config 2>/dev/null)" ]; then CONFIG_ARGS="-config-dir /run/agent-src/config"; fi
+DATA_ARGS=""
+if [ -b /dev/vdf ]; then
+  mkdir -p /run/agent-data
+  mount -t ext4 -o ro,nosuid,nodev,noexec /dev/vdf /run/agent-data
+  DATA_ARGS="-data-dir /run/agent-data"
+fi
 TRUST_ARGS=""
 if [ -f /run/agent-src/trust-ca.pem ]; then TRUST_ARGS="-trust-ca /run/agent-src/trust-ca.pem"; fi
 # Internal endpoints: names -> guest loopback aliases where egressfwd listens. Bound over
@@ -74,6 +82,7 @@ echo 0 > /proc/sys/kernel/ctrl-alt-del
   -skills-dir /skills-src \
   $CONFIG_ARGS \
   $TRUST_ARGS \
+  $DATA_ARGS \
   -root / -addr / \
   -listen vsock://1024 \
   -session-env-file /run/session-env \

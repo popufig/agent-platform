@@ -32,6 +32,7 @@ func main() {
 		doIsolate      = flag.Bool("isolate", false, "build a per-session mount namespace and pivot_root into it (needs CAP_SYS_ADMIN)")
 		sessionDir     = flag.String("session-dir", "", "host directory to bind at /workspace when -isolate is set")
 		configDir      = flag.String("config-dir", "", "host directory to bind READ-ONLY at /agent/config when -isolate is set: the Agent's rendered tool settings (CLI config files). Empty means no /agent/config.")
+		dataDir        = flag.String("data-dir", "", "host directory to bind READ-ONLY at /agent/data when -isolate is set: the Agent's reference files. Empty means no /agent/data.")
 		trustCA        = flag.String("trust-ca", "", "PEM file of an extra CA the tenant must trust (the platform egress proxy's), combined with the system roots at /agent/trust/ca-bundle.pem when -isolate is set. Empty means no bundle.")
 		skillsDir      = flag.String("skills-dir", "", "host directory to bind READ-ONLY at /skills when -isolate is set. Stands in for the control plane's rendered skill layer (decision 5.4/O6); empty means the session gets no /skills at all.")
 		scratch        = flag.String("scratch", "/run/agent-scratch", "writable, never-captured tmpfs path")
@@ -132,7 +133,7 @@ func main() {
 
 	tempDir := ""
 	if *doIsolate {
-		if err := buildSessionRoot(*sessionDir, *skillsDir, *configDir, *scratch, trustBundle, cred); err != nil {
+		if err := buildSessionRoot(*sessionDir, *skillsDir, *configDir, *dataDir, *scratch, trustBundle, cred); err != nil {
 			// Never degrade to running without the namespace. It is THE boundary
 			// (non-negotiable #2); a daemon that fell back would serve tenant code
 			// with full host visibility while every log line claimed isolation.

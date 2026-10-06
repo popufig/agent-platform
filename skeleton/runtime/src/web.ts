@@ -16,6 +16,7 @@ import { loadSeed, type Effort } from "./templates.ts";
 import { AgentStore, loadKits } from "./agents.ts";
 import { UserStore } from "./users.ts";
 import { SecretStore } from "./secrets.ts";
+import { AgentDataStore } from "./agent-data.ts";
 import { tailscaleResolver } from "./identity.ts";
 import { StateStore, defaultStateDir, portRangesFromEnv } from "./state.ts";
 import { startPlatform } from "./server.ts";
@@ -129,6 +130,10 @@ async function main(): Promise<void> {
     store,
     agents,
     secrets: await SecretStore.open(store.dir),
+    data: new AgentDataStore(store.dir, {
+      fileMax: positive("AGENT_DATA_FILE_MB", 500) * (1 << 20),
+      agentMax: positive("AGENT_DATA_AGENT_MB", 2048) * (1 << 20),
+    }),
     users,
     // On a tailnet bind, people are identified by Tailscale; on loopback only the operator token exists.
     resolvePeer: tailnet ? tailscaleResolver() : undefined,
