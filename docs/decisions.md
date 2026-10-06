@@ -1644,6 +1644,55 @@ injection exists.
 
 ---
 
+## 86. Internal endpoints: admin-approved host:port over plain TCP, brokered like HTTPS — ACCEPTED
+
+**Context.** Data analysis is the first use case, and company data lives in databases and intranet services:
+private addresses, non-443 ports, protocols that do not speak HTTP CONNECT. #74's egress allowed only
+`CONNECT host:443` to public addresses, so `psql` in the analysis kit could reach nothing real.
+
+**Decision.**
+- An Agent version carries `endpoints`: up to 20 exact `host:port` entries (lowercase hostname, single-label
+  allowed, or an IPv4 literal; ≤20 distinct hosts). Admin-edited, versioned, read **live** by the host proxy.
+- The host proxy admits `CONNECT host:port` when it is exactly on the list: any port, private and tailnet
+  addresses allowed — but never loopback, unspecified, link-local (cloud metadata), multicast/reserved, or any
+  address on the platform host's own interfaces (checked per decision). It dials the address it checked, and
+  the audit entry carries `"endpoint": true`. Everything not listed keeps #74's rules.
+- In the guest (no network device), each endpoint host gets a loopback alias (127.0.0.10, .11, …).
+  `egressfwd -endpoints` listens on `alias:port` and opens every accepted connection with a CONNECT to the same
+  host proxy, then pipes raw bytes (reading the proxy's reply unbuffered, so a server that speaks first —
+  MySQL — loses nothing). Init binds a generated `/etc/hosts` mapping names to aliases, which the daemon's
+  recursive read-only bind of `/etc` carries into the session root; `psql -h db.corp.internal` and TLS name
+  checks work unchanged. IPv4-literal endpoints are reached at their alias, which the system prompt states.
+- Guest listeners and names are fixed per start; removal applies to the next connection at once (the listener
+  still accepts, then closes on the proxy's 403). Credentials go through #84 (variables or config files such
+  as `.pgpass` via `PGPASSFILE`).
+- Docker (development) has direct networking; there the list is only described to the model.
+
+**Why.** core-principles §4: the exception is still brokered — the decision stays in the host proxy, the guest
+line is a request, not a permission, and the platform host's own listeners are never reachable whatever an
+admin writes. The alias + hosts design was chosen over teaching the model proxy tricks because it makes
+unmodified database clients work.
+
+**Limits.** `[A]` IPv4 and hostnames only (no IPv6 literals); TCP only (no UDP); a refused endpoint shows
+the client a closed connection, with the reason only in the host audit log. A listed endpoint is fully
+reachable by the Agent's code — the database account's own permissions are the remaining control.
+
+**Evidence** (`[V]`, 2026-10-06): unit 29/29 — endpoint parsing (a port-group bug that accepted `db:0` was
+caught here), decide for listed/unlisted ports and addresses, loopback, link-local and the host's own address
+refused even when listed, tailnet allowed; a raw-TCP tunnel with a server-speaks-first stand-in, and live
+removal. `make e2e` on Firecracker (omarchy): with a test hook standing in for a private network,
+`warehouse.e2e.internal:5432` works by name (`/etc/hosts` → 127.0.0.10) and `10.99.0.8:3306` via its alias, both
+receiving the server's greeting before sending; an unlisted port has no listener; an unlisted address and the
+platform's own port get 403; an endpoint resolving to the host's own interface is denied and audited; removing
+the endpoint takes effect without a restart. Docker e2e passes.
+
+**A defect this run exposed in #85, fixed.** The e2e refused the injection leaf as "certificate is not yet
+valid": the guest clock can trail the host by a moment and the leaf is minted right before use (it passed two
+days earlier by luck). CA and leaf are now backdated a day via `openssl ca -startdate`, the one notBefore control
+both OpenSSL 3 and LibreSSL accept; a unit test asserts the backdate.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |
