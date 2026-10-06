@@ -13,10 +13,11 @@ import { createModels, createProvider, envApiKeyAuth } from "@earendil-works/pi-
 import { openAIResponsesApi } from "@earendil-works/pi-ai/api/openai-responses.lazy";
 import type { Model } from "@earendil-works/pi-ai";
 import { loadSeed, type Effort } from "./templates.ts";
-import { AgentStore, loadKits } from "./agents.ts";
+import { AgentStore } from "./agents.ts";
 import { UserStore } from "./users.ts";
 import { SecretStore } from "./secrets.ts";
 import { AgentDataStore } from "./agent-data.ts";
+import { KitStore } from "./kits.ts";
 import { tailscaleResolver } from "./identity.ts";
 import { StateStore, defaultStateDir, portRangesFromEnv } from "./state.ts";
 import { startPlatform } from "./server.ts";
@@ -92,9 +93,10 @@ async function main(): Promise<void> {
   checkBindIp(BIND_IP);
 
   const store = await StateStore.open(defaultStateDir(), portRangesFromEnv());
+  const kits = await KitStore.open(store.dir);
   const agents = await AgentStore.open({
     stateDir: store.dir,
-    kits: await loadKits(),
+    kits: () => kits.list(),
     models: MODELS,
     seed: await loadSeed({ model: DEFAULT_MODEL, effort: DEFAULT_EFFORT }),
   });
@@ -130,6 +132,7 @@ async function main(): Promise<void> {
     store,
     agents,
     secrets: await SecretStore.open(store.dir),
+    kits,
     data: new AgentDataStore(store.dir, {
       fileMax: positive("AGENT_DATA_FILE_MB", 500) * (1 << 20),
       agentMax: positive("AGENT_DATA_AGENT_MB", 2048) * (1 << 20),

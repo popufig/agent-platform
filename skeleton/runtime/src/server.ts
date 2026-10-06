@@ -66,6 +66,7 @@ import { SKELETON, type AgentTemplate } from "./templates.ts";
 import { AgentError, EFFORTS, type AgentStore } from "./agents.ts";
 import type { SecretStore } from "./secrets.ts";
 import type { AgentDataStore, DataFile } from "./agent-data.ts";
+import type { KitStore } from "./kits.ts";
 import { TOKEN_OPERATOR, type PeerResolver } from "./identity.ts";
 import { UserError, type Role, type UserStore } from "./users.ts";
 import { StateStore, SESSION_ID_RE, type SessionRecord } from "./state.ts";
@@ -161,6 +162,8 @@ export interface PlatformOptions {
   readonly secrets: SecretStore;
   /** Per-Agent reference files, read-only at /agent/data in that Agent's sandboxes. */
   readonly data: AgentDataStore;
+  /** Built-in and admin-authored kits. */
+  readonly kits: KitStore;
   /** Invited users and their roles (the interaction application's access model). */
   readonly users: UserStore;
   /** Transport identity, e.g. Tailscale whois. The access token always works as operator. */
@@ -357,13 +360,13 @@ const send = (res: http.ServerResponse, code: number, body: unknown): void => {
   res.end(JSON.stringify(body));
 };
 
-const readBody = (req: http.IncomingMessage): Promise<string> =>
+const readBody = (req: http.IncomingMessage, max = 1 << 20): Promise<string> =>
   new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
     req.on("data", (c: Buffer) => {
       size += c.length;
-      if (size > 1 << 20) {
+      if (size > max) {
         reject(new Error("request body too large"));
         req.destroy();
         return;
@@ -621,11 +624,10 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     const env = new VsockExecutionEnv({ transport: engine.transportFor(record.id, record.daemonPort), cwd: WORK, token });
     try {
       const bootHealth = await waitHealthy(env);
-      // Kit, model and effort follow the Agent's version at each start.
-      if (template.version !== slot.loaded.template.version) {
-        slot.loaded = await loadKit(template);
-        install(slot, slot.loaded);
-      }
+      // Kit, model and effort follow the Agent at each start -- the kit re-read even when the
+      // Agent's version is unchanged, because an admin may have edited the kit itself.
+      slot.loaded = await loadKit(template);
+      install(slot, slot.loaded);
       await slot.conversation.configure({ model: opts.modelRef(template.model), thinkingLevel: template.effort }, BG);
       return { template, env, bootHealth, dataFiles };
     } catch (e) {
@@ -1147,7 +1149,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     const agentPath = /^\/agents\/([^/]+)$/.exec(url.pathname);
     const secretPath = /^\/agents\/([^/]+)\/secrets\/([^/]+)$/.exec(url.pathname);
     const userPath = /^\/users\/([^/]+)$/.exec(url.pathname);
-    if ((url.pathname === "/agents" || url.pathname.startsWith("/agents/") || url.pathname.startsWith("/users")) && actor.role !== "admin") {
+    if ((url.pathname === "/agents" || url.pathname.startsWith("/agents/") || url.pathname.startsWith("/users") || url.pathname === "/kits" || url.pathname.startsWith("/kits/")) && actor.role !== "admin") {
       send(res, 403, { error: "admins only" });
       return;
     }
@@ -1193,6 +1195,50 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
         send(res, agentPath && /^no Agent/.test(e.message) ? 404 : 400, { error: e.message });
       }
       return;
+    }
+    const kitPath = /^\/kits\/([^/]+)$/.exec(url.pathname);
+    if (req.method === "GET" && url.pathname === "/kits") {
+      send(res, 200, {
+        kits: opts.kits.list().map((k) => ({ name: k.name, custom: k.custom === true, usedBy: agents.usingKit(k.name) })),
+      });
+      return;
+    }
+    if (kitPath) {
+      const name = decodeURIComponent(kitPath[1]!);
+      try {
+        if (req.method === "GET") {
+          send(res, 200, { name, custom: opts.kits.get(name)?.custom === true, files: await opts.kits.files(name) });
+          return;
+        }
+        if (req.method === "PUT") {
+          let body: { files?: unknown };
+          try {
+            body = JSON.parse(await readBody(req, 4 << 20)) as typeof body;
+          } catch {
+            send(res, 400, { error: 'body must be JSON of the form {"files": [{"path", "content"}]}' });
+            return;
+          }
+          await opts.kits.save(name, body.files, BUILTIN_TOOL_NAMES);
+          log(`kit ${name} saved by ${actor.login}`);
+          send(res, 200, { name, note: "sessions pick it up when they next start (or on Reload)" });
+          return;
+        }
+        if (req.method === "DELETE") {
+          const users = agents.usingKit(name);
+          if (users.length) {
+            send(res, 409, { error: `kit ${name} is used by Agent(s) ${users.join(", ")}` });
+            return;
+          }
+          await opts.kits.remove(name);
+          log(`kit ${name} deleted by ${actor.login}`);
+          send(res, 200, { deleted: name });
+          return;
+        }
+      } catch (e) {
+        if (!(e instanceof AgentError)) throw e;
+        send(res, /^no (custom )?kit/.test(e.message) ? 404 : 400, { error: e.message });
+        return;
+      }
     }
     const dataPath = /^\/agents\/([^/]+)\/data\/([^/]+)$/.exec(url.pathname);
     if (dataPath && (req.method === "PUT" || req.method === "DELETE")) {

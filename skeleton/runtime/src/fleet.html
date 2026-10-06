@@ -128,6 +128,7 @@
   <span class="err" id="err"></span>
   <span class="new">
     <button id="usersbtn" title="Invite people" hidden>Users</button>
+    <button id="kitsbtn" title="Author tool and skill kits" hidden>Kits</button>
     <button id="agentsbtn" title="Create and edit Agents" hidden>Agents</button>
     <select id="template" title="Agent"></select>
     <button class="primary" id="create">New session</button>
@@ -148,6 +149,30 @@
       <div class="hint">People sign in by being on the tailnet as this login; nobody else is let in. Members see and use only their own sessions and the Agents opened to them; admins manage everything.</div>
       <div class="ferr" id="uerr"></div>
       <div class="actions"><span class="spacer"></span><button class="btn" type="button" id="uclose">Close</button></div>
+    </form>
+  </div>
+</div>
+<div class="overlay" id="kits" hidden>
+  <div class="sheet">
+    <div class="alist">
+      <h2>Kits</h2>
+      <div id="klist"></div>
+      <button class="btn" id="knew">+ New kit</button>
+    </div>
+    <form class="aform" id="kform" autocomplete="off">
+      <h2 id="ktitle">Kit</h2>
+      <label>Name (lowercase, digits, dashes) <input id="k-name" maxlength="40" spellcheck="false"></label>
+      <div class="hint" id="khint"></div>
+      <div id="kfiles" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="actions" style="justify-content:flex-start"><button class="btn" type="button" id="kadd">+ File</button></div>
+      <div class="ferr" id="kerr"></div>
+      <div class="actions">
+        <button class="btn primary" type="submit" id="ksave">Save</button>
+        <button class="btn" type="button" id="kcopy">Copy as new kit</button>
+        <button class="btn" type="button" id="kclose">Close</button>
+        <span class="spacer"></span>
+        <button class="btn danger" type="button" id="kdelete">Delete kit</button>
+      </div>
     </form>
   </div>
 </div>
@@ -614,6 +639,110 @@ $("adelete").onclick = async () => {
 $("anew").onclick = () => edit(null);
 $("aclose").onclick = () => { $("agents").hidden = true; };
 $("agents").addEventListener("click", (e) => { if (e.target === $("agents")) $("agents").hidden = true; });
+// --- Kits: tools/<name>.json manifests and skills/<skill>/... text files -----------------
+let kitList = [];
+let kitEditing = null; // name of the kit shown, or null for a new one
+let kitReadOnly = false;
+
+function fileRow(f, readOnly) {
+  const box = el("div", "kfile");
+  box.style.cssText = "display:flex;flex-direction:column;gap:4px";
+  const head = el("div", "grid");
+  head.style.cssText = "display:grid;grid-template-columns:1fr auto;gap:6px";
+  const path = el("input");
+  path.className = "k-path";
+  path.value = f.path;
+  path.placeholder = "tools/my_tool.json or skills/my-skill/SKILL.md";
+  path.spellcheck = false;
+  path.readOnly = readOnly;
+  const rm = el("button", "btn danger", "Remove");
+  rm.type = "button";
+  rm.hidden = readOnly;
+  rm.onclick = () => box.remove();
+  head.append(path, rm);
+  const body = el("textarea");
+  body.className = "k-body";
+  body.rows = Math.min(16, Math.max(4, (f.content.match(/\n/g) ?? []).length + 2));
+  body.spellcheck = false;
+  body.readOnly = readOnly;
+  body.value = f.content;
+  box.append(head, body);
+  return box;
+}
+
+async function loadKitList() {
+  kitList = (await (await fetch("/kits")).json()).kits;
+  $("klist").replaceChildren(...kitList.map((k) => {
+    const row = el("div", "arow" + (k.name === kitEditing ? " on" : ""));
+    row.append(el("div", "n", k.name), el("div", "m", `${k.custom ? "custom" : "built-in"} · used by ${k.usedBy.length ? k.usedBy.join(", ") : "no Agent"}`));
+    row.onclick = () => editKit(k.name);
+    return row;
+  }));
+}
+
+async function editKit(name, copyOf) {
+  $("kerr").textContent = "";
+  let files = [];
+  if (name || copyOf) {
+    const r = await fetch(`/kits/${encodeURIComponent(name ?? copyOf)}`);
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) { $("kerr").textContent = out.error ?? `HTTP ${r.status}`; return; }
+    files = out.files;
+  } else {
+    files = [
+      { path: "tools/my_tool.json", content: JSON.stringify({ name: "my_tool", label: "My tool", description: "What it does and when to use it", parameters: { type: "object", properties: { text: { type: "string", description: "input" } }, required: ["text"] }, run: { exec: { argv: ["python3", "/skills/my-skill/scripts/run.py", "{{text}}"] } } }, null, 2) },
+      { path: "skills/my-skill/SKILL.md", content: "---\nname: my-skill\ndescription: When the model should read this skill.\n---\n\n# My skill\n" },
+      { path: "skills/my-skill/scripts/run.py", content: "import sys\nprint(sys.argv[1])\n" },
+    ];
+  }
+  const meta = kitList.find((k) => k.name === name);
+  kitEditing = copyOf ? null : name;
+  kitReadOnly = Boolean(meta && !meta.custom);
+  $("ktitle").textContent = name && !copyOf ? `${name}${kitReadOnly ? " (built-in, read-only)" : ""}` : "New kit";
+  $("k-name").value = copyOf ? `${copyOf}-copy` : (name ?? "");
+  $("k-name").readOnly = Boolean(kitEditing);
+  $("khint").textContent = kitReadOnly
+    ? "Built-in kits ship with the platform. Copy one to start your own."
+    : "Tools are JSON manifests whose exec argv runs inside the sandbox (scripts live under /skills/<skill>/). Saving validates every file; Agents using this kit pick changes up when their sessions next start.";
+  $("kfiles").replaceChildren(...files.map((f) => fileRow(f, kitReadOnly)));
+  $("ksave").hidden = kitReadOnly;
+  $("kadd").hidden = kitReadOnly;
+  $("kcopy").hidden = !name || Boolean(copyOf);
+  $("kdelete").hidden = !meta?.custom || Boolean(copyOf);
+  loadKitList();
+}
+
+$("kadd").onclick = () => $("kfiles").append(fileRow({ path: "", content: "" }, false));
+$("knew").onclick = () => editKit(null);
+$("kcopy").onclick = () => editKit(null, kitEditing ?? $("k-name").value);
+$("kclose").onclick = () => { $("kits").hidden = true; };
+$("kits").addEventListener("click", (e) => { if (e.target === $("kits")) $("kits").hidden = true; });
+$("kform").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("k-name").value.trim();
+  const files = [...$("kfiles").querySelectorAll(".kfile")].map((b) => ({ path: b.querySelector(".k-path").value.trim(), content: b.querySelector(".k-body").value }));
+  const r = await fetch(`/kits/${encodeURIComponent(name)}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ files }) });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) { $("khint").textContent = ""; $("kerr").textContent = out.error ?? `HTTP ${r.status}`; return; }
+  await loadKitList();
+  await editKit(name);
+  $("khint").textContent = `Saved. ${out.note ?? ""}`;
+});
+$("kdelete").onclick = async () => {
+  if (!kitEditing || !confirm(`Delete kit ${kitEditing}?`)) return;
+  const r = await fetch(`/kits/${encodeURIComponent(kitEditing)}`, { method: "DELETE" });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) { $("kerr").textContent = out.error ?? `HTTP ${r.status}`; return; }
+  kitEditing = null;
+  await loadKitList();
+  editKit(kitList.find((k) => k.custom)?.name ?? kitList[0]?.name ?? null);
+};
+$("kitsbtn").onclick = async () => {
+  await loadKitList();
+  await editKit(kitList.find((k) => k.custom)?.name ?? kitList[0]?.name ?? null);
+  $("kits").hidden = false;
+};
+
 $("agentsbtn").onclick = async () => {
   await loadAgents();
   edit(catalog.agents[0]?.id ?? null);
@@ -624,6 +753,7 @@ $("agentsbtn").onclick = async () => {
   me = await (await fetch("/me")).json();
   $("me").textContent = `· ${me.login} (${me.role})`;
   $("agentsbtn").hidden = me.role !== "admin";
+  $("kitsbtn").hidden = me.role !== "admin";
   $("usersbtn").hidden = me.role !== "admin";
   await loadAgents();
   $("create").onclick = create;

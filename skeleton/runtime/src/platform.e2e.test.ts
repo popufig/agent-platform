@@ -19,7 +19,9 @@
  *  11. (Firecracker) internal endpoints carry plain TCP to exactly the approved host:port,
  *      by name or alias; nothing unlisted, never the platform host; removal applies at once;
  *  12. reference files: admin-only, size-limited, read-only at /agent/data in exactly their
- *      Agent's sandboxes, byte-exact, named to the model, changed from the next start.
+ *      Agent's sandboxes, byte-exact, named to the model, changed from the next start;
+ *  13. kits authored by an admin: validated before they are saved, run in the sandbox,
+ *      picked up on the next start after an edit, never deleted while an Agent uses them.
  *
  * It listens on ports disjoint from `make up`'s defaults so it can run beside a live one.
  */
@@ -32,7 +34,8 @@ import * as net from "node:net";
 import * as dns from "node:dns/promises";
 import { createModels, fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type Context } from "@earendil-works/pi-ai";
 import { loadSeed } from "./templates.ts";
-import { AgentStore, loadKits } from "./agents.ts";
+import { AgentStore } from "./agents.ts";
+import { KitStore } from "./kits.ts";
 import { UserStore } from "./users.ts";
 import { SecretStore } from "./secrets.ts";
 import { AgentDataStore } from "./agent-data.ts";
@@ -53,9 +56,10 @@ models.setProvider(faux.provider);
 
 async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform: Platform; store: StateStore }> {
   const store = await StateStore.open(stateDir, PORTS);
+  const kits = await KitStore.open(stateDir);
   const agents = await AgentStore.open({
     stateDir,
-    kits: await loadKits(),
+    kits: () => kits.list(),
     models: ["faux-1", "faux-small"],
     seed: await loadSeed({ model: "faux-1", effort: "low" }),
   });
@@ -65,6 +69,7 @@ async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform
     store,
     agents,
     secrets: await SecretStore.open(store.dir),
+    kits,
     // Small limits, so the e2e can prove they are enforced.
     data: new AgentDataStore(store.dir, { fileMax: 1 << 20, agentMax: 3 << 19 }),
     users,
@@ -940,6 +945,60 @@ print("selfep", talk("self.e2e.internal", ${SHELL}))
         const imgs = await fs.readdir(nodePath.join(stateDir, "sandboxes", ".agent-data")).catch(() => [] as string[]);
         assert.ok(!imgs.some((f) => f.startsWith(`${withData}-`)), `and its images: ${imgs}`);
       }
+    }
+
+    // -- 13. kits authored by an admin: validated, used by an Agent, edited, removed --------
+    {
+      assert.equal((await member(SHELL, "/kits")).status, 403, "members cannot see kits");
+      const list = (await (await admin(SHELL, "/kits")).json()) as { kits: Array<{ name: string; custom: boolean }> };
+      assert.ok(list.kits.some((k) => k.name === "analysis" && !k.custom));
+      const builtinFiles = (await (await admin(SHELL, "/kits/analysis")).json()) as { files: Array<{ path: string }> };
+      assert.ok(builtinFiles.files.some((f) => f.path === "skills/data-analysis/SKILL.md"), "a built-in kit can be read as a template");
+      const manifest = (word: string) => JSON.stringify({
+        name: "shout",
+        label: "Shout",
+        description: "Repeat a word in capitals",
+        parameters: { type: "object", properties: { word: { type: "string" } }, required: ["word"] },
+        run: { exec: { argv: ["python3", "/skills/shouting/scripts/shout.py", word, "{{word}}"] } },
+      });
+      const kitFiles = (word: string) => [
+        { path: "tools/shout.json", content: manifest(word) },
+        { path: "skills/shouting/SKILL.md", content: "---\nname: shouting\ndescription: Shout words when asked.\n---\nUse the shout tool.\n" },
+        { path: "skills/shouting/scripts/shout.py", content: "import sys\nprint(sys.argv[1] + ':' + sys.argv[2].upper())\n" },
+      ];
+      const putKit = (name: string, files: unknown) => admin(SHELL, `/kits/${name}`, { method: "PUT", origin: shellOrigin, body: JSON.stringify({ files }) });
+      assert.equal((await putKit("analysis", kitFiles("v1"))).status, 400, "a built-in kit cannot be overwritten");
+      const bad = await putKit("my-kit", [{ path: "tools/shout.json", content: "{not json" }]);
+      assert.equal(bad.status, 400);
+      assert.match(((await bad.json()) as { error: string }).error, /tools\/shout\.json/, "the reason names the file");
+      assert.equal((await putKit("my-kit", [{ path: "tools/bash.json", content: manifest("x").replace('"shout"', '"bash"') }])).status, 400, "a kit tool cannot shadow a platform tool");
+      assert.equal((await putKit("my-kit", [{ path: "../escape.json", content: "{}" }])).status, 400);
+      assert.equal((await putKit("my-kit", kitFiles("v1"))).status, 200);
+      assert.equal((await member(SHELL, "/kits/my-kit", { method: "PUT", origin: shellOrigin, body: JSON.stringify({ files: kitFiles("x") }) })).status, 403);
+
+      const ka = ((await (await admin(SHELL, "/agents", { method: "POST", origin: shellOrigin, body: JSON.stringify({ ...agentBody, label: "Shouter", kit: "my-kit" }) })).json()) as { id: string }).id;
+      const shoutOnce = async () => {
+        const r = await call(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId: ka }) });
+        const rec = (await r.json()) as { id: string; port: number };
+        created.push(rec.id);
+        faux.setResponses([
+          fauxAssistantMessage([fauxToolCall("shout", { word: "hello; rm -rf /" })], { stopReason: "toolUse" }),
+          fauxAssistantMessage([fauxText("done")]),
+        ]);
+        await call(rec.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "shout" }) });
+        await waitIdle(call, rec.port);
+        const h = (await (await call(rec.port, "/history")).json()) as Array<{ type: string; data: { name?: string; output?: string } }>;
+        await platform.deleteSession(rec.id);
+        created.splice(created.indexOf(rec.id), 1);
+        return h.find((f) => f.type === "tool_end" && f.data.name === "shout")?.data.output ?? "";
+      };
+      assert.equal((await shoutOnce()).trim(), "v1:HELLO; RM -RF /", "the custom tool runs in the sandbox, its argument one argv element");
+      assert.equal((await putKit("my-kit", kitFiles("v2"))).status, 200);
+      assert.equal((await shoutOnce()).trim(), "v2:HELLO; RM -RF /", "an edited kit applies to the next session start");
+      assert.equal((await admin(SHELL, "/kits/my-kit", { method: "DELETE", origin: shellOrigin })).status, 409, "not while an Agent uses it");
+      assert.equal((await admin(SHELL, `/agents/${ka}`, { method: "DELETE", origin: shellOrigin })).status, 200);
+      assert.equal((await admin(SHELL, "/kits/my-kit", { method: "DELETE", origin: shellOrigin })).status, 200);
+      assert.ok(!((await (await admin(SHELL, "/kits")).json()) as { kits: Array<{ name: string }> }).kits.some((k) => k.name === "my-kit"));
     }
   } finally {
     warehouse.close();

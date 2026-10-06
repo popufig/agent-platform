@@ -7,9 +7,9 @@
  *
  *   <stateDir>/agents.json   0600, rewritten atomically
  *
- * Kits are directories under `demo/kits/<name>/{tools,skills}`: tool manifests are read by
- * the runtime only, skills are mounted read-only into the sandbox. They are code-reviewed
- * files, never authored through the UI.
+ * Kits are `<name>/{tools,skills}` directories: the code-reviewed built-ins under
+ * `demo/kits/`, and admin-authored ones under `<stateDir>/kits/` (kits.ts, decision #89).
+ * Tool manifests are read by the runtime only; skills are mounted read-only into the sandbox.
  */
 import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -22,6 +22,8 @@ export interface Kit {
   readonly name: string;
   readonly toolsDir: string;
   readonly skillsDir: string;
+  /** Authored by an admin in the platform, not shipped with it. */
+  readonly custom?: boolean;
 }
 
 export interface AgentInput {
@@ -141,15 +143,25 @@ export async function loadKits(root = nodePath.join(SKELETON, "demo/kits")): Pro
 
 export class AgentStore {
   readonly #file: string;
-  readonly kits: readonly Kit[];
+  readonly #kits: () => readonly Kit[];
   readonly models: readonly string[];
   #docs: AgentDoc[];
 
-  private constructor(file: string, kits: Kit[], models: string[], docs: AgentDoc[]) {
+  private constructor(file: string, kits: () => readonly Kit[], models: string[], docs: AgentDoc[]) {
     this.#file = file;
-    this.kits = kits;
+    this.#kits = kits;
     this.models = models;
     this.#docs = docs;
+  }
+
+  /** Read at every use: admins add and remove custom kits while the platform runs. */
+  get kits(): readonly Kit[] {
+    return this.#kits();
+  }
+
+  /** Agents whose current version uses `kit`. */
+  usingKit(kit: string): string[] {
+    return this.#docs.filter((d) => d.versions.at(-1)!.kit === kit).map((d) => d.id);
   }
 
   /**
@@ -158,7 +170,7 @@ export class AgentStore {
    */
   static async open(opts: {
     stateDir: string;
-    kits: Kit[];
+    kits: readonly Kit[] | (() => readonly Kit[]);
     models: string[];
     seed: ReadonlyArray<{ id: string } & AgentInput>;
   }): Promise<AgentStore> {
@@ -174,7 +186,8 @@ export class AgentStore {
       if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
       docs = [];
     }
-    const store = new AgentStore(file, opts.kits, opts.models, docs);
+    const kits = opts.kits;
+    const store = new AgentStore(file, typeof kits === "function" ? kits : () => kits, opts.models, docs);
     if (docs.length === 0) {
       const at = new Date().toISOString();
       store.#docs = opts.seed.map(({ id, ...input }) => ({ id, versions: [{ ...store.#validate(input), version: 1, createdAt: at }] }));
