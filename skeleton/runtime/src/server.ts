@@ -530,6 +530,17 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     slot.registry.install(redactionExtension("redaction", redactor, [...(CodingTools.tools ?? []), ...loaded.tools.map((t) => t.tool)]));
   }
 
+  /** What a kit offers, for people choosing one: its skills and tools, with their descriptions. */
+  async function kitSummary(name: string): Promise<{ skills: Array<{ name: string; description: string }>; tools: Array<{ name: string; description: string }> }> {
+    const kit = opts.kits.get(name);
+    if (!kit) return { skills: [], tools: [] };
+    const [t, k] = await Promise.all([loadManifestTools(kit.toolsDir, BUILTIN_TOOL_NAMES), loadSkills(kit.skillsDir, SKILLS_GUEST_ROOT)]);
+    return {
+      skills: k.skills.map((x) => ({ name: x.name, description: x.description })),
+      tools: t.tools.map((x) => ({ name: x.manifest.name, description: x.manifest.description })),
+    };
+  }
+
   /** The persistent half of a Session: its harness on the host, and the pane's replay buffer. */
   async function createSlot(record: SessionRecord): Promise<Slot> {
     const template = agentOf(record.templateId);
@@ -1127,6 +1138,7 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
           }),
         canEdit: actor.role === "admin",
         kits: agents.kits.map((k) => k.name),
+        kitDetails: Object.fromEntries(await Promise.all(agents.kits.map(async (k) => [k.name, await kitSummary(k.name)] as const))),
         models: agents.models,
         efforts: EFFORTS,
       });
@@ -1216,7 +1228,9 @@ export async function startPlatform(opts: PlatformOptions): Promise<Platform> {
     const kitPath = /^\/kits\/([^/]+)$/.exec(url.pathname);
     if (req.method === "GET" && url.pathname === "/kits") {
       send(res, 200, {
-        kits: opts.kits.list().map((k) => ({ name: k.name, custom: k.custom === true, usedBy: agents.usingKit(k.name) })),
+        kits: await Promise.all(
+          opts.kits.list().map(async (k) => ({ name: k.name, custom: k.custom === true, usedBy: agents.usingKit(k.name), ...(await kitSummary(k.name)) })),
+        ),
       });
       return;
     }

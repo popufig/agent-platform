@@ -120,6 +120,22 @@
             border: 1px solid var(--warn); color: var(--warn); background: transparent; }
   .health.critical { border-color: var(--bad); color: var(--bad); }
   .health[hidden] { display: none; }
+  .ksec { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .ksec h3 { font-size: 12px; margin: 0; color: var(--dim); text-transform: uppercase; letter-spacing: .04em; }
+  .kcards { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  .kcard { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--panel); }
+  .kcard .row { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+  .kcard .head { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .kcard .sub { font-size: 12px; color: var(--dim); }
+  .kcard table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .kcard td, .kcard th { padding: 3px 4px; text-align: left; color: var(--dim); font-weight: 400; }
+  .kcard td input, .kcard td select { width: 100%; box-sizing: border-box; }
+  .kraw { flex-direction: row !important; align-items: center; gap: 6px !important; }
+  #kstruct[hidden], #krawbox[hidden] { display: none; }
+  .kitinfo { font-size: 12px; color: var(--dim); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--panel); }
+  .kitinfo b { color: var(--fg); font-weight: 600; }
+  .kitinfo .item { margin: 2px 0 0 0; }
+  .kitinfo .item code { font: 12px var(--mono); color: var(--fg); }
 </style>
 </head>
 <body>
@@ -166,13 +182,24 @@
     </div>
     <form class="aform" id="kform" autocomplete="off">
       <h2 id="ktitle">Kit</h2>
-      <label>Name (lowercase, digits, dashes) <input id="k-name" maxlength="40" spellcheck="false"></label>
+      <div class="hint">A kit is what an Agent can do. <b>Skills</b> are instructions the model reads when a task matches; they can carry scripts, which appear in the sandbox under <code>/skills/&lt;skill&gt;/</code>. <b>Tools</b> are actions the model can call; each runs one command inside the sandbox. An Agent uses one kit, chosen in the Agents panel.</div>
+      <label>Kit name (lowercase letters, digits, dashes) <input id="k-name" maxlength="40" spellcheck="false" placeholder="sales-reports"></label>
+      <label class="kraw"><input type="checkbox" id="k-raw"> Advanced: edit the raw files instead</label>
+      <div id="kstruct">
+        <div class="ksec"><h3>Skills</h3><button class="btn" type="button" id="kaddskill">+ Skill</button></div>
+        <div id="kskills" class="kcards"></div>
+        <div class="ksec"><h3>Tools</h3><button class="btn" type="button" id="kaddtool">+ Tool</button></div>
+        <div id="ktools" class="kcards"></div>
+      </div>
+      <div id="krawbox" hidden>
+        <div class="hint">One entry per file: <code>tools/&lt;name&gt;.json</code> manifests and <code>skills/&lt;skill&gt;/…</code> files.</div>
+        <div id="kfiles" style="display:flex;flex-direction:column;gap:10px"></div>
+        <div class="actions" style="justify-content:flex-start"><button class="btn" type="button" id="kadd">+ File</button></div>
+      </div>
       <div class="hint" id="khint"></div>
-      <div id="kfiles" style="display:flex;flex-direction:column;gap:10px"></div>
-      <div class="actions" style="justify-content:flex-start"><button class="btn" type="button" id="kadd">+ File</button></div>
       <div class="ferr" id="kerr"></div>
       <div class="actions">
-        <button class="btn primary" type="submit" id="ksave">Save</button>
+        <button class="btn primary" type="submit" id="ksave">Save kit</button>
         <button class="btn" type="button" id="kcopy">Copy as new kit</button>
         <button class="btn" type="button" id="kclose">Close</button>
         <span class="spacer"></span>
@@ -196,6 +223,7 @@
         <label>Model <select id="f-model"></select></label>
         <label>Effort <select id="f-effort"></select></label>
       </div>
+      <div class="kitinfo" id="kitinfo"></div>
       <label>Network allowlist — one domain per line (subdomains included), or * for any public site; HTTPS only; empty = no network
         <textarea id="f-egress" rows="4" spellcheck="false"></textarea></label>
       <label>Internal endpoints — host:port per line (e.g. db.corp.internal:5432 or 10.0.0.5:5432); plain TCP, may be private addresses; never this host
@@ -481,6 +509,7 @@ function edit(id) {
   $("atitle").textContent = a ? `${a.label} — version ${a.version}` : "New Agent";
   $("f-label").value = a ? a.label : "";
   fillSelect($("f-kit"), catalog.kits, a ? a.kit : catalog.kits[0]);
+  showKitInfo();
   fillSelect($("f-model"), catalog.models, a ? a.model : catalog.models[0]);
   fillSelect($("f-effort"), catalog.efforts, a ? a.effort : "medium");
   $("f-egress").value = a ? a.egress.join("\n") : "";
@@ -601,6 +630,29 @@ function parseFiles(text) {
   return files.map((f) => ({ path: f.path, content: f.lines.join("\n").replace(/\n*$/, "\n") }));
 }
 
+/** What the selected kit gives the Agent: its skills and tools, as the model will see them. */
+function showKitInfo() {
+  const d = catalog?.kitDetails?.[$("f-kit").value];
+  const box = $("kitinfo");
+  if (!d) { box.replaceChildren(); return; }
+  const list = (title, items, empty) => {
+    const wrap = el("div");
+    wrap.append(el("b", null, title));
+    if (items.length === 0) wrap.append(el("div", "item", empty));
+    for (const x of items) {
+      const row = el("div", "item");
+      row.append(el("code", null, x.name), document.createTextNode(` — ${x.description}`));
+      wrap.append(row);
+    }
+    return wrap;
+  };
+  box.replaceChildren(
+    list("Skills (instructions the model reads)", d.skills, "none"),
+    list("Tools (actions the model can call)", d.tools, "none — only the built-in read, write, edit and bash"),
+  );
+}
+$("f-kit").addEventListener("change", showKitInfo);
+
 $("aform").addEventListener("submit", async (e) => {
   e.preventDefault();
   let settings;
@@ -660,72 +712,337 @@ async function checkHealth() {
 }
 $("healthbtn").onclick = () => alert(healthIssues.map((i) => `${i.severity.toUpperCase()} since ${new Date(i.since).toLocaleString()}\n${i.message}`).join("\n\n"));
 
-// --- Kits: tools/<name>.json manifests and skills/<skill>/... text files -----------------
+// --- Kits ---------------------------------------------------------------------------
+// Edited as skills and tools, saved as the files the platform validates:
+//   skills/<skill>/SKILL.md (+ the skill's own files), tools/<tool>.json manifests.
 let kitList = [];
-let kitEditing = null; // name of the kit shown, or null for a new one
+let kitEditing = null; // the kit shown, or null for a new one
 let kitReadOnly = false;
+let kitState = { skills: [], tools: [] };
 
-function fileRow(f, readOnly) {
+/** Split a command line into argv: whitespace separates, "..." or '...' keep spaces. No expansion. */
+function splitArgs(line) {
+  const out = [];
+  let cur = null;
+  let quote = null;
+  for (const ch of line) {
+    if (quote) {
+      if (ch === quote) quote = null;
+      else cur += ch;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      cur ??= "";
+    } else if (/\s/.test(ch)) {
+      if (cur !== null) out.push(cur);
+      cur = null;
+    } else {
+      cur = (cur ?? "") + ch;
+    }
+  }
+  if (quote) throw new Error("the command line has an unclosed quote");
+  if (cur !== null) out.push(cur);
+  return out;
+}
+const joinArgs = (argv) => argv.map((a) => (a === "" || /[\s"']/.test(a) ? `"${a.replace(/"/g, "'")}"` : a)).join(" ");
+
+function parseKit(files) {
+  const skills = new Map();
+  const tools = [];
+  const skillOf = (name) => {
+    if (!skills.has(name)) skills.set(name, { name, description: "", body: "", files: [] });
+    return skills.get(name);
+  };
+  for (const f of files) {
+    const t = /^tools\/(.+)\.json$/.exec(f.path);
+    if (t) {
+      try {
+        const m = JSON.parse(f.content);
+        if (!m.run?.exec || Object.keys(m.run).length !== 1) throw new Error("not an exec tool");
+        const props = m.parameters?.properties ?? {};
+        const req = new Set(m.parameters?.required ?? []);
+        tools.push({
+          name: m.name ?? t[1],
+          description: m.description ?? "",
+          params: Object.entries(props).map(([n, p]) => ({ name: n, type: p.type ?? "string", description: p.description ?? "", required: req.has(n) })),
+          command: joinArgs(m.run.exec.argv ?? []),
+          timeout: m.run.exec.timeout ?? "",
+          // Not in the form, kept as they were.
+          label: m.label,
+          cwd: m.run.exec.cwd,
+        });
+      } catch {
+        tools.push({ name: t[1], raw: f.content }); // not expressible in the form: kept as JSON
+      }
+      continue;
+    }
+    const k = /^skills\/([^/]+)\/(.+)$/.exec(f.path);
+    if (!k) continue;
+    const sk = skillOf(k[1]);
+    if (k[2] === "SKILL.md") {
+      const fm = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(f.content);
+      const meta = Object.fromEntries((fm?.[1] ?? "").split(/\r?\n/).map((l) => /^([A-Za-z_-]+):\s*(.*)$/.exec(l)).filter(Boolean).map((m) => [m[1], m[2].trim()]));
+      sk.name = meta.name || k[1];
+      sk.description = meta.description ?? "";
+      sk.body = fm ? f.content.slice(fm[0].length).replace(/^\n/, "") : f.content;
+    } else {
+      sk.files.push({ path: k[2], content: f.content });
+    }
+  }
+  return { skills: [...skills.values()], tools };
+}
+
+function kitFiles(state) {
+  const files = [];
+  for (const sk of state.skills) {
+    const name = sk.name.trim();
+    files.push({ path: `skills/${name}/SKILL.md`, content: `---\nname: ${name}\ndescription: ${sk.description.trim().replace(/\n/g, " ")}\n---\n\n${sk.body}` });
+    for (const f of sk.files) files.push({ path: `skills/${name}/${f.path.trim()}`, content: f.content });
+  }
+  for (const t of state.tools) {
+    if (t.raw !== undefined) {
+      files.push({ path: `tools/${t.name}.json`, content: t.raw });
+      continue;
+    }
+    const properties = {};
+    for (const p of t.params) if (p.name.trim()) properties[p.name.trim()] = { type: p.type, ...(p.description.trim() ? { description: p.description.trim() } : {}) };
+    const exec = { argv: splitArgs(t.command), ...(t.cwd ? { cwd: t.cwd } : {}) };
+    if (String(t.timeout).trim()) exec.timeout = Number(t.timeout);
+    const manifest = {
+      name: t.name.trim(),
+      label: t.label || t.name.trim(),
+      description: t.description.trim(),
+      parameters: { type: "object", properties, required: t.params.filter((p) => p.required && p.name.trim()).map((p) => p.name.trim()) },
+      run: { exec },
+    };
+    files.push({ path: `tools/${t.name.trim()}.json`, content: `${JSON.stringify(manifest, null, 2)}\n` });
+  }
+  return files;
+}
+
+/** A labelled input bound to obj[key]. */
+function field(label, obj, key, opts = {}) {
+  const wrap = el("label");
+  wrap.append(el("span", null, label));
+  const input = opts.rows ? el("textarea") : el("input");
+  if (opts.rows) input.rows = opts.rows;
+  if (opts.placeholder) input.placeholder = opts.placeholder;
+  if (opts.mono) input.style.fontFamily = "var(--mono)";
+  input.spellcheck = false;
+  input.value = obj[key] ?? "";
+  input.readOnly = kitReadOnly;
+  input.oninput = () => { obj[key] = input.value; };
+  wrap.append(input);
+  return wrap;
+}
+
+function removeBtn(text, onclick) {
+  const b = el("button", "btn danger", text);
+  b.type = "button";
+  b.hidden = kitReadOnly;
+  b.onclick = onclick;
+  return b;
+}
+
+function skillCard(sk) {
+  const card = el("div", "kcard");
+  const head = el("div", "head");
+  head.append(el("span", null, `Skill`), el("span", "sub", sk.name ? `→ /skills/${sk.name}/SKILL.md in the sandbox` : ""), el("span", "spacer"),
+    removeBtn("Remove skill", () => { kitState.skills.splice(kitState.skills.indexOf(sk), 1); renderKit(); }));
+  const row = el("div", "row");
+  row.append(field("Name", sk, "name", { placeholder: "sales-reports" }), field("When should the model read it?", sk, "description", { placeholder: "Use when the user asks for a monthly sales report" }));
+  card.append(head, row, field("Instructions (Markdown)", sk, "body", { rows: 8, placeholder: "# How to do this\n\n1. ..." }));
+  const files = el("div");
+  files.append(el("div", "sub", sk.files.length ? "Files that come with this skill (scripts, templates, notes):" : "No other files. Add a script here if a tool should run one."));
+  for (const f of sk.files) {
+    const box = el("div");
+    box.style.cssText = "display:flex;flex-direction:column;gap:4px;margin-top:6px";
+    const top = el("div");
+    top.style.cssText = "display:grid;grid-template-columns:1fr auto;gap:6px";
+    const path = el("input");
+    path.value = f.path;
+    path.placeholder = "scripts/run.py";
+    path.readOnly = kitReadOnly;
+    path.oninput = () => { f.path = path.value; };
+    top.append(path, removeBtn("Remove", () => { sk.files.splice(sk.files.indexOf(f), 1); renderKit(); }));
+    const body = el("textarea");
+    body.rows = Math.min(14, Math.max(3, (f.content.match(/\n/g) ?? []).length + 2));
+    body.style.fontFamily = "var(--mono)";
+    body.spellcheck = false;
+    body.readOnly = kitReadOnly;
+    body.value = f.content;
+    body.oninput = () => { f.content = body.value; };
+    box.append(top, body);
+    files.append(box);
+  }
+  const add = el("button", "btn", "+ File in this skill");
+  add.type = "button";
+  add.hidden = kitReadOnly;
+  add.style.marginTop = "6px";
+  add.onclick = () => { sk.files.push({ path: "scripts/", content: "" }); renderKit(); };
+  files.append(add);
+  card.append(files);
+  return card;
+}
+
+function toolCard(t) {
+  const card = el("div", "kcard");
+  const head = el("div", "head");
+  head.append(el("span", null, "Tool"), el("span", "spacer"), removeBtn("Remove tool", () => { kitState.tools.splice(kitState.tools.indexOf(t), 1); renderKit(); }));
+  card.append(head);
+  if (t.raw !== undefined) {
+    card.append(el("div", "sub", "This tool uses a form of manifest the editor cannot show; edit its JSON."), field("Manifest (JSON)", t, "raw", { rows: 10, mono: true }));
+    return card;
+  }
+  const row = el("div", "row");
+  row.append(field("Name", t, "name", { placeholder: "monthly_report" }), field("What it does and when to use it", t, "description", { placeholder: "Build the monthly report for a region" }));
+  card.append(row);
+  const table = el("table");
+  const hd = el("tr");
+  for (const h of ["Parameter", "Type", "Description", "Required", ""]) hd.append(el("th", null, h));
+  table.append(hd);
+  for (const p of t.params) {
+    const tr = el("tr");
+    const name = el("input");
+    name.value = p.name;
+    name.placeholder = "region";
+    name.readOnly = kitReadOnly;
+    name.oninput = () => { p.name = name.value; };
+    const type = el("select");
+    for (const v of ["string", "number", "integer", "boolean"]) { const o = el("option", null, v); o.value = v; type.append(o); }
+    type.value = p.type;
+    type.disabled = kitReadOnly;
+    type.onchange = () => { p.type = type.value; };
+    const desc = el("input");
+    desc.value = p.description;
+    desc.readOnly = kitReadOnly;
+    desc.oninput = () => { p.description = desc.value; };
+    const req = el("input");
+    req.type = "checkbox";
+    req.checked = p.required;
+    req.disabled = kitReadOnly;
+    req.onchange = () => { p.required = req.checked; };
+    const cells = [name, type, desc, req, removeBtn("×", () => { t.params.splice(t.params.indexOf(p), 1); renderKit(); })];
+    for (const c of cells) { const td = el("td"); td.append(c); tr.append(td); }
+    table.append(tr);
+  }
+  const addp = el("button", "btn", "+ Parameter");
+  addp.type = "button";
+  addp.hidden = kitReadOnly;
+  addp.onclick = () => { t.params.push({ name: "", type: "string", description: "", required: true }); renderKit(); };
+  card.append(el("div", "sub", "Parameters the model fills in:"), table, addp);
+  card.append(field("Runs (inside the sandbox)", t, "command", { mono: true, placeholder: "python3 /skills/sales-reports/scripts/report.py {{region}}" }));
+  card.append(el("div", "sub", "{{parameter}} is replaced by the model's value as one argument -- no shell, so spaces and quotes in the value are safe. Parameters used here must be required."));
+  const tm = field("Timeout in seconds (optional)", t, "timeout", { placeholder: "120" });
+  tm.style.maxWidth = "220px";
+  card.append(tm);
+  return card;
+}
+
+function renderKit() {
+  $("kskills").replaceChildren(...kitState.skills.map(skillCard));
+  $("ktools").replaceChildren(...kitState.tools.map(toolCard));
+  if (kitState.skills.length === 0) $("kskills").append(el("div", "sub", "No skills."));
+  if (kitState.tools.length === 0) $("ktools").append(el("div", "sub", "No tools -- the Agent still has read, write, edit and bash."));
+  $("kaddskill").hidden = kitReadOnly;
+  $("kaddtool").hidden = kitReadOnly;
+}
+
+function rawRow(f) {
   const box = el("div", "kfile");
   box.style.cssText = "display:flex;flex-direction:column;gap:4px";
-  const head = el("div", "grid");
+  const head = el("div");
   head.style.cssText = "display:grid;grid-template-columns:1fr auto;gap:6px";
   const path = el("input");
   path.className = "k-path";
   path.value = f.path;
-  path.placeholder = "tools/my_tool.json or skills/my-skill/SKILL.md";
-  path.spellcheck = false;
-  path.readOnly = readOnly;
-  const rm = el("button", "btn danger", "Remove");
-  rm.type = "button";
-  rm.hidden = readOnly;
-  rm.onclick = () => box.remove();
-  head.append(path, rm);
+  path.readOnly = kitReadOnly;
+  head.append(path, removeBtn("Remove", () => box.remove()));
   const body = el("textarea");
   body.className = "k-body";
   body.rows = Math.min(16, Math.max(4, (f.content.match(/\n/g) ?? []).length + 2));
+  body.style.fontFamily = "var(--mono)";
   body.spellcheck = false;
-  body.readOnly = readOnly;
+  body.readOnly = kitReadOnly;
   body.value = f.content;
   box.append(head, body);
   return box;
 }
+const rawFiles = () => [...$("kfiles").querySelectorAll(".kfile")].map((b) => ({ path: b.querySelector(".k-path").value.trim(), content: b.querySelector(".k-body").value }));
+
+/** The files as they would be saved, from whichever view is showing. */
+function currentFiles() {
+  return $("k-raw").checked ? rawFiles() : kitFiles(kitState);
+}
+
+$("k-raw").onchange = () => {
+  $("kerr").textContent = "";
+  try {
+    if ($("k-raw").checked) {
+      $("kfiles").replaceChildren(...kitFiles(kitState).map(rawRow));
+    } else {
+      kitState = parseKit(rawFiles());
+      renderKit();
+    }
+  } catch (e) {
+    $("kerr").textContent = e.message;
+    $("k-raw").checked = !$("k-raw").checked;
+    return;
+  }
+  $("kstruct").hidden = $("k-raw").checked;
+  $("krawbox").hidden = !$("k-raw").checked;
+};
 
 async function loadKitList() {
   kitList = (await (await fetch("/kits")).json()).kits;
   $("klist").replaceChildren(...kitList.map((k) => {
     const row = el("div", "arow" + (k.name === kitEditing ? " on" : ""));
-    row.append(el("div", "n", k.name), el("div", "m", `${k.custom ? "custom" : "built-in"} · used by ${k.usedBy.length ? k.usedBy.join(", ") : "no Agent"}`));
+    row.append(
+      el("div", "n", k.name),
+      el("div", "m", `${k.custom ? "custom" : "built-in"} · ${k.skills.length} skill(s), ${k.tools.length} tool(s) · ${k.usedBy.length ? `used by ${k.usedBy.join(", ")}` : "unused"}`),
+    );
     row.onclick = () => editKit(k.name);
     return row;
   }));
 }
 
+const NEW_KIT = () => ({
+  skills: [{
+    name: "my-skill",
+    description: "Use when the user asks for ... (say when the model should read this)",
+    body: "# My skill\n\nExplain, step by step, how to do the task. Mention the tool below when it should be used.\n",
+    files: [{ path: "scripts/run.py", content: "import sys\n\nprint(f\"got: {sys.argv[1]}\")\n" }],
+  }],
+  tools: [{
+    name: "my_tool",
+    description: "What it does and when to use it",
+    params: [{ name: "text", type: "string", description: "what to work on", required: true }],
+    command: "python3 /skills/my-skill/scripts/run.py {{text}}",
+    timeout: "",
+  }],
+});
+
 async function editKit(name, copyOf) {
   $("kerr").textContent = "";
-  let files = [];
+  $("khint").textContent = "";
+  let state = NEW_KIT();
   if (name || copyOf) {
     const r = await fetch(`/kits/${encodeURIComponent(name ?? copyOf)}`);
     const out = await r.json().catch(() => ({}));
     if (!r.ok) { $("kerr").textContent = out.error ?? `HTTP ${r.status}`; return; }
-    files = out.files;
-  } else {
-    files = [
-      { path: "tools/my_tool.json", content: JSON.stringify({ name: "my_tool", label: "My tool", description: "What it does and when to use it", parameters: { type: "object", properties: { text: { type: "string", description: "input" } }, required: ["text"] }, run: { exec: { argv: ["python3", "/skills/my-skill/scripts/run.py", "{{text}}"] } } }, null, 2) },
-      { path: "skills/my-skill/SKILL.md", content: "---\nname: my-skill\ndescription: When the model should read this skill.\n---\n\n# My skill\n" },
-      { path: "skills/my-skill/scripts/run.py", content: "import sys\nprint(sys.argv[1])\n" },
-    ];
+    state = parseKit(out.files);
   }
   const meta = kitList.find((k) => k.name === name);
   kitEditing = copyOf ? null : name;
-  kitReadOnly = Boolean(meta && !meta.custom);
-  $("ktitle").textContent = name && !copyOf ? `${name}${kitReadOnly ? " (built-in, read-only)" : ""}` : "New kit";
+  kitReadOnly = Boolean(meta && !meta.custom && !copyOf);
+  kitState = state;
+  $("ktitle").textContent = name && !copyOf ? `${name}${kitReadOnly ? " — built-in, read-only" : ""}` : "New kit";
   $("k-name").value = copyOf ? `${copyOf}-copy` : (name ?? "");
   $("k-name").readOnly = Boolean(kitEditing);
-  $("khint").textContent = kitReadOnly
-    ? "Built-in kits ship with the platform. Copy one to start your own."
-    : "Tools are JSON manifests whose exec argv runs inside the sandbox (scripts live under /skills/<skill>/). Saving validates every file; Agents using this kit pick changes up when their sessions next start.";
-  $("kfiles").replaceChildren(...files.map((f) => fileRow(f, kitReadOnly)));
+  $("k-raw").checked = false;
+  $("kstruct").hidden = false;
+  $("krawbox").hidden = true;
+  renderKit();
+  if (kitReadOnly) $("khint").textContent = "Built-in kits ship with the platform. Use “Copy as new kit” to start your own from this one.";
   $("ksave").hidden = kitReadOnly;
   $("kadd").hidden = kitReadOnly;
   $("kcopy").hidden = !name || Boolean(copyOf);
@@ -733,21 +1050,32 @@ async function editKit(name, copyOf) {
   loadKitList();
 }
 
-$("kadd").onclick = () => $("kfiles").append(fileRow({ path: "", content: "" }, false));
+$("kaddskill").onclick = () => { kitState.skills.push({ name: "", description: "", body: "", files: [] }); renderKit(); };
+$("kaddtool").onclick = () => { kitState.tools.push({ name: "", description: "", params: [], command: "", timeout: "" }); renderKit(); };
+$("kadd").onclick = () => $("kfiles").append(rawRow({ path: "", content: "" }));
 $("knew").onclick = () => editKit(null);
 $("kcopy").onclick = () => editKit(null, kitEditing ?? $("k-name").value);
 $("kclose").onclick = () => { $("kits").hidden = true; };
 $("kits").addEventListener("click", (e) => { if (e.target === $("kits")) $("kits").hidden = true; });
 $("kform").addEventListener("submit", async (e) => {
   e.preventDefault();
+  $("kerr").textContent = "";
+  $("khint").textContent = "";
   const name = $("k-name").value.trim();
-  const files = [...$("kfiles").querySelectorAll(".kfile")].map((b) => ({ path: b.querySelector(".k-path").value.trim(), content: b.querySelector(".k-body").value }));
+  if (!name) { $("kerr").textContent = "give the kit a name"; return; }
+  let files;
+  try {
+    files = currentFiles();
+  } catch (err) {
+    $("kerr").textContent = err.message;
+    return;
+  }
   const r = await fetch(`/kits/${encodeURIComponent(name)}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ files }) });
   const out = await r.json().catch(() => ({}));
-  if (!r.ok) { $("khint").textContent = ""; $("kerr").textContent = out.error ?? `HTTP ${r.status}`; return; }
+  if (!r.ok) { $("kerr").textContent = out.error ?? `HTTP ${r.status}`; return; }
   await loadKitList();
   await editKit(name);
-  $("khint").textContent = `Saved. ${out.note ?? ""}`;
+  $("khint").textContent = "Saved. Agents using this kit pick it up when their sessions next start.";
 });
 $("kdelete").onclick = async () => {
   if (!kitEditing || !confirm(`Delete kit ${kitEditing}?`)) return;
