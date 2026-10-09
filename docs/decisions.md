@@ -1815,6 +1815,47 @@ template unit, `/healthz` 200; the service SIGKILLed and restarted by systemd an
 
 ---
 
+## 91. Remote MCP servers per Agent, called from the platform host (option B) — ACCEPTED
+
+**Context.** Boss chose the host-side remote client (B) over stdio servers inside the sandbox (A) for now:
+B delivers the SaaS and intranet MCP servers in a day with credentials kept on the host; A (isolation of
+third-party server code, local servers such as browsers) stays open for when a local server is needed.
+
+**Decision.**
+- An Agent version carries `mcp: [{name, url, allow?}]` (≤10; lowercase names; http(s) URLs without
+  credentials; optional allow list of the server's tool names). Tools appear as `<server>__<tool>`, described
+  `[MCP <server>] …`; a prompt section names each server and says which are unreachable.
+- `McpHub` (official TypeScript SDK 1.32.1, exact pin) keeps one Streamable HTTP connection per Agent and
+  server, shared by that Agent's Sessions, never across Agents; tool lists are cached 5 minutes. Sessions
+  fetch them in the background at creation and (bounded to 15 s) at each sandbox start.
+- Credentials reuse #85: an injected secret of the Agent whose host is the server's host becomes a request
+  header, read per request; it never reaches a sandbox or the model and is redacted from results. Inject
+  hosts may now also be single-label names or IPv4 literals (intranet servers); the egress proxy path is
+  unaffected because it never admits IP literals.
+- **A new egress path, with its own controls**, since it does not pass the sandbox proxy: URLs are set by
+  admins only; every connection resolves through a checking lookup in an undici dispatcher that refuses
+  loopback, link-local, multicast, unspecified and the host's own addresses and connects to the checked
+  address; IP-literal URLs are checked before use; requests may not leave the configured origin and
+  redirects are not followed (`redirect: "manual"`). Every call is logged with Agent, server, tool, outcome
+  and duration (no arguments).
+- The path policy does not apply to MCP tools: their `path` arguments name remote resources.
+- Admin API `GET /agents/<id>/mcp` (fresh inspection) and an Agents-panel field with a Check button.
+
+**Limits.** `[A]` A server's tool descriptions and results are text the model reads: allow lists and the
+Check view are the review step, and the prompt section calls results data, not instructions. Remote tools
+cannot touch the workspace; the model writes their results to files itself. No OAuth flows: a server needing
+OAuth is configured with a token as an injected secret.
+
+**Evidence** (`[V]`, 2026-10-09): unit 55/55 -- against a real Streamable HTTP server: listing with the allow
+list, calls, the header injected for one Agent and absent for another, loopback/metadata refused by default,
+a redirect not followed, an unreachable server reported as state. `make e2e` on Docker and Firecracker:
+validation, member refused, only allowed tools offered to the model, a remote `path` not policed, the
+credential delivered and its echo redacted, absent from the conversation store and from another Agent.
+Live on omarchy: DeepWiki's public MCP server listed three tools, and gpt-6-astra answered a question about
+the MCP TypeScript SDK through `deepwiki__ask_wiki_question` (10.6 s) with a sourced answer.
+
+---
+
 ## Open
 
 | # | Decision | Blocks |
