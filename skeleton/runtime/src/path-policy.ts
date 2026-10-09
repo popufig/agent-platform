@@ -242,10 +242,13 @@ export function createPathPolicyHook(opts: PathPolicyOptions) {
  * call's intent is recorded, and "the first block wins" (decision #87). Returning
  * `undefined` allows; nothing here can rewrite arguments.
  */
-export function pathPolicyHook(opts: PathPolicyOptions): HookRegistration {
+export function pathPolicyHook(opts: PathPolicyOptions, exempt: (toolName: string) => boolean = () => false): HookRegistration {
   const check = createPathPolicyHook(opts);
   return hook(ToolTask, {
     beforeTool: (call) => {
+      // Remote tools (MCP) name paths on THEIR side -- a repository path, a wiki page --
+      // never a file in this sandbox, so a workspace rule would only refuse them wrongly.
+      if (exempt(call.name)) return undefined;
       const d = check((call.arguments ?? {}) as Record<string, unknown>);
       return d ? { block: d.reason } : undefined;
     },

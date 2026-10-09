@@ -10,6 +10,7 @@ import * as fs from "node:fs/promises";
 import * as nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 import { EMPTY_SETTINGS, type AgentInput, type AgentSettings } from "./agents.ts";
+import type { McpServerConfig } from "./mcp.ts";
 
 const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
 
@@ -37,6 +38,8 @@ export interface AgentTemplate {
   readonly egress: readonly string[];
   /** Admin-approved internal host:port endpoints (decision #86). */
   readonly endpoints: readonly string[];
+  /** Remote MCP servers (decision #91). */
+  readonly mcp: readonly McpServerConfig[];
   /** Logins allowed to start Sessions, or ["*"]; admins always may. */
   readonly access: readonly string[];
   /** Non-secret tool settings rendered into this Agent's sandboxes only. */
@@ -75,6 +78,7 @@ export async function loadSeed(
       kit: typeof o.kit === "string" ? o.kit : "",
       egress: Array.isArray(o.egress) ? (o.egress as string[]) : [],
       endpoints: Array.isArray(o.endpoints) ? (o.endpoints as string[]) : [],
+      mcp: Array.isArray(o.mcp) ? (o.mcp as McpServerConfig[]) : [],
       access: Array.isArray(o.access) ? (o.access as string[]) : ["*"],
       settings: (o.settings as AgentSettings | undefined) ?? EMPTY_SETTINGS,
     };

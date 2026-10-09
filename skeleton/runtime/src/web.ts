@@ -21,6 +21,7 @@ import { SecretStore } from "./secrets.ts";
 import { AgentDataStore } from "./agent-data.ts";
 import { KitStore } from "./kits.ts";
 import { Monitor, markRunning, webhookNotifier, type WebhookKind } from "./monitor.ts";
+import { McpHub } from "./mcp.ts";
 import { tailscaleResolver } from "./identity.ts";
 import { StateStore, defaultStateDir, portRangesFromEnv } from "./state.ts";
 import { startPlatform } from "./server.ts";
@@ -143,15 +144,17 @@ async function main(): Promise<void> {
   });
   const running = await markRunning(store.dir);
 
+  const secrets = await SecretStore.open(store.dir);
   const engine = createEngine(defaultEngineName(), store.dir);
   console.log(`\n  state      ${store.dir}`);
   console.log(`  sandboxes  ${engine.name}`);
   const platform = await startPlatform({
     store,
     agents,
-    secrets: await SecretStore.open(store.dir),
+    secrets,
     kits,
     monitor,
+    mcp: new McpHub({ injections: (id) => secrets.injections(id), log: (l) => console.log(l) }),
     data: new AgentDataStore(store.dir, {
       fileMax: positive("AGENT_DATA_FILE_MB", 500) * (1 << 20),
       agentMax: positive("AGENT_DATA_AGENT_MB", 2048) * (1 << 20),

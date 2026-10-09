@@ -15,7 +15,7 @@
  */
 import * as fs from "node:fs/promises";
 import * as nodePath from "node:path";
-import { DOMAIN_RE, type Injection } from "./egress.ts";
+import { parseEndpoint, type Injection } from "./egress.ts";
 import { AgentError, validateEnvName } from "./agents.ts";
 
 export interface InjectTarget {
@@ -39,7 +39,9 @@ function validateInject(raw: unknown): InjectTarget | undefined {
   const host = typeof o.host === "string" ? o.host.trim().toLowerCase() : "";
   const header = typeof o.header === "string" ? o.header.trim() : "";
   const prefix = typeof o.prefix === "string" && o.prefix !== "" ? o.prefix : undefined;
-  if (!DOMAIN_RE.test(host)) throw new AgentError("inject.host must be a domain name such as api.search.brave.com");
+  // A host as endpoints write it: a domain, a single-label internal name or an IPv4 literal
+  // (an MCP server on the company network is often one of the latter two).
+  if (!parseEndpoint(`${host}:1`)) throw new AgentError("inject.host must be a host name such as api.search.brave.com, or an IPv4 address");
   if (!HEADER_RE.test(header) || FORBIDDEN_HEADERS.test(header)) {
     throw new AgentError("inject.header must be a request header name such as X-Api-Key or Authorization");
   }

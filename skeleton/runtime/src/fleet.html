@@ -228,6 +228,10 @@
         <textarea id="f-egress" rows="4" spellcheck="false"></textarea></label>
       <label>Internal endpoints — host:port per line (e.g. db.corp.internal:5432 or 10.0.0.5:5432); plain TCP, may be private addresses; never this host
         <textarea id="f-endpoints" rows="2" spellcheck="false"></textarea></label>
+      <label>MCP servers — one per line: <code>name url</code>, optionally <code>allow=tool1,tool2</code>; called from the platform (credentials: an injected secret for the server's host)
+        <textarea id="f-mcp" rows="2" spellcheck="false" placeholder="wiki https://mcp.example.com/mcp allow=search,get_page"></textarea></label>
+      <div class="actions" style="justify-content:flex-start"><button class="btn" type="button" id="mcpcheck">Check MCP servers</button><span class="hint" id="mcphint"></span></div>
+      <div class="kitinfo" id="mcpinfo" hidden></div>
       <label>Who may use it — one login per line, or * for every member (admins always may)
         <textarea id="f-access" rows="2" spellcheck="false"></textarea></label>
       <label>Instructions (added to the system prompt)
@@ -515,6 +519,10 @@ function edit(id) {
   $("f-egress").value = a ? a.egress.join("\n") : "";
   $("f-access").value = a ? (a.access ?? []).join("\n") : "*";
   $("f-endpoints").value = a ? (a.endpoints ?? []).join("\n") : "";
+  $("f-mcp").value = a ? (a.mcp ?? []).map((m) => [m.name, m.url, ...(m.allow ? [`allow=${m.allow.join(",")}`] : [])].join(" ")).join("\n") : "";
+  $("mcpinfo").hidden = true;
+  $("mcphint").textContent = "";
+  $("mcpcheck").hidden = !a;
   $("f-prompt").value = a && a.prompt ? a.prompt : "";
   const st = a?.settings ?? { env: {}, files: [] };
   $("f-env").value = Object.entries(st.env).map(([k, v]) => `${k}=${v}`).join("\n");
@@ -630,6 +638,39 @@ function parseFiles(text) {
   return files.map((f) => ({ path: f.path, content: f.lines.join("\n").replace(/\n*$/, "\n") }));
 }
 
+/** "name url [allow=a,b]" lines -> [{name, url, allow?}]; throws with the offending line. */
+function parseMcp(text) {
+  return text.split("\n").map((l) => l.trim()).filter(Boolean).map((line) => {
+    const [name, url, ...rest] = line.split(/\s+/);
+    if (!url) throw new Error(`MCP servers: "${line}" needs a name and a URL`);
+    const allow = rest.find((x) => x.startsWith("allow="));
+    if (rest.some((x) => !x.startsWith("allow="))) throw new Error(`MCP servers: "${line}" -- only allow=... may follow the URL`);
+    return { name, url, ...(allow ? { allow: allow.slice(6).split(",").filter(Boolean) } : {}) };
+  });
+}
+
+$("mcpcheck").onclick = async () => {
+  if (!editing) return;
+  $("mcphint").textContent = "connecting… (checks the saved configuration)";
+  const r = await fetch(`/agents/${encodeURIComponent(editing)}/mcp`);
+  const out = await r.json().catch(() => ({}));
+  $("mcphint").textContent = "";
+  const box = $("mcpinfo");
+  box.hidden = false;
+  if (!r.ok) { box.replaceChildren(el("div", null, out.error ?? `HTTP ${r.status}`)); return; }
+  if (out.servers.length === 0) { box.replaceChildren(el("div", null, "No MCP servers saved for this Agent.")); return; }
+  box.replaceChildren(...out.servers.map((s) => {
+    const wrap = el("div");
+    wrap.append(el("b", null, `${s.name} — ${s.ok ? `${s.tools.length} tool(s), ${s.tools.filter((t) => t.allowed).length} allowed` : `unreachable: ${s.error}`}`));
+    for (const t of s.tools) {
+      const row = el("div", "item");
+      row.append(el("code", null, t.remoteName), document.createTextNode(` ${t.allowed ? "✓" : "✗ not allowed"} — ${t.description.slice(0, 200)}`));
+      wrap.append(row);
+    }
+    return wrap;
+  }));
+};
+
 /** What the selected kit gives the Agent: its skills and tools, as the model will see them. */
 function showKitInfo() {
   const d = catalog?.kitDetails?.[$("f-kit").value];
@@ -656,8 +697,10 @@ $("f-kit").addEventListener("change", showKitInfo);
 $("aform").addEventListener("submit", async (e) => {
   e.preventDefault();
   let settings;
+  let mcp;
   try {
     settings = { env: parseEnv($("f-env").value), files: parseFiles($("f-files").value) };
+    mcp = parseMcp($("f-mcp").value);
   } catch (err) {
     $("aerr").textContent = err.message;
     return;
@@ -671,6 +714,7 @@ $("aform").addEventListener("submit", async (e) => {
     egress: $("f-egress").value.split(/\s+/).map((d) => d.trim().toLowerCase()).filter(Boolean),
     access: $("f-access").value.split(/\s+/).map((d) => d.trim().toLowerCase()).filter(Boolean),
     endpoints: $("f-endpoints").value.split(/\s+/).map((d) => d.trim().toLowerCase()).filter(Boolean),
+    mcp,
     prompt: $("f-prompt").value,
   };
   const r = await fetch(editing ? `/agents/${encodeURIComponent(editing)}` : "/agents", {

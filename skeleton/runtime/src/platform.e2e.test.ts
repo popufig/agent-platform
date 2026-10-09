@@ -21,7 +21,9 @@
  *  12. reference files: admin-only, size-limited, read-only at /agent/data in exactly their
  *      Agent's sandboxes, byte-exact, named to the model, changed from the next start;
  *  13. kits authored by an admin: validated before they are saved, run in the sandbox,
- *      picked up on the next start after an edit, never deleted while an Agent uses them.
+ *      picked up on the next start after an edit, never deleted while an Agent uses them;
+ *  14. remote MCP: only allowed tools offered, credential injected for the server's host
+ *      and redacted from results, remote paths not policed, nothing for other Agents.
  *
  * It listens on ports disjoint from `make up`'s defaults so it can run beside a live one.
  */
@@ -37,6 +39,8 @@ import { loadSeed } from "./templates.ts";
 import { AgentStore } from "./agents.ts";
 import { KitStore } from "./kits.ts";
 import { Monitor } from "./monitor.ts";
+import { McpHub } from "./mcp.ts";
+import { startTestMcpServer } from "./mcp-test-server.ts";
 import { UserStore } from "./users.ts";
 import { SecretStore } from "./secrets.ts";
 import { AgentDataStore } from "./agent-data.ts";
@@ -66,12 +70,15 @@ async function boot(stateDir: string, engine: SandboxEngine): Promise<{ platform
   });
   const users = await UserStore.open(stateDir, ["admin@test.example"]);
   if (!users.get("member@test.example")) await users.add("member@test.example", "member", "test");
+  const secrets = await SecretStore.open(stateDir);
   const platform = await startPlatform({
     store,
     agents,
-    secrets: await SecretStore.open(store.dir),
+    secrets,
     kits,
     monitor: new Monitor({ name: "e2e", stateDir: store.dir, log: () => {} }),
+    // TEST ONLY: the test MCP server listens on loopback, which production refuses.
+    mcp: new McpHub({ injections: (id) => secrets.injections(id), log: () => {}, forbidden: () => null }),
     // Small limits, so the e2e can prove they are enforced.
     data: new AgentDataStore(store.dir, { fileMax: 1 << 20, agentMax: 3 << 19 }),
     users,
@@ -1007,6 +1014,64 @@ print("selfep", talk("self.e2e.internal", ${SHELL}))
       assert.equal((await admin(SHELL, `/agents/${ka}`, { method: "DELETE", origin: shellOrigin })).status, 200);
       assert.equal((await admin(SHELL, "/kits/my-kit", { method: "DELETE", origin: shellOrigin })).status, 200);
       assert.ok(!((await (await admin(SHELL, "/kits")).json()) as { kits: Array<{ name: string }> }).kits.some((k) => k.name === "my-kit"));
+    }
+
+    // -- 14. remote MCP: per-Agent servers, allow list, injected credential, redaction ------
+    {
+      const mcpServer = await startTestMcpServer();
+      try {
+        const wikiBody = { ...agentBody, label: "Wiki user", mcp: [{ name: "wiki", url: mcpServer.url, allow: ["echo", "whoami"] }] };
+        const bad = await admin(SHELL, "/agents", { method: "POST", origin: shellOrigin, body: JSON.stringify({ ...wikiBody, mcp: [{ name: "Wiki", url: "ftp://x" }] }) });
+        assert.equal(bad.status, 400, "MCP names and URLs are validated");
+        const wa = ((await (await admin(SHELL, "/agents", { method: "POST", origin: shellOrigin, body: JSON.stringify(wikiBody) })).json()) as { id: string }).id;
+        const plain = ((await (await admin(SHELL, "/agents", { method: "POST", origin: shellOrigin, body: JSON.stringify({ ...agentBody, label: "No MCP" }) })).json()) as { id: string }).id;
+        const WIKI = "wiki-secret-0123456789";
+        assert.equal((await admin(SHELL, `/agents/${wa}/secrets/WIKI_TOKEN`, {
+          method: "PUT", origin: shellOrigin,
+          body: JSON.stringify({ value: WIKI, inject: { host: "127.0.0.1", header: "Authorization", prefix: "Bearer " } }),
+        })).status, 200);
+        assert.equal((await member(SHELL, `/agents/${wa}/mcp`)).status, 403, "members cannot inspect MCP servers");
+        const check = (await (await admin(SHELL, `/agents/${wa}/mcp`)).json()) as { servers: Array<{ ok: boolean; tools: Array<{ remoteName: string; allowed: boolean }> }> };
+        assert.ok(check.servers[0]!.ok);
+        assert.deepEqual(check.servers[0]!.tools.map((t) => [t.remoteName, t.allowed]), [["echo", true], ["add", false], ["whoami", true]]);
+
+        const run14 = async (templateId: string, steps: Array<ReturnType<typeof fauxAssistantMessage>>) => {
+          const r = await call(SHELL, "/sessions", { method: "POST", origin: shellOrigin, body: JSON.stringify({ templateId }) });
+          const rec = (await r.json()) as { id: string; port: number };
+          created.push(rec.id);
+          const seen: Context[] = [];
+          faux.setResponses(steps.map((m) => (context: Context) => (seen.push(context), m)));
+          await call(rec.port, "/prompt", { method: "POST", body: JSON.stringify({ text: "use the wiki" }) });
+          await waitIdle(call, rec.port);
+          const h = (await (await call(rec.port, "/history")).json()) as Array<{ type: string; data: { name?: string; output?: string; isError?: boolean } }>;
+          return { rec, seen, h };
+        };
+        const w = await run14(wa, [
+          fauxAssistantMessage([fauxToolCall("wiki__whoami", { path: "/srv/docs/handbook" })], { stopReason: "toolUse" }),
+          fauxAssistantMessage([fauxToolCall("wiki__echo", { text: "你好" })], { stopReason: "toolUse" }),
+          fauxAssistantMessage([fauxText("done")]),
+        ]);
+        const offered = JSON.stringify(w.seen[0] ?? "");
+        assert.ok(offered.includes("wiki__echo") && offered.includes("wiki__whoami"), "allowed MCP tools are offered to the model");
+        assert.ok(!offered.includes("wiki__add"), "a tool outside the allow list is not");
+        const who = w.h.find((f) => f.type === "tool_end" && f.data.name === "wiki__whoami");
+        assert.ok(who && !who.data.isError, `a remote 'path' is not a sandbox path: ${JSON.stringify(who)}`);
+        assert.match(who.data.output ?? "", /auth=Bearer \[secret:WIKI_TOKEN\] path=\/srv\/docs\/handbook/, "the credential reached the server, and its echo is redacted");
+        assert.match(w.h.find((f) => f.type === "tool_end" && f.data.name === "wiki__echo")?.data.output ?? "", /echo: 你好/);
+        assert.ok(mcpServer.calls.includes("whoami:/srv/docs/handbook") && mcpServer.calls.includes("echo:你好"));
+        const t14 = await transcriptText(store, w.rec.id);
+        assert.ok(!t14.includes(WIKI), "the credential is nowhere in the conversation store");
+
+        const p = await run14(plain, [fauxAssistantMessage([fauxText("no wiki here")])]);
+        assert.ok(!JSON.stringify(p.seen[0] ?? "").includes("wiki__"), "another Agent has no MCP tools");
+        for (const id of [w.rec.id, p.rec.id]) {
+          await platform.deleteSession(id);
+          created.splice(created.indexOf(id), 1);
+        }
+        for (const id of [wa, plain]) assert.equal((await admin(SHELL, `/agents/${id}`, { method: "DELETE", origin: shellOrigin })).status, 200);
+      } finally {
+        await mcpServer.close();
+      }
     }
   } finally {
     warehouse.close();

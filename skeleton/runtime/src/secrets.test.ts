@@ -82,7 +82,8 @@ test("an injected secret is never projected, only handed to the proxy for its ho
     assert.equal(s.redact("a", "echoed ghp_abcdef123456"), "echoed [secret:GH_TOKEN]", "an API that echoes the header is redacted too");
     assert.deepEqual(s.injections("b"), []);
     const bad: unknown[] = [
-      { host: "1.2.3.4", header: "X-Key" },
+      { host: "bad host!", header: "X-Key" },
+      { host: "https://x.example", header: "X-Key" },
       { host: "api.example.com", header: "Host" },
       { host: "api.example.com", header: "Proxy-Authorization" },
       { host: "api.example.com", header: "Bad Header" },

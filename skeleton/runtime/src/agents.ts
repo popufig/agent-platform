@@ -15,6 +15,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as nodePath from "node:path";
 import { DOMAIN_RE, parseEndpoint } from "./egress.ts";
+import { MCP_NAME_RE, type McpServerConfig } from "./mcp.ts";
 import { LOGIN_RE } from "./users.ts";
 import { SKELETON, TEMPLATE_ID_RE, type AgentTemplate, type Effort } from "./templates.ts";
 
@@ -35,6 +36,8 @@ export interface AgentInput {
   readonly egress: readonly string[];
   /** Admin-approved internal `host:port`s, any port, private addresses allowed (decision #86). */
   readonly endpoints: readonly string[];
+  /** Remote MCP servers whose tools this Agent gets (decision #91). */
+  readonly mcp: readonly McpServerConfig[];
   /** Who may start Sessions of this Agent: logins, or ["*"] for every member. Admins always may. */
   readonly access: readonly string[];
   /** Non-secret tool settings for this Agent only (secrets live in secrets.ts). */
@@ -101,6 +104,35 @@ function validateSettings(raw: unknown): AgentSettings {
     }
   }
   return { env, files };
+}
+
+/** MCP servers: unique lowercase names, http(s) URLs without credentials, optional tool allow lists. */
+function validateMcp(raw: unknown): McpServerConfig[] {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw) || raw.length > 10) throw new AgentError("mcp must be a list of at most 10 servers");
+  const seen = new Set<string>();
+  return raw.map((x: { name?: unknown; url?: unknown; allow?: unknown }) => {
+    const name = typeof x?.name === "string" ? x.name : "";
+    if (!MCP_NAME_RE.test(name) || seen.has(name)) throw new AgentError(`MCP server name ${JSON.stringify(name)} must be unique, lowercase letters and digits`);
+    seen.add(name);
+    let url: URL;
+    try {
+      url = new URL(String(x.url ?? ""));
+    } catch {
+      throw new AgentError(`MCP server ${name}: url is not a URL`);
+    }
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || String(x.url).length > 500) {
+      throw new AgentError(`MCP server ${name}: url must be http(s), without credentials (use an injected secret for its host)`);
+    }
+    let allow: string[] | undefined;
+    if (x.allow !== undefined && x.allow !== null) {
+      if (!Array.isArray(x.allow) || x.allow.length > 200 || !x.allow.every((t) => typeof t === "string" && t.length > 0 && t.length <= 128)) {
+        throw new AgentError(`MCP server ${name}: allow must be a list of tool names`);
+      }
+      allow = [...new Set(x.allow as string[])];
+    }
+    return { name, url: url.toString(), ...(allow ? { allow } : {}) };
+  });
 }
 
 export interface AgentVersion extends AgentInput {
@@ -219,6 +251,7 @@ export class AgentStore {
       skillsDir: kit.skillsDir,
       egress: v.egress,
       endpoints: v.endpoints ?? [],
+      mcp: v.mcp ?? [],
       // A version saved without an access list grants nobody but admins (fail closed).
       access: v.access ?? [],
       settings: v.settings ?? EMPTY_SETTINGS,
@@ -281,6 +314,7 @@ export class AgentStore {
     if (new Set(endpoints.map((e) => parseEndpoint(e as string)!.host)).size > ENDPOINT_HOSTS_MAX) {
       throw new AgentError(`endpoints may name at most ${ENDPOINT_HOSTS_MAX} distinct hosts`);
     }
+    const mcp = validateMcp(o.mcp);
     const access = o.access === undefined ? ["*"] : o.access;
     if (
       !Array.isArray(access) || access.length > 200 ||
@@ -296,6 +330,7 @@ export class AgentStore {
       kit: o.kit,
       egress: [...new Set(egress as string[])],
       endpoints: [...new Set(endpoints as string[])],
+      mcp,
       access: [...new Set(access as string[])],
       settings: validateSettings(o.settings),
     };
