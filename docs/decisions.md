@@ -7305,3 +7305,91 @@ decision-file bytes so historical evidence remains independently verifiable.
 Continue the original Stages1–16 goal; do not request another routine SHA or
 repeat the accepted scope questions. Product status at acceptance is observed
 BLOCKED, distinct from the now-closed authority gate.
+
+---
+
+## 73. Prioritize a restart-safe single-operator model-only self-use milestone — ACCEPTED SCOPE
+
+**Authority.** [V] On 2026-09-29, after the Web startup diagnosis established
+that restoring the old entry would cross the Stage1/5 boundary, Boss accepted
+the recommended short-term scope and directed continuation: one node, one
+operator, model-only conversation, with history surviving process restart.
+Tools, sandbox execution and multi-user access stay closed. Authorization and
+Agent isolation are not relaxed. The conversation records the acceptance as
+“好的 继续” in direct response to that proposal.
+
+**Why.** [V] The current Web entry has deferred concrete Registry dependencies,
+not a one-symbol defect. The original roadmap deliberately excludes those
+consumers from its passing compile surface. [R] More schema-stage completion or
+a green frontend build alone cannot demonstrate a usable application. Boss's
+priority is actual personal use before completing the general platform roadmap.
+Evidence: `reviews/internal-alpha/web-startup-boundary-diagnosis-20260929.md`.
+
+**Selected product cut.** [V] Deliver a bounded personal-use journey: authenticate
+the sole operator; create and discover Agent-owned conversations/Sessions; send
+to the deployment-owned model; read committed history; interrupt a Turn; restart
+the service and resume the same durable scope without replaying an ambiguous
+model call. Denied requests must cause no model invocation or business write.
+All tenant execution, Workspace, Fleet, shared access, public deployment and
+privileged effects remain unavailable. This is not Internal Alpha, O12, or a
+production/multi-tenant qualification claim.
+
+**Narrow priority supersession.** [V] This milestone may be delivered before the
+remaining corrected Stages5–16. Their dependency order and evidence remain
+binding when that roadmap resumes, but are no longer prerequisites for this
+separately qualified personal-use milestone. #31's full Internal Alpha remains
+a later milestone. #55's synthetic/disposable implementation is historical
+evidence, not a persistence or authentication shortcut. Preserve the unfinished
+original goal; do not mark it complete or automatically replace it.
+
+**Limits.** [V] This accepts the product boundary, not a hidden login, storage
+migration, old-API restoration or weakened principle. There must be exactly one
+active authority for the self-use composition, no compatibility adapter or
+fallback into the excluded Registry/Fleet implementation. Any frozen source
+changed for it needs explicit successor accounting. Core principles stay
+unchanged. #62's single applicable Opus review, local repair and delegated
+routine byte selection remain the implementation process; no repeated SHA
+approval is required. Material design uncertainty and external authority still
+require Boss.
+
+**Execution.** [V] The bounded worklist is
+`milestones/personal-model-only.md`. [U] Authentication mechanism selection,
+complete candidate source/tests, independent review, implementation and actual
+restart/browser/model evidence are not yet complete. This decision grants no
+Stage5 completion or resolution of its separate orphan-membership question.
+
+---
+
+## 74. Authenticate the personal milestone through SSH-held per-start credentials — ACCEPTED
+
+**Authority.** [V] On 2026-09-29 Boss explicitly selected the recommended SSH
+private single-operator login. This closes #73's authentication-mechanism choice.
+
+**Contract.** [V] The service binds only `127.0.0.1` on Omarchy and is accessed
+through an operator-owned SSH tunnel. Each process mints a fresh unpredictable
+login credential delivered through the authenticated SSH/operator channel.
+Only the authenticated credential maps to the store's durable sole operator;
+browser-supplied actor, organization, Agent or conversation values never grant
+authority. Exact Host/Origin and per-operation server-owned scope/policy checks
+remain mandatory. Credentials are process-local, never database/Transcript/model
+data. Restart preserves committed history but makes every old credential invalid.
+
+**Trust boundary.** [V] The OS account and SSH access are the bootstrap authority
+for this personal application. There is no claim of OIDC/provider login, public
+ingress, multiple actors, tenant-code execution or protection against compromise
+of that trusted OS account. Loopback is transport placement, not authentication.
+Do not bind to the Tailnet IP or a wildcard, or add an OIDC/old-preview fallback.
+Tunnel and server ports must agree for the exact-origin check.
+
+**Why and supersession.** [V] This narrows the audience and avoids introducing
+an unconfigured external identity provider into the single-operator milestone.
+The application itself verifies the credential and establishes actor/event
+provenance before platform work; it does not accept identity from message data.
+It replaces #55's synthetic identity/15-minute disposable-run semantics only for
+the new personal composition. #52's real multi-user product identity contract
+remains a later requirement, not silently satisfied by this mechanism. Core
+principles, #73's closed capabilities and the single-review process remain intact.
+
+**Implementation status.** [U] Accepted design, not a running or reviewed server.
+Prove old-token rejection after restart, wrong-origin/token denial without writes
+or model calls, exact Agent/Conversation/Session policy, and durable operator reuse.

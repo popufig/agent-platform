@@ -1,5 +1,11 @@
 # Implementation stage execution plan
 
+[V] Priority update, 2026-09-29: Decision #73 accepts the
+[personal model-only milestone](milestones/personal-model-only.md) before the
+remaining stages. This is a separate bounded delivery cut, not Stage5 completion
+or a waiver of this roadmap's later dependency/evidence requirements. The
+original goal remains unfinished; its material blocker is not resolved here.
+
 [V] UI-only checkpoint, 2026-09-28: see
 [Omarchy selector merge](reviews/internal-alpha/omarchy-preview-selector-merge-20260928.md).
 It intentionally supersedes only the Stage4-pinned Web `app.tsx` and integration

@@ -1,5 +1,20 @@
 # skeleton — the walking skeleton
 
+[V] **Web preview status, 2026-09-29: unavailable on the current branch.**
+The Stage1 pure-API cut intentionally deferred the concrete Registry providers;
+the retained Web entry still depends on their removed exports. `web` and
+`registry-web-preview` package scripts are also absent. A passing scoped
+typecheck or frontend build does not mean the Web server starts. See the
+[startup diagnosis](../docs/reviews/internal-alpha/web-startup-boundary-diagnosis-20260929.md)
+for local/Omarchy reproductions and the material boundary; do not restore old
+exports or bypass authorization as a quick fix. Web descriptions below retain
+the historical Decision #55 contract, not current executable availability.
+
+[V] Decision #73 now prioritizes a
+[restart-safe personal model-only milestone](../docs/milestones/personal-model-only.md).
+Its scope is accepted; its application implementation and browser qualification
+are not complete. Do not use the old commands below as its startup procedure.
+
 The thinnest thing that punches through the entire boundary: pi's `ExecutionEnv`
 implemented over gRPC against a Go daemon holding a real Linux kernel.
 
@@ -38,10 +53,10 @@ make agent          # the whole stack: a live model driving pi's harness into th
                     #   needs CRS_API_KEY in your environment; nothing is stored here
 make fleet-provision # explicit rig-only Agent/Session creation; idempotent and owner-only
 make fleet-up       # consume provisioned facts; N sandboxes, one each, from demo/fleet.json
-make web            # bounded model-only preview; needs CRS_API_KEY + four model-profile facts
+make web            # BLOCKED: historical preview command; package script is absent
 WEB_BIND_IP=$(tailscale ip -4) make web
                     #   ask tailscale for its IPv4, then exact-bind that supplied address
-make registry-web-preview # preview bootstrap + real HTTP security/API tests
+make registry-web-preview # BLOCKED: historical preview gate; package script is absent
 
 make gateb          # E1: Gate B in a real Linux kernel. Needs NO privilege.
 make vsock          # is the guest's own vsock listener reachable from inside? (O10)
@@ -86,7 +101,7 @@ Git, artifact-store or control-plane channel, never through a shared writable di
 hydrates the current allowed configuration and Workspace; Runtime restores conversation context separately
 from the control-plane Transcript, which is never mounted into the sandbox.
 
-`make web` now starts a deliberately narrow **MARKERLESS LOCAL DEV PREVIEW** over the implemented
+The historical `make web` path implemented a narrow **MARKERLESS LOCAL DEV PREVIEW** over the
 Registry/Admin v12 local kernel plus Decision #55's bounded model-only sidecar. It creates fresh disposable
 Registry and message databases and a synthetic identity on every run, prints a boot-scoped control-token
 URL, and can exercise the real Agent → grant → Tool/Skill → configuration → Web conversation → Session
@@ -127,7 +142,8 @@ handles, stream subscribers, and per-subscriber SSE backlogs are also finite; th
 It does **not** implement the product prompt/message/resume/tree path, Fleet route/Turn authority, Workspace,
 OIDC/cookies, either final publication marker, migration, or repair. It never executes a Tool or reaches a
 Sandbox. The paths printed at startup are retained evidence for that one disposable process, not a
-persistent or production control plane. Current-byte automated evidence is green: message 55/55, frontend
+persistent or production control plane. Historical Decision #55 automated evidence was green (not
+revalidated on this checkout): message 55/55, frontend
 25/25, integrated Web 17/17, Registry/Admin mainline 159/159, Registry aggregate 94/94, and production-runtime
 15/15, plus typecheck, deterministic production build, and zero-vulnerability dependency audits, all with
 zero skip/todo. The browser controller reported no connected browser instance, so the real same-origin visual

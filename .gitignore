@@ -3,3 +3,4 @@ node_modules/
 *.log
 node_modules/
 skeleton/daemon/.bin/
+.claude/settings.local.json

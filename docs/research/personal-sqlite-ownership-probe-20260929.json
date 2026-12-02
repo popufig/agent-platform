@@ -1,0 +1,47 @@
+{
+  "kind": "RESEARCH_ONLY",
+  "node": "24.15.0",
+  "sqlite": "3.51.3",
+  "platform": "darwin",
+  "directory": "/var/folders/s8/v0gv35n54cb3bgyv1cpm2gc80000gn/T/agent-platform-personal-ownership-UacxXr",
+  "checks": [
+    {
+      "name": "close: second process denied after COMMIT",
+      "outcome": "PASS",
+      "sqliteErrcode": 5
+    },
+    {
+      "name": "close: reopen retains only committed rows",
+      "outcome": "PASS"
+    },
+    {
+      "name": "kill-after-commit: second process denied after COMMIT",
+      "outcome": "PASS",
+      "sqliteErrcode": 5
+    },
+    {
+      "name": "kill-after-commit: reopen retains only committed rows",
+      "outcome": "PASS"
+    },
+    {
+      "name": "kill-in-transaction: second process denied after COMMIT",
+      "outcome": "PASS",
+      "sqliteErrcode": 5
+    },
+    {
+      "name": "kill-in-transaction: second process denied during transaction",
+      "outcome": "PASS",
+      "sqliteErrcode": 5
+    },
+    {
+      "name": "kill-in-transaction: reopen retains only committed rows",
+      "outcome": "PASS"
+    }
+  ],
+  "limits": [
+    "Synthetic SQL only; no application schema, authentication or model call",
+    "Single node:sqlite driver and local filesystem; no mixed-driver guarantee",
+    "SIGKILL is not power-loss or filesystem-failure qualification",
+    "No original file was deleted; each schedule uses a fresh research database"
+  ]
+}
